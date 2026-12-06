@@ -15,12 +15,14 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MetaNews — vue micro</title>
+<title data-i18n="micro.titre">MetaNews — vue micro</title>
 <!-- BARRE DE SLICES partagée (#1352) : bibliothèque commune servie en même
      origine par le nginx metanews (location /shared/ → secubox-sbxui). Chargée
      AVANT le script inline qui l'utilise. -->
 <link rel="stylesheet" href="/shared/sbxui/slicebar.css">
 <script src="/shared/sbxui/slicebar.js"></script>
+<!-- Traduction (bêta 3, #4375) : même origine, /shared/i18n.js ; catalogue embarqué servi en /static/i18n/. -->
+<script src="/shared/i18n.js"></script>
 <style>
   :root { --fond:#ffffff; --texte:#1a1a22; --muted:#6b6b7a; --border:#e2e2ea; --accent:#5b46b8; }
   @media (prefers-color-scheme: dark) {
@@ -127,7 +129,7 @@
   <a class="une" id="une" href="/" target="_top">
     <img id="une-img" alt="">
     <span class="src" id="une-src"></span>
-    <span class="voile"><span class="t" id="une-t">lecture des sujets…</span></span>
+    <span class="voile"><span class="t" id="une-t" data-i18n="micro.lecture">lecture des sujets…</span></span>
   </a>
 
   <!-- LES PARTIES DU SUJET COURANT (#1262b), sous le titre : hashtags, sources
@@ -138,15 +140,19 @@
     <div class="cur" id="parts-cur"></div>
   </div>
 
-  <div class="top" id="top"><div class="tt">↻ en rotation</div></div>
+  <div class="top" id="top"><div class="tt">↻ <span data-i18n="micro.rotation">en rotation</span></div></div>
 
   <a class="pied" href="/" target="_top"><span class="pouls" id="pouls"></span>
-    <span id="pied-t">observer le monde</span><span class="grow"></span><span id="rang"></span></a>
+    <span id="pied-t" data-i18n="slogan">observer le monde</span><span class="grow"></span><span id="rang"></span></a>
 </div>
 
 <script>
 (function () {
   "use strict";
+  // Traduction (#4375) : français source, repli sans i18n.js.
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
+    : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var PRET = window.sbxI18n ? window.sbxI18n.charger("static").catch(function () { return null; }) : Promise.resolve(null);
   var curCat = '';   // '' = À la une (tous) ; sinon une catégorie de source
   function apiURL() {
     return '/api/v1/metanews/topics?limit=24'
@@ -193,14 +199,14 @@
     une.href = lien(s);
     el('une-t').textContent = s.title || '—';
     var n = Number(s.sources_count || 0);
-    el('une-src').textContent = n ? n + ' src' : '';
+    el('une-src').textContent = n ? T("micro.src", "{n} src", { n: n }) : '';
     poseParts(s);   // hashtags + sources + métriques du sujet courant, sous le titre
 
     // La liste suit la vignette : elle montre CE QUI VIENT, pas le début du
     // classement. Deux rythmes séparés donneraient deux fils sans rapport.
     var suite = [], k;
     for (k = 1; k <= 3 && k < sujets.length; k++) suite.push(sujets[(i + k) % sujets.length]);
-    el('top').innerHTML = '<div class="tt">↻ en rotation</div>' + suite.map(function (t) {
+    el('top').innerHTML = '<div class="tt">↻ ' + esc(T("micro.rotation", "en rotation")) + '</div>' + suite.map(function (t) {
       return '<a href="' + esc(lien(t)) + '" data-id="' + esc(t.id || '') + '" data-titre="'
         + esc(t.title || '') + '" target="_top" title="' + esc(t.title) + '">'
         + '<span class="nm">' + esc(t.title || '—') + '</span>'
@@ -249,7 +255,7 @@
       // LA SOURCE COURANTE (#1262b) : le média dont on montre l'angle, sous le titre.
       var pc = el('parts-cur'); if (pc) pc.textContent = s.name ? ('🛰️ ' + s.name) : '';
       if (avecTexte) {
-        el('top').innerHTML = '<div class="tt">🛰️ ' + esc(s.name || 'source') + '</div>'
+        el('top').innerHTML = '<div class="tt">🛰️ ' + esc(s.name || T("micro.source", "source")) + '</div>'
           + '<div class="apercu">' + esc(String(s.summary || s.title || '—').slice(0, 240)) + '</div>';
       }
       j++;
@@ -288,17 +294,17 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         sujets = (d && d.topics) || [];
-        el('n').textContent = sujets.length ? sujets.length + ' sujets' : '';
+        el('n').textContent = sujets.length ? T("micro.sujets", "{n} sujets", { n: sujets.length }) : '';
         if (!sujets.length) {
-          el('une-t').textContent = curCat ? 'Rien dans « ' + curCat + ' »' : 'Aucun sujet agrégé';
+          el('une-t').textContent = curCat ? T("micro.rien", "Rien dans « {cat} »", { cat: curCat }) : T("micro.aucun", "Aucun sujet agrégé");
           el('pouls').style.animation = 'none';
-          el('top').innerHTML = '<div class="tt">↻ en rotation</div>';
+          el('top').innerHTML = '<div class="tt">↻ ' + esc(T("micro.rotation", "en rotation")) + '</div>';
           return;
         }
         el('pouls').style.animation = '';
         montre();
       })
-      .catch(function () { el('une-t').textContent = 'MetaNews injoignable'; });
+      .catch(function () { el('une-t').textContent = T("micro.injoignable", "MetaNews injoignable"); });
   }
 
   // ── SLICER partagé (SBXSliceBar, #1352) ────────────────────────────────────
@@ -309,6 +315,7 @@
   // SUJETS (tourne, 12 s) reste indépendante, dans la section courante.
   var VUES = [{ k: '', lab: '🌍 Une' }];
   function initSlicer() {
+    VUES[0].lab = '🌍 ' + T("micro.une", "Une");   // libellé traduit une fois le catalogue lu
     fetch('/api/v1/metanews/categories', { headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
@@ -334,8 +341,7 @@
       .catch(function () {});
   }
 
-  charge();
-  initSlicer();
+  PRET.then(function () { charge(); initSlicer(); });
   // Auto-rotation RALENTIE (12 s au lieu de 6) et jamais sous reduced-motion.
   var lent = 12000;
   try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) lent = 0; } catch (e) {}
@@ -386,16 +392,17 @@
      à la bulle dédiée du Hall, au signal {sbx:'aide'} du ❓. -->
 <script>
 (function(){
+  var T=function(k,fr){ return window.sbxI18n ? window.sbxI18n.T(k,fr) : fr; };
   function post(m){ if(window.parent!==window){ try{window.parent.postMessage(m,'*'); }catch(e){} } }
   var root=document.querySelector('.mw'); if(!root) return;
   if(getComputedStyle(root).position==='static') root.style.position='relative';
   var on=false,tmr=null,nodes=[];
   function ZONES(){ return [
-    {el:document.querySelector('.tete'),   label:'En-tête — MetaNews et son pouls (carte vivante)'},
-    {el:document.getElementById('une'),    label:'À la une — le sujet en vedette (image + titre)'},
-    {el:document.getElementById('parts'),  label:'Détails — hashtags, sources agrégées, source courante'},
-    {el:document.getElementById('top'),    label:'En rotation — les sujets suivants / l’aperçu survolé'},
-    {el:document.querySelector('.pied'),   label:'Pied — ouvrir MetaNews en grand'}
+    {el:document.querySelector('.tete'),   label:T("aide.tete", "En-tête — MetaNews et son pouls (carte vivante)")},
+    {el:document.getElementById('une'),    label:T("aide.une", "À la une — le sujet en vedette (image + titre)")},
+    {el:document.getElementById('parts'),  label:T("aide.parts", "Détails — hashtags, sources agrégées, source courante")},
+    {el:document.getElementById('top'),    label:T("aide.top", "En rotation — les sujets suivants / l’aperçu survolé")},
+    {el:document.querySelector('.pied'),   label:T("aide.pied", "Pied — ouvrir MetaNews en grand")}
   ]; }
   function clear(){ nodes.forEach(function(n){n.remove();}); nodes=[]; }
   function draw(){ clear(); var rr=root.getBoundingClientRect(), Z=ZONES();
