@@ -1,3 +1,11 @@
+secubox-freebox (0.10.0-1~trixie1) trixie; urgency=medium
+
+  * Redirection TCP 23 du sas telnet par l'autoconfig et le minuteur (suit la demande du sas,
+    règle manuelle jamais écrasée), état et réglage de la DMZ (double confirmation, audit),
+    section « Redirections et DMZ » de la webui (ref #4439).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:34:06 +0100
+
 secubox-freebox (0.9.1-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

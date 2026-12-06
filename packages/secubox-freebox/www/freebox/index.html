@@ -154,6 +154,11 @@
         </section>
 
         <section id="t-redirections" role="tabpanel" aria-labelledby="o-redirections" class="grille" hidden>
+            <div class="pan" id="panDmz"><h3 data-i18n="pan.dmz">Redirections et DMZ</h3>
+                <dl class="kv"><dt>DMZ</dt><dd id="zEtat">—</dd><dt data-i18n="kv.dmz_cible">Vers</dt><dd class="mono" id="zIp">—</dd><dt data-i18n="kv.message">Message</dt><dd id="zMsg">—</dd>
+                <dt data-i18n="kv.sas">Sas telnet (TCP 23)</dt><dd id="sEtat">—</dd><dt data-i18n="kv.detail">Détail</dt><dd id="sMsg">—</dd></dl>
+                <div class="actions" id="zAct"></div>
+                <p class="note" data-i18n="note.dmz">La DMZ envoie à la box tout le trafic IPv4 entrant qui n’a pas de redirection : toute la machine est exposée, seul son pare-feu la protège. Son changement demande deux confirmations et est journalisé. Une DMZ qui vise un autre appareil n’est jamais modifiée depuis SecuBox. La redirection TCP 23 du sas porte le commentaire « SecuBox : sas telnet (port 23) » ; une règle posée à la main sur ce port est signalée, jamais écrasée.</p></div>
             <div class="pan"><h3><span data-i18n="pan.redir">Redirections de ports IPv4</span> <i id="nRed"></i></h3>
                 <p class="note" style="margin:0 0 8px" data-i18n="note.redir">Configurées sur la Freebox. « Sensible » signale l’ouverture vers Internet d’un service d’accès à distance, de partage de fichiers ou de base de données.</p>
                 <div class="tab"><table><thead><tr><th data-i18n="col.redirection">Redirection</th><th data-i18n="col.protocole">Protocole</th><th data-i18n="col.port_externe">Port externe</th><th data-i18n="col.destination">Destination</th><th data-i18n="col.source">Source</th><th data-i18n="col.etat">État</th><th></th></tr></thead><tbody id="bRed"></tbody></table></div>
@@ -224,7 +229,7 @@
         const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
-        let DNS = null, STATUT = null, APP = null, CNX = null, PF = null, RED = null, UP = null, AUTO = null;
+        let DNS = null, STATUT = null, APP = null, CNX = null, PF = null, RED = null, UP = null, AUTO = null, DMZ = null, SAS = null;
         let SESSION_OK = true, ERREURS = {}, ONGLET = 'appareils', CONF = null, RETOUR = null;
 
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
@@ -279,6 +284,8 @@
             RED = { redirections: [
                 { id: 1, actif: true, protocole: 'tcp', port_externe_debut: 443, port_externe_fin: 443, appareil_ip: '192.0.2.10', port_local: 443, source: 'tout Internet', commentaire: 'SecuBox HTTPS', nom_appareil: 'secubox', sensible: false },
                 { id: 2, actif: true, protocole: 'tcp', port_externe_debut: 2222, port_externe_fin: 2222, appareil_ip: '192.0.2.22', port_local: 22, source: 'tout Internet', commentaire: 'SSH', nom_appareil: '', sensible: true }] };
+            DMZ = { enabled: true, ip: '192.0.2.10', ip_box: '192.0.2.10', vers_box: true, tierce: false, message: 'La DMZ envoie à la box tout le trafic IPv4 entrant.' };
+            SAS = { etat: 'couvert_par_dmz', message: 'La DMZ de la Freebox envoie déjà TCP 23 à la box : aucune redirection n’est nécessaire.' };
             UP = { actif: true, version: 2, redirections: [{ protocole: 'udp', port_externe: 51820, port_local: 51820, appareil_ip: '192.0.2.21', description: 'Tunnel VPN' }] };
             AUTO = { ecarts: 2, ip_box: '192.0.2.10', items: [
                 { id: 'pare_feu_ipv6', titre: 'Pare-feu IPv6', actuel: true, cible: true, sensible: false, conforme: true, pourquoi: 'Bloque les connexions entrantes IPv6 vers les appareils du réseau.' },
@@ -293,12 +300,12 @@
             STATUT = s.st === 200 ? s.d : null;
             if (s.st && s.st !== 200 && SESSION_OK) ERREURS.statut = T("err.statut", "Freebox : erreur {st}", { st: s.st });
             if (!s.st) ERREURS.statut = T("err.connecteur", "Impossible de lire le connecteur Freebox (service arrêté ou injoignable).");
-            APP = CNX = PF = RED = UP = null;
+            APP = CNX = PF = RED = UP = DMZ = SAS = null;
             const dn = await lire('/dns'); DNS = dn.st === 200 ? dn.d : null;
             if (STATUT && STATUT.etat === 'autorise') {
-                const [a, c, p, r, u] = await Promise.all([lire('/appareils'), lire('/connexion'), lire('/pare-feu'), lire('/redirections'), lire('/upnp')]);
+                const [a, c, p, r, u, z, sa] = await Promise.all([lire('/appareils'), lire('/connexion'), lire('/pare-feu'), lire('/redirections'), lire('/upnp'), lire('/dmz'), lire('/sas-telnet')]);
                 const prendre = (nom, x) => { if (refus(x)) { SESSION_OK = false; return null; } if (x.st === 200) return x.d; ERREURS[nom] = (x.d && x.d.erreur) || (x.st ? T("err.code", "Erreur {st}", { st: x.st }) : T("err.injoignable", "Injoignable")); return null; };
-                APP = prendre('appareils', a); CNX = prendre('connexion', c); PF = prendre('pare-feu', p); RED = prendre('redirections', r); UP = prendre('upnp', u);
+                APP = prendre('appareils', a); CNX = prendre('connexion', c); PF = prendre('pare-feu', p); RED = prendre('redirections', r); UP = prendre('upnp', u); DMZ = prendre('dmz', z); SAS = prendre('sas', sa);
                 if (ONGLET === 'autoconfig') await chargerAuto();
             }
             rendre();
@@ -463,7 +470,38 @@
             });
         }
 
+        const SAS_ETATS = () => ({ conforme: ['ok', T("sas.conforme", "CONFORME")], conforme_manuelle: ['ok', T("sas.manuelle", "RÈGLE MANUELLE")], couvert_par_dmz: ['ok', T("sas.dmz", "PAR LA DMZ")],
+                                    absente: ['att', T("sas.absente", "ABSENTE")], a_corriger: ['att', T("sas.corriger", "À CORRIGER")], a_retirer: ['att', T("sas.retirer", "À RETIRER")],
+                                    conflit: ['hors', T("sas.conflit", "CONFLIT")], inconnu: ['', T("sas.inconnu", "INCONNU")], non_installe: ['', T("sas.non_installe", "NON INSTALLÉ")] });
+        function rendreDmz() {
+            const z = DMZ, s = SAS, act = $('zAct'); act.replaceChildren();
+            $('zEtat').replaceChildren(z ? pastille(z.enabled ? (z.vers_box ? 'att' : '') : 'ok', z.enabled ? T("dmz.active", "ACTIVE") : T("dmz.inactive", "DÉSACTIVÉE")) : document.createTextNode(ERREURS.dmz || '—'));
+            $('zIp').textContent = z && z.enabled ? tiret(z.ip) + (z.vers_box ? ' ' + T("dmz.la_box", "(cette box)") : (z.tierce ? ' ' + T("dmz.autre", "(un autre appareil)") : '')) : '—';
+            $('zMsg').textContent = z ? tiret(z.message) : '—';
+            const e = s && SAS_ETATS()[s.etat];
+            $('sEtat').replaceChildren(e ? pastille(e[0], e[1]) : document.createTextNode(ERREURS.sas || '—'));
+            $('sMsg').textContent = s ? tiret(s.message) : '—';
+            if (z && !z.tierce) act.appendChild(btn(z.vers_box ? T("dmz.desactiver", "Désactiver la DMZ…") : T("dmz.activer", "Activer la DMZ vers cette box…"), z.vers_box ? 'danger' : 'prim', () => regleDmz(!z.vers_box)));
+            if (s && ['absente', 'a_corriger', 'a_retirer'].includes(s.etat)) act.appendChild(btn(s.etat === 'a_retirer' ? T("sas.bouton_retirer", "Retirer la redirection TCP 23") : T("sas.bouton_poser", "Poser la redirection TCP 23"), 'prim', appliqueSas));
+        }
+        function regleDmz(actif) {
+            const ip = DMZ && DMZ.ip_box;
+            const t1 = actif ? T("dmz.activer.titre", "Activer la DMZ vers {ip} ?", { ip }) : T("dmz.desactiver.titre", "Désactiver la DMZ ?");
+            const p1 = actif ? T("dmz.activer.texte", "⚠ Tout le trafic IPv4 entrant sans redirection ira à la box : toute la machine est exposée à Internet, seul son pare-feu la protège.")
+                             : T("dmz.desactiver.texte", "⚠ Seuls les ports redirigés explicitement atteindront encore la box : les sites publiés (80/443), le sas telnet et tout service sans redirection cesseront d’être joignables depuis Internet.");
+            demanderConfirmation(t1, [p1], null, true, T("dmz.continuer", "Continuer"), () => {
+                demanderConfirmation(T("dmz.confirmer2", "Seconde confirmation"), [T("dmz.confirmer2.texte", "Confirmer définitivement ce changement de DMZ ? L’état est relu avant et après, et l’action est journalisée.")], null, true,
+                    actif ? T("dmz.activer.bouton", "Activer la DMZ") : T("dmz.desactiver.bouton", "Désactiver la DMZ"),
+                    () => envoyerReglage('/dmz', { actif, confirme: true, confirme_dmz: true }, r => (r.d && r.d.change === false) ? T("auto.rien", "Rien à changer.") : (actif ? T("dmz.ok_active", "DMZ activée vers la box.") : T("dmz.ok_inactive", "DMZ désactivée."))));
+            });
+        }
+        function appliqueSas() {
+            demanderConfirmation(T("sas.titre", "Redirection TCP 23 du sas telnet"), [tiret(SAS && SAS.message), T("journalise", "L’état est relu avant et après, et l’action est journalisée.")], null, false, T("bouton.appliquer", "Appliquer"),
+                () => envoyerReglage('/sas-telnet', { confirme: true }, r => (r.d && r.d.message) || T("auto.rien", "Rien à changer.")));
+        }
+
         function rendreRedirections(lr, up) {
+            rendreDmz();
             const tb = $('bRed'); tb.replaceChildren();
             if (!lr) { $('nRed').textContent = ''; ligneVide(tb, 7, ERREURS.redirections || vide()); }
             else {
@@ -508,7 +546,7 @@
             $('nAuto').textContent = d.ecarts ? (d.ecarts > 1 ? T("auto.ecarts", "{n} écarts", { n: d.ecarts }) : T("auto.ecart", "{n} écart", { n: d.ecarts })) : T("auto.conforme", "tout est conforme");
             items.forEach(i => {
                 const tr = el('tr');
-                const neutre = { laissee: T("auto.laissee", "LAISSÉE TELLE QUELLE"), non_applicable: T("auto.non_applicable", "NON APPLICABLE") }[i.etat];   // #4211
+                const neutre = { laissee: T("auto.laissee", "LAISSÉE TELLE QUELLE"), non_applicable: T("auto.non_applicable", "NON APPLICABLE"), conflit: T("sas.conflit", "CONFLIT"), inconnu: T("sas.inconnu", "INCONNU") }[i.etat];   // #4211
                 cellule(tr, tiret(i.titre && T("auto.item." + i.id, i.titre))); cellule(tr, neutre ? pastille('cy', neutre) : pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? T("etat.conforme", "CONFORME") : T("etat.ecart", "ÉCART")));
                 cellule(tr, texteValeur(i.actuel)); cellule(tr, neutre ? '—' : texteValeur(i.cible)); cellule(tr, tiret(i.note || (i.pourquoi && T("auto.pourquoi." + i.id, i.pourquoi))));
                 const a = el('td', 'act');
@@ -632,6 +670,8 @@
         addEventListener('resize', annoncer);
 
         (window.sbxI18n ? window.sbxI18n.charger('freebox') : Promise.resolve()).catch(() => {}).then(charger);
+        // Lien direct (#4439, depuis l'onglet Captures du WAF) : /freebox/#redirections
+        if (location.hash === '#redirections') onglet('redirections');
         // Pas d'actualisation onglet masqué, pendant une confirmation ou une saisie ; 15 s en attente de validation, sinon 30 s.
         (function boucle() {
             const delai = STATUT && STATUT.etat === 'attente_validation' ? 15000 : 30000;

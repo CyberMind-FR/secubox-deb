@@ -36,6 +36,7 @@ profile secubox-freeboxctl /usr/sbin/freeboxctl flags=(enforce, attach_disconnec
   /etc/secubox/p2p.toml r,
   /etc/secubox/freebox.toml r,
   /etc/secubox/dns-lan.toml r,          # IPv6 stable de la box, DNS IPv6 attendu (#3769)
+  /etc/secubox/sas-telnet.toml r,       # demande du sas telnet (redirection_wan, mode), sans secret (#4439)
 
   /var/lib/secubox/freebox/ r,
   /var/lib/secubox/freebox/** rw,

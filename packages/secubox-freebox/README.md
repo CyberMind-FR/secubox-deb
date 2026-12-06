@@ -28,6 +28,12 @@ Connecteur de l'API Freebox OS (v0.1, lecture). Conception : `docs/dossiers/conn
   le contrôle (sonde, écriture relue, retour arrière) ; sinon la Freebox garde son DNS. Décisions dans l'audit
   (`dns_rendu_arret`, `dns_reprise_demarrage`, `dns_reprise_abandon`). Rien si la Freebox n'annonce pas la box.
 - Autoconfiguration : `GET /autoconfig` (écarts), `POST /autoconfig` {ids, confirme, confirme_dmz} (admin, droit « settings », audit ; la DMZ exige `confirme_dmz`).
+- DMZ (#4439) : `GET /dmz` (activée ? vers la box ou un autre appareil ?) ; `POST /dmz` {actif, confirme, confirme_dmz} (admin, double
+  confirmation, audit). Une DMZ qui vise un autre appareil n'est jamais modifiée.
+- Sas telnet (#4439) : `GET /sas-telnet`, `POST /sas-telnet` {confirme} ; élément `sas_telnet` de l'autoconfig. La redirection TCP 23 →
+  box (commentaire `SecuBox : sas telnet (port 23)`) suit la demande du sas (`/etc/secubox/sas-telnet.toml` : `redirection_wan`, `mode`),
+  posée/retirée aussi par le minuteur (`freeboxctl sas23-synchroniser`, 15 min). DMZ vers la box : rien d'écrit (le port 23 y passe déjà).
+  Règle tierce sur TCP 23 : conflit signalé, jamais écrasée. `secubox-freebox` est ajouté au groupe `secubox-sas-telnet` (lecture du TOML).
 - Écriture : `POST /pare-feu/ipv6` {actif, confirme:true} (réglage `ipv6_prefix_firewall` de la Freebox, `ipv6_firewall` sur les anciens firmwares ; un interrupteur global : le désactiver laisse entrer l'IPv6 vers tout le réseau) (admin, droit « settings », relecture, audit). Redirections de ports : celle du maillage distant (ci-dessous).
 - **Maillage distant (#3742)** : sur un rendez-vous qui déclare `[wireguard] public_endpoint` dans `/etc/secubox/p2p.toml`,
   `GET /maillage-distant` (lecture) rend la redirection IPv4 UDP du port annoncé vers la box, l'exception IPv6 et le dernier
