@@ -28,14 +28,15 @@ func TestPermise(t *testing.T) {
 }
 
 func TestAnalyser(t *testing.T) {
-	ok := []string{"http://1.1.1.1/bins.sh", "http://exemple.org:8080/x", "https://1.1.1.1/a?b=c", "tftp://1.1.1.1/mips"}
+	ok := []string{"http://1.1.1.1/bins.sh", "http://exemple.org:8080/x", "https://1.1.1.1/a?b=c", "tftp://1.1.1.1/mips",
+		"http://1.1.1.1:43689/i", "http://1.1.1.1:1024/x", "http://1.1.1.1:65535/x"}
 	for _, u := range ok {
 		if _, err := Analyser(u); err != nil {
 			t.Errorf("%s : %v", u, err)
 		}
 	}
 	ko := []string{"http://10.0.0.1/x", "http://192.168.1.1/x", "http://127.0.0.1/x", "http://[::1]/x", "http://[fe80::1]/x",
-		"http://1.1.1.1:22/x", "ftp://1.1.1.1/x", "tftp://1.1.1.1:6969/x", "http://u:p@1.1.1.1/x", "file:///etc/passwd", "tftp://1.1.1.1/"}
+		"http://1.1.1.1:22/x", "http://1.1.1.1:25/x", "http://1.1.1.1:465/x", "http://1.1.1.1:587/x", "http://1.1.1.1:1023/x", "ftp://1.1.1.1/x", "tftp://1.1.1.1:6969/x", "http://u:p@1.1.1.1/x", "file:///etc/passwd", "tftp://1.1.1.1/"}
 	for _, u := range ko {
 		if _, err := Analyser(u); err == nil {
 			t.Errorf("%s admise", u)
@@ -100,5 +101,22 @@ func TestChoisirIPv4DAbord(t *testing.T) {
 	l := []netip.Addr{netip.MustParseAddr("2a04:4e42::644"), netip.MustParseAddr("151.101.2.132")}
 	if o := Ordonner(l); o[0].String() != "151.101.2.132" || o[1].String() != "2a04:4e42::644" {
 		t.Fatal("IPv4 attendue")
+	}
+}
+
+// Contrôle à la connexion (#4455) : port haut d'un chargeur admis, courriel et SSH refusés, adresse privée refusée.
+func TestControlePorts(t *testing.T) {
+	cas := []struct {
+		adresse string
+		ok      bool
+	}{
+		{"1.1.1.1:43689", true}, {"1.1.1.1:80", true}, {"1.1.1.1:69", true}, {"1.1.1.1:1024", true},
+		{"1.1.1.1:25", false}, {"1.1.1.1:22", false}, {"1.1.1.1:465", false}, {"1.1.1.1:587", false},
+		{"1.1.1.1:1023", false}, {"10.0.0.1:43689", false},
+	}
+	for _, c := range cas {
+		if err := controle("tcp4", c.adresse, nil); (err == nil) != c.ok {
+			t.Errorf("%s : %v", c.adresse, err)
+		}
 	}
 }

@@ -60,8 +60,14 @@ var (
 	ErrHote   = errors.New("hôte refusé")
 )
 
-// PortsHTTP : ports admis pour HTTP(S) ; TFTP : 69 seulement.
+// PortsHTTP : ports bas admis pour HTTP(S) ; TFTP : 69 seulement.
 var PortsHTTP = map[int]bool{80: true, 443: true, 8080: true}
+
+// PortTCPAdmis : 80, 443, 8080 et tout port haut 1024-65535 (les chargeurs Mirai écoutent sur des ports hauts,
+// décision du 06/12, #4455). Les autres ports bas, courriel (25, 465, 587) compris, restent refusés.
+func PortTCPAdmis(p int) bool {
+	return PortsHTTP[p] || (p >= 1024 && p <= 65535)
+}
 
 // Analyser : URL notée en session → cible admise, ou erreur. Aucune résolution ici.
 func Analyser(brut string) (Cible, error) {
@@ -88,7 +94,7 @@ func Analyser(brut string) (Cible, error) {
 		}
 		c.Port = n
 	}
-	if (c.Schema == "tftp" && c.Port != 69) || (c.Schema != "tftp" && !PortsHTTP[c.Port]) {
+	if (c.Schema == "tftp" && c.Port != 69) || (c.Schema != "tftp" && !PortTCPAdmis(c.Port)) {
 		return Cible{}, ErrPort
 	}
 	if c.Hote == "" || len(c.Hote) > 253 || strings.ContainsAny(c.Hote, " %/\\@") {

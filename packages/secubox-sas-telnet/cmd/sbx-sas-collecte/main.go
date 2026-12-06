@@ -208,9 +208,10 @@ type tache struct {
 
 func main() {
 	essai := flag.String("essai", "", "collecte unique de cette URL (essai de l'administrateur, mêmes gardes)")
+	reprendre := flag.String("reprendre", "", "URL d'une session RÉELLE à retenter sans attendre 24 h (même passage, mêmes gardes)")
 	seulementSondes := flag.Bool("sondes", false, "sondes seulement, code de sortie 0 si toutes bloquées")
 	flag.Parse()
-	if *essai != "" {
+	if *essai != "" || *reprendre != "" {
 		if u, err := user.Current(); err != nil || u.Username != "secubox-sas-collecte" {
 			fmt.Fprintln(os.Stderr, "--essai : seulement sous l'uid du collecteur (systemd-run --uid=secubox-sas-collecte -p ... ), jamais en root")
 			os.Exit(2)
@@ -271,7 +272,7 @@ func main() {
 					continue
 				}
 				vu[i.Valeur] = true
-				if t, err := time.Parse(time.RFC3339, ix.URLs[i.Valeur]); err == nil && maintenant.Sub(t) < 24*time.Hour {
+				if t, err := time.Parse(time.RFC3339, ix.URLs[i.Valeur]); err == nil && maintenant.Sub(t) < 24*time.Hour && i.Valeur != *reprendre {
 					continue
 				}
 				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, famille: s.Famille})
@@ -280,6 +281,17 @@ func main() {
 	}
 	if len(taches) > parPassage {
 		taches = taches[:parPassage]
+	}
+	if *reprendre != "" {
+		// Seulement une URL vue dans une session réelle ; sinon rien n'est tenté.
+		var seule []tache
+		for _, t := range taches {
+			if t.url == *reprendre {
+				seule = []tache{t}
+				break
+			}
+		}
+		taches = seule
 	}
 	for _, t := range taches {
 		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille}

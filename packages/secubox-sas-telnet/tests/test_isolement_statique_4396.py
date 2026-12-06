@@ -94,7 +94,8 @@ def test_collecteur_borne_4428():
     assert regles[-3].startswith("counter drop")
     for plage in ("10.0.0.0/8", "127.0.0.0/8", "192.168.0.0/16", "169.254.0.0/16", "fe80::/10", "fc00::/7"):
         assert plage in c
-    assert "tcp dport { 80, 443, 8080 } ct state new accept" in c and "udp dport 69 ct state new" in c
+    assert "tcp dport { 80, 443, 8080, 1024-65535 } ct state new accept" in c
+    assert not any(p in c for p in (" 25,", " 465", " 587", " 22,")) and "udp dport 69 ct state new" in c
 
 
 def test_bannis_rediriges_port_23_seulement_4428():

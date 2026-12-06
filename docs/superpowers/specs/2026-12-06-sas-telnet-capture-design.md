@@ -206,7 +206,7 @@ Décision du propriétaire du 06/12 : la collecte est active par défaut (`colle
 Le postinst n'ajoute la clé que si elle manque.
 
 - `sbx-sas-collecte` tourne hors du sas. Une minuterie le lance toutes les 5 minutes, sous l'utilisateur `secubox-sas-collecte`, avec AppArmor enforce sans aucun droit d'exécution.
-- Il lit les URL des sessions dans `analyse.json`, puis rejoue un GET HTTP(S) sur les ports 80, 443 ou 8080, ou un RRQ TFTP sur le port 69. Une redirection n'est suivie que vers le même hôte, le même schéma et le même port.
+- Il lit les URL des sessions dans `analyse.json`, puis rejoue un GET HTTP(S) sur les ports 80, 443, 8080 ou tout port TCP 1024-65535 (décision du 06/12, #4455 : les chargeurs Mirai écoutent sur des ports hauts ; 25, 465, 587 et les autres ports bas restent refusés, au contrôle Go comme dans nft), ou un RRQ TFTP sur le port 69. Une redirection n'est suivie que vers le même hôte, le même schéma et le même port.
 - Une adresse privée, de boucle, lien-local, de maillage, de documentation ou de multidiffusion est refusée trois fois : par la garde logicielle sur l'adresse résolue, par le dialer au moment du connect, puis par le noyau (`IPAddressDeny` et la chaîne nft `collecte` propre à l'uid).
 - Plafonds : 20 Mo, 30 s, une tentative par URL et par 24 h, 20 par passage.
 - Le résultat est rangé dans `/data/secubox/sas/echantillons/<sha256>.zip`, en WinZip AES-256 (AE-2), mot de passe `infected`. Le brut reste en mémoire et n'est jamais écrit. Le dossier est un montage lié noexec, nosuid, nodev.
