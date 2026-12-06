@@ -348,6 +348,9 @@ class Freebox:
         # #4211 : une DMZ active vers un AUTRE appareil est un choix du propriétaire, laissé tel quel (jamais un écart).
         if self._dmz_tierce(cur["dmz"], ip_box):
             par["dmz"].update(conforme=True, etat="laissee", note="DMZ vers %s, un autre appareil : laissée telle quelle." % cur["dmz"]["ip"])
+        # #4439 : conflit (règle manuelle sur TCP 23) ou demande illisible : rien à appliquer, mais jamais affiché « conforme ».
+        if "sas_telnet" in par and par["sas_telnet"]["actuel"]["etat"] in ("conflit", "inconnu"):
+            par["sas_telnet"]["etat"] = par["sas_telnet"]["actuel"]["etat"]
         # #4211 : la box ne sert pas le DNS sur le LAN → la proposer comme DNS couperait le réseau ; non applicable.
         if not self.sonde_dns(ip_box):
             par["dns"].update(conforme=True, etat="non_applicable", note="Non applicable : la box ne sert pas le DNS sur le LAN "
@@ -839,6 +842,8 @@ class Freebox:
         voulu = a["voulue"]
         regles = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict) and r.get("comment") == COMMENTAIRE_SAS]
         regles = self._par_id(regles)
+        if a["etat"] != "absente" and not regles:
+            raise C.ErreurFreebox("La règle SecuBox du port 23 a changé entre deux lectures : rien n'a été écrit, relancez.")
         if a["etat"] == "absente":
             self.client.ecrire("POST", "fw/redir/", voulu)
             geste = "creee"

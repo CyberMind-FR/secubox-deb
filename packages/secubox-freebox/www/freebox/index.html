@@ -546,7 +546,7 @@
             $('nAuto').textContent = d.ecarts ? (d.ecarts > 1 ? T("auto.ecarts", "{n} écarts", { n: d.ecarts }) : T("auto.ecart", "{n} écart", { n: d.ecarts })) : T("auto.conforme", "tout est conforme");
             items.forEach(i => {
                 const tr = el('tr');
-                const neutre = { laissee: T("auto.laissee", "LAISSÉE TELLE QUELLE"), non_applicable: T("auto.non_applicable", "NON APPLICABLE") }[i.etat];   // #4211
+                const neutre = { laissee: T("auto.laissee", "LAISSÉE TELLE QUELLE"), non_applicable: T("auto.non_applicable", "NON APPLICABLE"), conflit: T("sas.conflit", "CONFLIT"), inconnu: T("sas.inconnu", "INCONNU") }[i.etat];   // #4211
                 cellule(tr, tiret(i.titre && T("auto.item." + i.id, i.titre))); cellule(tr, neutre ? pastille('cy', neutre) : pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? T("etat.conforme", "CONFORME") : T("etat.ecart", "ÉCART")));
                 cellule(tr, texteValeur(i.actuel)); cellule(tr, neutre ? '—' : texteValeur(i.cible)); cellule(tr, tiret(i.note || (i.pourquoi && T("auto.pourquoi." + i.id, i.pourquoi))));
                 const a = el('td', 'act');

@@ -7,7 +7,8 @@ case "$1" in
       adduser --system --ingroup secubox --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-freebox >/dev/null
     # #4439 : lecture de la demande du sas telnet (/etc/secubox/sas-telnet.toml, 0640 root:secubox-sas-telnet, sans secret).
-    # Seulement si le sas est installé ; son postinst crée le groupe. Installé après : relancer « dpkg-reconfigure secubox-freebox ».
+    # Seulement si le sas est installé ; son postinst crée le groupe. Les unités rendent inaccessibles les autres dossiers du sas
+    # (InaccessiblePaths) : le groupe n'ouvre que ce TOML. Installé après : relancer « dpkg-reconfigure secubox-freebox ».
     if getent group secubox-sas-telnet >/dev/null && ! id -nG secubox-freebox | tr ' ' '\n' | grep -qx secubox-sas-telnet; then
       adduser secubox-freebox secubox-sas-telnet >/dev/null || true
     fi

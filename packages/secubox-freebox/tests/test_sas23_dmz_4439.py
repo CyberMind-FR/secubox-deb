@@ -251,3 +251,16 @@ def test_profil_et_unite():
     prof = (RACINE / "apparmor" / "usr.sbin.freeboxctl").read_text()
     assert "/etc/secubox/sas-telnet.toml r," in prof and "deny /etc/secubox/secrets/** rw," in prof
     assert "ExecStart=/usr/sbin/freeboxctl sas23-synchroniser" in (RACINE / "systemd" / "secubox-freebox-maillage.service").read_text()
+
+
+def test_autoconfig_conflit_jamais_affiche_conforme(tmp_path):
+    manuelle = _regle(3, 23, 23, 23, proto="tcp", lan_ip="192.168.1.50")
+    svc, _, _ = _pret(tmp_path, [ok({"ipv6_firewall": True}), ok({"dns": [IP]}), DMZ_BOX, ok([]), ok([]), ok([manuelle]), DMZ_BOX])
+    svc.client.ouvrir_session()
+    item = {i["id"]: i for i in svc.autoconfig(IP, None, ON)["items"]}["sas_telnet"]
+    assert item["etat"] == "conflit" and "Conflit" in item["note"]
+
+
+def test_unites_isolent_les_dossiers_du_sas():
+    for u in ("secubox-freebox.service", "secubox-freebox-maillage.service", "secubox-freebox-dns-relais.service"):
+        assert "InaccessiblePaths=-/run/secubox-sas-telnet -/var/lib/secubox-sas-telnet -/data/secubox/sas" in (RACINE / "systemd" / u).read_text()

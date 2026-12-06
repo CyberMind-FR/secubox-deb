@@ -43,3 +43,5 @@ SystemCallArchitectures=native
 CapabilityBoundingSet=
 UMask=0027
 ReadWritePaths=/var/lib/secubox/freebox
+# #4439 : le groupe secubox-sas-telnet ne sert qu'à lire /etc/secubox/sas-telnet.toml ; le reste du sas reste hors de portée.
+InaccessiblePaths=-/run/secubox-sas-telnet -/var/lib/secubox-sas-telnet -/data/secubox/sas
