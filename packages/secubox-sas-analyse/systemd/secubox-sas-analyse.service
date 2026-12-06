@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Analyse des échantillons du sas telnet (#4460) : un passage par minuterie. Contenu déchiffré EN MÉMOIRE, passé à
+# clamscan/file par stdin et à YARA en données : jamais écrit, jamais exécuté. Réputation par empreinte seulement.
+[Unit]
+Description=SecuBox sas telnet — analyse des échantillons (ClamAV, YARA, ELF, réputation par empreinte)
+After=network-online.target data-secubox-sas-echantillons.mount
+ConditionPathIsDirectory=/data/secubox/sas/echantillons
+
+[Service]
+Type=oneshot
+User=secubox-sas-analyse
+Group=secubox-sas-analyse
+SupplementaryGroups=secubox-sas-telnet
+AppArmorProfile=secubox-sas-analyse
+# Clés lues par systemd (root) et remises au seul passage ; absentes : repli vide = « non configuré ».
+LoadCredential=vt:/etc/secubox/secrets/sas-virustotal.key
+SetCredential=vt:
+LoadCredential=abusech:/etc/secubox/secrets/abuse-ch.key
+SetCredential=abusech:
+ExecStart=/usr/sbin/sbx-sas-analyse
+TimeoutStartSec=30min
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+# clamscan charge ses bases en mémoire (~1 Go) ; sans ClamAV le passage reste sous 100 Mo.
+MemoryMax=1800M
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/data/secubox/sas/analyse /var/lib/secubox-sas-analyse /var/log/secubox/audit.log
+NoExecPaths=/data /var/lib/secubox-sas-analyse
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027

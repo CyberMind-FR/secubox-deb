@@ -171,6 +171,10 @@ jobs:
             chemin: packages/secubox-hardening/tests
           - suite: secubox-waf-ratelimit
             chemin: packages/secubox-waf-ng/tests/test_ratelimit_par_source_4091.py
+          # Analyse des échantillons du sas telnet (#4460) : zip AES en mémoire, réputation simulée, partage refusé
+          # par défaut. YARA sauté si python3-yara manque sur le runner.
+          - suite: secubox-sas-analyse
+            chemin: packages/secubox-sas-analyse/tests
           # Le Coffre P1 (#1367) : MK, serrures, compartiments, journal chaîné, API.
           - suite: secubox-vault
             chemin: packages/secubox-vault/tests

@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+case "$1" in
+  configure)
+    getent group secubox >/dev/null || addgroup --system secubox >/dev/null
+    getent group secubox-sas-telnet >/dev/null || addgroup --system secubox-sas-telnet >/dev/null
+    getent group secubox-sas-analyse >/dev/null || addgroup --system secubox-sas-analyse >/dev/null
+    id -u secubox-sas-analyse >/dev/null 2>&1 || \
+      adduser --system --ingroup secubox-sas-analyse --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin secubox-sas-analyse >/dev/null
+    # Lit les zips par le groupe du sas ; jamais membre d'un groupe qui ouvre les secrets.
+    adduser secubox-sas-analyse secubox-sas-telnet >/dev/null 2>&1 || true
+    adduser secubox-sas-analyse secubox >/dev/null 2>&1 || true
+    if [ -f /var/log/secubox/audit.log ] && command -v setfacl >/dev/null 2>&1; then
+      setfacl -m u:secubox-sas-analyse:w /var/log/secubox/audit.log || true
+    fi
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-telnet /data/secubox/sas/analyse
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/demandes
+    chown root:secubox-sas-analyse /etc/secubox/sas-analyse.toml
+    chmod 0640 /etc/secubox/sas-analyse.toml
+    if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse || echo "secubox-sas-analyse : profil AppArmor non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse-api || echo "secubox-sas-analyse : profil de l'API non chargé" >&2
+    fi
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      systemctl enable --now secubox-sas-analyse.timer >/dev/null 2>&1 || true
+      systemctl enable secubox-sas-analyse-api.service >/dev/null 2>&1 || true
+      systemctl restart secubox-sas-analyse-api.service || echo "secubox-sas-analyse : API non démarrée" >&2
+      # Premier passage en tâche de fond : jamais bloquant pour dpkg.
+      systemctl start --no-block secubox-sas-analyse.service || true
+      if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+        systemctl reload nginx >/dev/null 2>&1 || true
+      fi
+    fi
+    ;;
+esac
+#DEBHELPER#
+exit 0
