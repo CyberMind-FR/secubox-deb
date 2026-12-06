@@ -1,3 +1,13 @@
+secubox-security-posture (2.10.20-1~trixie1) trixie; urgency=medium
+
+  * Filtres WAF de l IA en observation décidée par la box cible (ref #4486) :
+    [filtres_ia] mode = "observation"|"ban" dans cve-triage.toml ; absent, une
+    box déjà armée garde ses bans (gk2), une box nouvelle démarre en detect
+    (touche journalisée, aucun ban) ; plafonds levés en observation ; lister
+    et appliquer rendent mode.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:14:46 +0100
+
 secubox-security-posture (2.10.19-1~trixie1) trixie; urgency=medium
 
   * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4343).
