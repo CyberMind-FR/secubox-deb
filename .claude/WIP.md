@@ -9,6 +9,7 @@
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
+- ⬜ **Next Up (2026-12-06, #4489)** : sas multi-sites déployé (gk1 collecte, remontée vers gk2 validée sur une session) : vérifier quelques jours les sessions réelles de gk1 dans la vue Captures de gk2 (pastille 📍 gk1) et la première charge remontée + analysée, puis `closes #4489`.
 - ⬜ **Next Up (2026-12-06, #4486)** : filtres IA sur gk1 en observation (581, `detect`) : mesurer les touches `ia_filtres_*` de gk1 (waf-threats.log, action detect) quelques jours, puis décider `mode = "ban"` sur gk1 ; porter les cibles dans le paquet secubox-ai ; /boot de gk1 plein à traiter.
 - ⬜ **Next Up (2026-12-06, #4484)** : gk1 en DMZ : valider depuis Internet (lgm.kerma.eu, courrier, 8080), puis passer `mode = "protection"` dans dmz-redirections.toml ; ensuite `closes #4484`.
 - ⬜ **Next Up (2026-12-06, #4427)** : WAF 1.76.13 installé sur gk2 ; le propriétaire vérifie /waf/ › Campaigns en en-US (tuiles, bas de page, cartes, « 🕒 Premières tentatives »), puis `closes #4427`.

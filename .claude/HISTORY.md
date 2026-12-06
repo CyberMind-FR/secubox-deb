@@ -9,6 +9,32 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Sas telnet multi-sites : installable partout, gk1 en collecte seule, remontée vers gk2 par le maillage (ref #4489)
+
+- Constat : `interface_wan = "eth2"` en dur (défaut Go + TOML) ; sur gk1, la règle nft « sas telnet (#4435) » sans pont
+  ni conteneur venait de `secubox-toolbox` (`secubox-blacklist.nft`, chaîne `enforce`, chargée sur TOUTES les box avec
+  `iifname "eth2"` en dur). Corrigée à la source : plus d'interface nommée, la règle ne vise que les connexions traduites
+  par la table du sas vers 10.231.23.2:2323 (inerte sans sas).
+- PR #4490 (+ correctifs #4491 nginx, #4493 AppArmor) : secubox-sas-telnet 0.7.2 (`interface_wan = "auto"` = route
+  IPv4 par défaut ; site = nom court de l'hôte ; routes `/remontee/` en lecture, compte de service Ed25519 `sas-lecture`
+  lié au chemin et à l'audience, publiées sur l'écouteur maillé :8799 de l'annuaire via `secubox-mesh.d` ; tireur
+  `secubox-sas-remontee` toutes les 5 min, clé root 0600 par LoadCredential, AppArmor enforce, `IPAddressAllow=10.10.0.0/24` ;
+  rangement `/data/secubox/sas/sites/<site>/` ; API fusionnée et marquée `site` ; `secubox-sas-telnetctl remontee
+  cle|autoriser|ajouter|retour|etat`) ; secubox-core 1.8.59 (compte `sas-lecture`) ; secubox-sas-analyse 0.1.10
+  (charges des sites analysées, fiches distantes en liste fermée) ; secubox-toolbox 2.13.20 ; secubox-waf-ng 1.76.25
+  (vue Captures : pastille 📍 site). Relecture sécurité : 0 bloquant, importants corrigés avant fusion.
+- Publié apt. Installé : gk2 (core 1.8.59, toolbox 2.13.20, sas-telnet 0.7.1 — 0.7.2 publiée, arrivera par majauto, `eth2` explicite —,
+  sas-analyse, waf-ng) ; gk1 (core 1.8.59, toolbox 2.13.20, sas-telnet 0.7.2 ; ni analyse ni waf-ng 1.76.25).
+- gk1 : WAN résolu `eth2`, preuve d'isolement 15 essais / 0 fuite, redirection 23 active (mode observation, collecte
+  active). Clé publique sas-lecture de gk2 reconnue sur gk1 ; gk2 : site gk1 (10.10.0.8) ajouté.
+- Validation : session telnet réelle depuis le poste (sortie publique de gk2, protégée sur gk1) vers lgm.kerma.eu:23 →
+  DNAT gk1 → captée (`20261206T150732Z-1c0cad7e482c`, décor arm7) → tirée par gk2 (`ok`, AppArmor enforce) → API de gk2 :
+  session marquée `site = gk1`, 6 événements ; `secubox-sas-analyse` passe `success`. lgm.kerma.eu 302, 25/465/993/995/4190
+  ouverts depuis l'extérieur après déploiement. Charge gk1 ~2, gk2 ~6,7.
+- Limites : aucune charge (zip) encore remontée (aucune collectée sur gk1 à ce jour) ; la pastille de la vue n'a pas été
+  regardée en session (code et paquet vérifiés seulement) ; les essais depuis l'hôte (10.231.23.1) ne sont jamais journalisés
+  par conception ; `test_page_attaquants_2354` (waf-ng) échoue déjà sur master ; une box hors maillage ne peut pas remonter.
+
 ## 2026-12-06 — Filtres WAF de l'IA propagés à gk1, en observation (ref #4486)
 
 - `secubox-security-posture` 2.10.20 (#4487) : `[filtres_ia] mode = "observation"|"ban"` (cve-triage.toml), décidé
