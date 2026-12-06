@@ -9,6 +9,23 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Filtres WAF de l'IA propagés à gk1, en observation (ref #4486)
+
+- `secubox-security-posture` 2.10.20 (#4487) : `[filtres_ia] mode = "observation"|"ban"` (cve-triage.toml), décidé
+  par la box cible ; absent, une box déjà armée garde `escalate` (gk2), une box nouvelle passe en `detect` (touche
+  journalisée, requête passée, aucun ban) ; plafonds levés en observation ; `lister`/`appliquer` rendent `mode`.
+  2.10.21 (#4488) : une catégorie à mode fixé intacte (gk1 : `product_absent_probes` en escalate, graine d'un ancien
+  waf-rules.json) ne bloque plus l'écriture. sbxwaf inchangé (mode detect existant) : waf-ng non republié.
+- Relais gk0 (POC `~/poc-secubox-ai/relais/filtres.py`, hors dépôt) : `filtres-cibles.json` (gk2 = référence, gk1 =
+  https://admin.gk1.secubox.in/api/v1, aud gk1 ; gk0 n'a pas de route vers 10.10.0.x, le vhost passe par HAProxy gk2
+  puis le maillage), clé ai-filtres propre à gk1 (kid 909de580…, `wafctl cle-ai-filtres ajouter`), journal
+  `filtres-gk1.jsonl` ; chaque tour : en vigueur sur gk2 (liste signée ∩ journal) non encore reçus par la cible.
+- Publié apt, installé sur gk1 (2.10.21) ; rattrapage réel : 581/581 appliqués, 0 rejet ; gk1 : ia_filtres_critique
+  254, haute 229, moyenne 98, tous `detect` ; sbxwaf rechargé sans rejet ; lgm.kerma.eu 302 ; aucun ban ia-.
+- Limites : touche detect non provoquée (sbxwaf ignore les sources privées) ; gk2 non réinstallé (reste 2.10.19,
+  majauto lui apportera 2.10.21 : escalate gardé, testé) ; paquet secubox-ai (veille/client.py) toujours mono-cible ;
+  /boot de gk1 plein (noyau 6.12.118 et initramfs-tools `iF`, apt rend 100) ; poc-relais arrêté ce jour.
+
 ## 2026-12-06 — gk1 en DMZ du routeur LGM : redirections reprises et protégées, secubox-dmz (ref #4484 ; webui #4482)
 
 - Nouveau paquet `secubox-dmz` 0.1.1 + `secubox-haproxy` 1.14.12 (garde publique : hors LAN/maillage, et depuis la
