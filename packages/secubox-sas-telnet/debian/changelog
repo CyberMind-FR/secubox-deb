@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.7.1-1~trixie1) trixie; urgency=medium
+
+  * Écouteur maillé : plus de directive déjà posée par secubox-proxy.conf (proxy_buffering, proxy_read_timeout) ; nginx -t refusait le fichier et le postinst le retirait (constaté sur gk2) (ref #4489).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:53:58 +0100
+
 secubox-sas-telnet (0.7.0-1~trixie1) trixie; urgency=medium
 
   * Multi-sites (ref #4489) : interface_wan = "auto" par défaut (route IPv4 par défaut, plus d'eth2 en dur) ; nom de site (sas-remontee.toml, défaut = nom court de l'hôte) porté par chaque session et charge.
