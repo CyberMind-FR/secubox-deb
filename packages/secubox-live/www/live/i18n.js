@@ -9,12 +9,15 @@
  *  - Une page appelle `sbxI18n.charger('<module>')`, puis `T('clé', 'texte français', {var: valeur})`.
  *    Les éléments HTML statiques portent `data-i18n="clé"` (texte) ou `data-i18n-attr="title:clé;placeholder:clé2"`.
  *  - Catalogue : /<module>/i18n/<langue>.json, objet plat { "clé": "texte" } ; variables `{nom}`.
- *  - Langue : celle du PROFIL de l'utilisateur connecté (GET /api/v1/auth/langue, #4337), qui met à jour le cache
- *    `sbx_lang` ; hors connexion ou sans réponse sous 1,5 s : `sbx_lang`, sinon celle du navigateur, sinon fr-FR.
+ *  - Langue, dans l'ordre : PROFIL de l'utilisateur connecté (GET /api/v1/auth/langue, #4337, qui met à jour le cache
+ *    `sbx_lang`) > `sbx_lang` > langue PAR DÉFAUT de la box (GET /api/v1/auth/langue/defaut, lecture anonyme, #4386,
+ *    cachée dans `sbx_lang_box`) > navigateur > fr-FR. Chaque lecture distante est bornée à 1,5 s.
  *    `choisir()` l'envoie au profil (POST), échec silencieux hors connexion.
  *  - Repli : en-GB → en-US → français ; de-DE, es-ES, it-IT → français. Clé absente : le texte français.
  *  - Jamais traduits : routes, clés JSON, unités, chemins, noms de paquets, clés de configuration.
  *  - Aucune dépendance, aucune requête hors de la box ; si ce fichier manque, la page reste en français.
+ *  - Lot G (#4382) : chaque fetch/XHR de MÊME ORIGINE porte `X-SBX-Lang` (langue active, sinon détectée) pour que
+ *    l'API ajoute `message` traduit à ses erreurs ; jamais vers une autre origine, jamais si la page l'a déjà posé.
  */
 (function (W) {
     'use strict';
@@ -22,7 +25,7 @@
     var LANGUES = ['fr-FR', 'en-US', 'en-GB', 'de-DE', 'es-ES', 'it-IT'];
     var REPLI = { 'en-GB': ['en-US'] };   // de-DE, es-ES, it-IT : directement le français (#4335)
     var cat = {}, langue = 'fr-FR', module = null, profilP = null;
-    var URL_PROFIL = '/api/v1/auth/langue', DELAI_PROFIL = 1500;
+    var URL_PROFIL = '/api/v1/auth/langue', URL_DEFAUT = '/api/v1/auth/langue/defaut', DELAI_PROFIL = 1500, defautP = null;
 
     function normaliser(l) {
         l = String(l || '').replace('_', '-');
@@ -35,6 +38,7 @@
     }
     function detecter() {
         try { var g = normaliser(localStorage.getItem('sbx_lang')); if (g) return g; } catch (e) { /* stockage indisponible */ }
+        try { var b = exacte(localStorage.getItem('sbx_lang_box')); if (b) return b; } catch (e) { /* stockage indisponible */ }
         var nav = (W.navigator && (W.navigator.languages || [W.navigator.language])) || [];
         for (var i = 0; i < nav.length; i++) { var n = normaliser(nav[i]); if (n) return n; }
         return 'fr-FR';
@@ -68,6 +72,22 @@
             })
             .catch(function () { return null; }));
         return profilP;
+    }
+    // ── Langue par défaut de la box (#4386) : lecture anonyme, gardée dans `sbx_lang_box` (lu par detecter, et par la
+    // barre latérale au chargement suivant). null : le défaut est retiré, le navigateur décide. Échec : cache inchangé.
+    function defautBox() {
+        if (defautP) return defautP;
+        if (typeof fetch !== 'function') return (defautP = Promise.resolve(null));
+        defautP = borne(fetch(URL_DEFAUT, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : undefined; })
+            .then(function (d) {
+                if (!d || typeof d !== 'object' || !('langue' in d)) return null;
+                var l = exacte(d.langue);
+                try { if (l) localStorage.setItem('sbx_lang_box', l); else localStorage.removeItem('sbx_lang_box'); } catch (e) { /* cache non gardé */ }
+                return l;
+            })
+            .catch(function () { return null; }));
+        return defautP;
     }
     function envoyer(l) {
         if (typeof fetch !== 'function') return Promise.resolve(false);
@@ -120,7 +140,7 @@
         module = mod;
         var n = normaliser(l);
         if (n) return chargerEn(n);
-        return profil().then(function (p) { return chargerEn(p || detecter()); });
+        return Promise.all([profil(), defautBox()]).then(function (r) { return chargerEn(r[0] || detecter()); });
     }
     function chargerEn(l) {
         langue = l;
@@ -142,8 +162,44 @@
         return envoyer(n).then(function () { return module ? charger(module, n) : n; });
     }
 
+    // ── En-tête X-SBX-Lang (#4382) : la langue suit les requêtes de la page vers sa propre box, rien d'autre ne change.
+    var ENTETE = 'X-SBX-Lang';
+    function langueCourante() { return module ? langue : detecter(); }
+    function memeOrigine(u) {
+        try { return new URL(String(u), W.location.href).origin === W.location.origin; } catch (e) { return false; }
+    }
+    if (typeof W.fetch === 'function' && !W.fetch.__sbxLang) {
+        var fetchOrig = W.fetch;
+        var fetchLang = function (entree, init) {
+            try {
+                var url = (entree && typeof entree === 'object' && 'url' in entree) ? entree.url : entree;
+                if (memeOrigine(url)) {
+                    var base = (init && init.headers) || (entree && typeof entree === 'object' && entree.headers) || undefined;
+                    var h = new Headers(base);
+                    if (!h.has(ENTETE)) {
+                        h.set(ENTETE, langueCourante());
+                        init = Object.assign({}, init || {}, { headers: h });
+                    }
+                }
+            } catch (e) { /* requête laissée telle quelle */ }
+            return fetchOrig.call(W, entree, init);
+        };
+        fetchLang.__sbxLang = true;
+        W.fetch = fetchLang;
+    }
+    if (W.XMLHttpRequest && W.XMLHttpRequest.prototype && !W.XMLHttpRequest.prototype.__sbxLang) {
+        var P = W.XMLHttpRequest.prototype, ouvrir = P.open, envoyerX = P.send, poser = P.setRequestHeader;
+        P.open = function (m, u) { this.__sbxMeme = memeOrigine(u); this.__sbxPose = false; return ouvrir.apply(this, arguments); };
+        P.setRequestHeader = function (n) { if (String(n).toLowerCase() === 'x-sbx-lang') this.__sbxPose = true; return poser.apply(this, arguments); };
+        P.send = function () {
+            try { if (this.__sbxMeme && !this.__sbxPose) poser.call(this, ENTETE, langueCourante()); } catch (e) { /* état inattendu */ }
+            return envoyerX.apply(this, arguments);
+        };
+        P.__sbxLang = true;
+    }
+
     W.sbxI18n = { charger: charger, choisir: choisir, appliquer: appliquer, T: T, langues: LANGUES.slice(),
                   langue: function () { return langue; }, normaliser: normaliser, detecter: detecter,
-                  catalogue: catalogue, profil: profil, version: 3 };
+                  catalogue: catalogue, profil: profil, defautBox: defautBox, entete: ENTETE, version: 5 };
     if (!W.T) W.T = T;
 })(window);
