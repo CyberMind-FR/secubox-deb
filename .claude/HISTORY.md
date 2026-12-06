@@ -9,6 +9,21 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Page de suivi de la DMZ /dmz/ : API dédiée, gestes par double tampon (ref #4482)
+
+- PR #4492 + #4494 fusionnées ; secubox-dmz 0.2.1 et secubox-hub 1.13.25 (dmz → espace Protection) publiés sur apt.secubox.in.
+- Page Aurora `/dmz/` (chaîne, tuiles + mini-séries 24 h, tableau, protections, certificats, AuthWatch, événements, ajout) ; API
+  `secubox-dmz-api` (socket /run/secubox/dmz.sock, utilisateur secubox-dmz, AppArmor enforce), ctl : `releve` (lecture seule),
+  `modifier <acteur>`, `revenir <acteur>` (ombre → validation → copie → swap atomique → audit), sudoers à argv exact.
+- Paquet inerte : plus de réglage créé, plus d'`appliquer` relancé à l'installation ; appliquer inactif jamais posé = aucun geste.
+- gk1 : 0.2.1 installé ; empreintes nft (table secubox_dmz, chaîne dmz_entree), réglage, cfg.d, hotes-dmz, routes WAF, `applique`
+  et nombre d'audits dmz_applique IDENTIQUES avant/après ; lgm.kerma.eu 302, courrier 25/465/993/995/4190 joignables ; relevé réel
+  (sondes OK, certificat lgm.kerma.eu au 06/03/2027) ; admin.gk1 /dmz/ 200, /api/v1/dmz/releve 401 sans jeton.
+- gk2 : 0.2.1 installé (secubox-haproxy monté 1.14.11 → 1.14.12 par la dépendance, haproxy.cfg inchangé) ; aucun réglage, aucune
+  table nft, aucun appliquer ni certificat, 0 audit dmz ; page 200 « Aucune redirection déclarée ». Admin 200 avant/après, pas de
+  redémarrage de l'agrégateur ; secubox-hub 1.13.25 NON installé (son postinst relance l'agrégateur).
+- VALIDATION : NON TESTÉE en session d'administrateur (rendu avec les vraies données de gk1, gestes) ; aucun geste réel lancé.
+
 ## 2026-12-06 — Sas telnet multi-sites : installable partout, gk1 en collecte seule, remontée vers gk2 par le maillage (ref #4489)
 
 - Constat : `interface_wan = "eth2"` en dur (défaut Go + TOML) ; sur gk1, la règle nft « sas telnet (#4435) » sans pont
