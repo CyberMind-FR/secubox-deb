@@ -18,6 +18,8 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /usr/sbin/sbx-sas-analyse r,
   /usr/bin/python3* rix,
   /usr/bin/clamscan rix,
+  # Décompression UPX (#4468) : l outil lit et écrit dans le tmpfs privé ; l échantillon n y est jamais exécutable.
+  /usr/bin/upx-ucl Cx -> upx,
   /usr/bin/file rix,
   /usr/lib/secubox/sas-analyse/ r,
   /usr/lib/secubox/sas-analyse/** r,
@@ -71,4 +73,18 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   network inet dgram,
   network inet6 dgram,
   network unix stream,
+
+  # Sous-profil de upx (#4468) : il lit un fichier HOSTILE ; sans réseau, sans clés, sans résultats ni audit, il
+  # n'écrit que sa copie de travail du tmpfs privé.
+  profile upx {
+    #include <abstractions/base>
+    /usr/bin/upx-ucl mr,
+    owner /tmp/upx-*/ r,
+    owner /tmp/upx-*/* rw,
+    deny /tmp/** x,
+    deny /data/** rwx,
+    deny /run/credentials/** r,
+    deny /var/log/** w,
+    deny network,
+  }
 }

@@ -17,7 +17,7 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import VERSION, bans, local, reputation, zipae
+from . import VERSION, bans, famille, local, rapport, reputation, zipae
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -197,6 +197,10 @@ def passage() -> int:
             r.update({"sha256": sha, "versions_locales": vloc, "t_local": rfc(maintenant())})
             change = True
         rep = r.setdefault("reputation", {})
+        change |= _poser(r, "liens", reputation.liens(sha))
+        if conf["reputation"] and perime(rep.get("circl"), conf["cache_h"]):
+            rep["circl"] = reputation.circl(sha) | {"t": rfc(maintenant())}  # sans clé (#4468)
+            change = True
         if not conf["reputation"]:
             pass  # rien ne sort : les derniers résultats restent affichés tels quels
         else:
@@ -228,8 +232,11 @@ def passage() -> int:
                     rep["urlhaus"] = {"etat": "connu" if "connu" in pires else "erreur" if "erreur" in pires
                                       else "inconnu", "urls": res, "t": rfc(maintenant())}
                     change = True
+        fiche = index.get(sha) if isinstance(index.get(sha), dict) else {}
+        change |= _poser(r, "famille", famille.statut(r, fiche))
         if change:
             ecrire_json(chemin, r)
+        rapport.ecrire(ANALYSE, sha, r, fiche, ECHANTILLONS)
     traiter_demandes(conf, cab)
     # Plan de ban sur malware livré (#4466) : appliqué par root (secubox-sas-telnetctl bannir-malware).
     ecrire_json(ANALYSE / "bans.json", {"t": rfc(maintenant()), "bans": bans.calculer(ECHANTILLONS, ANALYSE, HOTE)})

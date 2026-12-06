@@ -6,6 +6,7 @@
 
   GET  /etat        services configurés ou non, quotas, réglage de partage — sans clé ni adresse (require_lecture)
   GET  /resultats   résultats par empreinte : ClamAV, YARA, ELF, VirusTotal, MalwareBazaar, URLhaus (require_jwt)
+  GET  /rapport/<sha256>  rapport SOC Markdown sans adresse IP réelle (require_jwt, #4468)
   POST /partage     DEMANDE d'envoi d'un échantillon à MalwareBazaar (require_jwt) : refusée tant que
                     partage_echantillons = false ; double confirmation (en-tête de geste + 12 premiers caractères
                     de l'empreinte) ; auditée ; exécutée par sbx-sas-analyse qui relit le réglage.
@@ -20,7 +21,7 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from secubox_core.auth import require_jwt, require_lecture
@@ -102,6 +103,22 @@ def resultats(limite: int = 500):
             if isinstance(r, dict):
                 out[n[:-5]] = r
     return {"resultats": out}
+
+
+@app.get("/rapport/{sha}", dependencies=[Depends(require_jwt)])
+def rapport(sha: str):
+    """Rapport SOC Markdown (#4468), sans adresse IP réelle : exportable depuis la vue Captures."""
+    if not SHA.fullmatch(sha):
+        raise HTTPException(400, "empreinte invalide")
+    p = ANALYSE / f"rapport-{sha}.md"
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            corps = f.read(1024 * 1024)
+    except OSError:
+        raise HTTPException(404, "rapport absent") from None
+    return Response(corps, media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="rapport-soc-{sha[:12]}.md"'})
 
 
 class Demande(BaseModel):

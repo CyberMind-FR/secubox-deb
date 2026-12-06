@@ -76,3 +76,14 @@ def test_partage_double_confirmation(client):
 def test_etat_reglage_courant(client):
     c, t = client
     assert c.get("/etat").json()["partage_echantillons"] is False
+
+
+def test_rapport_soc_4468(client):
+    c, t = client
+    assert require_jwt in [d.call for r in main.app.routes if getattr(r, "path", "") == "/rapport/{sha}"
+                           for d in r.dependant.dependencies]
+    assert c.get(f"/rapport/{SHA}").status_code == 404
+    assert c.get("/rapport/..%2fx").status_code in (400, 404)
+    (t / "ana" / f"rapport-{SHA}.md").write_text("# Rapport\n")
+    r = c.get(f"/rapport/{SHA}")
+    assert r.status_code == 200 and r.text == "# Rapport\n" and "attachment" in r.headers["content-disposition"]
