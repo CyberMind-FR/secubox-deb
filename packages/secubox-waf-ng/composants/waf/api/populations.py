@@ -79,7 +79,7 @@ DOUBLE_TAMPON_S = 3600          # un partiel ne remplace pas un complet de moins
 MAX_CVES = 20
 PREMIERES = 10                  # #4388 : premières tentatives rendues par population
 PREMIERES_CLE = 10              # lignes les plus anciennes gardées par clé (famille, rotation) et par journal
-PREMIERES_IP = 4                # … et par adresse et par journal (populations du profileur, qui mêlent les familles)
+PREMIERES_IP = 3                # … et par adresse et par journal (populations du profileur, qui mêlent les familles)
 MAX_CHEMIN = 120                # chemin rendu, sans la requête
 MODE_CACHE = 0o640              # groupe secubox-waf seulement ; l'accès de DataScope est décidé dans #3921 (README)
 
@@ -116,7 +116,8 @@ _LABEL_NUMERIQUE = re.compile(r"^(?:[0-9]+|0x[0-9a-f]*)$")
 _PAYS = re.compile(r"^[A-Z]{2}$")
 _METHODE = re.compile(r"^[A-Z]{1,10}$")
 _MOT = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
-_CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
+_CONTROLE = re.compile("[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+_JETON = re.compile(r"^(?=.*[0-9])(?=.*[A-Za-z])[A-Za-z0-9_.~%=+-]{16,}$")   # segment qui ressemble à un jeton
 
 
 def famille(categorie: str) -> str:
@@ -401,13 +402,18 @@ def _garder(liste: List[tuple], ligne: tuple, n: int) -> None:
 
 
 def _chemin(e: Dict[str, Any], auth: bool) -> str:
-    """Le chemin d'une ligne, sans sa requête (« ?… »), borné, sans caractère de contrôle ; vide pour un échec
-    d'authentification (le chemin y porte le compte visé, jamais gardé en clair)."""
+    """Le chemin d'une ligne, sans sa requête (« ?… ») ni ses paramètres de segment (« ;… »), un segment qui ressemble
+    à un jeton remplacé par « … », borné, sans caractère de contrôle ni de direction ; vide pour un échec
+    d'authentification ou un leurre de service (le chemin y porte le compte visé ou la trame brute, jamais gardés)."""
     c = e.get("path")
-    if auth or not isinstance(c, str):
+    cat = e.get("category")
+    if auth or not isinstance(c, str) or (isinstance(cat, str) and cat.startswith("leurre:")
+                                          and not ("." in str(e.get("host") or ""))):
         return ""
     c, q, _ = c.partition("?")
-    c = _CONTROLE.sub("", c)
+    c, pv, _ = c.partition(";")
+    q = q or pv
+    c = "/".join("…" if _JETON.match(x) else x for x in _CONTROLE.sub("", c).split("/"))
     if len(c) > MAX_CHEMIN:
         c = c[:MAX_CHEMIN - 1] + "…"
     return c + ("?…" if q else "")
@@ -631,7 +637,7 @@ def assembler(agregats: Iterable[_Agregat], maintenant: float, pays: Callable[[s
                 debut_donnees = r[1]
         for sources, comptes, cumul, bornes in ((a.premieres_cle, n_cle, pr_cle, borne_cle), (a.premieres_ip, n_ip, pr_ip, borne_ip)):
             for k, lignes in sources.items():
-                if not lignes:
+                if not lignes or (sources is a.premieres_ip and k not in profileur):   # mémoire : profileur seulement
                     continue
                 cumul.setdefault(k, []).extend(lignes)
                 if comptes.get(k, 0) > len(lignes) and (k not in bornes or lignes[-1][0] < bornes[k]):
@@ -1174,7 +1180,11 @@ def _deranger(d: Any) -> Optional[_Agregat]:
         def ligne(x: Any, tete: List[str]) -> tuple:
             if not isinstance(x, list) or len(x) != 8 or not set(map(type, x)) <= {int} or min(x) < 0 or x[0] >= MAX_ENTIER:
                 raise ValueError
-            return (x[0], tete[x[1]], cibles[x[2]]) + tuple(textes[i] for i in x[3:])
+            m, ch, cat, grav, act = (textes[i] for i in x[3:])
+            if (m and not _METHODE.match(m)) or any(v and not _MOT.match(v) for v in (cat, grav, act)) or \
+                    (ch and _chemin({"path": ch[:-2] if ch.endswith("?…") else ch}, False) + ("?…" if ch.endswith("?…") else "") != ch):
+                raise ValueError
+            return (x[0], tete[x[1]], cibles[x[2]], m, ch, cat, grav, act)
 
         for cle, l in pc.items():
             if not _cle_valide(cle) or not isinstance(l, list) or len(l) > PREMIERES_CLE:

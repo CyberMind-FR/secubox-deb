@@ -120,6 +120,22 @@ def test_chemin_hostile_borne():
     assert len(x["chemin"]) == P.MAX_CHEMIN and x["chemin"].endswith("…") and x["methode"] == ""
 
 
+@pytest.mark.parametrize("chemin,attendu", [
+    ("/s/aB3dE5fG7hJ9kL1mN/x", "/s/…/x"),
+    ("/index.jsp;jsessionid=ABC123", "/index.jsp?…"),
+    ("/wp-content/plugins/revslider/x.php", "/wp-content/plugins/revslider/x.php"),
+    ("/a\u202eb\u0085c", "/abc"),
+])
+def test_chemin_sans_jeton_ni_parametre(chemin, attendu):
+    assert P._chemin({"path": chemin, "category": "scanners", "host": "a.b"}, False) == attendu
+
+
+def test_leurre_de_service_sans_trame():
+    lignes = [ANCIENNE, _ligne("8.0.0.1", "leurre:telnet", 3600, host="telnet", path="root:motdepasse")]
+    p = T._pop(_calc(lignes), "famille:acces_distant")
+    assert p["premieres"][0]["chemin"] == "" and "motdepasse" not in json.dumps(p)
+
+
 def test_reserve_aller_retour_et_journal_tourne(tmp_path):
     d = tmp_path / "waf"
     d.mkdir()
@@ -145,7 +161,8 @@ def test_reserve_abimee_relue(tmp_path):
     d = P._ranger(a)
     assert P._deranger(json.loads(json.dumps(d))) is not None
     for casse in ({"pc": {"balayage_web": [[1, 0, 0, 0, 0, 0, 0]]}}, {"pc": {"balayage_web": [[1, -1, 0, 0, 0, 0, 0, 0]]}},
-                  {"pc": {"sqli": []}}, {"textes": ["\x1b"]}, {"pi": [[0] + [[1, 0, 0, 0, 0, 0, 0, 0]] * 9]}):
+                  {"pc": {"sqli": []}}, {"textes": ["\x1b"]}, {"textes": ["GET", "/?x=1", "c", "h", "d", "s"]},
+                  {"textes": ["get me", "/", "c", "h", "d", "s"]}, {"textes": ["GET", "/", "a b", "h", "d", "s"]}, {"pi": [[0] + [[1, 0, 0, 0, 0, 0, 0, 0]] * 9]}):
         assert P._deranger({**d, **casse}) is None
 
 
