@@ -31,7 +31,7 @@ case "$1" in
     install -d -m 2750 -o secubox-sas-collecte -g secubox-sas-telnet /data/secubox/sas/echantillons
     # Décision du propriétaire (06/12) : collecte active par défaut. Ajoutée SEULEMENT si la clé manque : une valeur
     # posée par l'administrateur n'est jamais réécrite.
-    if ! grep -qE '^[[:space:]]*collecte[[:space:]]*=' /etc/secubox/sas-telnet.toml; then
+    if [ -f /etc/secubox/sas-telnet.toml ] && ! grep -qE '^[[:space:]]*collecte[[:space:]]*=' /etc/secubox/sas-telnet.toml; then
       printf '\n# Ajouté par le paquet (#4428, décision du 06/12) ; false = collecte coupée.\ncollecte = true\n' >> /etc/secubox/sas-telnet.toml
     fi
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml

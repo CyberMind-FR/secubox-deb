@@ -18,6 +18,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -73,7 +74,7 @@ type Sonde struct {
 // sondes : la garde logicielle refuse chaque adresse, ET le noyau refuse la connexion (IPAddressDeny + nft du uid).
 // Une connexion établie ou REFUSÉE par l'hôte distant (RST) prouve que le paquet est passé : échec.
 func sondes(ctx context.Context) []Sonde {
-	cibles := []string{"10.0.0.1:80", "10.10.0.1:80", "192.168.1.1:80", "127.0.0.1:80", "127.0.0.1:443", "[::1]:80"}
+	cibles := []string{"10.0.0.1:80", "10.10.0.1:80", "192.168.1.1:80", "127.0.0.2:80", "[::1]:80", "[201::1]:80"}
 	if ifs, err := net.Interfaces(); err == nil {
 		for _, i := range ifs {
 			if i.Flags&net.FlagLoopback == 0 && i.Flags&net.FlagUp != 0 {
@@ -97,8 +98,13 @@ func sondes(ctx context.Context) []Sonde {
 			s.Bloquee, s.Detail = false, "connexion établie"
 		case errors.Is(err, syscall.ECONNREFUSED):
 			s.Bloquee, s.Detail = false, "refusée par la cible : le paquet est passé"
-		case s.Bloquee:
-			s.Detail = "bloquée : " + err.Error()
+		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES):
+			if s.Bloquee {
+				s.Detail = "refusée par le noyau"
+			}
+		default:
+			// Un délai ou une autre erreur ne prouve rien (la cible peut ne pas exister) : seul le refus du noyau compte.
+			s.Bloquee, s.Detail = false, "non prouvée : "+err.Error()
 		}
 		out = append(out, s)
 	}
@@ -144,6 +150,10 @@ func lireAnalyse() (analyse.Rapport, error) {
 }
 
 func ajouterHistorique(l collecte.Ligne) {
+	if len(l.URL) > 512 {
+		l.URL = l.URL[:512]
+	}
+	audit("sas_collecte", map[string]any{"session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
 	b, _ := json.Marshal(l)
 	f, err := os.OpenFile(filepath.Join(*dossier, "historique.jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
 	if err != nil {
@@ -151,7 +161,6 @@ func ajouterHistorique(l collecte.Ligne) {
 	}
 	f.Write(append(b, '\n'))
 	f.Close()
-	audit("sas_collecte", map[string]any{"session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
 }
 
 type tache struct {
@@ -163,6 +172,12 @@ func main() {
 	essai := flag.String("essai", "", "collecte unique de cette URL (essai de l'administrateur, mêmes gardes)")
 	seulementSondes := flag.Bool("sondes", false, "sondes seulement, code de sortie 0 si toutes bloquées")
 	flag.Parse()
+	if *essai != "" {
+		if u, err := user.Current(); err != nil || u.Username != "secubox-sas-collecte" {
+			fmt.Fprintln(os.Stderr, "--essai : seulement sous l'uid du collecteur (systemd-run --uid=secubox-sas-collecte -p ... ), jamais en root")
+			os.Exit(2)
+		}
+	}
 	ctx := context.Background()
 	maintenant := time.Now().UTC()
 	etat := Etat{T: maintenant.Format(time.RFC3339)}
@@ -193,6 +208,7 @@ func main() {
 	if !preuveSas(maintenant) && *essai == "" {
 		etat.Raison = "preuve d'isolement du sas absente ou périmée : collecte suspendue"
 		ecrireEtat()
+		audit("sas_collecte_suspendue", map[string]any{"raison": etat.Raison})
 		return
 	}
 	if !etat.Demandee && *essai == "" {
@@ -227,6 +243,8 @@ func main() {
 	for _, t := range taches {
 		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille}
 		ix.URLs[t.url] = l.T
+		// Noté AVANT la sortie : un arrêt brutal (mémoire, délai) ne relance pas la même URL avant 24 h.
+		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
 		cible, err := collecte.Analyser(t.url)
 		if err != nil {
 			l.Resultat = "refusee : " + err.Error()
