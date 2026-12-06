@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Droplet</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -82,41 +83,41 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c3.6 4.1 6 7.2 6 10.4a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.4z"/><path d="M9.3 14.2a2.8 2.8 0 0 0 2.4 2.5"/></svg>
-                <div><h1>Droplet</h1><small>Publication de sites statiques et d’applications</small></div>
+                <div><h1>Droplet</h1><small data-i18n="sous_titre">Publication de sites statiques et d’applications</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de droplets publiés : sites statiques (Metablogizer) et applications Streamlit, tels que listés par GET /list."><span class="l">Droplets</span><span class="v" id="tTotal">—</span><span class="s">publiés au total</span></div>
-            <div class="tuile vt" title="Nombre de sites statiques déclarés dans la configuration de Metablogizer (champ sites_count de GET /status)."><span class="l">Sites statiques</span><span class="v" id="tSites">—</span><span class="s">Metablogizer</span></div>
-            <div class="tuile vi" title="Nombre d’applications déclarées dans la configuration de Streamlit (champ apps_count de GET /status)."><span class="l">Applications Streamlit</span><span class="v" id="tApps">—</span><span class="s">Streamlit</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Nombre de droplets publiés : sites statiques (Metablogizer) et applications Streamlit, tels que listés par GET /list." data-i18n-attr="title:k.total.t"><span class="l">Droplets</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="k.total.s">publiés au total</span></div>
+            <div class="tuile vt" title="Nombre de sites statiques déclarés dans la configuration de Metablogizer (champ sites_count de GET /status)." data-i18n-attr="title:k.sites.t"><span class="l" data-i18n="k.sites">Sites statiques</span><span class="v" id="tSites">—</span><span class="s">Metablogizer</span></div>
+            <div class="tuile vi" title="Nombre d’applications déclarées dans la configuration de Streamlit (champ apps_count de GET /status)." data-i18n-attr="title:k.apps.t"><span class="l" data-i18n="k.apps">Applications Streamlit</span><span class="v" id="tApps">—</span><span class="s">Streamlit</span></div>
         </section>
 
-        <div class="pan"><h3>Publier un nouveau droplet <i>POST /upload</i></h3>
+        <div class="pan"><h3><span data-i18n="publier.titre">Publier un nouveau droplet</span> <i>POST /upload</i></h3>
             <form id="fEnvoi" style="margin:0">
                 <label class="zone" id="zone">
-                    <b id="zoneTitre">Glissez un fichier ou cliquez pour le choisir</b>
-                    <span>Archive ZIP, TAR.GZ ou page HTML</span>
-                    <input type="file" id="fichier" accept=".zip,.html,.tar.gz" aria-label="Fichier à publier">
+                    <b id="zoneTitre" data-i18n="zone.titre">Glissez un fichier ou cliquez pour le choisir</b>
+                    <span data-i18n="zone.formats">Archive ZIP, TAR.GZ ou page HTML</span>
+                    <input type="file" id="fichier" accept=".zip,.html,.tar.gz" aria-label="Fichier à publier" data-i18n-attr="aria-label:fichier">
                 </label>
                 <div class="saisie">
-                    <label>Nom<input type="text" id="nom" placeholder="mon-site" autocomplete="off"></label>
-                    <label>Domaine (facultatif)<input type="text" id="domaine" placeholder="Vide : domaine par défaut" autocomplete="off"></label>
+                    <label><span data-i18n="nom">Nom</span><input type="text" id="nom" placeholder="mon-site" autocomplete="off"></label>
+                    <label><span data-i18n="domaine.facultatif">Domaine (facultatif)</span><input type="text" id="domaine" placeholder="Vide : domaine par défaut" autocomplete="off" data-i18n-attr="placeholder:domaine.ph"></label>
                 </div>
-                <div class="bout" style="margin-top:10px"><button class="btn prim" id="btnEnvoi" type="submit">Publier</button></div>
+                <div class="bout" style="margin-top:10px"><button class="btn prim" id="btnEnvoi" type="submit" data-i18n="publier">Publier</button></div>
             </form>
             <div id="rEnvoi" class="retour" hidden role="status"></div>
         </div>
 
-        <div class="pan"><h3>Droplets publiés <i id="nListe"></i></h3>
+        <div class="pan"><h3><span data-i18n="liste.titre">Droplets publiés</span> <i id="nListe"></i></h3>
             <div id="rListe" class="retour" hidden role="status"></div>
-            <div class="tab"><table><thead><tr><th>Nom</th><th>Domaine</th><th>Type</th><th>État</th><th>Actions</th></tr></thead><tbody id="bListe"></tbody></table></div>
-            <p class="note">Le type et l’état viennent de GET /list ; retirer un droplet est définitif et demande une confirmation.</p>
+            <div class="tab"><table><thead><tr><th data-i18n="nom">Nom</th><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.type">Type</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bListe"></tbody></table></div>
+            <p class="note" data-i18n="liste.note">Le type et l’état viennent de GET /list ; retirer un droplet est définitif et demande une confirmation.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -127,6 +128,8 @@
         else if (!DEMO) { const s = document.createElement('script'); s.src = '/shared/sidebar.js'; document.head.appendChild(s); }
         const API = '/api/v1/droplet';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -151,12 +154,12 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); return r; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("session.requise", "session requise");
             const d = res.data && (res.data.detail || res.data.message);
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         function urlSure(u) { return /^https?:\/\//i.test(String(u || '')); }
 
@@ -178,7 +181,7 @@
             const l = val(1); LISTE = l && Array.isArray(l.droplets) ? l.droplets : null;
             CHARGE = true;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le service Droplet (arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le service Droplet (arrêté ou injoignable).");
             rendre();
         }
 
@@ -186,14 +189,14 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !LISTE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STATUT && !LISTE) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); }
             $('tTotal').textContent = LISTE ? LISTE.length : '—';
             $('tSites').textContent = STATUT && STATUT.sites_count != null ? STATUT.sites_count : '—';
             $('tApps').textContent = STATUT && STATUT.apps_count != null ? STATUT.apps_count : '—';
             rendreListe();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -202,8 +205,8 @@
         function rendreListe() {
             const tb = $('bListe'); tb.replaceChildren();
             const L = LISTE || [];
-            $('nListe').textContent = L.length ? L.length + ' droplet' + (L.length > 1 ? 's' : '') : '';
-            if (!L.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK || !CHARGE || !LISTE ? '—' : 'Aucun droplet publié pour le moment'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nListe').textContent = L.length ? (L.length > 1 ? T("compte.n", "{n} droplets", { n: L.length }) : T("compte.1", "{n} droplet", { n: L.length })) : '';
+            if (!L.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK || !CHARGE || !LISTE ? '—' : T("liste.vide", "Aucun droplet publié pour le moment")); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             L.forEach(d => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(d.name)));
@@ -211,43 +214,43 @@
                 if (d.domain) { const a = el('a', '', d.domain); a.href = 'https://' + d.domain; a.target = '_blank'; a.rel = 'noopener noreferrer'; dom.appendChild(a); } else dom.textContent = '—';
                 tr.appendChild(dom);
                 const ty = el('td'); ty.appendChild(el('span', 'pill ' + (d.type === 'streamlit' ? 'vi' : 'cy'), tiret(d.type))); tr.appendChild(ty);
-                const en = el('td'); en.appendChild(el('span', 'pill' + (d.enabled ? ' ok' : ''), d.enabled ? 'Activé' : 'Désactivé')); tr.appendChild(en);
+                const en = el('td'); en.appendChild(el('span', 'pill' + (d.enabled ? ' ok' : ''), d.enabled ? T("active", "Activé") : T("desactive", "Désactivé"))); tr.appendChild(en);
                 const act = el('td', 'act');
                 if (CONFIRM === d.name) {
-                    act.appendChild(el('span', 'note', 'Retirer « ' + d.name + ' » ?'));
-                    act.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; retirerDroplet(d.name); }));
-                    act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                } else act.appendChild(btn('Retirer', 'danger', () => { CONFIRM = d.name; rendre(); }));
+                    act.appendChild(el('span', 'note', T("retirer.question", "Retirer « {nom} » ?", { nom: d.name })));
+                    act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; retirerDroplet(d.name); }));
+                    act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                } else act.appendChild(btn(T("retirer", "Retirer"), 'danger', () => { CONFIRM = d.name; rendre(); }));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         async function retirerDroplet(nom) {
             const r = await retirer(nom);
-            if (r.ok) { retour('rListe', true, 'Droplet « ' + nom + ' » retiré.'); charger(); }
-            else retour('rListe', false, 'Retrait impossible : ' + (r.demo ? detail(r) : (r.data && r.data.message) || detail(r)));
+            if (r.ok) { retour('rListe', true, T("retire", "Droplet « {nom} » retiré.", { nom })); charger(); }
+            else retour('rListe', false, T("retrait.impossible", "Retrait impossible : {d}", { d: (r.demo ? detail(r) : (r.data && r.data.message) || detail(r)) }));
         }
 
         // ----- Publication : multipart/FormData à l'identique (file, name, domain), en-têtes = jeton seul -----
         async function envoyer(ev) {
             ev.preventDefault();
             const f = $('fichier').files, nom = $('nom').value.trim(), domaine = $('domaine').value.trim();
-            if (!f.length) { retour('rEnvoi', false, 'Choisissez d’abord un fichier.'); return; }
-            if (!nom) { retour('rEnvoi', false, 'Saisissez un nom.'); return; }
-            if (DEMO) { retour('rEnvoi', false, 'Démonstration : action inerte.'); return; }
+            if (!f.length) { retour('rEnvoi', false, T("choisir.fichier", "Choisissez d’abord un fichier.")); return; }
+            if (!nom) { retour('rEnvoi', false, T("saisir.nom", "Saisissez un nom.")); return; }
+            if (DEMO) { retour('rEnvoi', false, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const corps = new FormData();
             corps.append('file', f[0]);
             corps.append('name', nom);
             if (domaine) corps.append('domain', domaine);
             const b = $('btnEnvoi'); b.disabled = true;
-            retour('rEnvoi', true, 'Envoi en cours…');
+            retour('rEnvoi', true, T("envoi.en_cours", "Envoi en cours…"));
             try {
                 const headers = {}; const t = jeton(); if (t) headers.Authorization = 'Bearer ' + t;
                 const r = await fetch(API + '/upload', { method: 'POST', headers, body: corps });
                 let data = {}; try { data = await r.json(); } catch (e) { /* corps vide */ }
-                if (data.job_id) { retour('rEnvoi', true, 'Publication en cours (tâche ' + data.job_id + ')…'); suivre(data.job_id); }
-                else retour('rEnvoi', false, 'Échec de l’envoi : ' + detail({ statut: r.status, data }) + '.');
-            } catch (e) { retour('rEnvoi', false, 'Échec de l’envoi : serveur injoignable.'); }
+                if (data.job_id) { retour('rEnvoi', true, T("publication.en_cours", "Publication en cours (tâche {id})…", { id: data.job_id })); suivre(data.job_id); }
+                else retour('rEnvoi', false, T("envoi.echec", "Échec de l’envoi : {d}.", { d: detail({ statut: r.status, data }) }));
+            } catch (e) { retour('rEnvoi', false, T("envoi.injoignable", "Échec de l’envoi : serveur injoignable.")); }
             b.disabled = false;
         }
 
@@ -256,23 +259,23 @@
             const verifie = async () => {
                 if (mon !== SUIVI) return;
                 let d = {};
-                try { d = await lire('/job/' + encodeURIComponent(id)); } catch (e) { if (mon === SUIVI) retour('rEnvoi', false, 'Suivi de la tâche impossible (' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable') + ').'); return; }
+                try { d = await lire('/job/' + encodeURIComponent(id)); } catch (e) { if (mon === SUIVI) retour('rEnvoi', false, T("suivi.impossible", "Suivi de la tâche impossible ({d}).", { d: e.statut ? 'HTTP ' + e.statut : T("injoignable.min", "serveur injoignable") })); return; }
                 if (mon !== SUIVI) return;
                 if (d.status === 'complete') {
                     if (d.success) {
-                        const r = retour('rEnvoi', true, 'Publié : ');
+                        const r = retour('rEnvoi', true, T("publie", "Publié : "));
                         if (urlSure(d.url)) { const a = el('a', '', tiret(d.vhost)); a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; r.appendChild(a); }
                         else r.appendChild(document.createTextNode(tiret(d.vhost)));
                         charger();
-                    } else retour('rEnvoi', false, 'Échec : ' + tiret(d.error));
+                    } else retour('rEnvoi', false, T("echec", "Échec : {e}", { e: tiret(d.error) }));
                 } else if (d.status === 'running' || d.status === 'started') setTimeout(verifie, 2000);
-                else retour('rEnvoi', false, 'Tâche introuvable ou état inconnu (' + tiret(d.status) + ').');
+                else retour('rEnvoi', false, T("tache.inconnue", "Tâche introuvable ou état inconnu ({s}).", { s: tiret(d.status) }));
             };
             verifie();
         }
 
         $('fEnvoi').addEventListener('submit', envoyer);
-        $('fichier').addEventListener('change', () => { const f = $('fichier').files; $('zoneTitre').textContent = f.length ? f[0].name : 'Glissez un fichier ou cliquez pour le choisir'; });
+        $('fichier').addEventListener('change', () => { const f = $('fichier').files; $('zoneTitre').textContent = f.length ? f[0].name : T("zone.titre", "Glissez un fichier ou cliquez pour le choisir"); });
         const zone = $('zone');
         ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('survol'); }));
         ['dragleave', 'dragend'].forEach(t => zone.addEventListener(t, () => zone.classList.remove('survol')));
@@ -289,7 +292,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("droplet"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation pendant une saisie, un envoi ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || $('nom').value || $('domaine').value || $('btnEnvoi').disabled) return;

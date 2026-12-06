@@ -19,6 +19,7 @@ override_dh_auto_install:
 	touch $(CURDIR)/debian/secubox-matrix/usr/lib/secubox/jabber/api/__init__.py
 	install -d $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/jabber
 	install -m 644 composants/jabber/www/jabber/index.html $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/jabber/
+	install -D -m 644 -t $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/jabber/i18n composants/jabber/www/jabber/i18n/*.json
 	install -d $(CURDIR)/debian/secubox-matrix/etc/nginx/secubox.d
 	install -m 644 composants/jabber/nginx/jabber.conf $(CURDIR)/debian/secubox-matrix/etc/nginx/secubox.d/
 	install -d $(CURDIR)/debian/secubox-matrix/usr/share/secubox/menu.d

@@ -15,6 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — DevWatch · réglages</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -85,99 +86,99 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/></svg>
-                <div><h1>DevWatch · réglages</h1><small>jeton GitHub, financement, dépôt suivi et estimations</small></div>
+                <div><h1 data-i18n="admin.titre">DevWatch · réglages</h1><small data-i18n="admin.sous_titre">jeton GitHub, financement, dépôt suivi et estimations</small></div>
             </div>
-            <span class="actif neutre" id="etat">CHARGEMENT</span>
-            <span class="depot" id="depot" title="Dépôt suivi (GET /config)">—</span>
+            <span class="actif neutre" id="etat" data-i18n="admin.etat.chargement">CHARGEMENT</span>
+            <span class="depot" id="depot" title="Dépôt suivi (GET /config)" data-i18n-attr="title:admin.depot.t">—</span>
             <div class="droite">
-                <a class="btn" href="index.html" id="retour">← Vue DevWatch</a>
-                <button class="btn" type="button" id="rafraichir">Rafraîchir</button>
+                <a class="btn" href="index.html" id="retour" data-i18n="admin.retour">← Vue DevWatch</a>
+                <button class="btn" type="button" id="rafraichir" data-i18n="admin.rafraichir">Rafraîchir</button>
             </div>
         </header>
 
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune écriture envoyée</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a> ou utiliser le formulaire ci-dessous.</div>
-        <div id="erreur" hidden>API DevWatch injoignable : réglages indisponibles.</div>
+        <div class="demo" id="demo" hidden data-i18n="admin.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune écriture envoyée</div>
+        <div class="info" id="session" hidden><span data-i18n="admin.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="admin.se_connecter">Se connecter</a> <span data-i18n="admin.session2">ou utiliser le formulaire ci-dessous.</span></div>
+        <div id="erreur" hidden data-i18n="admin.erreur">API DevWatch injoignable : réglages indisponibles.</div>
 
-        <section class="tuiles" aria-label="État">
-            <div class="tuile" id="tuQuota" title="Requêtes GitHub restantes dans l'heure (GET /health → rate_left). Sans jeton : 60/h partagées par la box ; avec un jeton lecture seule : 5000/h.">
-                <span class="l">Quota GitHub restant</span><span class="v" id="tQuota">—</span><span class="s" id="sQuota">—</span></div>
-            <div class="tuile" title="Heure de la dernière passe du poller (GET /health → fetched_at).">
-                <span class="l">Dernière passe</span><span class="v" id="tPasse">—</span><span class="s" id="sPasse">—</span></div>
-            <div class="tuile" id="tuJeton" title="Présence d'un jeton GitHub (GET /config → has_token). Le jeton lui-même n'est jamais renvoyé ni affiché.">
-                <span class="l">Jeton GitHub</span><span class="v" id="tJeton">—</span><span class="s">jamais réaffiché</span></div>
-            <div class="tuile jn" title="Part des dépenses cumulées couverte par le soutien reçu, calculée par la page à partir des champs du financement.">
-                <span class="l">Campagne couverte</span><span class="v" id="tCamp">—</span><div class="barre"><i id="bCamp"></i></div><span class="s" id="sCamp">—</span></div>
+        <section class="tuiles" aria-label="État" data-i18n-attr="aria-label:admin.etat">
+            <div class="tuile" id="tuQuota" title="Requêtes GitHub restantes dans l'heure (GET /health → rate_left). Sans jeton : 60/h partagées par la box ; avec un jeton lecture seule : 5000/h." data-i18n-attr="title:admin.t.quota.t">
+                <span class="l" data-i18n="admin.t.quota">Quota GitHub restant</span><span class="v" id="tQuota">—</span><span class="s" id="sQuota">—</span></div>
+            <div class="tuile" title="Heure de la dernière passe du poller (GET /health → fetched_at)." data-i18n-attr="title:admin.t.passe.t">
+                <span class="l" data-i18n="admin.t.passe">Dernière passe</span><span class="v" id="tPasse">—</span><span class="s" id="sPasse">—</span></div>
+            <div class="tuile" id="tuJeton" title="Présence d'un jeton GitHub (GET /config → has_token). Le jeton lui-même n'est jamais renvoyé ni affiché." data-i18n-attr="title:admin.t.jeton.t">
+                <span class="l" data-i18n="admin.t.jeton">Jeton GitHub</span><span class="v" id="tJeton">—</span><span class="s" data-i18n="admin.t.jeton.s">jamais réaffiché</span></div>
+            <div class="tuile jn" title="Part des dépenses cumulées couverte par le soutien reçu, calculée par la page à partir des champs du financement." data-i18n-attr="title:admin.t.camp.t">
+                <span class="l" data-i18n="admin.t.camp">Campagne couverte</span><span class="v" id="tCamp">—</span><div class="barre"><i id="bCamp"></i></div><span class="s" id="sCamp">—</span></div>
         </section>
 
         <section class="pan" id="connexion" hidden>
-            <h3>Connexion <i>POST /auth/login</i></h3>
-            <p class="note">Les réglages sont protégés (JWT). Connectez-vous avec un compte d'administration SecuBox.</p>
+            <h3><span data-i18n="admin.connexion">Connexion</span> <i>POST /auth/login</i></h3>
+            <p class="note" data-i18n="admin.connexion.note">Les réglages sont protégés (JWT). Connectez-vous avec un compte d'administration SecuBox.</p>
             <form id="fLogin" class="champs" autocomplete="on">
-                <div class="f"><label for="u">Utilisateur</label><input id="u" autocomplete="username"></div>
-                <div class="f"><label for="p">Mot de passe</label><input id="p" type="password" autocomplete="current-password"></div>
+                <div class="f"><label for="u" data-i18n="admin.utilisateur">Utilisateur</label><input id="u" autocomplete="username"></div>
+                <div class="f"><label for="p" data-i18n="admin.mdp">Mot de passe</label><input id="p" type="password" autocomplete="current-password"></div>
             </form>
-            <div class="actions"><button class="btn prim" type="button" id="login">Se connecter</button><span class="msg" id="login-msg" role="status"></span></div>
+            <div class="actions"><button class="btn prim" type="button" id="login" data-i18n="admin.se_connecter">Se connecter</button><span class="msg" id="login-msg" role="status"></span></div>
         </section>
 
         <div class="grille" id="reglages" hidden>
             <section class="pan">
-                <h3>Jeton GitHub <span class="pill" id="tokEtat">—</span> <i>POST /config/token</i></h3>
-                <p class="note">Sans jeton, l'API publique plafonne à <b>60 requêtes/h par IP</b>, partagées par toute la box : la passe échoue
+                <h3><span data-i18n="admin.t.jeton">Jeton GitHub</span> <span class="pill" id="tokEtat">—</span> <i>POST /config/token</i></h3>
+                <p class="note" data-i18n="admin.jeton.note">Sans jeton, l'API publique plafonne à <b>60 requêtes/h par IP</b>, partagées par toute la box : la passe échoue
                     (403) avant les statistiques et la cadence reste à zéro. Un <b>jeton lecture seule</b> passe à <b>5000/h</b>. Il est stocké en
                     secret 0600 et n'est <b>jamais réaffiché</b>.</p>
                 <div class="champs">
-                    <div class="f plein"><label for="token">Jeton d'accès personnel <span class="u">lecture seule</span></label>
-                        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… (vide = retrait, retour à l'API publique)"></div>
+                    <div class="f plein"><label for="token"><span data-i18n="admin.jeton.label">Jeton d'accès personnel</span> <span class="u" data-i18n="admin.lecture_seule">lecture seule</span></label>
+                        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… (vide = retrait, retour à l'API publique)" data-i18n-attr="placeholder:admin.jeton.ph"></div>
                 </div>
                 <div class="actions">
-                    <button class="btn prim" type="button" id="save-token">Enregistrer le jeton</button>
-                    <button class="btn rouge" type="button" id="clear-token">Retirer</button>
+                    <button class="btn prim" type="button" id="save-token" data-i18n="admin.jeton.enregistrer">Enregistrer le jeton</button>
+                    <button class="btn rouge" type="button" id="clear-token" data-i18n="admin.jeton.retirer">Retirer</button>
                     <span class="msg" id="token-msg" role="status"></span>
                 </div>
                 <div class="confirme" id="confRetrait" hidden>
-                    <span>Retirer le jeton et revenir à l'API publique (60 requêtes/h) ?</span>
-                    <button class="btn rouge" type="button" id="confOui">Confirmer le retrait</button>
-                    <button class="btn" type="button" id="confNon">Annuler</button>
+                    <span data-i18n="admin.jeton.conf">Retirer le jeton et revenir à l'API publique (60 requêtes/h) ?</span>
+                    <button class="btn rouge" type="button" id="confOui" data-i18n="admin.jeton.conf_oui">Confirmer le retrait</button>
+                    <button class="btn" type="button" id="confNon" data-i18n="admin.annuler">Annuler</button>
                 </div>
             </section>
 
             <section class="pan">
-                <h3>Financement · flux statiques <i>POST /flows</i></h3>
-                <p class="note">Ce que GitHub ne connaît pas : dépenses cumulées, soutien reçu, coûts récurrents. Enregistré sans redémarrage ;
+                <h3><span data-i18n="admin.fin">Financement · flux statiques</span> <i>POST /flows</i></h3>
+                <p class="note" data-i18n="admin.fin.note">Ce que GitHub ne connaît pas : dépenses cumulées, soutien reçu, coûts récurrents. Enregistré sans redémarrage ;
                     la carte de la vue est recalculée aussitôt.</p>
                 <div class="champs">
-                    <div class="f"><label for="depenses_cumulees">Dépenses cumulées <span class="u">€</span></label><input id="depenses_cumulees" inputmode="decimal"></div>
-                    <div class="f"><label for="sponsor_recu">Soutien reçu <span class="u">€</span></label><input id="sponsor_recu" inputmode="decimal"></div>
-                    <div class="f"><label for="abonnement_mensuel">Abonnements <span class="u">€/mois</span></label><input id="abonnement_mensuel" inputmode="decimal"></div>
-                    <div class="f plein"><label for="note">Note <span class="u">facultatif</span></label><textarea id="note" placeholder="ex. hébergement + nom de domaine"></textarea></div>
+                    <div class="f"><label for="depenses_cumulees"><span data-i18n="admin.f.depenses">Dépenses cumulées</span> <span class="u">€</span></label><input id="depenses_cumulees" inputmode="decimal"></div>
+                    <div class="f"><label for="sponsor_recu"><span data-i18n="admin.f.soutien">Soutien reçu</span> <span class="u">€</span></label><input id="sponsor_recu" inputmode="decimal"></div>
+                    <div class="f"><label for="abonnement_mensuel"><span data-i18n="admin.f.abos">Abonnements</span> <span class="u" data-i18n="admin.u.eur_mois">€/mois</span></label><input id="abonnement_mensuel" inputmode="decimal"></div>
+                    <div class="f plein"><label for="note"><span data-i18n="admin.f.note">Note</span> <span class="u" data-i18n="admin.facultatif">facultatif</span></label><textarea id="note" placeholder="ex. hébergement + nom de domaine" data-i18n-attr="placeholder:admin.f.note.ph"></textarea></div>
                 </div>
-                <div class="apercu" id="apercu" title="Aperçu calculé par la page à partir des champs ci-dessus."></div>
-                <div class="actions"><button class="btn prim" type="button" data-save="flows">Enregistrer le financement</button><span class="msg" id="flows-msg" role="status"></span></div>
+                <div class="apercu" id="apercu" title="Aperçu calculé par la page à partir des champs ci-dessus." data-i18n-attr="title:admin.apercu.t"></div>
+                <div class="actions"><button class="btn prim" type="button" data-save="flows" data-i18n="admin.fin.enregistrer">Enregistrer le financement</button><span class="msg" id="flows-msg" role="status"></span></div>
             </section>
 
             <section class="pan large">
-                <h3>Dépôt &amp; estimations <i>POST /config · POST /refresh</i></h3>
-                <p class="note">Le dépôt suivi et les heuristiques de vulgarisation. Les valeurs dérivées sont annoncées comme <b>estimations</b> dans la vue.</p>
+                <h3><span data-i18n="admin.depot_estim">Dépôt &amp; estimations</span> <i>POST /config · POST /refresh</i></h3>
+                <p class="note" data-i18n="admin.depot_estim.note">Le dépôt suivi et les heuristiques de vulgarisation. Les valeurs dérivées sont annoncées comme <b>estimations</b> dans la vue.</p>
                 <div class="champs trois">
-                    <div class="f"><label for="owner">Propriétaire</label><input id="owner" spellcheck="false"></div>
-                    <div class="f"><label for="repo">Dépôt</label><input id="repo" spellcheck="false"></div>
-                    <div class="f"><label for="refresh_minutes">Rafraîchissement <span class="u">min</span></label><input id="refresh_minutes" inputmode="numeric"></div>
-                    <div class="f"><label for="min_par_commit">Minutes par commit <span class="pill cy">estimation</span></label><input id="min_par_commit" inputmode="decimal"></div>
-                    <div class="f"><label for="tarif_horaire">Tarif horaire <span class="u">€/h</span> <span class="pill cy">estimation</span></label><input id="tarif_horaire" inputmode="decimal"></div>
-                    <div class="f"><label for="co2_kg_par_heure">Carbone <span class="u">kg CO₂e/h</span> <span class="pill cy">estimation</span></label><input id="co2_kg_par_heure" inputmode="decimal"></div>
+                    <div class="f"><label for="owner" data-i18n="admin.f.owner">Propriétaire</label><input id="owner" spellcheck="false"></div>
+                    <div class="f"><label for="repo" data-i18n="admin.f.repo">Dépôt</label><input id="repo" spellcheck="false"></div>
+                    <div class="f"><label for="refresh_minutes"><span data-i18n="admin.f.refresh">Rafraîchissement</span> <span class="u">min</span></label><input id="refresh_minutes" inputmode="numeric"></div>
+                    <div class="f"><label for="min_par_commit"><span data-i18n="admin.f.min">Minutes par commit</span> <span class="pill cy" data-i18n="admin.estimation">estimation</span></label><input id="min_par_commit" inputmode="decimal"></div>
+                    <div class="f"><label for="tarif_horaire"><span data-i18n="admin.f.tarif">Tarif horaire</span> <span class="u">€/h</span> <span class="pill cy" data-i18n="admin.estimation">estimation</span></label><input id="tarif_horaire" inputmode="decimal"></div>
+                    <div class="f"><label for="co2_kg_par_heure"><span data-i18n="admin.f.co2">Carbone</span> <span class="u">kg CO₂e/h</span> <span class="pill cy" data-i18n="admin.estimation">estimation</span></label><input id="co2_kg_par_heure" inputmode="decimal"></div>
                 </div>
                 <div class="actions">
-                    <button class="btn prim" type="button" data-save="config">Enregistrer les réglages</button>
-                    <button class="btn" type="button" id="refresh">↻ Forcer une passe GitHub</button>
+                    <button class="btn prim" type="button" data-save="config" data-i18n="admin.cfg.enregistrer">Enregistrer les réglages</button>
+                    <button class="btn" type="button" id="refresh" data-i18n="admin.forcer">↻ Forcer une passe GitHub</button>
                     <span class="msg" id="config-msg" role="status"></span>
                 </div>
             </section>
 
             <section class="pan large">
-                <h3>Session <span class="pill ok" id="who">connecté</span></h3>
-                <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="logout">Se déconnecter</button>
-                    <span class="note" style="margin:0">POST /auth/logout ; le jeton de session en mémoire de la page est oublié.</span></div>
+                <h3><span data-i18n="admin.session_t">Session</span> <span class="pill ok" id="who" data-i18n="admin.connecte">connecté</span></h3>
+                <div class="actions" style="margin-top:4px"><button class="btn" type="button" id="logout" data-i18n="admin.deconnecter">Se déconnecter</button>
+                    <span class="note" style="margin:0" data-i18n="admin.logout.note">POST /auth/logout ; le jeton de session en mémoire de la page est oublié.</span></div>
             </section>
         </div>
     </div></div></main>
@@ -188,7 +189,9 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/devwatch';
         const $ = id => document.getElementById(id);
-        const nf = new Intl.NumberFormat('fr-FR');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+        const nf = { format: v => new Intl.NumberFormat(LOCALE()).format(v) };
         const ok = v => typeof v === 'number' && isFinite(v);
         let TOKEN = '';   // jeton reçu de /auth/login (mémoire seulement, comme l'ancienne page)
 
@@ -200,7 +203,7 @@
             if (etat === 'ok') setTimeout(() => { if (m.textContent === txt) { m.textContent = ''; m.className = 'msg'; } }, 4000);
         }
         function etat(txt, cls) { const e = $('etat'); e.textContent = txt; e.className = 'actif ' + (cls || ''); }
-        function demoBloque(id) { msg(id, 'démonstration : aucune écriture envoyée', 'cours'); }
+        function demoBloque(id) { msg(id, T("admin.m.demo", "démonstration : aucune écriture envoyée"), 'cours'); }
 
         // ----- Rendu -----
         function apercu() {
@@ -208,22 +211,22 @@
             const a = $('apercu'); a.replaceChildren();
             const part = (lab, val) => { const s = document.createElement('span'); s.append(lab + ' '); const b = document.createElement('b'); b.textContent = val; s.append(b); a.append(s); };
             const pct = (dep != null && dep > 0 && rec != null) ? Math.round(rec / dep * 100) : null;
-            part('Campagne', pct == null ? '—' : pct + ' %');
-            part('Soutien', rec == null ? '—' : nf.format(rec) + ' €');
-            part('Dépenses', dep == null ? '—' : nf.format(dep) + ' €');
-            part('Abonnements', ab == null ? '—' : nf.format(ab) + ' €/mois');
+            part(T("admin.p.campagne", "Campagne"), pct == null ? '—' : pct + ' %');
+            part(T("admin.p.soutien", "Soutien"), rec == null ? '—' : nf.format(rec) + ' €');
+            part(T("admin.p.depenses", "Dépenses"), dep == null ? '—' : nf.format(dep) + ' €');
+            part(T("admin.f.abos", "Abonnements"), ab == null ? '—' : T("admin.eur_mois", "{n} €/mois", {n: nf.format(ab)}));
             $('tCamp').textContent = pct == null ? '—' : pct + ' %';
             $('bCamp').style.width = pct == null ? '0' : Math.min(100, pct) + '%';
-            $('sCamp').textContent = (rec == null || dep == null) ? '—' : nf.format(rec) + ' € / ' + nf.format(dep) + ' €' + (rec < dep ? ' · cherche un soutien' : '');
+            $('sCamp').textContent = (rec == null || dep == null) ? '—' : nf.format(rec) + ' € / ' + nf.format(dep) + ' €' + (rec < dep ? T("admin.cherche", " · cherche un soutien") : '');
         }
         ['depenses_cumulees', 'sponsor_recu', 'abonnement_mensuel'].forEach(id => $(id).addEventListener('input', apercu));
 
         function tokEtat(has) {
             const p = $('tokEtat'), t = $('tJeton'), tu = $('tuJeton');
             if (has == null) { p.textContent = '—'; p.className = 'pill'; t.textContent = '—'; tu.className = 'tuile'; return; }
-            p.textContent = has ? 'configuré' : 'non configuré · API publique';
+            p.textContent = has ? T("admin.configure", "configuré") : T("admin.non_configure_api", "non configuré · API publique");
             p.className = 'pill ' + (has ? 'ok' : 'att');
-            t.textContent = has ? 'configuré' : 'non configuré';
+            t.textContent = has ? T("admin.configure", "configuré") : T("admin.non_configure", "non configuré");
             tu.className = 'tuile ' + (has ? 'ok' : 'att');
         }
 
@@ -234,7 +237,7 @@
             }
             if (cfg) {
                 ['owner', 'repo', 'refresh_minutes', 'min_par_commit', 'tarif_horaire', 'co2_kg_par_heure'].forEach(k => { if (cfg[k] != null) $(k).value = cfg[k]; });
-                if (cfg.owner) { $('depot').textContent = cfg.owner + '/' + (cfg.repo || '—'); $('who').textContent = 'connecté · ' + cfg.owner + '/' + (cfg.repo || '—'); }
+                if (cfg.owner) { $('depot').textContent = cfg.owner + '/' + (cfg.repo || '—'); $('who').textContent = T("admin.connecte_a", "connecté · {d}", {d: cfg.owner + '/' + (cfg.repo || '—')}); }
                 tokEtat(typeof cfg.has_token === 'boolean' ? cfg.has_token : null);
             }
             apercu();
@@ -244,11 +247,11 @@
             const rl = h && ok(h.rate_left) ? h.rate_left : null;
             $('tQuota').textContent = rl == null ? '—' : nf.format(rl);
             $('tuQuota').className = 'tuile ' + (rl == null ? '' : rl === 0 ? 'hors' : rl < 10 ? 'att' : 'ok');
-            $('sQuota').textContent = !h ? 'indisponible' : rl === 0 ? 'famine — cadence gelée' : (h.ok ? 'dernière passe réussie' : 'dernière passe incomplète');
+            $('sQuota').textContent = !h ? T("admin.q.indispo", "indisponible") : rl === 0 ? T("admin.q.famine", "famine — cadence gelée") : (h.ok ? T("admin.q.ok", "dernière passe réussie") : T("admin.q.incomplete", "dernière passe incomplète"));
             const d = h && h.fetched_at ? new Date(h.fetched_at) : null;
             const valide = d && !isNaN(d.getTime());
-            $('tPasse').textContent = valide ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—';
-            $('sPasse').textContent = valide ? d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '—';
+            $('tPasse').textContent = valide ? d.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) : '—';
+            $('sPasse').textContent = valide ? d.toLocaleDateString(LOCALE(), { day: '2-digit', month: 'short' }) : '—';
             if (h && h.repo && $('depot').textContent === '—') $('depot').textContent = h.repo;
         }
         function quota() {
@@ -262,9 +265,9 @@
             $('connexion').hidden = mode !== 'session';
             $('session').hidden = mode !== 'session';
             $('erreur').hidden = mode !== 'erreur';
-            if (mode === 'app') etat(DEMO ? 'DÉMONSTRATION' : 'CONNECTÉ', DEMO ? 'att' : '');
-            else if (mode === 'session') { etat('SESSION REQUISE', 'neutre'); tokEtat(null); }
-            else etat('HORS LIGNE', 'hors');
+            if (mode === 'app') etat(DEMO ? T("admin.etat.demo", "DÉMONSTRATION") : T("admin.etat.connecte", "CONNECTÉ"), DEMO ? 'att' : '');
+            else if (mode === 'session') { etat(T("admin.etat.session", "SESSION REQUISE"), 'neutre'); tokEtat(null); }
+            else etat(T("admin.etat.hors", "HORS LIGNE"), 'hors');
             annoncer();
         }
 
@@ -296,12 +299,12 @@
         $('login').addEventListener('click', () => {
             if (DEMO) { demoBloque('login-msg'); return; }
             const u = $('u').value.trim(), p = $('p').value;
-            if (!u || !p) { msg('login-msg', 'identifiants requis', 'err'); return; }
+            if (!u || !p) { msg('login-msg', T("admin.m.requis", "identifiants requis"), 'err'); return; }
             fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
                 body: JSON.stringify({ username: u, password: p }) })
                 .then(r => { if (!r.ok) throw new Error('401'); return r.json(); })
                 .then(j => { TOKEN = j.access_token || ''; $('p').value = ''; msg('login-msg', '', ''); chargerTout(); })
-                .catch(() => msg('login-msg', 'identifiants incorrects', 'err'));
+                .catch(() => msg('login-msg', T("admin.m.incorrects", "identifiants incorrects"), 'err'));
         });
         $('p').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('login').click(); } });
         $('fLogin').addEventListener('submit', e => e.preventDefault());
@@ -320,36 +323,36 @@
                 if (DEMO) { demoBloque('flows-msg'); return; }
                 const body = { depenses_cumulees: num('depenses_cumulees'), sponsor_recu: num('sponsor_recu'),
                     abonnement_mensuel: num('abonnement_mensuel'), note: $('note').value };
-                msg('flows-msg', 'enregistrement…', 'cours');
+                msg('flows-msg', T("admin.m.enreg", "enregistrement…"), 'cours');
                 fetch(API + '/flows', { method: 'POST', headers: hdr(true), credentials: 'include', body: JSON.stringify(body) })
                     .then(r => { if (!r.ok) throw 0; return r.json(); })
-                    .then(() => msg('flows-msg', '✓ financement enregistré — carte recalculée', 'ok'))
-                    .catch(() => msg('flows-msg', 'échec (session expirée ?)', 'err'));
+                    .then(() => msg('flows-msg', T("admin.m.fin_ok", "✓ financement enregistré — carte recalculée"), 'ok'))
+                    .catch(() => msg('flows-msg', T("admin.m.echec", "échec (session expirée ?)"), 'err'));
             } else if (which === 'config') {
                 if (DEMO) { demoBloque('config-msg'); return; }
                 const body = { owner: $('owner').value.trim(), repo: $('repo').value.trim(),
                     refresh_minutes: num('refresh_minutes'), min_par_commit: num('min_par_commit'),
                     tarif_horaire: num('tarif_horaire'), co2_kg_par_heure: num('co2_kg_par_heure') };
-                msg('config-msg', 'enregistrement…', 'cours');
+                msg('config-msg', T("admin.m.enreg", "enregistrement…"), 'cours');
                 fetch(API + '/config', { method: 'POST', headers: hdr(true), credentials: 'include', body: JSON.stringify(body) })
                     .then(r => { if (!r.ok) throw 0; return r.json(); })
-                    .then(() => { msg('config-msg', '✓ réglages enregistrés', 'ok'); const o = $('owner').value.trim(); if (o) $('depot').textContent = o + '/' + ($('repo').value.trim() || '—'); })
-                    .catch(() => msg('config-msg', 'échec (session expirée ?)', 'err'));
+                    .then(() => { msg('config-msg', T("admin.m.cfg_ok", "✓ réglages enregistrés"), 'ok'); const o = $('owner').value.trim(); if (o) $('depot').textContent = o + '/' + ($('repo').value.trim() || '—'); })
+                    .catch(() => msg('config-msg', T("admin.m.echec", "échec (session expirée ?)"), 'err'));
             }
         });
 
         function saveToken(tok) {
             if (DEMO) { demoBloque('token-msg'); return; }
-            msg('token-msg', tok ? 'pose du jeton, passe en cours…' : 'retrait, passe en cours…', 'cours');
+            msg('token-msg', tok ? T("admin.m.pose", "pose du jeton, passe en cours…") : T("admin.m.retrait", "retrait, passe en cours…"), 'cours');
             fetch(API + '/config/token', { method: 'POST', headers: hdr(true), credentials: 'include', body: JSON.stringify({ token: tok }) })
                 .then(r => { if (!r.ok) throw 0; return r.json(); })
                 .then(j => {
                     tokEtat(!!j.has_token); $('token').value = '';
-                    if (j.ok) msg('token-msg', '✓ ' + (j.has_token ? 'jeton posé' : 'jeton retiré') + ' — cadence rafraîchie (quota ' + (j.rate_left != null ? j.rate_left : '—') + ')', 'ok');
-                    else msg('token-msg', 'enregistré, mais la passe a échoué : ' + (j.error || '—') + (j.has_token ? ' (jeton invalide ?)' : ''), 'err');
+                    if (j.ok) msg('token-msg', T("admin.m.tok_ok", "✓ {e} — cadence rafraîchie (quota {q})", {e: j.has_token ? T("admin.m.pose_ok", "jeton posé") : T("admin.m.retire_ok", "jeton retiré"), q: j.rate_left != null ? j.rate_left : '—'}), 'ok');
+                    else msg('token-msg', T("admin.m.tok_ko", "enregistré, mais la passe a échoué : {e}", {e: j.error || '—'}) + (j.has_token ? T("admin.m.invalide", " (jeton invalide ?)") : ''), 'err');
                     quota();
                 })
-                .catch(() => msg('token-msg', 'échec (session expirée ?)', 'err'));
+                .catch(() => msg('token-msg', T("admin.m.echec", "échec (session expirée ?)"), 'err'));
         }
         $('save-token').addEventListener('click', () => saveToken($('token').value.trim()));
         // Retrait : confirmation intégrée à la page (jamais de dialogue natif).
@@ -359,11 +362,11 @@
 
         $('refresh').addEventListener('click', () => {
             if (DEMO) { demoBloque('config-msg'); return; }
-            msg('config-msg', '↻ passe en cours…', 'cours');
+            msg('config-msg', T("admin.m.passe", "↻ passe en cours…"), 'cours');
             fetch(API + '/refresh', { method: 'POST', headers: hdr(false), credentials: 'include' })
                 .then(r => { if (!r.ok) throw 0; return r.json(); })
-                .then(j => { msg('config-msg', j.ok ? '✓ dépôt rafraîchi' : 'passe incomplète (quota ?)', j.ok ? 'ok' : 'err'); quota(); })
-                .catch(() => msg('config-msg', 'échec du rafraîchissement', 'err'));
+                .then(j => { msg('config-msg', j.ok ? T("admin.m.rafraichi", "✓ dépôt rafraîchi") : T("admin.m.incomplete", "passe incomplète (quota ?)"), j.ok ? 'ok' : 'err'); quota(); })
+                .catch(() => msg('config-msg', T("admin.m.echec_rafr", "échec du rafraîchissement"), 'err'));
         });
 
         $('rafraichir').addEventListener('click', quota);
@@ -375,7 +378,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { await window.sbxI18n?.charger("devwatch"); charger(); })();
         // Quota seulement (lecture publique) ; jamais de rechargement des champs pendant une saisie.
         setInterval(() => { if (!document.hidden && !DEMO) quota(); }, 60000);
     </script>
