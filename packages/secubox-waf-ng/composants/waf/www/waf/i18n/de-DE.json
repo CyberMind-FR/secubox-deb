@@ -1911,5 +1911,7 @@
   "captures.sw.conf.redir": "Umleitung von WAN-Port 23 in die Schleuse aktivieren?",
   "captures.sw.conf.collecte": "Sammlung der Nutzlasten aktivieren (Ausgang ins Internet, außerhalb der Schleuse)?",
   "captures.sw.refuse": "Abgelehnt: {m}",
-  "captures.sw.injoignable": "API nicht erreichbar."
+  "captures.sw.injoignable": "API nicht erreichbar.",
+  "captures.sw.conf.redir.off": "Umleitung von Port 23 abschalten? Die Bots landen wieder beim Köder.",
+  "captures.sw.conf.collecte.off": "Sammlung der Nutzlasten abschalten?"
 }

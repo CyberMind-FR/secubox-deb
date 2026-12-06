@@ -1911,5 +1911,7 @@
   "captures.sw.conf.redir": "Attivare il reindirizzamento della porta 23 WAN verso la chiusa?",
   "captures.sw.conf.collecte": "Attivare la raccolta dei payload (uscita verso Internet, fuori dalla chiusa)?",
   "captures.sw.refuse": "Rifiutato: {m}",
-  "captures.sw.injoignable": "API irraggiungibile."
+  "captures.sw.injoignable": "API irraggiungibile.",
+  "captures.sw.conf.redir.off": "Disattivare il reindirizzamento della porta 23? I bot torneranno all'esca.",
+  "captures.sw.conf.collecte.off": "Disattivare la raccolta dei payload?"
 }

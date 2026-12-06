@@ -1911,5 +1911,7 @@
   "captures.sw.conf.redir": "¿Activar la redirección del puerto 23 WAN hacia la esclusa?",
   "captures.sw.conf.collecte": "¿Activar la recolección de cargas (salida a Internet, fuera de la esclusa)?",
   "captures.sw.refuse": "Rechazado: {m}",
-  "captures.sw.injoignable": "API inalcanzable."
+  "captures.sw.injoignable": "API inalcanzable.",
+  "captures.sw.conf.redir.off": "¿Desactivar la redirección del puerto 23? Los robots volverán al señuelo.",
+  "captures.sw.conf.collecte.off": "¿Desactivar la recolección de cargas?"
 }
