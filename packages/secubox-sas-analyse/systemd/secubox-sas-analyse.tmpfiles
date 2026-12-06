@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Emplacements des clés (#4460) : créés VIDES seulement s'ils manquent (« f » ne réécrit jamais un fichier existant).
+# systemd refuse de démarrer une unité dont un LoadCredential= vise un fichier absent ; vide = « non configuré ».
+f /etc/secubox/secrets/sas-virustotal.key 0600 root root -
+f /etc/secubox/secrets/abuse-ch.key 0600 root root -
