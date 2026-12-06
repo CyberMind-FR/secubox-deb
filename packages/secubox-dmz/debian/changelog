@@ -1,3 +1,24 @@
+secubox-dmz (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Redirections PAR NOM (type « nom ») : noms DNS (vhost) → cible http(s)://ip:port sur un port source choisi (80/443
+    ou autre port HTTP/HTTPS), partagé par plusieurs redirections et trié par Host/SNI ; nom inconnu = 403 ou TLS
+    refusé (strict-sni), jamais de cible par défaut ; SNI = Host exigé (421) (ref #4495).
+  * DNS A/AAAA de chaque nom relevé et comparé à l'IP publique du site avant tout certificat ; état et enregistrement
+    à créer dans le relevé et la page ; aucune zone externe modifiée (ref #4495).
+  * Certificat Let's Encrypt par nom (HTTPS), HTTP-01 par le port 80, plafonds gardés ; port HTTPS non standard :
+    frontal HAProxy dédié (cfg.d, TLS 1.3, certificats des seuls noms du port) et ouverture nftables WAN limitée,
+    posés seulement une fois un certificat obtenu ; double tampon du frontal (refus HAProxy = ancien rétabli) (ref #4495).
+  * Route sbxwaf par nom (WAF, filtres, bans par vhost) ; ports refusés : déjà pris (dnat, http_port), réservés,
+    occupés (23, courrier, 8080…), écoutés par un autre programme (ss) ; un nom = une cible (ref #4495).
+  * Page /dmz/ : ajout « par nom », panneau « Ports source et noms » (vhosts regroupés par port), état DNS et
+    certificat par nom ; API : geste ajouter type nom (ref #4495).
+  * Bêta 3 : page /dmz/ traduite (mécanisme commun /shared/i18n.js, catalogues /dmz/i18n/ en-US, en-GB, de-DE,
+    es-ES, it-IT, français source, repli) y compris les éléments « par nom » ; API : erreurs avec code + message
+    traduits (secubox_core.i18n), detail inchangé ; Depends secubox-core (>= 1.8.57) ; iproute2 (ss) (ref #4495).
+  * Réglage existant (web, http_port, dnat) inchangé : rendu nftables et cfg.d identiques sans entrée « nom ».
+
+ -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 21:00:00 +0100
+
 secubox-dmz (0.2.1-1~trixie1) trixie; urgency=medium
 
   * Lecteur non administrateur : « journal lisible » transmis (les tuiles WAF/AuthWatch affichaient « journal

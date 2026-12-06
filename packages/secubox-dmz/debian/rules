@@ -20,8 +20,10 @@ override_dh_auto_install:
 	# Page de suivi (#4482) : API sur socket, page Aurora, menu, route nginx, profil AppArmor, sudoers à argv exact.
 	install -d $(R)/usr/lib/secubox/dmz/api
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/dmz/api/
+	install -D -m 0644 -t $(R)/usr/lib/secubox/dmz/api/i18n api/i18n/*.json
 	install -D -m 0644 systemd/secubox-dmz-api.service $(R)/lib/systemd/system/secubox-dmz-api.service
 	install -D -m 0644 www/dmz/index.html $(R)/usr/share/secubox/www/dmz/index.html
+	install -D -m 0644 -t $(R)/usr/share/secubox/www/dmz/i18n www/dmz/i18n/*.json
 	install -D -m 0644 menu.d/470-dmz.json $(R)/usr/share/secubox/menu.d/470-dmz.json
 	install -D -m 0644 nginx/dmz.conf $(R)/etc/nginx/secubox-routes.d/dmz.conf
 	install -D -m 0644 apparmor/secubox-dmz-api $(R)/etc/apparmor.d/secubox-dmz-api

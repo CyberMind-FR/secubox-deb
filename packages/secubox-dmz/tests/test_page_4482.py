@@ -278,7 +278,8 @@ def test_page_aurora_statique():
     p = PAGE.read_text(encoding="utf-8")
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in p
     assert "sbxVue" in p and "demo" in p and "/api/v1/dmz/" in p
-    assert not re.search(r"<script[^>]+src=", p)
+    # Seul script externe admis : le mécanisme commun de traduction, même origine (bêta 3, #4495).
+    assert re.findall(r"<script[^>]+src=\"([^\"]+)\"", p) == ["/shared/i18n.js"]
     for interdit in ("confirm(", "alert(", "prompt(", "lorem", "innerHTML"):
         assert interdit not in p
     assert "'modifier'" in p and "revenir" in p and "method:'POST'" in p

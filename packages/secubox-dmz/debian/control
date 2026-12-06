@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: secubox-dmz
 Architecture: all
-Depends: ${misc:Depends}, python3 (>= 3.11), nftables, bind9-dnsutils, curl, certbot, openssl, sudo, adduser, apparmor, python3-fastapi, python3-uvicorn, python3-pydantic, secubox-core (>= 1.6.0), secubox-haproxy (>= 1.14.12~), secubox-waf-ng
+Depends: ${misc:Depends}, python3 (>= 3.11), nftables, bind9-dnsutils, curl, certbot, openssl, iproute2, sudo, adduser, apparmor, python3-fastapi, python3-uvicorn, python3-pydantic, secubox-core (>= 1.8.57), secubox-haproxy (>= 1.14.12~), secubox-waf-ng
 Description: SecuBox DMZ — redirections du routeur reprises et protégées
  Une box mise en DMZ d'un routeur reprend les redirections qu'il faisait : web par HAProxy (TLS 1.3, certificat
  Let's Encrypt par nom, obtenu à la demande quand le DNS public pointe vers la box) puis sbxwaf ; ports HTTP

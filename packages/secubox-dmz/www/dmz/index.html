@@ -9,8 +9,10 @@
   DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/dmz/releve (require_lecture), relevé du ctl toutes les 60 s (compteurs
   nftables, sondes TCP des destinations, certificats, journal des menaces du WAF et d'AuthWatch, audit.log).
   Gestes (administrateur réel, require_jwt, confirmés dans la page) : POST /api/v1/dmz/modifier
-  {geste: ajouter|activer|couper|mode} et POST /api/v1/dmz/revenir. Le ctl modifie le réglage par double tampon et
+  {geste: ajouter|activer|couper|mode} (ajouter : nom, http_port ou dnat ; redirection PAR NOM #4495 : noms DNS →
+  cible sur un port source partagé, état DNS et certificat par nom) et POST /api/v1/dmz/revenir. Le ctl modifie le réglage par double tampon et
   audite ; secubox-dmz-appliquer applique. Aucune adresse de client affichée. Mesure absente = « — », jamais 0.
+  Traduction (bêta 3) : /shared/i18n.js, catalogues /dmz/i18n/<langue>.json, français source (#4495).
 -->
 <html lang="fr">
 <meta charset="utf-8">
@@ -63,7 +65,7 @@
   tbody tr{cursor:pointer} tbody tr:hover{background:rgba(41,182,246,.07)} tbody tr.sel{background:rgba(41,182,246,.14)}
   .sous{display:block;color:var(--faible);font-size:.76rem}
   .couche{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(6,13,27,.55);font-size:.88rem}
-  .couche span:last-child{font-weight:700;text-align:right}
+  .couche>span:last-child{font-weight:700;text-align:right}
   .c-vert{color:var(--vert)} .c-orange{color:var(--orange)} .c-rouge{color:var(--rouge)} .c-cyan{color:var(--cyan)} .c-doux{color:var(--doux)}
   .note{color:var(--doux);font-size:.82rem}
   .actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -82,50 +84,56 @@
 <div class="cadre" id="cadre">
 <div class="app">
   <div class="tete">
-    <div class="marque"><b>Redirections protégées</b><small id="sousTitre">DMZ du routeur · Protection</small></div>
+    <div class="marque"><b data-i18n="dmz.titre">Redirections protégées</b><small id="sousTitre" data-i18n="dmz.sous_titre">DMZ du routeur · Protection</small></div>
     <div class="droite">
-      <span class="pas p-gris" id="pEtat" title="État du réglage /etc/secubox/dmz-redirections.toml">—</span>
-      <span class="pas p-gris" id="pMode" title="observation : dépassements comptés, rien coupé ni banni ; protection : bans et coupures">—</span>
-      <span id="heure" title="Âge du dernier relevé du contrôleur (toutes les 60 s)">—</span>
-      <button id="bRafraichir" type="button">Rafraîchir</button>
-      <button id="bAjouter" class="prim" type="button" hidden>Ajouter une redirection</button>
+      <span class="pas p-gris" id="pEtat" data-i18n-attr="title:dmz.etat.titre" title="État du réglage /etc/secubox/dmz-redirections.toml">—</span>
+      <span class="pas p-gris" id="pMode" data-i18n-attr="title:dmz.mode.titre" title="observation : dépassements comptés, rien coupé ni banni ; protection : bans et coupures">—</span>
+      <span id="heure" data-i18n-attr="title:dmz.heure.titre" title="Âge du dernier relevé du contrôleur (toutes les 60 s)">—</span>
+      <button id="bRafraichir" type="button" data-i18n="dmz.b.rafraichir">Rafraîchir</button>
+      <button id="bAjouter" class="prim" type="button" hidden data-i18n="dmz.b.ajouter">Ajouter une redirection</button>
     </div>
-    <div class="chaine" id="chaine" aria-label="Chemin du trafic entrant"></div>
+    <div class="chaine" id="chaine" data-i18n-attr="aria-label:dmz.chaine.aria" aria-label="Chemin du trafic entrant"></div>
   </div>
-  <div class="bandeau demo" id="bDemo" hidden>Démonstration : données fictives (adresses de documentation), aucun geste envoyé.</div>
-  <div class="bandeau" id="bSession" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
-  <div class="bandeau" id="bRestreint" hidden>Lecture restreinte : agrégats seulement (destinations, événements et gestes réservés aux administrateurs).</div>
-  <div class="bandeau perime" id="bPerime" hidden>DONNÉES PÉRIMÉES — relevé de plus de 5 minutes : API ou contrôleur arrêté ?</div>
+  <div class="bandeau demo" id="bDemo" hidden data-i18n="dmz.bandeau.demo">Démonstration : données fictives (adresses de documentation), aucun geste envoyé.</div>
+  <div class="bandeau" id="bSession" hidden><span data-i18n="dmz.bandeau.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="dmz.bandeau.connecter">Se connecter</a></div>
+  <div class="bandeau" id="bRestreint" hidden data-i18n="dmz.bandeau.restreint">Lecture restreinte : agrégats seulement (destinations, événements et gestes réservés aux administrateurs).</div>
+  <div class="bandeau perime" id="bPerime" hidden data-i18n="dmz.bandeau.perime">DONNÉES PÉRIMÉES — relevé de plus de 5 minutes : API ou contrôleur arrêté ?</div>
   <div class="bandeau err" id="bErreur" hidden></div>
-  <div class="bandeau" id="bVide" hidden>Aucune redirection déclarée sur cette box : pas de réglage DMZ (/etc/secubox/dmz-redirections.toml absent). Rien n'est posé : aucune règle, aucun certificat.</div>
+  <div class="bandeau" id="bVide" hidden></div>
 
   <div class="tuiles" id="tuiles"></div>
 
   <form class="pan ajout" id="fAjout" hidden autocomplete="off">
-    <label>Identifiant<input id="aId" required pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="ssh-nas" title="minuscules, chiffres et tirets"></label>
-    <label>Protection<select id="aType"><option value="dnat">Transfert : pare-feu, débit, bans (DNAT)</option><option value="http_port">Web sur un port dédié : HAProxy + WAF</option></select></label>
-    <label id="lPorts">Port(s) externe(s)<input id="aPorts" required placeholder="2222 ou 25,465" inputmode="numeric"></label>
-    <label>Destination (machine du site)<input id="aDest" required placeholder="10.0.0.10" inputmode="decimal"></label>
-    <label id="lPortDest" hidden>Port de destination<input id="aPortDest" placeholder="identique" inputmode="numeric"></label>
-    <label>Description<input id="aDesc" maxlength="200"></label>
-    <div class="actions"><button class="prim" type="submit">Vérifier puis ajouter</button><button type="button" id="aAnnuler">Annuler</button></div>
-    <div class="note" style="grid-column:1/-1">La redirection ajoutée arrive <b>coupée</b> : le réglage entier est revalidé par le contrôleur, l'ancien gardé (retour arrière), le geste écrit dans audit.log. Activez-la ensuite depuis son panneau.</div>
+    <label><span data-i18n="dmz.f.id">Identifiant</span><input id="aId" required pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="ssh-nas" data-i18n-attr="title:dmz.f.id.titre" title="minuscules, chiffres et tirets"></label>
+    <label><span data-i18n="dmz.f.protection">Protection</span><select id="aType"><option value="nom" data-i18n="dmz.f.type.nom">Par nom (vhost) : TLS, certificat, WAF</option><option value="dnat" data-i18n="dmz.f.type.dnat">Transfert : pare-feu, débit, bans (DNAT)</option><option value="http_port" data-i18n="dmz.f.type.http_port">Web sur un port dédié : HAProxy + WAF</option></select></label>
+    <label id="lNoms"><span data-i18n="dmz.f.noms">Nom(s) DNS</span><input id="aNoms" placeholder="site.example, www.site.example" autocapitalize="off" spellcheck="false"></label>
+    <label id="lProto"><span data-i18n="dmz.f.proto">Protocole du port source</span><select id="aProto"><option value="https" data-i18n="dmz.f.proto.https">HTTPS (TLS 1.3, tri par SNI)</option><option value="http" data-i18n="dmz.f.proto.http">HTTP (tri par Host)</option></select></label>
+    <label id="lPortSrc"><span data-i18n="dmz.f.port_source">Port source</span><input id="aPortSrc" placeholder="443" inputmode="numeric"></label>
+    <label id="lCible"><span data-i18n="dmz.f.cible">Cible</span><input id="aCible" placeholder="https://10.0.0.10:443" autocapitalize="off" spellcheck="false"></label>
+    <label id="lVerif"><span><input type="checkbox" id="aVerif" checked style="min-height:0"> <span data-i18n="dmz.f.verif">vérifier le certificat de la cible</span></span></label>
+    <label id="lPorts"><span data-i18n="dmz.f.ports">Port(s) externe(s)</span><input id="aPorts" placeholder="2222, 25,465" inputmode="numeric"></label>
+    <label id="lDest"><span data-i18n="dmz.f.dest">Destination (machine du site)</span><input id="aDest" placeholder="10.0.0.10" inputmode="decimal"></label>
+    <label id="lPortDest" hidden><span data-i18n="dmz.f.port_dest">Port de destination</span><input id="aPortDest" data-i18n-attr="placeholder:dmz.f.port_dest.ph" placeholder="identique" inputmode="numeric"></label>
+    <label><span data-i18n="dmz.f.desc">Description</span><input id="aDesc" maxlength="200"></label>
+    <div class="actions"><button class="prim" type="submit" data-i18n="dmz.f.verifier">Vérifier puis ajouter</button><button type="button" id="aAnnuler" data-i18n="dmz.b.annuler">Annuler</button></div>
+    <div class="note" id="nNom" style="grid-column:1/-1" data-i18n="dmz.f.note_nom">Par nom : plusieurs redirections peuvent partager un même port source, le nom demandé (Host, SNI) choisit la cible ; un nom inconnu sur ce port est refusé. Chaque nom a sa route WAF ; en HTTPS, son certificat Let's Encrypt est demandé seulement quand son DNS A pointe vers l'IP publique de la box. Ports interdits : ceux déjà pris (courrier, 23, 8080, administration).</div>
+    <div class="note" style="grid-column:1/-1" data-i18n="dmz.f.note_coupee">La redirection ajoutée arrive coupée : le réglage entier est revalidé par le contrôleur, l'ancien gardé (retour arrière), le geste écrit dans audit.log. Activez-la ensuite depuis son panneau.</div>
   </form>
   <div class="conf" id="confirmation" hidden role="dialog" aria-live="polite">
     <div id="confTexte"></div>
-    <div class="actions"><button class="prim" id="confOui" type="button">Confirmer</button><button id="confNon" type="button">Annuler</button></div>
+    <div class="actions"><button class="prim" id="confOui" type="button" data-i18n="dmz.b.confirmer">Confirmer</button><button id="confNon" type="button" data-i18n="dmz.b.annuler">Annuler</button></div>
   </div>
 
   <div class="grille deux">
     <section class="pan">
-      <h3>Redirections <i id="mFichier">/etc/secubox/dmz-redirections.toml · appliqué par le contrôleur · chaque geste dans audit.log</i></h3>
+      <h3><span data-i18n="dmz.redir.titre">Redirections</span> <i id="mFichier" data-i18n="dmz.redir.fichier">/etc/secubox/dmz-redirections.toml · appliqué par le contrôleur · chaque geste dans audit.log</i></h3>
       <div class="defil"><table>
-        <thead><tr><th>Port externe</th><th>Destination</th><th>Protection</th><th title="DNAT : nouvelles connexions comptées par nftables depuis la dernière application ; web : événements du WAF sur 24 h">Trafic</th><th title="Connexions coupées (bans, débit) depuis la dernière application ; en observation : dépassements seulement comptés">Coupés</th><th title="Connexion TCP depuis la box, toutes les 60 s">Destination joignable</th><th>Active</th></tr></thead>
+        <thead><tr><th data-i18n="dmz.col.port">Port externe</th><th data-i18n="dmz.col.dest">Destination</th><th data-i18n="dmz.col.protection">Protection</th><th data-i18n="dmz.col.trafic" data-i18n-attr="title:dmz.col.trafic.titre" title="DNAT : nouvelles connexions comptées par nftables depuis la dernière application ; web : événements du WAF sur 24 h">Trafic</th><th data-i18n="dmz.col.coupes" data-i18n-attr="title:dmz.col.coupes.titre" title="Connexions coupées (bans, débit) depuis la dernière application ; en observation : dépassements seulement comptés">Coupés</th><th data-i18n="dmz.col.joignable" data-i18n-attr="title:dmz.col.joignable.titre" title="Connexion TCP depuis la box, toutes les 60 s">Destination joignable</th><th data-i18n="dmz.col.active">Active</th></tr></thead>
         <tbody id="tRedir"></tbody>
       </table></div>
     </section>
     <aside class="pan" id="panSel">
-      <h3>Redirection choisie</h3>
+      <h3 data-i18n="dmz.sel.titre">Redirection choisie</h3>
       <div class="mono" id="selTitre" style="font-size:1.05rem;font-weight:700">—</div>
       <div id="selCouches" style="display:grid;gap:6px"></div>
       <div class="note" id="selNote"></div>
@@ -133,26 +141,32 @@
     </aside>
   </div>
 
+  <section class="pan" id="panPorts" hidden>
+    <h3><span data-i18n="dmz.ports.titre">Ports source et noms</span> <i data-i18n="dmz.ports.sous">un port partagé par plusieurs vhosts : le nom choisit la cible, nom inconnu refusé</i></h3>
+    <div id="lPortsSrc" style="display:grid;gap:10px"></div>
+  </section>
+
   <div class="grille paire">
     <section class="pan">
-      <h3>Certificats <i id="mCerts">—</i></h3>
+      <h3><span data-i18n="dmz.certs.titre">Certificats</span> <i id="mCerts">—</i></h3>
       <div id="lCerts" style="display:grid;gap:6px"></div>
       <div class="note" id="nCerts"></div>
     </section>
     <section class="pan">
-      <h3>Protections de la box</h3>
+      <h3 data-i18n="dmz.gardes.titre">Protections de la box</h3>
       <div id="lGardes" style="display:grid;gap:6px"></div>
       <div class="actions" id="gActions"></div>
     </section>
   </div>
 
   <section class="pan">
-    <h3>Derniers événements <i>WAF et AuthWatch (24 h), gestes de la DMZ (audit.log) · adresses des clients jamais affichées</i></h3>
+    <h3><span data-i18n="dmz.ev.titre">Derniers événements</span> <i data-i18n="dmz.ev.sous">WAF et AuthWatch (24 h), gestes de la DMZ (audit.log) · adresses des clients jamais affichées</i></h3>
     <div id="lEv"></div>
   </section>
 </div>
 </div>
 </div>
+<script src="/shared/i18n.js"></script>
 <script>
 (function(){
   'use strict';
@@ -161,15 +175,18 @@
   if(EMB||DEMO)document.body.classList.add('sm');
   else{var lk=document.createElement('link');lk.rel='stylesheet';lk.href='/shared/sidebar-light.css';document.head.appendChild(lk);
     var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);}
+  // Traduction (bêta 3) : le français est écrit ici ; catalogues /dmz/i18n/<langue>.json ; sans i18n.js, le français.
+  function T(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});}
+  function LG(){return (window.sbxI18n&&window.sbxI18n.langue&&window.sbxI18n.langue())||'fr-FR';}
   var ETAT={d:null,sel:null,saisie:false,attente:null};
   function el(i){return document.getElementById(i);}
   function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e;}
   function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i]!=null)p.appendChild(arguments[i]);return p;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
-  function nb(v){return typeof v==='number'&&isFinite(v)?v.toLocaleString('fr-FR'):'—';}
+  function nb(v){return typeof v==='number'&&isFinite(v)?v.toLocaleString(LG()):'—';}
   function somme(a){if(!a)return null;var s=null;a.forEach(function(x){if(typeof x==='number')s=(s||0)+x;});return s;}
   function date(t){if(!t)return '—';var d=new Date(typeof t==='number'?t*1000:t);if(isNaN(d))return '—';
-    return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+    return d.toLocaleDateString(LG(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LG(),{hour:'2-digit',minute:'2-digit'});}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function entetes(json){var x={'Accept':'application/json'},t=jeton();if(t)x.Authorization='Bearer '+t;if(json)x['Content-Type']='application/json';return x;}
   function hauteur(){if(window.parent!==window){try{parent.postMessage({sbxVue:Math.ceil(el('cadre').getBoundingClientRect().bottom+scrollY),onglet:'dmz'},location.origin);}catch(e){}}}
@@ -189,161 +206,216 @@
 
   function reg(d,cle){var r=(d.nft&&d.nft.regles)||{};return r[cle]?r[cle].paquets:null;}
   function plus(a,b){return a==null&&b==null?null:(a||0)+(b||0);}
-  function hotesDe(r,d){if(r.type==='web'){var n={};(r.domaines||[]).forEach(function(x){n[x]=1;});Object.keys(d.domaines||{}).forEach(function(x){if(d.domaines[x].etat==='servi')n[x]=1;});return Object.keys(n);}
+  function hotesDe(r,d){if(r.type==='nom')return (r.noms||[]).slice();if(r.type==='web'){var n={};(r.domaines||[]).forEach(function(x){n[x]=1;});Object.keys(d.domaines||{}).forEach(function(x){if(d.domaines[x].etat==='servi')n[x]=1;});return Object.keys(n);}
     if(r.type==='http_port')return ['dmz-'+r.id+'.secubox.invalid'];return [];}
   function wafDe(r,d){var ph=((d.menaces||{}).waf||{}).par_hote,hs=hotesDe(r,d);if(!ph||!(d.menaces||{}).lisible)return null;
     var s=0;hs.forEach(function(x){var a=ph[x]||{};Object.keys(a).forEach(function(k){s+=a[k];});});return s;}
-  function portsDe(r){return r.type==='web'?'80, 443':r.type==='http_port'?String(r.port):(r.ports||[]).join(', ');}
-  function sondeDe(r,d){var s=(d.sondes||{})[r.id];if(!r.actif)return ['coupée','c-doux'];if(!s)return ['—','c-doux'];
+  function portsDe(r){return r.type==='web'?'80, 443':r.type==='http_port'||r.type==='nom'?String(r.port):(r.ports||[]).join(', ');}
+  function sondeDe(r,d){var s=(d.sondes||{})[r.id];if(!r.actif)return [T("dmz.sonde.coupee","coupée"),'c-doux'];if(!s)return ['—','c-doux'];
     var k=Object.keys(s),ok=k.filter(function(p){return s[p]===true;}),ko=k.filter(function(p){return s[p]===false;});
-    if(!ok.length&&!ko.length)return ['—','c-doux'];if(!ko.length)return ['Oui','c-vert'];
-    return [ok.length?'Partiel : '+ko.join(', ')+' ne répond pas':'Ne répond pas','c-rouge'];}
+    if(!ok.length&&!ko.length)return ['—','c-doux'];if(!ko.length)return [T("dmz.oui","Oui"),'c-vert'];
+    return [ok.length?T("dmz.sonde.partiel","Partiel : {ports} ne répond pas",{ports:ko.join(', ')}):T("dmz.sonde.muette","Ne répond pas"),'c-rouge'];}
+  function videTxt(present){return present?T("dmz.vide.reglage","Aucune redirection déclarée dans le réglage."):
+    T("dmz.vide.box","Aucune redirection déclarée sur cette box : pas de réglage DMZ (/etc/secubox/dmz-redirections.toml absent). Rien n'est posé : aucune règle, aucun certificat.");}
 
   function rendre(){
     var R=ETAT.d,d=R&&R.releve;erreur('');
     el('bRestreint').hidden=!(R&&R.restreint);
     el('bPerime').hidden=!(R&&typeof R.age_s==='number'&&R.age_s>300);
-    el('heure').textContent=R&&typeof R.age_s==='number'?'relevé il y a '+R.age_s+' s':'—';
+    el('heure').textContent=R&&typeof R.age_s==='number'?T("dmz.heure","relevé il y a {s} s",{s:R.age_s}):'—';
     var admin=R&&!R.restreint&&!DEMO;
-    if(!d){vide(el('tuiles'));['Connexions DMZ 24 h','Coupés 24 h','Adresses bannies','WAF 24 h','AuthWatch 24 h','Certificats'].forEach(function(l){el('tuiles').appendChild(tuile(l,'—','','Aucune mesure'));});hauteur();return;}
+    var LT=[T("dmz.t.connexions","Connexions DMZ 24 h"),T("dmz.t.coupes","Coupés 24 h"),T("dmz.t.bannies","Adresses bannies"),T("dmz.t.waf","WAF 24 h"),T("dmz.t.authwatch","AuthWatch 24 h"),T("dmz.t.certs","Certificats")];
+    if(!d){vide(el('tuiles'));LT.forEach(function(l){el('tuiles').appendChild(tuile(l,'—','',T("dmz.aucune_mesure","Aucune mesure")));});hauteur();return;}
     var present=d.reglage_present!==false;
     el('bVide').hidden=present&&(d.redirections||[]).length>0;
-    if(!present)el('bVide').textContent="Aucune redirection déclarée sur cette box : pas de réglage DMZ (/etc/secubox/dmz-redirections.toml absent). Rien n'est posé : aucune règle, aucun certificat.";
-    else if(!(d.redirections||[]).length)el('bVide').textContent='Aucune redirection déclarée dans le réglage.';
-    if(present&&d.reglage_valide===false)erreur('Réglage refusé par le contrôleur : '+(d.erreur||'?')+' — rien n\'a été appliqué.');
-    pas('pEtat',!present?'Aucun réglage DMZ':d.actif?(d.applique?'DMZ active':'DMZ active · jamais appliquée'):'DMZ inactive',!present?'p-gris':d.actif?'p-vert':'p-gris',d.applique?'Dernière application : '+date(d.applique):'');
-    pas('pMode',d.mode==='protection'?'Protection':d.mode==='observation'?'Observation':'—',d.mode==='protection'?'p-vert':d.mode==='observation'?'p-orange':'p-gris');
+    el('bVide').textContent=videTxt(present);
+    if(present&&d.reglage_valide===false)erreur(T("dmz.err.reglage","Réglage refusé par le contrôleur : {motif} — rien n'a été appliqué.",{motif:d.erreur||'?'}));
+    pas('pEtat',!present?T("dmz.etat.aucun","Aucun réglage DMZ"):d.actif?(d.applique?T("dmz.etat.active","DMZ active"):T("dmz.etat.jamais","DMZ active · jamais appliquée")):T("dmz.etat.inactive","DMZ inactive"),!present?'p-gris':d.actif?'p-vert':'p-gris',d.applique?T("dmz.etat.derniere","Dernière application : {date}",{date:date(d.applique)}):'');
+    pas('pMode',d.mode==='protection'?T("dmz.mode.protection","Protection"):d.mode==='observation'?T("dmz.mode.observation","Observation"):'—',d.mode==='protection'?'p-vert':d.mode==='observation'?'p-orange':'p-gris');
     el('bAjouter').hidden=!(admin&&present&&d.reglage_valide);
     // Chaîne Internet → routeur → box → cibles
     var ch=vide(el('chaine')),g=d.general||{},cibles={};(d.redirections||[]).forEach(function(r){if(r.destination)cibles[r.destination]=1;});
-    var nn=[['Internet'],['Freebox'+(d.ip_publique?' · '+d.ip_publique:'')],['routeur'+(g.passerelle?' '+g.passerelle:'')],[location.hostname.replace(/^admin\./,'')||'cette box','moi'],[Object.keys(cibles).length?Object.keys(cibles).length+' machine(s) du site':'aucune cible']];
+    var nc=Object.keys(cibles).length;
+    var nn=[['Internet'],['Freebox'+(d.ip_publique?' · '+d.ip_publique:'')],[T("dmz.chaine.routeur","routeur")+(g.passerelle?' '+g.passerelle:'')],[location.hostname.replace(/^admin\./,'')||T("dmz.chaine.box","cette box"),'moi'],[nc?T("dmz.chaine.machines","{n} machine(s) du site",{n:nc}):T("dmz.chaine.aucune","aucune cible")]];
     nn.forEach(function(x,i){if(i)ch.appendChild(h('span',null,'→'));ch.appendChild(h('span','n'+(x[1]?' '+x[1]:''),x[0]));});
     // Tuiles
     var S=R.series||{},m=d.menaces||{},ens=(d.nft&&d.nft.ensembles)||{},dom=d.domaines||{},servis=0,refus=0;
     Object.keys(dom).forEach(function(k){if(dom[k].etat==='servi')servis++;else if(dom[k].etat==='refuse')refus++;});
-    var t=vide(el('tuiles')),lis=m.lisible;
+    var t=vide(el('tuiles')),lis=m.lisible,illisible=T("dmz.t.illisible","journal illisible");
     add(t,
-      tuile('Connexions DMZ 24 h',nb(somme(S.connexions_dnat)),S.echantillons>1?'transferts (DNAT), échantillons toutes les 5 min':'série en constitution',"Nouvelles connexions redirigées par DNAT (règle nat prerouting), par heure, mesurées par l'API depuis "+date(S.premier)+'. Le web passe par HAProxy et le WAF : voir la tuile WAF.',S.connexions_dnat,'#29b6f6'),
-      tuile('Coupés 24 h',nb(somme(S.coupes)),d.mode==='observation'?'observation : dépassements comptés':'bans, débit, passerelle','Connexions écartées par les règles de la DMZ (bans, limitation, passerelle), par heure.',S.coupes,'#ff9f1c'),
-      tuile('Adresses bannies',nb(ens.bans4),'observées : '+nb(ens.observes4),"Taille actuelle de l'ensemble bans4 de la DMZ (durée "+(g.duree_ban?g.duree_ban+' s':'—')+') ; observes4 = dépassements notés en observation.',S.bans,'#ff4d5e'),
-      tuile('WAF 24 h',lis?nb(somme((m.waf||{}).heures)):'—',lis?actionsTxt((m.waf||{}).actions):'journal illisible',"Lignes du journal des menaces de sbxwaf pour les noms et ports web de la DMZ, dernières 24 h.",lis?(m.waf||{}).heures:null,'#ffd23f'),
-      tuile('AuthWatch 24 h',lis?nb(somme((m.authwatch||{}).heures)):'—',lis?actionsTxt((m.authwatch||{}).actions):'journal illisible',"Événements d'AuthWatch sur cette box (toutes sources), 24 h. Le courrier redirigé s'authentifie sur la machine de destination : invisible ici.",lis?(m.authwatch||{}).heures:null,'#a78bfa'),
-      tuile('Certificats',servis+' servi'+(servis>1?'s':''),refus+' nom(s) refusé(s) · '+nb(d.emissions_7j)+' émission(s) 7 j','Noms servis (certificat Let\'s Encrypt dédié) et noms reçus refusés (DNS ailleurs).',null));
+      tuile(LT[0],nb(somme(S.connexions_dnat)),S.echantillons>1?T("dmz.t.connexions.s","transferts (DNAT), échantillons toutes les 5 min"):T("dmz.t.serie","série en constitution"),T("dmz.t.connexions.d","Nouvelles connexions redirigées par DNAT (règle nat prerouting), par heure, mesurées par l'API depuis {date}. Le web passe par HAProxy et le WAF : voir la tuile WAF.",{date:date(S.premier)}),S.connexions_dnat,'#29b6f6'),
+      tuile(LT[1],nb(somme(S.coupes)),d.mode==='observation'?T("dmz.t.coupes.obs","observation : dépassements comptés"):T("dmz.t.coupes.s","bans, débit, passerelle"),T("dmz.t.coupes.d","Connexions écartées par les règles de la DMZ (bans, limitation, passerelle), par heure."),S.coupes,'#ff9f1c'),
+      tuile(LT[2],nb(ens.bans4),T("dmz.t.observees","observées : {n}",{n:nb(ens.observes4)}),T("dmz.t.bannies.d","Taille actuelle de l'ensemble bans4 de la DMZ (durée {duree}) ; observes4 = dépassements notés en observation.",{duree:g.duree_ban?g.duree_ban+' s':'—'}),S.bans,'#ff4d5e'),
+      tuile(LT[3],lis?nb(somme((m.waf||{}).heures)):'—',lis?actionsTxt((m.waf||{}).actions):illisible,T("dmz.t.waf.d","Lignes du journal des menaces de sbxwaf pour les noms et ports web de la DMZ, dernières 24 h."),lis?(m.waf||{}).heures:null,'#ffd23f'),
+      tuile(LT[4],lis?nb(somme((m.authwatch||{}).heures)):'—',lis?actionsTxt((m.authwatch||{}).actions):illisible,T("dmz.t.authwatch.d","Événements d'AuthWatch sur cette box (toutes sources), 24 h. Le courrier redirigé s'authentifie sur la machine de destination : invisible ici."),lis?(m.authwatch||{}).heures:null,'#a78bfa'),
+      tuile(LT[5],T("dmz.t.servis","{n} servi(s)",{n:servis}),T("dmz.t.certs.s","{refus} nom(s) refusé(s) · {em} émission(s) 7 j",{refus:refus,em:nb(d.emissions_7j)}),T("dmz.t.certs.d","Noms servis (certificat Let's Encrypt dédié) et noms reçus refusés (DNS ailleurs)."),null));
     // Tableau
     var tb=vide(el('tRedir')),L=d.redirections||[];
-    if(!L.length){var c=h('td','vide',present?'Aucune redirection.':'Aucune redirection déclarée.');c.colSpan=7;add(tb,add(h('tr'),c));}
+    if(!L.length){var c=h('td','vide',present?T("dmz.redir.aucune","Aucune redirection."):T("dmz.redir.aucune_declaree","Aucune redirection déclarée."));c.colSpan=7;add(tb,add(h('tr'),c));}
     if(ETAT.sel&&!L.some(function(r){return r.id===ETAT.sel;}))ETAT.sel=null;
     if(!ETAT.sel&&L.length)ETAT.sel=L[0].id;
     L.forEach(function(r){
       var tr=h('tr',r.id===ETAT.sel?'sel':null);tr.tabIndex=0;tr.setAttribute('aria-selected',String(r.id===ETAT.sel));
       var web=r.type!=='dnat',trafic=web?wafDe(r,d):reg(d,'prerouting|dmz:'+r.id),
         coupes=web?plus(reg(d,'input|dmz:web:ban'),reg(d,'input|dmz:web:debit')):plus(reg(d,'forward|dmz:'+r.id+':ban'),reg(d,'forward|dmz:'+r.id+':debit')),so=sondeDe(r,d);
+      var tls=r.type==='web'||(r.type==='nom'&&r.protocole==='https');
       add(tr,add(h('td'),h('span','mono',portsDe(r)),h('span','sous','TCP · '+r.id)),
-        add(h('td'),h('span','mono',r.destination?r.destination+(r.port_destination?':'+r.port_destination:''):'—'),h('span','sous',r.description||'')),
-        add(h('td'),h('span','pas '+(web?'p-cyan':'p-orange'),r.type==='web'?'TLS 1.3 + WAF':r.type==='http_port'?'HAProxy + WAF':'Pare-feu + débit')),
-        add(h('td','mono',nb(trafic)),h('span','sous',web?'événements WAF 24 h':'connexions')),
-        add(h('td','mono',nb(coupes)),h('span','sous',web?'commun aux ports web':'')),
-        h('td',so[1],so[0]),h('td',r.actif?'c-vert':'c-doux',r.actif?'Oui':'Coupée'));
+        add(h('td'),h('span','mono',r.type==='nom'&&r.cible?r.cible:r.destination?r.destination+(r.port_destination?':'+r.port_destination:''):'—'),h('span','sous',r.type==='nom'?(r.noms||[]).join(', '):(r.description||''))),
+        add(h('td'),h('span','pas '+(web?'p-cyan':'p-orange'),tls?T("dmz.prot.tls","TLS 1.3 + WAF"):web?T("dmz.prot.haproxy","HAProxy + WAF"):T("dmz.prot.parefeu","Pare-feu + débit")),r.type==='nom'?h('span','sous',T("dmz.prot.par_nom","par nom")):null),
+        add(h('td','mono',nb(trafic)),h('span','sous',web?T("dmz.redir.ev_waf","événements WAF 24 h"):T("dmz.redir.connexions","connexions"))),
+        add(h('td','mono',nb(coupes)),h('span','sous',web?T("dmz.redir.commun","commun aux ports web"):'')),
+        h('td',so[1],so[0]),h('td',r.actif?'c-vert':'c-doux',r.actif?T("dmz.oui","Oui"):T("dmz.coupee","Coupée")));
       function choisir(){ETAT.sel=r.id;rendre();}
       tr.addEventListener('click',choisir);tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
       tb.appendChild(tr);});
-    selection(d,admin);certificats(d);gardes(d,admin);evenements(d);hauteur();
+    selection(d,admin);portsSource(d);certificats(d);gardes(d,admin);evenements(d);hauteur();
   }
-  function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return 'aucun';var N={banned:'bannis',detect:'détectés',warning:'avertis',block:'bloqués',ia:'robots IA'};
+  function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return T("dmz.aucun","aucun");
+    var N={banned:T("dmz.act.banned","bannis"),detect:T("dmz.act.detect","détectés"),warning:T("dmz.act.warning","avertis"),block:T("dmz.act.block","bloqués"),ia:T("dmz.act.ia","robots IA")};
     return k.sort(function(x,y){return a[y]-a[x];}).slice(0,3).map(function(x){return a[x]+' '+(N[x]||x);}).join(' · ');}
 
   function couche(nom,etat,cls){return add(h('div','couche'),h('span',null,nom),h('span',cls,etat));}
+  function amontTxt(r){return r.tls_amont?(r.verifier_certificat?T("dmz.amont.verifie","HTTPS, certificat vérifié"):T("dmz.amont.non_verifie","HTTPS, certificat non vérifié (déclaré)")):'HTTP';}
   function selection(d,admin){
     var r=(d.redirections||[]).find(function(x){return x.id===ETAT.sel;}),C=vide(el('selCouches')),A=vide(el('selActions'));
     if(!r){el('selTitre').textContent='—';el('selNote').textContent='';return;}
-    el('selTitre').textContent=portsDe(r)+' → '+(r.destination||'—')+(r.port_destination?':'+r.port_destination:'');
+    el('selTitre').textContent=portsDe(r)+' → '+(r.type==='nom'&&r.cible?r.cible:(r.destination||'—')+(r.port_destination?':'+r.port_destination:''));
     var prot=d.mode==='protection',g=d.general||{},web=r.type!=='dnat',jb=(d.jamais_bannis||[]).length;
     var ban=web?reg(d,'input|dmz:web:ban'):reg(d,'forward|dmz:'+r.id+':ban'),deb=web?reg(d,'input|dmz:web:debit'):reg(d,'forward|dmz:'+r.id+':debit');
-    add(C,couche('Bans de la DMZ',prot?'Actifs · '+nb(ban)+' coupés':'Observation : aucun ban',prot?'c-vert':'c-orange'),
-      couche('Limitation de débit',(web?g.debit_web_minute:g.debit_courrier_minute)?(web?g.debit_web_minute:g.debit_courrier_minute)+' nouvelles connexions/min/adresse · '+nb(deb)+(prot?' coupés':' notés'):'—',prot?'c-vert':'c-orange'),
-      couche('Jamais bannis (routeurs, LAN, maillage)',jb?jb+' réseau(x) exclus en tête':'—',jb?'c-vert':'c-doux'));
-    if(r.type==='web'){var hs=hotesDe(r,d),ok=hs.filter(function(n){return (d.domaines[n]||{}).etat==='servi';});
-      add(C,couche('TLS 1.3 (HAProxy)',ok.length?ok.length+' nom(s) servi(s)':'aucun nom servi',ok.length?'c-vert':'c-orange'),
-        couche('Amont',r.tls_amont?(r.verifier_certificat?'HTTPS, certificat vérifié':'HTTPS, certificat non vérifié (déclaré)'):'HTTP',r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
-    if(web)add(C,couche('WAF sbxwaf',nb(wafDe(r,d))+' événement(s) 24 h','c-cyan'));
-    else add(C,couche('Inspection WAF','Non applicable (flux chiffré transmis tel quel)','c-doux'),couche('AuthWatch','Non applicable : authentification sur la destination','c-doux'));
-    var so=sondeDe(r,d);add(C,couche('Destination joignable',so[0],so[1]));
-    el('selNote').textContent=web?'Le trafic est déchiffré par HAProxy sur la box, inspecté par le WAF puis transmis à la machine interne.':'Le trafic est redirigé (DNAT) tel quel vers la machine interne, restreint à l\'interface WAN : la protection repose sur le pare-feu, le débit et les bans.';
-    if(admin&&d.reglage_valide){var b=h('button',r.actif?'dang':'prim',r.actif?'Couper':'Activer');b.type='button';
-      b.addEventListener('click',function(){confirmer((r.actif?'Couper':'Activer')+' la redirection « '+r.id+' » ('+portsDe(r)+' → '+r.destination+') ? Le réglage est remplacé (version précédente gardée) puis appliqué.',{geste:r.actif?'couper':'activer',id:r.id});});
+    var debit=web?g.debit_web_minute:g.debit_courrier_minute;
+    add(C,couche(T("dmz.c.bans","Bans de la DMZ"),prot?T("dmz.c.bans.actifs","Actifs · {n} coupés",{n:nb(ban)}):T("dmz.c.bans.obs","Observation : aucun ban"),prot?'c-vert':'c-orange'),
+      couche(T("dmz.c.debit","Limitation de débit"),debit?(prot?T("dmz.c.debit.coupes","{d} nouvelles connexions/min/adresse · {n} coupés",{d:debit,n:nb(deb)}):T("dmz.c.debit.notes","{d} nouvelles connexions/min/adresse · {n} notés",{d:debit,n:nb(deb)})):'—',prot?'c-vert':'c-orange'),
+      couche(T("dmz.c.jamais","Jamais bannis (routeurs, LAN, maillage)"),jb?T("dmz.c.jamais.n","{n} réseau(x) exclus en tête",{n:jb}):'—',jb?'c-vert':'c-doux'));
+    if(r.type==='nom'){var hn=hotesDe(r,d),sv=hn.filter(function(n){return ((d.domaines||{})[n]||{}).etat==='servi';}),dok=hn.filter(function(n){var x=((d.domaines||{})[n]||{}).dns;return x&&x.ok;});
+      add(C,couche(T("dmz.c.tri","Tri par nom ({critere}, port {port})",{critere:r.protocole==='https'?'SNI':'Host',port:r.port}),T("dmz.c.tri.servis","{a} / {b} nom(s) servi(s)",{a:sv.length,b:hn.length}),sv.length===hn.length?'c-vert':'c-orange'),
+        couche(T("dmz.c.dns","DNS A → IP publique"),T("dmz.c.dns.n","{a} / {b} conforme(s)",{a:dok.length,b:hn.length}),dok.length===hn.length?'c-vert':'c-orange'),
+        couche(T("dmz.c.amont","Amont"),amontTxt(r),r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
+    if(r.type==='web'){var hs=hotesDe(r,d),ok=hs.filter(function(n){return ((d.domaines||{})[n]||{}).etat==='servi';});
+      add(C,couche(T("dmz.c.tls","TLS 1.3 (HAProxy)"),ok.length?T("dmz.c.tls.n","{n} nom(s) servi(s)",{n:ok.length}):T("dmz.c.tls.aucun","aucun nom servi"),ok.length?'c-vert':'c-orange'),
+        couche(T("dmz.c.amont","Amont"),amontTxt(r),r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
+    if(web)add(C,couche(T("dmz.c.waf","WAF sbxwaf"),T("dmz.c.waf.n","{n} événement(s) 24 h",{n:nb(wafDe(r,d))}),'c-cyan'));
+    else add(C,couche(T("dmz.c.inspection","Inspection WAF"),T("dmz.c.inspection.na","Non applicable (flux chiffré transmis tel quel)"),'c-doux'),couche('AuthWatch',T("dmz.c.authwatch.na","Non applicable : authentification sur la destination"),'c-doux'));
+    var so=sondeDe(r,d);add(C,couche(T("dmz.col.joignable","Destination joignable"),so[0],so[1]));
+    el('selNote').textContent=web?T("dmz.sel.note_web","Le trafic est déchiffré par HAProxy sur la box, inspecté par le WAF puis transmis à la machine interne."):T("dmz.sel.note_dnat","Le trafic est redirigé (DNAT) tel quel vers la machine interne, restreint à l'interface WAN : la protection repose sur le pare-feu, le débit et les bans.");
+    if(admin&&d.reglage_valide){var b=h('button',r.actif?'dang':'prim',r.actif?T("dmz.b.couper","Couper"):T("dmz.b.activer","Activer"));b.type='button';
+      var v={id:r.id,ports:portsDe(r),dest:r.cible||r.destination};
+      b.addEventListener('click',function(){confirmer(r.actif?T("dmz.conf.couper","Couper la redirection « {id} » ({ports} → {dest}) ? Le réglage est remplacé (version précédente gardée) puis appliqué.",v):T("dmz.conf.activer","Activer la redirection « {id} » ({ports} → {dest}) ? Le réglage est remplacé (version précédente gardée) puis appliqué.",v),{geste:r.actif?'couper':'activer',id:r.id});});
       A.appendChild(b);}
+  }
+  function dnsTxt(x){if(!x)return [T("dmz.dns.non_verifie","DNS non vérifié"),'c-doux'];if(x.ok)return [T("dmz.dns.ok","DNS conforme ({a})",{a:(x.a||[]).join(', ')}),'c-vert'];
+    // Le motif vient du contrôleur (français) ; l'enregistrement à créer n'est jamais traduit.
+    return [(x.motif||T("dmz.dns.non_conforme","DNS non conforme"))+(x.a_creer?' · '+T("dmz.dns.a_creer","à créer : {rr}",{rr:x.a_creer}):''),'c-orange'];}
+  function etatNom(x,actif){if(actif===false)return [T("dmz.nom.coupe","Coupé"),'c-doux'];var ok=x.etat==='servi';
+    return ok?[T("dmz.nom.servi","Servi"),'c-vert']:x.etat==='refuse'?[T("dmz.nom.refuse","Refusé"),'c-rouge']:[T("dmz.nom.candidat","Candidat"),'c-orange'];}
+  function portsSource(d){
+    var P=d.ports_source||{},k=Object.keys(P).sort(function(a,b){return a-b;}),L=vide(el('lPortsSrc'));
+    el('panPorts').hidden=!k.length;
+    k.forEach(function(port){var g=P[port],bloc=h('div');
+      add(bloc,add(h('div','couche'),h('span','mono',port+' · '+(g.protocole==='https'?'HTTPS (SNI)':'HTTP (Host)')),h('span','c-cyan',T("dmz.ports.n","{n} nom(s)",{n:g.noms.length}))));
+      g.noms.forEach(function(n){var x=(d.domaines||{})[n.nom]||{},dn=dnsTxt(x.dns),en=etatNom(x,n.actif);
+        add(bloc,add(h('div','couche'),add(h('span'),h('span','mono',n.nom),h('span','sous','→ '+n.cible+' · '+n.redirection+(n.actif?'':' ('+T("dmz.sonde.coupee","coupée")+')')),h('span','sous '+dn[1],dn[0])),
+          h('span',en[1],en[0])));});
+      L.appendChild(bloc);});
   }
   function certificats(d){
     var L=vide(el('lCerts')),dom=d.domaines||{},k=Object.keys(dom),cr=d.certificats_reglage||{};
-    el('mCerts').textContent=k.length+' nom(s) connu(s)';
-    if(!k.length)L.appendChild(h('div','vide','Aucun nom servi ni reçu.'));
+    el('mCerts').textContent=T("dmz.certs.connus","{n} nom(s) connu(s)",{n:k.length});
+    if(!k.length)L.appendChild(h('div','vide',T("dmz.certs.aucun","Aucun nom servi ni reçu.")));
     k.forEach(function(n){var x=dom[n],ok=x.etat==='servi',j=null;
       if(ok&&x.fin){j=Math.round((new Date(x.fin)-Date.now())/86400000);}
-      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',ok?(x.fin?'expire le '+date(x.fin)+' ('+j+' j)':'expiration illisible'):(x.motif||x.etat||''))),
-        h('span',ok?(j!=null&&j<15?'c-orange':'c-vert'):x.etat==='refuse'?'c-rouge':'c-orange',ok?'Servi':x.etat==='refuse'?'Refusé':'Candidat'));
+      var dn=x.dns?dnsTxt(x.dns):null,en=etatNom(x);
+      var sous=ok?(x.protocole==='http'?T("dmz.certs.http","HTTP : sans certificat"):x.fin?T("dmz.certs.expire","expire le {date} ({j} j)",{date:date(x.fin),j:j}):T("dmz.certs.illisible","expiration illisible")):(x.motif||x.etat||'');
+      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',sous),dn?h('span','sous '+dn[1],dn[0]):null),
+        h('span',ok?(j!=null&&j<15?'c-orange':'c-vert'):en[1],en[0]));
       L.appendChild(c);});
-    el('nCerts').textContent=cr.a_la_demande===undefined?'':(cr.a_la_demande?'Nom inconnu reçu : certificat demandé seulement si son DNS public pointe vers l\'IP publique de la box · plafond '+cr.emissions_max_jour+' / jour, '+cr.emissions_max_semaine+' / semaine':'Certificats à la demande désactivés : seuls les noms déclarés.');
+    el('nCerts').textContent=cr.a_la_demande===undefined?'':(cr.a_la_demande?T("dmz.certs.demande","Nom inconnu reçu : certificat demandé seulement si son DNS public pointe vers l'IP publique de la box · plafond {j} / jour, {s} / semaine",{j:cr.emissions_max_jour,s:cr.emissions_max_semaine}):T("dmz.certs.declares","Certificats à la demande désactivés : seuls les noms déclarés."));
   }
   function gardes(d,admin){
     var L=vide(el('lGardes')),A=vide(el('gActions')),ens=(d.nft&&d.nft.ensembles)||{},m=d.menaces||{},jb=d.jamais_bannis||[];
-    add(L,couche('Mode de la DMZ',d.mode==='protection'?'Protection : bans et coupures':d.mode==='observation'?'Observation : rien coupé':'—',d.mode==='protection'?'c-vert':'c-orange'),
-      couche('Règles posées (table inet secubox_dmz)',d.nft&&d.nft.present?'Présentes':'Absentes',d.nft&&d.nft.present?'c-vert':'c-doux'),
-      couche('Adresses bannies / observées',nb(ens.bans4)+' / '+nb(ens.observes4),'c-cyan'),
-      couche('Coupés depuis la passerelle',nb(reg(d,'input|dmz:passerelle')),'c-cyan'),
-      couche('AuthWatch (24 h, toute la box)',m.lisible?actionsTxt((m.authwatch||{}).actions):'—','c-cyan'),
-      couche('Jamais bannis ni limités',jb.length?jb.join(', '):'—',jb.length?'c-vert':'c-doux'),
-      d.reglage_present===false?null:couche('Administration et SSH côté Internet','Fermés (garde publique de HAProxy)','c-vert'));
-    if(admin&&d.reglage_valide){var vers=d.mode==='protection'?'observation':'protection',b=h('button',vers==='protection'?'prim':null,'Passer en '+vers);b.type='button';
-      b.addEventListener('click',function(){confirmer('Passer la DMZ en '+vers+' ? '+(vers==='protection'?'Les dépassements de débit seront bannis et coupés.':'Plus aucun ban ni coupure : les dépassements seront seulement comptés.'),{geste:'mode',mode:vers});});
+    add(L,couche(T("dmz.g.mode","Mode de la DMZ"),d.mode==='protection'?T("dmz.g.mode.protection","Protection : bans et coupures"):d.mode==='observation'?T("dmz.g.mode.observation","Observation : rien coupé"):'—',d.mode==='protection'?'c-vert':'c-orange'),
+      couche(T("dmz.g.regles","Règles posées (table inet secubox_dmz)"),d.nft&&d.nft.present?T("dmz.g.presentes","Présentes"):T("dmz.g.absentes","Absentes"),d.nft&&d.nft.present?'c-vert':'c-doux'),
+      couche(T("dmz.g.bannies","Adresses bannies / observées"),nb(ens.bans4)+' / '+nb(ens.observes4),'c-cyan'),
+      couche(T("dmz.g.passerelle","Coupés depuis la passerelle"),nb(reg(d,'input|dmz:passerelle')),'c-cyan'),
+      couche(T("dmz.g.authwatch","AuthWatch (24 h, toute la box)"),m.lisible?actionsTxt((m.authwatch||{}).actions):'—','c-cyan'),
+      couche(T("dmz.g.jamais","Jamais bannis ni limités"),jb.length?jb.join(', '):'—',jb.length?'c-vert':'c-doux'),
+      d.reglage_present===false?null:couche(T("dmz.g.admin","Administration et SSH côté Internet"),T("dmz.g.admin.fermes","Fermés (garde publique de HAProxy)"),'c-vert'));
+    if(admin&&d.reglage_valide){var vers=d.mode==='protection'?'observation':'protection';
+      var b=h('button',vers==='protection'?'prim':null,vers==='protection'?T("dmz.b.vers_protection","Passer en protection"):T("dmz.b.vers_observation","Passer en observation"));b.type='button';
+      b.addEventListener('click',function(){confirmer(vers==='protection'?T("dmz.conf.protection","Passer la DMZ en protection ? Les dépassements de débit seront bannis et coupés."):T("dmz.conf.observation","Passer la DMZ en observation ? Plus aucun ban ni coupure : les dépassements seront seulement comptés."),{geste:'mode',mode:vers});});
       A.appendChild(b);
-      if(d.precedents>0){var rv=h('button',null,'Revenir à la version précédente ('+d.precedents+' gardée'+(d.precedents>1?'s':'')+')');rv.type='button';
-        rv.addEventListener('click',function(){confirmer('Revenir à la version précédente du réglage ? La version actuelle est gardée à son tour.',null,'revenir');});A.appendChild(rv);}}
+      if(d.precedents>0){var rv=h('button',null,T("dmz.b.revenir","Revenir à la version précédente ({n} gardée(s))",{n:d.precedents}));rv.type='button';
+        rv.addEventListener('click',function(){confirmer(T("dmz.conf.revenir","Revenir à la version précédente du réglage ? La version actuelle est gardée à son tour."),null,'revenir');});A.appendChild(rv);}}
   }
   function evenements(d){
     var L=vide(el('lEv')),E=[];
     (((d.menaces||{}).evenements)||[]).forEach(function(e){E.push({ts:e.ts,k:e.sorte,cls:e.action==='banned'||e.action==='block'?'c-rouge':'c-orange',
       t:(e.action||'')+' · '+(e.categorie||'')+(e.hote&&e.sorte==='WAF'?' · '+e.hote+(e.chemin?' '+e.methode+' '+e.chemin:''):(e.hote?' · '+e.hote:''))});});
-    ((d.audit)||[]).forEach(function(a){var N={dmz_applique:'Réglage appliqué',dmz_retire:'Redirections retirées',dmz_refus:'Geste refusé',dmz_modifie:'Réglage modifié',dmz_retour:'Retour à la version précédente',dmz_nom_candidat:'Nom reçu (candidat)',dmz_nom_servi:'Nom servi',dmz_nom_refuse:'Nom refusé'};
+    var N={dmz_applique:T("dmz.ev.applique","Réglage appliqué"),dmz_retire:T("dmz.ev.retire","Redirections retirées"),dmz_refus:T("dmz.ev.refus","Geste refusé"),dmz_modifie:T("dmz.ev.modifie","Réglage modifié"),dmz_retour:T("dmz.ev.retour","Retour à la version précédente"),dmz_nom_candidat:T("dmz.ev.nom_candidat","Nom reçu (candidat)"),dmz_nom_servi:T("dmz.ev.nom_servi","Nom servi"),dmz_nom_refuse:T("dmz.ev.nom_refuse","Nom refusé"),dmz_frontal_rendu:T("dmz.ev.frontal_rendu","Frontal refusé, ancien rétabli")};
+    ((d.audit)||[]).forEach(function(a){
       E.push({ts:a.ts,k:'DMZ',cls:a.evenement==='dmz_refus'||a.evenement==='dmz_nom_refuse'?'c-orange':'c-vert',
-        t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.acteur?'par '+a.acteur:null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});
+        t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.acteur?T("dmz.ev.par","par {acteur}",{acteur:a.acteur}):null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});
     E.sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});
-    if(!E.length)L.appendChild(h('div','vide','Aucun événement.'));
+    if(!E.length)L.appendChild(h('div','vide',T("dmz.ev.aucun","Aucun événement.")));
     E.slice(0,30).forEach(function(e){add(L,add(h('div','ev'),h('span','mono c-doux',date(e.ts)),h('span',e.cls,e.k),h('span',null,e.t)));});
   }
 
   // Gestes : confirmation dans la page, jamais de boîte de dialogue du navigateur.
-  function confirmer(texte,corps,route){if(DEMO){erreur('Démonstration : aucun geste envoyé.');return;}
+  function confirmer(texte,corps,route){if(DEMO){erreur(T("dmz.demo.geste","Démonstration : aucun geste envoyé."));return;}
     ETAT.attente={corps:corps,route:route||'modifier'};el('confTexte').textContent=texte;el('confirmation').hidden=false;el('confOui').focus();hauteur();}
   el('confNon').addEventListener('click',function(){ETAT.attente=null;el('confirmation').hidden=true;hauteur();});
   el('confOui').addEventListener('click',function(){var a=ETAT.attente;if(!a)return;ETAT.attente=null;el('confirmation').hidden=true;
     fetch(API+a.route,{method:'POST',headers:entetes(true),credentials:'same-origin',cache:'no-store',body:a.corps?JSON.stringify(a.corps):'{}'})
       .then(function(r){return r.json().catch(function(){return {};}).then(function(j){
-        if(!r.ok){erreur('Refusé : '+(typeof j.detail==='string'?j.detail:r.status));return;}
+        // `message` : texte de l'API dans la langue de la page (lot G) ; sinon `detail` (français).
+        if(!r.ok){erreur(T("dmz.err.refuse","Refusé : {motif}",{motif:typeof j.message==='string'?j.message:typeof j.detail==='string'?j.detail:r.status}));return;}
         el('fAjout').hidden=true;ETAT.saisie=false;erreur('');el('bErreur').hidden=true;
         setTimeout(charger,4000);});})
-      .catch(function(){erreur('API injoignable : geste non envoyé.');});});
+      .catch(function(){erreur(T("dmz.err.geste","API injoignable : geste non envoyé."));});});
   el('bAjouter').addEventListener('click',function(){el('fAjout').hidden=false;ETAT.saisie=true;el('aId').focus();hauteur();});
   el('aAnnuler').addEventListener('click',function(){el('fAjout').hidden=true;ETAT.saisie=false;hauteur();});
-  el('aType').addEventListener('change',function(){el('lPortDest').hidden=this.value!=='http_port';});
+  function champs(){var t=el('aType').value,nom=t==='nom';
+    ['lNoms','lProto','lPortSrc','lCible','lVerif','nNom'].forEach(function(i){el(i).hidden=!nom;});
+    el('lPorts').hidden=nom;el('lDest').hidden=nom;el('lPortDest').hidden=t!=='http_port';
+    el('aPortSrc').placeholder=el('aProto').value==='https'?'443':'80';
+    el('lVerif').hidden=!nom||!/^https:/i.test(el('aCible').value.trim());hauteur();}
+  el('aType').addEventListener('change',champs);el('aProto').addEventListener('change',champs);el('aCible').addEventListener('input',champs);champs();
   el('fAjout').addEventListener('submit',function(e){e.preventDefault();
-    var ports=el('aPorts').value.split(/[ ,;]+/).filter(Boolean).map(Number),type=el('aType').value;
-    if(!ports.length||ports.some(function(p){return !(p>=1&&p<=65535&&Math.floor(p)===p);})){erreur('Port(s) externe(s) invalide(s).');return;}
+    var type=el('aType').value;
+    if(type==='nom'){var noms=el('aNoms').value.toLowerCase().split(/[ ,;]+/).filter(Boolean),proto=el('aProto').value,ps=el('aPortSrc').value.trim(),cible=el('aCible').value.trim();
+      if(!noms.length||noms.some(function(n){return !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(n);})){erreur(T("dmz.err.noms","Nom(s) DNS invalide(s)."));return;}
+      if(!/^https?:\/\/[0-9.]{7,15}(:[0-9]{1,5})?\/?$/.test(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port]."));return;}
+      var port=ps?Number(ps):(proto==='https'?443:80);if(!(port>=1&&port<=65535&&Math.floor(port)===port)){erreur(T("dmz.err.port_source","Port source invalide."));return;}
+      var cn={geste:'ajouter',id:el('aId').value.trim(),type:'nom',noms:noms,protocole:proto,port:port,cible:cible,description:el('aDesc').value.trim()};
+      if(/^https:/.test(cible))cn.verifier_certificat=el('aVerif').checked;
+      confirmer(T("dmz.conf.ajouter_nom","Ajouter « {id} » : {noms} sur le port {port} ({proto}) → {cible} ? Elle arrive coupée ; les certificats sont demandés après activation, si le DNS pointe ici.",{id:cn.id,noms:noms.join(', '),port:port,proto:proto.toUpperCase(),cible:cible}),cn);return;}
+    var ports=el('aPorts').value.split(/[ ,;]+/).filter(Boolean).map(Number);
+    if(!el('aDest').value.trim()){erreur(T("dmz.err.dest","Destination requise."));return;}
+    if(!ports.length||ports.some(function(p){return !(p>=1&&p<=65535&&Math.floor(p)===p);})){erreur(T("dmz.err.ports","Port(s) externe(s) invalide(s)."));return;}
     var c={geste:'ajouter',id:el('aId').value.trim(),type:type,destination:el('aDest').value.trim(),description:el('aDesc').value.trim()};
-    if(type==='http_port'){if(ports.length!==1){erreur('Un seul port pour une redirection web.');return;}c.port=ports[0];var pd=Number(el('aPortDest').value||ports[0]);c.port_destination=pd;}
+    if(type==='http_port'){if(ports.length!==1){erreur(T("dmz.err.un_port","Un seul port pour une redirection web."));return;}c.port=ports[0];var pd=Number(el('aPortDest').value||ports[0]);c.port_destination=pd;}
     else c.ports=ports;
-    confirmer('Ajouter « '+c.id+' » : '+ports.join(', ')+' → '+c.destination+(c.port_destination?':'+c.port_destination:'')+' ('+(type==='dnat'?'transfert':'web + WAF')+') ? Elle arrive coupée.',c);});
+    var v={id:c.id,ports:ports.join(', '),dest:c.destination+(c.port_destination?':'+c.port_destination:'')};
+    confirmer(type==='dnat'?T("dmz.conf.ajouter_dnat","Ajouter « {id} » : {ports} → {dest} (transfert) ? Elle arrive coupée.",v):T("dmz.conf.ajouter_web","Ajouter « {id} » : {ports} → {dest} (web + WAF) ? Elle arrive coupée.",v),c);});
   el('bRafraichir').addEventListener('click',function(){charger();});
 
   function demo(){var t=Math.floor(Date.now()/1000),hs=[];for(var i=0;i<24;i++)hs.push(i%5===0?null:(i*7)%13);
     return {age_s:12,restreint:false,series:{connexions_dnat:hs,coupes:hs.map(function(v){return v==null?null:v%3;}),bans:hs.map(function(v){return v==null?null:v%4;}),echantillons:200,premier:t-86400},
       releve:{ts:new Date().toISOString(),reglage_present:true,reglage_valide:true,actif:true,mode:'protection',applique:new Date().toISOString(),ip_publique:'203.0.113.10',emissions_7j:1,precedents:2,
         general:{passerelle:'192.0.2.1',debit_web_minute:600,debit_courrier_minute:30,duree_ban:3600},
-        redirections:[{id:'web-site',type:'web',actif:true,destination:'192.0.2.41',port_destination:443,tls_amont:true,verifier_certificat:false,domaines:['site.example'],description:'site du client'},
-          {id:'courrier',type:'dnat',actif:true,destination:'192.0.2.41',ports:[25,465,993],description:'courrier'}],
-        domaines:{'site.example':{etat:'servi',fin:new Date(Date.now()+60*86400000).toISOString()},'autre.example':{etat:'refuse',motif:'DNS public ailleurs'}},
+        redirections:[{id:'web-site',type:'web',actif:true,destination:'192.0.2.41',port_destination:443,tls_amont:true,verifier_certificat:false,domaines:['site.example'],description:'site'},
+          {id:'atelier',type:'nom',actif:true,protocole:'https',port:8444,noms:['atelier.example','www.atelier.example'],cible:'https://192.0.2.50:443',destination:'192.0.2.50',port_destination:443,tls_amont:true,verifier_certificat:false},
+          {id:'boutique',type:'nom',actif:true,protocole:'https',port:8444,noms:['boutique.example'],cible:'http://192.0.2.51:8000',destination:'192.0.2.51',port_destination:8000,tls_amont:false,verifier_certificat:false},
+          {id:'courrier',type:'dnat',actif:true,destination:'192.0.2.41',ports:[25,465,993],description:'mail'}],
+        ports_source:{'443':{protocole:'https',noms:[{nom:'site.example',redirection:'web-site',actif:true,cible:'https://192.0.2.41:443'}]},
+          '8444':{protocole:'https',noms:[{nom:'atelier.example',redirection:'atelier',actif:true,cible:'https://192.0.2.50:443'},{nom:'www.atelier.example',redirection:'atelier',actif:true,cible:'https://192.0.2.50:443'},{nom:'boutique.example',redirection:'boutique',actif:true,cible:'http://192.0.2.51:8000'}]}},
+        domaines:{'site.example':{etat:'servi',fin:new Date(Date.now()+60*86400000).toISOString()},
+          'atelier.example':{etat:'servi',protocole:'https',fin:new Date(Date.now()+80*86400000).toISOString(),dns:{ok:true,a:['203.0.113.10']}},
+          'www.atelier.example':{etat:'refuse',protocole:'https',motif:'DNS public A = rien, attendu [203.0.113.10]',dns:{ok:false,a:[],motif:'DNS public A = rien, attendu [203.0.113.10]',a_creer:'www.atelier.example. 300 IN A 203.0.113.10'}},
+          'boutique.example':{etat:'servi',protocole:'https',fin:new Date(Date.now()+70*86400000).toISOString(),dns:{ok:true,a:['203.0.113.10']}},
+          'autre.example':{etat:'refuse',motif:'DNS public ailleurs'}},
         certificats_reglage:{a_la_demande:true,emissions_max_jour:5,emissions_max_semaine:20},jamais_bannis:['192.0.2.0/24','198.51.100.1'],
         nft:{present:true,regles:{'prerouting|dmz:courrier':{paquets:120},'forward|dmz:courrier:ban':{paquets:4},'forward|dmz:courrier:debit':{paquets:2},'input|dmz:web:ban':{paquets:9},'input|dmz:web:debit':{paquets:1},'input|dmz:passerelle':{paquets:0}},ensembles:{bans4:3,observes4:0}},
-        sondes:{'web-site':{'443':true},'courrier':{'25':true,'465':true,'993':false}},
+        sondes:{'web-site':{'443':true},'atelier':{'443':true},'boutique':{'8000':true},'courrier':{'25':true,'465':true,'993':false}},
         menaces:{lisible:true,waf:{heures:hs,actions:{detect:5,banned:2},par_hote:{'site.example':{detect:5,banned:2}}},authwatch:{heures:hs,actions:{banned:3}},
           evenements:[{ts:new Date().toISOString(),sorte:'WAF',action:'banned',hote:'site.example',categorie:'waf_fingerprint',methode:'GET',chemin:'/wp-login.php'}]},
         audit:[{ts:new Date(Date.now()-3600000).toISOString(),evenement:'dmz_applique',mode:'protection'}]}};}
@@ -354,13 +426,16 @@
     fetch(API+'releve',{headers:entetes(false),credentials:'same-origin',cache:'no-store'}).then(function(r){
       if(r.status===401||r.status===403){el('bSession').hidden=false;ETAT.d=null;rendre();return;}
       el('bSession').hidden=true;
-      if(r.status===503){ETAT.d=null;rendre();erreur('Premier relevé en cours : réessayer dans une minute.');return;}
-      if(!r.ok){ETAT.d=null;rendre();erreur('API de la DMZ indisponible ('+r.status+').');return;}
+      if(r.status===503){ETAT.d=null;rendre();erreur(T("dmz.err.premier","Premier relevé en cours : réessayer dans une minute."));return;}
+      if(!r.ok){ETAT.d=null;rendre();erreur(T("dmz.err.api","API de la DMZ indisponible ({status}).",{status:r.status}));return;}
       return r.json().then(function(j){ETAT.d=j;rendre();});
-    }).catch(function(){ETAT.d=null;rendre();erreur('API de la DMZ injoignable.');});
+    }).catch(function(){ETAT.d=null;rendre();erreur(T("dmz.err.injoignable","API de la DMZ injoignable."));});
   }
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
-  charger();setInterval(function(){if(!document.hidden)charger();},30000);
+  // Langue chargée d'abord (bornée par i18n.js), puis relevé ; la page reste en français si i18n.js manque.
+  Promise.resolve(window.sbxI18n&&window.sbxI18n.charger("dmz")).catch(function(){}).then(function(){
+    charger();setInterval(function(){if(!document.hidden)charger();},30000);});
+  window.addEventListener('sbx-langue',function(){if(ETAT.d)rendre();});
 })();
 </script>
 </body>

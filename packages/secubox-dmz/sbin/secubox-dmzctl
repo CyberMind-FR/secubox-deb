@@ -14,6 +14,10 @@ future page de suivi, #4482). Trois sortes :
              l'entrée (pré-déclarés) et, si [certificats] a_la_demande, tout nom refusé par la garde publique dont le
              DNS PUBLIC pointe vers l'IP publique constatée de la box (verbe `domaines`, minuteur).
   http_port  un port HTTP (ex. 8080) → frontal HAProxy dédié (cfg.d) → sbxwaf → amont.
+  nom        redirection PAR NOM (#4495) : un ou plusieurs noms DNS (vhost) → une cible http(s)://ip:port, sur un port
+             source choisi (80/443 : frontaux principaux ; autre port : frontal HAProxy dédié). Le nom trie (Host en
+             HTTP, SNI en TLS) : plusieurs entrées partagent un port source ; nom inconnu = 403 ou TLS refusé
+             (strict-sni), jamais de cible par défaut. Chaque nom : route sbxwaf, contrôle DNS A/AAAA, certificat.
   dnat       ports TCP bruts (courrier) → DNAT nftables restreint à l'interface WAN et à `fib daddr type local`
              (un DNAT sans interface capture le SORTANT, constaté sur gk2), débit par source, bans.
 
@@ -83,6 +87,11 @@ PRECEDENTS = _p("/var/lib/secubox-dmz/precedents")
 OMBRE = _p("/var/lib/secubox-dmz/ombre.toml")
 JOURNAL_MENACES = _p("/var/log/secubox/waf/waf-threats.log")
 ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
+# Ports source d'une redirection par nom : jamais un port d'un autre service de la box (sas telnet 23, courrier et
+# leurres de messagerie, onion, ACME, WAF…), même si aucune redirection dnat ne le prend aujourd'hui (#4495).
+PORTS_OCCUPES_NOM = {21, 23, 25, 110, 143, 465, 587, 993, 995, 4190, 8080, 8880, 9180, 9443}
+CIBLE_RE = re.compile(r"^(https?)://([0-9.]{7,15})(?::([0-9]{1,5}))?/?$")
+NOMS_MAX = 20
 RETENTE_REFUS_S = 6 * 3600   # un nom refusé (DNS, plafond, sonde) n'est réexaminé qu'après ce délai
 
 
@@ -187,8 +196,17 @@ def _entier(d: dict, cle: str, defaut: int, ou: str, mini: int, maxi: int) -> in
     return v
 
 
+def _cible(valeur, ou: str) -> tuple[str, str, int]:
+    """« https://10.6.2.41:8443 » → (schéma, ip, port) ; port par défaut 443/80."""
+    m = CIBLE_RE.fullmatch(str(valeur))
+    if not m:
+        raise Erreur(f"{ou} : attendu http://ip[:port] ou https://ip[:port] (« {str(valeur)[:80]} »)")
+    port = int(m.group(3)) if m.group(3) else (443 if m.group(1) == "https" else 80)
+    return m.group(1), _ipv4(m.group(2), ou), _port(port, ou, False)
+
+
 def nom_valide(nom: str) -> bool:
-    return bool(NOM_RE.match(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
+    return bool(NOM_RE.fullmatch(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
 
 
 def charger_reglage(chemin: Path = CONF) -> dict:
@@ -261,6 +279,8 @@ def charger_reglage(chemin: Path = CONF) -> dict:
     if not isinstance(entrees, list):
         raise Erreur("[[redirection]] : liste de tables attendue")
     vus_id, ports_pris, redirs, web_defaut = set(), {}, [], None
+    noms_pris: dict[str, str] = {}
+    ports_noms: dict[int, str] = {}
     for i, e in enumerate(entrees):
         ou = f"redirection[{i}]"
         if not isinstance(e, dict):
@@ -271,6 +291,10 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         vus_id.add(rid)
         ou = f"redirection « {rid} »"
         sorte = e.get("type")
+        cible = None
+        if sorte == "nom":
+            cible = _cible(e.get("cible", ""), f"{ou}.cible")
+            e = dict(e, destination=cible[1])
         r = {"id": rid, "type": sorte, "actif": _bool(e, "actif", True, ou),
              "destination": _ipv4(e.get("destination", ""), f"{ou}.destination"),
              "description": str(e.get("description", ""))[:200]}
@@ -300,6 +324,36 @@ def charger_reglage(chemin: Path = CONF) -> dict:
             if r["port"] in ports_pris:
                 raise Erreur(f"{ou} : port {r['port']} déjà pris par « {ports_pris[r['port']]} »")
             ports_pris[r["port"]] = rid
+        elif sorte == "nom":
+            proto = e.get("protocole", "https")
+            if proto not in ("http", "https"):
+                raise Erreur(f"{ou}.protocole : « http » ou « https »")
+            r["protocole"] = proto
+            r["port"] = _port(e.get("port", 443 if proto == "https" else 80), f"{ou}.port")
+            if (r["port"] == 443 and proto != "https") or (r["port"] == 80 and proto != "http"):
+                raise Erreur(f"{ou} : le port 80 est en http, le port 443 en https")
+            if r["port"] in PORTS_OCCUPES_NOM:
+                raise Erreur(f"{ou} : port {r['port']} occupé par un autre service de la box")
+            r["tls_amont"] = cible[0] == "https"
+            r["port_destination"] = cible[2]
+            r["cible"] = f"{cible[0]}://{cible[1]}:{cible[2]}"
+            r["verifier_certificat"] = _bool(e, "verifier_certificat", r["tls_amont"], ou)
+            if not r["tls_amont"] and r["verifier_certificat"]:
+                raise Erreur(f"{ou} : verifier_certificat = true n'a de sens qu'avec une cible https")
+            noms = e.get("noms", [])
+            if (not isinstance(noms, list) or not 1 <= len(noms) <= NOMS_MAX
+                    or not all(isinstance(d, str) and nom_valide(d.lower()) for d in noms)):
+                raise Erreur(f"{ou}.noms : 1 à {NOMS_MAX} noms DNS")
+            r["noms"] = sorted({d.lower() for d in noms})
+            for n in r["noms"]:
+                if n in noms_pris:
+                    raise Erreur(f"{ou} : nom {n} déjà déclaré par « {noms_pris[n]} » (un nom = une cible)")
+                noms_pris[n] = rid
+            if r["port"] not in (80, 443):
+                if ports_noms.get(r["port"], proto) != proto:
+                    raise Erreur(f"{ou} : port {r['port']} déjà utilisé en {ports_noms[r['port']]} par une autre "
+                                 "redirection par nom (un port source = un protocole)")
+                ports_noms[r["port"]] = proto
         elif sorte == "dnat":
             ports = e.get("ports", [])
             if not isinstance(ports, list) or not ports:
@@ -310,8 +364,17 @@ def charger_reglage(chemin: Path = CONF) -> dict:
                     raise Erreur(f"{ou} : port {p} déjà pris par « {ports_pris.get(p, 'web')} »")
                 ports_pris[p] = rid
         else:
-            raise Erreur(f"{ou}.type : web, http_port ou dnat")
+            raise Erreur(f"{ou}.type : web, nom, http_port ou dnat")
+        if sorte == "web":
+            for n in r["domaines"]:
+                if n in noms_pris:
+                    raise Erreur(f"{ou} : nom {n} déjà déclaré par « {noms_pris[n]} » (un nom = une cible)")
+                noms_pris[n] = rid
         redirs.append(r)
+    # Chevauchement de ports source, dans les deux sens (l'ordre du fichier ne compte pas).
+    for port in ports_noms:
+        if port in ports_pris:
+            raise Erreur(f"port {port} : redirection par nom et « {ports_pris[port]} » le veulent tous deux")
     reglage["redirections"] = redirs
     reglage["web"] = web_defaut
     return reglage
@@ -324,6 +387,62 @@ def entree_web(reglage: dict) -> dict | None:
     return None
 
 
+def redirection_du_nom(reglage: dict, nom: str) -> dict | None:
+    """Entrée qui sert `nom` : la redirection par nom qui le déclare (None si elle est coupée), sinon l'entrée web
+    (noms pré-déclarés ou à la demande). Un nom appartient à UNE entrée (vérifié au chargement)."""
+    for r in reglage["redirections"]:
+        if r["type"] == "nom" and nom in r["noms"]:
+            return r if r["actif"] else None
+    return entree_web(reglage)
+
+
+def noms_declares(reglage: dict) -> dict[str, dict]:
+    """Noms pré-déclarés des entrées actives (web et par nom) → leur entrée."""
+    out = {}
+    for r in reglage["redirections"]:
+        if r["actif"] and r["type"] == "web":
+            out.update({n: r for n in r["domaines"]})
+        elif r["actif"] and r["type"] == "nom":
+            out.update({n: r for n in r["noms"]})
+    return out
+
+
+def est_https(r: dict) -> bool:
+    return r["type"] == "web" or r.get("protocole") == "https"
+
+
+def port_source(r: dict) -> int:
+    return r["port"] if r["type"] == "nom" else 443
+
+
+def certificat_present(nom: str) -> bool:
+    c = CERTS_DIR / f"{nom}.pem"
+    return c.is_file() and c.stat().st_size > 0
+
+
+def servis_effectifs(reglage: dict, etat: dict) -> dict[str, dict]:
+    """Noms servis (état) dont l'entrée est active → entrée. Un nom d'une entrée coupée n'est plus servi."""
+    out = {}
+    for nom in noms_servis(etat):
+        r = redirection_du_nom(reglage, nom)
+        if r is not None:
+            out[nom] = r
+    return out
+
+
+def ports_noms_effectifs(reglage: dict, etat: dict) -> dict[int, dict]:
+    """Ports source NON standard des redirections par nom → {protocole, noms servis}. Un port HTTPS sans aucun
+    certificat n'est pas ouvert (HAProxy refuserait un bind TLS sans certificat ; rien à servir de toute façon)."""
+    out: dict[int, dict] = {}
+    for nom, r in sorted(servis_effectifs(reglage, etat).items()):
+        if r["type"] != "nom" or r["port"] in (80, 443):
+            continue
+        if r["protocole"] == "https" and not certificat_present(nom):
+            continue
+        out.setdefault(r["port"], {"protocole": r["protocole"], "noms": []})["noms"].append(nom)
+    return out
+
+
 # ───────────────────────────────── nftables ─────────────────────────────────
 
 def cle_route_port(r: dict) -> str:
@@ -331,7 +450,7 @@ def cle_route_port(r: dict) -> str:
     return f"dmz-{r['id']}.secubox.invalid"
 
 
-def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
+def rendu_nft(reglage: dict, au_demarrage: bool, ports_noms: list[int] | tuple = ()) -> str:
     """Table inet secubox_dmz (DNAT, débits, bans) + chaîne dmz_entree de inet filter (ports HTTP dédiés).
 
     au_demarrage : le fichier de /etc/nftables.d porte aussi le saut depuis `inet filter input` (chargé après une
@@ -342,7 +461,9 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
     prives = ", ".join(PRIVES)
     dnat = [r for r in reglage["redirections"] if r["type"] == "dnat" and r["actif"]]
     ports_http = [r for r in reglage["redirections"] if r["type"] == "http_port" and r["actif"]]
-    ports_entree = sorted({80, 443} | {r["port"] for r in ports_http}) if entree_web(reglage) or ports_http else []
+    a_noms = any(r["type"] == "nom" and r["actif"] for r in reglage["redirections"])
+    ports_entree = (sorted({80, 443} | {r["port"] for r in ports_http} | set(ports_noms))
+                    if entree_web(reglage) or ports_http or a_noms else [])
     L = [
         "# SPDX-License-Identifier: LicenseRef-CMSD-1.0",
         "# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>",
@@ -413,6 +534,8 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
           f"table inet filter {{", f"\tchain {CHAINE_ENTREE} {{"]
     for r in ports_http:
         L.append(f'\t\tiifname "{wan}" tcp dport {r["port"]} accept comment "dmz:{r["id"]}"')
+    for port in sorted(ports_noms):
+        L.append(f'\t\tiifname "{wan}" tcp dport {port} accept comment "dmz:noms:{port}"')
     L += ["\t}", "}"]
     if au_demarrage:
         L.append(f'insert rule inet filter input jump {CHAINE_ENTREE} comment "secubox-dmz"')
@@ -498,9 +621,9 @@ def purger_exclus(exclus: list[str]) -> list[dict]:
     return retraits
 
 
-def nft_appliquer(reglage: dict) -> None:
+def nft_appliquer(reglage: dict, ports_noms: list[int] | tuple = ()) -> None:
     """Double tampon : fichier candidat → `nft -c` de TOUTE la base → bascule ; refus = l'ancien fichier revient."""
-    nouveau = rendu_nft(reglage, au_demarrage=True)
+    nouveau = rendu_nft(reglage, au_demarrage=True, ports_noms=ports_noms)
     ancien = NFT_FICHIER.read_text(encoding="utf-8") if NFT_FICHIER.exists() else None
     ecrire_atomique(NFT_FICHIER, nouveau, 0o640)
     try:
@@ -511,7 +634,7 @@ def nft_appliquer(reglage: dict) -> None:
         else:
             ecrire_atomique(NFT_FICHIER, ancien, 0o640)
         raise Erreur(f"nftables refuse la base avec ce fichier, ancien état rétabli : {e.stderr.strip()[:400]}") from e
-    lancer(["nft", "-f", "-"], entree=rendu_nft(reglage, au_demarrage=False))
+    lancer(["nft", "-f", "-"], entree=rendu_nft(reglage, au_demarrage=False, ports_noms=ports_noms))
     saut_assure()
 
 
@@ -535,8 +658,40 @@ def nft_retirer() -> None:
 
 # ───────────────────────────────── HAProxy / sbxwaf ─────────────────────────────────
 
-def rendu_cfgd(reglage: dict) -> str:
+def rendu_cfgd(reglage: dict, etat: dict | None = None) -> str:
     L = ["# GÉNÉRÉ par secubox-dmzctl (#4484) — ne pas éditer : /etc/secubox/dmz-redirections.toml."]
+    for port, g in sorted(ports_noms_effectifs(reglage, etat or {"domaines": {}}).items()):
+        noms = " ".join(g["noms"])
+        https = g["protocole"] == "https"
+        if https:
+            # Uniquement les certificats de CE port, strict-sni : un nom sans certificat ici = poignée TLS refusée.
+            crts = " ".join(f"crt {CERTS_DIR}/{n}.pem" for n in g["noms"])
+            bind = f"    bind *:{port} ssl {crts} strict-sni ssl-min-ver TLSv1.3"
+        else:
+            bind = f"    bind *:{port}"
+        L += [
+            f"frontend dmz-noms-{port}",
+            "    # Redirections PAR NOM (#4495) : le nom trie ; nom inconnu = 403, jamais de cible par défaut.",
+            bind,
+            "    mode http",
+            "    http-request del-header X-SecuBox- -m beg",
+            "    http-request set-var(txn.dmz_hote) req.hdr(host),field(1,:),lower",
+            f"    acl dmz_nom_port var(txn.dmz_hote) -m str {noms}",
+            "    http-request capture req.hdr(host),lower len 96",
+            "    http-request deny deny_status 403 unless dmz_nom_port",
+        ]
+        if https:
+            # Nom TLS (SNI) et nom HTTP (Host) identiques : pas de « domain fronting » d'un nom vers un autre.
+            L.append("    http-request deny deny_status 421 unless { ssl_fc_sni,lower,strcmp(txn.dmz_hote) eq 0 }")
+        L += [
+            f"    http-request set-header X-Forwarded-Proto {'https' if https else 'http'}",
+            f"    http-request set-header X-Forwarded-Port {port}",
+            "    http-request set-header X-Forwarded-Host %[req.hdr(host)]",
+            "    # sbxwaf route par nom, sans le port : chaque nom a sa route (WAF, filtres, bans par vhost).",
+            "    http-request set-header Host %[var(txn.dmz_hote)]",
+            "    default_backend sbxwaf_inspector",
+            "",
+        ]
     for r in reglage["redirections"]:
         if r["type"] != "http_port" or not r["actif"]:
             continue
@@ -609,6 +764,50 @@ def vhost_present(nom: str) -> bool:
     return any(isinstance(x, dict) and x.get("domain") == nom for x in (v.values() if isinstance(v, dict) else v))
 
 
+def ecoutes_etrangeres(ports) -> dict[int, str]:
+    """Ports déjà écoutés (hors boucle locale) par un autre programme que HAProxy : {port: programme}."""
+    ports = set(ports)
+    if not ports:
+        return {}
+    sortie = lancer(["ss", "-Hltnp"], timeout=30, check=False).stdout or ""
+    out = {}
+    for ligne in sortie.splitlines():
+        c = ligne.split()
+        if len(c) < 4:
+            continue
+        local = c[3]
+        hote, _, port = local.rpartition(":")
+        if not port.isdigit() or int(port) not in ports or hote.startswith(("127.", "[::1]")):
+            continue
+        m = re.search(r'users:\(\("([^"]+)"', ligne)
+        prog = m.group(1) if m else "?"
+        if prog != "haproxy":
+            out[int(port)] = prog
+    return out
+
+
+def verifier_ports_libres(reglage: dict) -> None:
+    ports = {r["port"] for r in reglage["redirections"] if r["type"] == "nom" and r["actif"] and r["port"] not in (80, 443)}
+    pris = ecoutes_etrangeres(ports)
+    if pris:
+        raise Erreur("port(s) déjà écouté(s) par un autre service : "
+                     + ", ".join(f"{p} ({n})" for p, n in sorted(pris.items())))
+
+
+def verifier_noms_etrangers(reglage: dict, etat: dict) -> None:
+    """Un nom « par nom » ne prend jamais un vhost ou une route que la box sert déjà pour elle-même (administration,
+    Hall, services) : seul un nom posé par la DMZ (ou encore jamais vu) est accepté."""
+    a_nous = set(etat.get("routes_posees", [])) | set(etat.get("domaines", {}))
+    routes = lire_json(ROUTES, {})
+    for r in reglage["redirections"]:
+        if r["type"] != "nom":
+            continue
+        for n in r["noms"]:
+            if n not in a_nous and (n in routes or vhost_present(n)):
+                raise Erreur(f"redirection « {r['id']} » : {n} est déjà servi par la box (vhost ou route WAF "
+                             "propre) : jamais repris par la DMZ")
+
+
 def haproxy_regenerer() -> None:
     try:
         lancer(["haproxyctl", "generate"], timeout=180)
@@ -636,7 +835,10 @@ def noms_servis(etat: dict) -> list[str]:
 
 
 def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
-    ecrire_atomique(HOTES_DMZ, "".join(n + "\n" for n in noms_servis(etat)))
+    # Seuls les noms servis sur 80/443 passent la garde des frontaux principaux ; un nom d'un port non standard
+    # n'est servi QUE sur son port (le défi ACME passe toujours par 80).
+    standard = sorted(n for n, r in servis_effectifs(reglage, etat).items() if r["type"] == "web" or r["port"] in (80, 443))
+    ecrire_atomique(HOTES_DMZ, "".join(n + "\n" for n in standard))
     ecrire_atomique(PASSERELLES_DMZ, (reglage["passerelle"] + "\n") if reglage["passerelle"] else "")
 
 
@@ -670,6 +872,9 @@ def postfix_rendre(etat: dict) -> None:
 
 def cmd_verifier() -> int:
     r = charger_reglage()
+    if os.geteuid() == 0 or R:
+        verifier_ports_libres(r)   # ports source par nom déjà écoutés par un autre service : refus
+        verifier_noms_etrangers(r, etat_lire())
     log(f"réglage valide : {len(r['redirections'])} redirection(s), actif={r['actif']}, mode={r['mode']}")
     return 0
 
@@ -687,16 +892,16 @@ def cmd_appliquer() -> int:
     if "ip_publique" in reglage["jamais_bannis"]:
         ip_publique(reglage, etat)   # l'IP publique du site entre dans les jamais bannis dès la première passe
         etat_ecrire(etat)
-    web = entree_web(reglage)
+    verifier_ports_libres(reglage)
+    verifier_noms_etrangers(reglage, etat)
     # Les noms pré-déclarés deviennent candidats (vhost + certificat dès que leur DNS pointe ici).
-    if web:
-        for nom in web["domaines"]:
-            etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
-    # Routes : noms servis vers l'entrée web, ports HTTP vers leur amont ; retire ce qui n'est plus déclaré.
+    for nom in noms_declares(reglage):
+        etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
+    # Routes : chaque nom servi vers la cible de SON entrée (web ou par nom), ports HTTP vers leur amont ; retire ce
+    # qui n'est plus déclaré. La route par nom est ce qui rend le vhost cible des filtres de sbxwaf.
     poser: dict = {}
-    if web:
-        for nom in noms_servis(etat):
-            poser[nom] = amont_web(web, nom)
+    for nom, r in servis_effectifs(reglage, etat).items():
+        poser[nom] = amont_web(r, nom)
     for r in reglage["redirections"]:
         if r["type"] == "http_port" and r["actif"]:
             poser[cle_route_port(r)] = (r["destination"], r["port_destination"], None)
@@ -704,19 +909,37 @@ def cmd_appliquer() -> int:
     change = routes_maj(poser, anciens - set(poser))
     etat["routes_posees"] = sorted(poser)
     ecrire_listes_garde(reglage, etat)
-    cfgd = rendu_cfgd(reglage)
-    if not CFGD.exists() or CFGD.read_text(encoding="utf-8") != cfgd:
+    cfgd = rendu_cfgd(reglage, etat)
+    cfgd_ancien = CFGD.read_text(encoding="utf-8") if CFGD.exists() else None
+    if cfgd_ancien != cfgd:
         ecrire_atomique(CFGD, cfgd)
         change = True
-    nft_appliquer(reglage)
+    ports_noms = sorted(ports_noms_effectifs(reglage, etat))
+    nft_appliquer(reglage, ports_noms)
     purger_exclus(exclusions_resolues(reglage, etat))
     if reglage["postfix_local"]:
         postfix_local(etat)
     etat["applique"] = horodatage()
     etat["mode"] = reglage["mode"]
     etat_ecrire(etat)
-    haproxy_regenerer()  # toujours : la garde publique dépend des listes écrites ci-dessus
-    audit("dmz_applique", mode=reglage["mode"], routes_changees=change,
+    try:
+        haproxy_regenerer()  # toujours : la garde publique dépend des listes écrites ci-dessus
+    except Erreur:
+        # Double tampon du frontal : HAProxy refuse → l'ancien cfg.d revient, régénéré, puis le refus remonte.
+        if cfgd_ancien != cfgd:
+            if cfgd_ancien is None:
+                CFGD.unlink(missing_ok=True)
+            else:
+                ecrire_atomique(CFGD, cfgd_ancien)
+            retour_ok = True
+            try:
+                haproxy_regenerer()
+            except Erreur as e:
+                retour_ok = False
+                log(f"ancien frontal remis mais HAProxy refuse encore : {e}")
+            audit("dmz_frontal_rendu", motif="HAProxy a refusé le nouveau frontal", retour_ok=retour_ok)
+        raise
+    audit("dmz_applique", mode=reglage["mode"], routes_changees=change, ports_noms=ports_noms,
           redirections=[{k: r[k] for k in ("id", "type", "destination", "actif")} for r in reglage["redirections"]])
     log(f"appliqué (mode {reglage['mode']}) ; noms servis : {', '.join(noms_servis(etat)) or 'aucun'}")
     return 0
@@ -809,16 +1032,38 @@ def sonde_publique(nom: str) -> bool:
         fichier.unlink(missing_ok=True)
 
 
+def controle_dns(nom: str, ip_pub: str) -> dict:
+    """État DNS public d'un nom (A et AAAA) face à l'IP publique du site ; on ne modifie JAMAIS une zone externe :
+    `a_creer` dit l'enregistrement à poser chez l'hébergeur du nom."""
+    a, aaaa = dns_public(nom, "A"), dns_public(nom, "AAAA")
+    if not ip_pub:
+        motif = "IP publique inconnue"
+    elif a != [ip_pub]:
+        motif = f"DNS public A = {a or 'rien'}, attendu [{ip_pub}]"
+    elif aaaa:
+        motif = f"DNS public AAAA = {aaaa} : Let's Encrypt validerait en IPv6, hors de cette box"
+    else:
+        motif = ""
+    return {"a": a, "aaaa": aaaa, "attendu": ip_pub or None, "ok": not motif, "motif": motif,
+            "verifie": horodatage(), "a_creer": f"{nom}. 300 IN A {ip_pub}" if ip_pub else ""}
+
+
 def examiner(nom: str, reglage: dict, etat: dict, ip_pub: str) -> str:
     """Rend « servi » si le nom est désormais servi, sinon le motif du refus (déjà audité)."""
     d = etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "a-la-demande", "depuis": horodatage()})
-    if not ip_pub:
-        return "IP publique inconnue"
-    a, aaaa = dns_public(nom, "A"), dns_public(nom, "AAAA")
-    if a != [ip_pub]:
-        return f"DNS public A = {a or 'rien'}, attendu [{ip_pub}]"
-    if aaaa:
-        return f"DNS public AAAA = {aaaa} : Let's Encrypt validerait en IPv6, hors de cette box"
+    r = redirection_du_nom(reglage, nom)
+    if r is None:
+        return "redirection coupée"
+    dns = controle_dns(nom, ip_pub)
+    d["dns"] = dns
+    if not est_https(r):
+        # HTTP en clair : aucun certificat, donc rien à demander ; le DNS est montré, pas exigé (#4495).
+        if port_source(r) == 80 and not vhost_present(nom):
+            lancer(["haproxyctl", "vhost", "add", nom, "sbxwaf_inspector", "false"], timeout=180, check=False)
+        d.update({"etat": "servi", "depuis": horodatage(), "motif": ""})
+        return "servi"
+    if not dns["ok"]:
+        return dns["motif"]
     certificat = CERTS_DIR / f"{nom}.pem"
     if not (certificat.exists() and certificat.stat().st_size > 0):
         plafond = plafond_atteint(etat, reglage)
@@ -840,7 +1085,8 @@ def examiner(nom: str, reglage: dict, etat: dict, ip_pub: str) -> str:
         if not R and not (certificat.exists() and certificat.stat().st_size > 0):
             return f"certificat émis mais absent de {CERTS_DIR}"
         audit("dmz_certificat_emis", nom=nom)
-    if not vhost_present(nom):
+    # Port non standard : servi par le frontal dédié (cfg.d), jamais par les frontaux principaux.
+    if port_source(r) == 443 and not vhost_present(nom):
         lancer(["haproxyctl", "vhost", "add", nom, "sbxwaf_inspector", "true"], timeout=180, check=False)
     d.update({"etat": "servi", "depuis": horodatage(), "motif": ""})
     return "servi"
@@ -851,12 +1097,13 @@ def cmd_domaines() -> int:
     if not reglage["actif"]:
         return 0
     web = entree_web(reglage)
-    if not web:
+    declares = noms_declares(reglage)
+    if not web and not declares:
         return 0
     etat = etat_lire()
-    for nom in web["domaines"]:
+    for nom in declares:
         etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
-    for nom in noms_refuses_du_journal():
+    for nom in (noms_refuses_du_journal() if web else ()):
         if nom not in etat["domaines"] and autorise_a_la_demande(nom, reglage):
             etat["domaines"][nom] = {"etat": "candidat", "source": "a-la-demande", "depuis": horodatage()}
             audit("dmz_nom_candidat", nom=nom)
@@ -865,9 +1112,13 @@ def cmd_domaines() -> int:
     nouveaux = []
     for nom, d in sorted(etat["domaines"].items()):
         if d.get("etat") == "servi":
+            if nom in declares and ip_pub:
+                d["dns"] = controle_dns(nom, ip_pub)   # affichage seulement : un nom servi le reste
             continue
-        if d.get("source") != "pre-declare" and not autorise_a_la_demande(nom, reglage):
-            continue
+        if nom in declares:
+            d["source"] = "pre-declare"
+        elif d.get("source") == "pre-declare" or not autorise_a_la_demande(nom, reglage) or not web:
+            continue   # nom retiré du réglage ou entrée coupée : plus examiné
         if d.get("etat") == "refuse" and time.time() - d.get("examine", 0) < RETENTE_REFUS_S:
             continue
         motif = examiner(nom, reglage, etat, ip_pub)
@@ -875,8 +1126,9 @@ def cmd_domaines() -> int:
         d["examine"] = int(time.time())
         if motif == "servi":
             nouveaux.append(nom)
-            audit("dmz_nom_servi", nom=nom, destination=web["destination"])
-            log(f"{nom} : servi (certificat dédié, WAF, amont {web['destination']})")
+            cible = redirection_du_nom(reglage, nom) or {}
+            audit("dmz_nom_servi", nom=nom, destination=cible.get("destination"), id=cible.get("id"))
+            log(f"{nom} : servi (WAF, amont {cible.get('destination')})")
         else:
             if d.get("motif") != motif:
                 audit("dmz_nom_refuse", nom=nom, motif=motif)
@@ -1078,10 +1330,30 @@ def cmd_releve() -> int:
         web = entree_web(reglage)
         if web:
             hotes |= set(web["domaines"])
+        hotes |= set(noms_declares(reglage))
         hotes |= {cle_route_port(r) for r in reglage["redirections"] if r["type"] == "http_port"}
-    certs = {nom: {"etat": d.get("etat"), "source": d.get("source"), "motif": str(d.get("motif", ""))[:300],
-                   "depuis": d.get("depuis"), "fin": certificat_fin(nom) if d.get("etat") == "servi" else None}
-             for nom, d in sorted(etat["domaines"].items())}
+    certs = {}
+    for nom, d in sorted(etat["domaines"].items()):
+        r = redirection_du_nom(reglage, nom) if reglage else None
+        dns = d.get("dns") if isinstance(d.get("dns"), dict) else None
+        certs[nom] = {"etat": d.get("etat"), "source": d.get("source"), "motif": str(d.get("motif", ""))[:300],
+                      "depuis": d.get("depuis"), "fin": certificat_fin(nom) if d.get("etat") == "servi" else None,
+                      "redirection": r["id"] if r else None, "port": port_source(r) if r else None,
+                      "protocole": ("https" if est_https(r) else "http") if r else None,
+                      "dns": {k: dns.get(k) for k in ("a", "aaaa", "attendu", "ok", "motif", "verifie", "a_creer")}
+                      if dns else None}
+    # Regroupement par port source : les vhosts qui partagent un port (la page les montre ensemble).
+    ports_source: dict = {}
+    for r in (reglage["redirections"] if reglage else []):
+        if r["type"] not in ("web", "nom"):
+            continue
+        noms = r["domaines"] if r["type"] == "web" else r["noms"]
+        g = ports_source.setdefault(str(port_source(r)), {"protocole": "https" if est_https(r) else "http",
+                                                          "noms": []})
+        for n in noms:
+            g["noms"].append({"nom": n, "redirection": r["id"], "actif": r["actif"],
+                              "cible": r.get("cible") or f"{'https' if r['tls_amont'] else 'http'}://"
+                                                          f"{r['destination']}:{r['port_destination']}"})
     ip_pub = (etat.get("ip_publique") or {}).get("ip") if isinstance(etat.get("ip_publique"), dict) else None
     print(json.dumps({
         "ts": horodatage(), "reglage_present": present, "reglage_valide": reglage is not None,
@@ -1094,7 +1366,7 @@ def cmd_releve() -> int:
         "jamais_bannis": exclusions_resolues(reglage, etat) if reglage else [],
         "ip_publique": ip_pub, "applique": etat.get("applique"),
         "emissions_7j": len([x for x in etat["emissions"] if time.time() - x < 7 * 86400]),
-        "domaines": certs, "nft": nft_detail(),
+        "domaines": certs, "ports_source": ports_source, "nft": nft_detail(),
         "sondes": sondes(reglage) if reglage and reglage["actif"] else {},
         "menaces": menaces(hotes), "audit": audit_dmz(),
         "precedents": len(list(PRECEDENTS.glob("*.toml"))) if PRECEDENTS.is_dir() else 0,
@@ -1167,12 +1439,32 @@ def appliquer_geste(texte: str, geste: dict) -> str:
         rid, sorte = str(geste.get("id", "")), geste.get("type")
         if not ID_RE.fullmatch(rid):
             raise Erreur("id : minuscules, chiffres et tirets (40 au plus)")
-        if sorte not in ("http_port", "dnat"):
-            raise Erreur("type ajoutable depuis la page : http_port ou dnat (l'entrée web se règle dans le fichier)")
+        if sorte not in ("http_port", "dnat", "nom"):
+            raise Erreur("type ajoutable depuis la page : nom, http_port ou dnat (l'entrée web se règle dans le fichier)")
         desc = re.sub(r"[\x00-\x1f\x7f]", " ", str(geste.get("description", "")))[:200]
         bloc = ["", "[[redirection]]", f"id = {_toml_chaine(rid)}", f"type = {_toml_chaine(sorte)}",
-                f"description = {_toml_chaine(desc)}", f"destination = {_toml_chaine(_ipv4(geste.get('destination', ''), 'destination'))}"]
-        if sorte == "http_port":
+                f"description = {_toml_chaine(desc)}"]
+        if sorte != "nom":
+            bloc.append(f"destination = {_toml_chaine(_ipv4(geste.get('destination', ''), 'destination'))}")
+        if sorte == "nom":
+            noms = geste.get("noms")
+            if (not isinstance(noms, list) or not 1 <= len(noms) <= NOMS_MAX
+                    or not all(isinstance(n, str) and nom_valide(n.lower()) for n in noms)):
+                raise Erreur(f"noms : 1 à {NOMS_MAX} noms DNS")
+            proto = geste.get("protocole", "https")
+            if proto not in ("http", "https"):
+                raise Erreur("protocole : http ou https")
+            sch, ip, pd = _cible(geste.get("cible", ""), "cible")
+            port = _port(geste.get("port", 443 if proto == "https" else 80), "port")
+            bloc += ["noms = [" + ", ".join(_toml_chaine(n.lower()) for n in noms) + "]",
+                     f"protocole = {_toml_chaine(proto)}", f"port = {port}",
+                     f"cible = {_toml_chaine(f'{sch}://{ip}:{pd}')}"]
+            if sch == "https":
+                vc = geste.get("verifier_certificat", True)
+                if not isinstance(vc, bool):
+                    raise Erreur("verifier_certificat : true ou false")
+                bloc.append(f"verifier_certificat = {'true' if vc else 'false'}")
+        elif sorte == "http_port":
             port = _port(geste.get("port"), "port")
             bloc += [f"port = {port}", f"port_destination = {_port(geste.get('port_destination', port), 'port_destination', False)}"]
         else:
