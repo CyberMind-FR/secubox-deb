@@ -203,7 +203,7 @@ func ajouterHistorique(l collecte.Ligne) {
 
 type tache struct {
 	url, session, outil, arch string
-	famille             []string
+	famille                   []string
 }
 
 func main() {
