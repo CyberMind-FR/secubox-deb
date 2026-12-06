@@ -11,6 +11,12 @@ case "$1" in
     id -u secubox-sas-telnet >/dev/null 2>&1 || \
       adduser --system --ingroup secubox-sas-telnet --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-sas-telnet >/dev/null
+    # Plage d'identifiants du conteneur (idmap 1323000+2000) déléguée à root : lxc la pose par newuidmap, qui
+    # refuse toute plage absente de /etc/subuid et /etc/subgid. Plage propre, hors 100000 des autres conteneurs.
+    for _f in /etc/subuid /etc/subgid; do
+      touch "$_f"
+      grep -qx 'root:1323000:2000' "$_f" || echo 'root:1323000:2000' >> "$_f"
+    done
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
     chmod 0640 /etc/secubox/sas-telnet.toml
     install -d -m 0755 /var/lib/secubox-sas-telnet
