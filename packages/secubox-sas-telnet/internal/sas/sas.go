@@ -190,6 +190,8 @@ func (rien) Close() error                { return nil }
 // Servir traite une connexion jusqu'à sa fin.
 func (s *Serveur) Servir(c net.Conn) {
 	defer c.Close()
+	// Défense en profondeur : une panique de l'émulateur ne fait tomber que cette session.
+	defer func() { _ = recover() }()
 	ap, err := netip.ParseAddrPort(c.RemoteAddr().String())
 	if err != nil {
 		return
