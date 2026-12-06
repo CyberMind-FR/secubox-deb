@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.1-1~trixie1) trixie; urgency=medium
+
+  * Clés : emplacements créés vides par tmpfiles si absents (systemd 257 refuse LoadCredential sur un fichier manquant, SetCredential ne sert pas de repli) (ref #4460).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:26:37 +0100
+
 secubox-sas-analyse (0.1.0-1~trixie1) trixie; urgency=medium
 
   * Analyse des échantillons du sas telnet : ClamAV (stdin, si installé), YARA (règles maison Mirai/Gafgyt/chargeur), en-tête ELF et file, en mémoire, jamais exécutés ; réputation par empreinte seulement (VirusTotal v3, MalwareBazaar, URLhaus), quotas et cache 24 h ; partage d'échantillon sur demande d'administrateur seulement, désactivé par défaut (ref #4460).

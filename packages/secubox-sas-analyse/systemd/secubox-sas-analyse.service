@@ -16,11 +16,10 @@ User=secubox-sas-analyse
 Group=secubox-sas-analyse
 SupplementaryGroups=secubox-sas-telnet
 AppArmorProfile=secubox-sas-analyse
-# Clés lues par systemd (root) et remises au seul passage ; absentes : repli vide = « non configuré ».
+# Clés lues par systemd (root) et remises au seul passage. Un fichier absent fait échouer l'unité (systemd 257,
+# SetCredential n'y sert pas de repli) : tmpfiles les crée vides s'ils manquent ; vide = « non configuré ».
 LoadCredential=vt:/etc/secubox/secrets/sas-virustotal.key
-SetCredential=vt:
 LoadCredential=abusech:/etc/secubox/secrets/abuse-ch.key
-SetCredential=abusech:
 ExecStart=/usr/sbin/sbx-sas-analyse
 TimeoutStartSec=30min
 Nice=19

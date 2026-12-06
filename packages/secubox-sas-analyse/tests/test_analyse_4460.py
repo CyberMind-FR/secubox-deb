@@ -212,7 +212,7 @@ def test_unite_durcie_et_cles_par_credential():
     u = (PKG / "systemd" / "secubox-sas-analyse.service").read_text()
     for o in ("User=secubox-sas-analyse", "NoNewPrivileges=yes", "ProtectSystem=strict", "PrivateTmp=yes",
               "AppArmorProfile=secubox-sas-analyse", "UMask=0027", "NoExecPaths=/data",
-              "LoadCredential=vt:/etc/secubox/secrets/sas-virustotal.key", "SetCredential=vt:"):
+              "LoadCredential=vt:/etc/secubox/secrets/sas-virustotal.key"):
         assert o in u
     p = (PKG / "apparmor" / "secubox-sas-analyse").read_text()
     assert "deny /etc/secubox/secrets/** rwklx" in p and "deny /data/** x" in p
