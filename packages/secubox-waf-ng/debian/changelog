@@ -1,3 +1,9 @@
+secubox-waf-ng (1.76.20-1~trixie1) trixie; urgency=medium
+
+  * Vue Captures : repères emoji accessibles (aria-hidden, infobulle, légende), décors servis et architecture demandée, 6 langues (ref #4459).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:01:09 +0100
+
 secubox-waf-ng (1.76.19-1~trixie1) trixie; urgency=medium
 
   * Vue Captures : section Signatures et signature par session, 6 langues (ref #4457).

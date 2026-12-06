@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/decor"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/journal"
 )
 
@@ -80,47 +81,23 @@ type Shell struct {
 }
 
 // Nouveau crée un shell neuf (système de fichiers neuf).
-func Nouveau(decor string) *Shell {
-	s := &Shell{Decor: decor, cwd: "/", fs: map[string]*fichier{}, env: map[string]string{"PATH": "/sbin:/usr/sbin:/bin:/usr/bin", "HOME": "/root", "SHELL": "/bin/sh", "USER": "root", "LOGNAME": "root", "PWD": "/", "TERM": "vt100"}}
+func Nouveau(nomDecor string) *Shell {
+	s := &Shell{Decor: nomDecor, cwd: "/", fs: map[string]*fichier{}, env: map[string]string{"PATH": "/sbin:/usr/sbin:/bin:/usr/bin", "HOME": "/root", "SHELL": "/bin/sh", "USER": "root", "LOGNAME": "root", "PWD": "/", "TERM": "vt100"}}
 	for _, d := range []string{"/", "/bin", "/sbin", "/usr", "/usr/bin", "/usr/sbin", "/tmp", "/var", "/var/tmp", "/var/run",
 		"/dev", "/dev/shm", "/proc", "/mnt", "/etc", "/root", "/home", "/lib", "/mnt/mtd", "/boot", "/sys"} {
 		s.fs[d] = &fichier{dossier: true, mode: "drwxr-xr-x"}
 	}
-	elf := enteteELF(decor)
+	dec := decor.Lire(nomDecor)
+	elf := dec.ELF()
 	for _, b := range []string{"/bin/busybox", "/bin/echo", "/bin/sh", "/bin/ls", "/bin/cat"} {
 		s.fs[b] = &fichier{contenu: elf, taille: 1004436, mode: "-rwxr-xr-x"}
 	}
 	s.fs["/etc/passwd"] = &fichier{contenu: []byte("root:x:0:0:root:/root:/bin/sh\nadmin:x:1000:1000::/home:/bin/sh\n"), mode: "-rw-r--r--"}
-	s.fs["/proc/cpuinfo"] = &fichier{contenu: []byte(cpuinfo(decor)), mode: "-r--r--r--"}
+	s.fs["/proc/cpuinfo"] = &fichier{contenu: []byte(dec.Cpuinfo), mode: "-r--r--r--"}
 	s.fs["/proc/mounts"] = &fichier{contenu: []byte("rootfs / rootfs rw 0 0\n/dev/root / squashfs ro,relatime 0 0\nproc /proc proc rw,relatime 0 0\ntmpfs /tmp tmpfs rw,relatime 0 0\ntmpfs /var tmpfs rw,relatime 0 0\ntmpfs /dev/shm tmpfs rw,relatime 0 0\n"), mode: "-r--r--r--"}
 	s.fs["/proc/version"] = &fichier{contenu: []byte("Linux version 3.10.14 (root@localhost) (gcc version 4.9.4) #1 SMP PREEMPT Mon Jul 8 10:21:43 CST 2019\n"), mode: "-r--r--r--"}
 	s.fs["/proc/meminfo"] = &fichier{contenu: []byte("MemTotal:          61236 kB\nMemFree:           12840 kB\n"), mode: "-r--r--r--"}
 	return s
-}
-
-// enteteELF : en-tête ELF 32 bits plausible (Mirai lit /bin/echo pour connaître l'architecture). Jamais exécutable.
-func enteteELF(decor string) []byte {
-	h := make([]byte, 52)
-	copy(h, []byte{0x7f, 'E', 'L', 'F', 1, 1, 1, 0})
-	machine := byte(40) // EM_ARM
-	if decor == "mips" {
-		machine = 8 // EM_MIPS
-	}
-	h[16], h[18], h[20] = 2, machine, 1
-	h[40], h[42], h[44] = 52, 32, 7
-	// Corps FACTICE (octets de remplissage, aucune instruction) pour que cat | head et dd lisent au-delà de l'en-tête.
-	corps := make([]byte, 1024)
-	for i := range corps {
-		corps[i] = byte(i*7 + 3)
-	}
-	return append(h, corps...)
-}
-
-func cpuinfo(decor string) string {
-	if decor == "mips" {
-		return "system type\t\t: MT7621\nmachine\t\t\t: DVR\nprocessor\t\t: 0\ncpu model\t\t: MIPS 1004Kc V2.15\nBogoMIPS\t\t: 586.13\n"
-	}
-	return "processor\t: 0\nmodel name\t: ARMv7 Processor rev 5 (v7l)\nBogoMIPS\t: 38.40\nFeatures\t: half thumb fastmult vfp edsp neon vfpv3 tls vfpv4 idiva idivt\nCPU implementer\t: 0x41\nCPU architecture: 7\nHardware\t: Generic DT based system\n"
 }
 
 // Invite rend l'invite d'un BusyBox root.
@@ -672,10 +649,7 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 		}
 		return "", true
 	case "uname":
-		arch := "armv7l"
-		if s.Decor == "mips" {
-			arch = "mips"
-		}
+		arch := decor.Lire(s.Decor).Uname
 		if len(args) > 1 && args[1] == "-m" {
 			return arch + "\n", true
 		}

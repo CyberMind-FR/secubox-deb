@@ -55,6 +55,7 @@
   .inter{margin-top:6px;min-width:5.5em;text-align:center} .inter[aria-checked="true"]{border-color:var(--vert);background:rgba(102,187,106,.18);color:var(--vert)}
   .tuile.banzai{border-color:rgba(255,167,38,.7);background:rgba(60,34,6,.6)} .tuile.banzai .v{color:var(--ambre)}
   tr.essai td{opacity:.55}
+  .em{font-style:normal} .legende{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:4px 12px;font-size:.85rem}
   .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
 </style>
 <body>
@@ -70,7 +71,7 @@
   <div class="tuiles">
     <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button></div>
     <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div><button type="button" class="inter" id="swRedir" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.redir" aria-label="Redirection du port 23">—</button></div>
-    <div class="tuile" id="tPreuve"><div class="l" data-i18n="captures.t.preuve">Isolement prouvé</div><div class="v" id="vPreuve">—</div><div class="s" id="sPreuve">—</div></div>
+    <div class="tuile" id="tPreuve"><div class="l"><span aria-hidden="true">🛡️</span> <span data-i18n="captures.t.preuve">Isolement prouvé</span></div><div class="v" id="vPreuve">—</div><div class="s" id="sPreuve">—</div></div>
     <div class="tuile" id="tSorties"><div class="l" data-i18n="captures.t.sorties">Sorties réelles</div><div class="v" id="vSorties">—</div><div class="s" id="sSorties">—</div></div>
     <div class="tuile"><div class="l" data-i18n="captures.t.sessions">Sessions 24 h</div><div class="v" id="vSessions">—</div><div class="s" id="sSessions">—</div></div>
   </div>
@@ -90,14 +91,19 @@
     <section class="pan"><h2><span data-i18n="captures.p.indicateurs">Indicateurs proposés</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
       <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table></section>
   </div>
-  <section class="pan"><h2><span data-i18n="captures.p.echantillons">Échantillons</span> <i id="collecteEtat"></i> <button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></h2>
+  <section class="pan"><h2><span aria-hidden="true">📦</span> <span data-i18n="captures.p.echantillons">Échantillons</span> <i id="collecteEtat"></i> <button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></h2>
     <p class="bandeau err" id="echEchec" hidden></p>
     <p class="note" data-i18n="captures.ech.avertissement">Fichier malveillant, zip chiffré AES-256 (mot de passe « infected ») : ne jamais l'ouvrir hors d'un poste d'analyse.</p>
     <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.origine">Origine</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table></section>
-  <section class="pan"><h2><span data-i18n="captures.p.signatures">Signatures</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
+  <section class="pan"><h2><span aria-hidden="true">🧬</span> <span data-i18n="captures.p.signatures">Signatures</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
     <p class="note" data-i18n="captures.sig.note">Empreinte de la forme du script (adresses, chemins, octets échappés et noms aléatoires masqués ; identifiants hors empreinte). Une famille n'est affichée que si un marqueur connu la justifie.</p>
-    <table><thead><tr><th data-i18n="captures.col.empreinte">Empreinte</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.marqueurs">Marqueurs</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.reseaux">/24</th><th data-i18n="captures.col.as">AS</th><th data-i18n="captures.col.chargeurs">Chargeurs</th><th data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="sigs"></tbody></table></section>
-  <section class="pan"><h2 data-i18n="captures.p.campagnes">Campagnes</h2><div id="campagnes"></div></section>
+    <table><thead><tr><th data-i18n="captures.col.empreinte">Empreinte</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.marqueurs">Marqueurs</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.reseaux">/24</th><th><span aria-hidden="true">🏢</span> <span data-i18n="captures.col.as">AS</span></th><th data-i18n="captures.col.chargeurs">Chargeurs</th><th data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="sigs"></tbody></table></section>
+  <div class="grille">
+    <section class="pan"><h2><span aria-hidden="true">🧠</span> <span data-i18n="captures.p.decors">Décors servis</span> <i data-i18n="captures.decors.s">ce qui « rapporte »</i></h2>
+      <table><thead><tr><th data-i18n="captures.col.decor">Décor</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.acceptees">Acceptées</th><th><span aria-hidden="true">📦</span> <span data-i18n="captures.col.echantillons">Échantillons</span></th></tr></thead><tbody id="decors"></tbody></table></section>
+    <section class="pan"><h2 data-i18n="captures.p.legende">Légende</h2><ul class="legende" id="legende"></ul></section>
+  </div>
+  <section class="pan"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.campagnes">Campagnes</span></h2><div id="campagnes"></div></section>
 </div>
 
 <script src="/shared/i18n.js"></script>
@@ -121,6 +127,21 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       if(r.status===401||r.status===403){el('session').hidden=false;return null;}return r.ok?r.json():null;}).catch(function(){return null;});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'captures'},location.origin);}catch(e){}}}
   function erreur(msg){var e=el('erreur');e.textContent=msg||'';e.hidden=!msg;hauteur();}
+  // Repères (#4459) : l'emoji s'ajoute au libellé, jamais à sa place ; aria-hidden, infobulle traduite.
+  var REP={scanner:['🔎','captures.rep.scanner','scanner'],loader:['🚚','captures.rep.loader','chargeur'],test:['🧪','captures.rep.test','test (hôte)'],vide:['👻','captures.rep.vide','session vide'],
+    collecte:['✅','captures.rep.collecte','collecté'],refuse:['⛔','captures.rep.refuse','refusé'],attente:['⏳','captures.rep.attente','en attente'],echec:['❌','captures.rep.echec','échec'],
+    Mirai:['🦠','captures.rep.mirai','Mirai'],Gafgyt:['🐛','captures.rep.gafgyt','Gafgyt'],Mozi:['🕸️','captures.rep.mozi','Mozi'],inconnue:['❓','captures.rep.inconnue','famille inconnue'],
+    arch:['🧠','captures.rep.arch','architecture (décor ou échantillon)'],echantillons:['📦','captures.rep.echantillons','échantillons'],signatures:['🧬','captures.rep.signatures','signatures'],
+    campagnes:['🎯','captures.rep.campagnes','campagnes'],pays:['🌍','captures.rep.pays','pays'],as:['🏢','captures.rep.as','systèmes autonomes (AS)'],identifiants:['🔑','captures.rep.identifiants','identifiants'],
+    isolement:['🛡️','captures.rep.isolement','isolement prouvé'],banzai:['🚀','captures.rep.banzai','banzaï'],observation:['👁️','captures.rep.observation','observation']};
+  function em(k,titre){var r=REP[k]||REP.inconnue,s=cree('span','em',r[0]);s.setAttribute('aria-hidden','true');s.title=titre||T(r[1],r[2]);return s;}
+  function avec(k,texte,titre){var r=REP[k]||REP.inconnue,w=cree('span');w.title=titre||T(r[1],r[2]);add(w,em(k,titre),document.createTextNode(' '+texte));return w;}
+  function cleFamille(f){var t=Array.isArray(f)?f.join(' '):String(f||'');for(var k of ['Mirai','Gafgyt','Mozi'])if(t.indexOf(k)>=0)return k;return 'inconnue';}
+  function role(s){if(s.test)return 'test';if(s.rattachement)return 'loader';if(!s.commandes)return 'vide';return 'scanner';}
+  function legende(){var ul=vide(el('legende'));Object.keys(REP).forEach(function(k){add(ul,add(cree('li'),em(k),document.createTextNode(' '+T(REP[k][1],REP[k][2]))));});}
+  function decorsTab(d){var tb=vide(el('decors')),l=(d&&d.decors)||[];
+    l.forEach(function(x){add(tb,add(cree('tr'),add(cree('td','mono'),avec('arch',x.decor)),cree('td',null,nb(x.sessions)),cree('td',null,nb(x.acceptees)),cree('td',null,nb(x.echantillons))));});
+    if(!l.length){var c=cree('td','vide',T("captures.decors.aucun","Aucune session réelle."));c.colSpan=4;add(tb,add(cree('tr'),c));}}
   function familleTxt(f){return f&&f.length?T("captures.ressemble","ressemble à {f}",{f:f.join(', ')}):T("captures.inconnue","famille inconnue");}
   var MODES={arret:T("captures.mode.arret","Arrêt"),observation:T("captures.mode.observation","Observation"),actif:T("captures.mode.actif","Actif"),banzai:T("captures.mode.banzai","Banzaï")};
 
@@ -137,7 +158,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
   function statut(s){
     if(!s){erreur(T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?)."));return;}
-    el('vMode').textContent=MODES[s.mode]||s.mode||'—';
+    vide(el('vMode'));add(el('vMode'),avec(s.mode==='banzai'?'banzai':'observation',MODES[s.mode]||s.mode||'—'));
     var bz=s.mode==='banzai';el('tMode').className='tuile'+(bz?' banzai':'');
     el('sMode').textContent=bz?T("captures.banzai.s","ports {p} · identifiants courants acceptés · pas de ban de fin de session",{p:(s.ports||[]).join(', ')||'—'}):T("captures.t.mode.s","ban à la fin de session");
     var ra=s.redirection_active,rd=s.redirection_demandee;
@@ -149,7 +170,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     var p=s.preuve_isolement;
     if(p&&typeof p.essais==='number'){var bloques=p.essais-(p.fuites||0);
       el('vPreuve').textContent=T("captures.preuve.v","{b} / {n} sondes bloquées",{b:nb(bloques),n:nb(p.essais)});
-      el('sPreuve').textContent=(p.prouve?T("captures.preuve.ok","prouvé"):T("captures.preuve.ko","NON prouvé"))+' · '+date(p.t);
+      vide(el('sPreuve'));if(p.prouve)add(el('sPreuve'),em('isolement'),document.createTextNode(' '));el('sPreuve').appendChild(document.createTextNode((p.prouve?T("captures.preuve.ok","prouvé"):T("captures.preuve.ko","NON prouvé"))+' · '+date(p.t)));
       el('tPreuve').className='tuile '+(p.prouve?'calme':'chaud');}
     else{el('vPreuve').textContent='—';el('sPreuve').textContent=T("captures.preuve.absente","aucune preuve : redirection refusée");el('tPreuve').className='tuile chaud';}
     el('vSorties').textContent=nb(s.sorties_reelles);
@@ -167,7 +188,9 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     ETAT.sessions.forEach(function(s){
       var b=cree('button');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
       var etat=s.terminee?T("captures.etat.terminee","terminée"):T("captures.etat.encours","en cours");
-      add(b,cree('span','mono',masque(s.src)+' · '+etat),
+      var ro=role(s);
+      add(b,add(cree('span','mono'),avec(ro,masque(s.src)+' · '+etat,T(REP[ro][1],REP[ro][2]))),
+        add(cree('small'),s.decor?avec('arch',s.decor):null,em(cleFamille(s.famille))),
         cree('small',null,date(s.debut)+' · '+T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)})+' · '+familleTxt(s.famille)+(s.signature?' · '+T("captures.sig.session","signature {s}",{s:s.signature.slice(0,8)}):'')+(s.rattachement?' · '+T("captures.sig.rattache","chargeur de la signature {s}",{s:s.rattachement.slice(0,8)}):'')+((s.echantillons||[]).length?' · '+T("captures.n_echantillons","{n} échantillon(s)",{n:nb(s.echantillons.length)}):'')));
       b.addEventListener('click',function(){ETAT.sel=ETAT.vu=s.id;liste();rejeu(s.id);});
       add(box,b);});
@@ -182,7 +205,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       var r=d.resume||{},ev=d.evenements||[],t0=ev.length?Date.parse(ev[0].t):NaN;
       el('rejeuTitre').textContent='— '+(r.src||'');
       var essais=(r.essais||[]).map(function(e){return (e.utilisateur||'')+' / '+(e.mot_de_passe||'');});
-      el('rejeuInfo').textContent=T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'});
+      vide(el('rejeuInfo'));add(el('rejeuInfo'),em('identifiants'));el('rejeuInfo').appendChild(document.createTextNode(' '+T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'})));
       ev.forEach(function(e){var dt=Date.parse(e.t),o=isNaN(dt)||isNaN(t0)?'':((dt-t0)/1000).toFixed(1);
         if(e.type==='login'){ligne(term,o,'','login: '+(e.utilisateur||''));ligne(term,'','p','Password: '+(e.mot_de_passe||''));}
         else if(e.type==='commande'){ligne(term,o,'c','# '+(e.commande||''));if(e.reponse)ligne(term,'','r',e.reponse);
@@ -215,30 +238,30 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     el('collecteEtat').textContent=c?(c.active?T("captures.collecte.active","collecte active · sondes {b}/{n} bloquées",{b:nb(c.sondes_bloquees),n:nb(c.sondes)}):T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison||'—'})):'';
     l.slice(0,100).forEach(function(e){if(!/^[0-9a-f]{64}$/.test(e.sha256||''))return;var b=cree('button',null,T("captures.ech.zip","zip chiffré"));b.type='button';
       b.addEventListener('click',function(){telecharger(e.sha256);});
-      var or=cree('td');(e.origines||[]).slice(0,3).forEach(function(o){add(or,add(cree('div','mono'),cree('span',null,o.url),cree('small',null,' · '+(o.session==='essai-administrateur'?T("captures.ech.essai","essai de l'administrateur"):o.session))));});
-      var sha=cree('td','mono',e.sha256);if(e.test)add(sha,cree('span','pastille ver',' '+T("captures.ech.test","test")));
+      var or=cree('td');(e.origines||[]).slice(0,3).forEach(function(o){add(or,add(cree('div','mono'),cree('span',null,o.url),o.arch_demandee?add(cree('small'),document.createTextNode(' · '),avec('arch',T("captures.ech.arch","demandée {a} · décor {d}",{a:o.arch_demandee,d:o.decor||'—'}))):null,cree('small',null,' · '+(o.session==='essai-administrateur'?T("captures.ech.essai","essai de l'administrateur"):o.session))));});
+      var sha=add(cree('td','mono'),avec('collecte',e.sha256));if(e.test)add(sha,cree('span','pastille ver',' '+T("captures.ech.test","test")));
       var tr=add(cree('tr',e.test?'essai':null),sha,cree('td',null,e.type||'—'),cree('td',null,nb(e.taille)),cree('td',null,date(e.derniere)+' · '+nb(e.nombre)),or,add(cree('td'),b));add(tb,tr);});
     if(d)el('collecteEtat').textContent+=' · '+T("captures.ech.reels","{n} réel(s), essais exclus",{n:nb(d.reels)});
     if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=6;add(tb,add(cree('tr'),x));}
-    var de=d&&d.dernier_echec,pe=el('echEchec');pe.textContent=de?T("captures.ech.echec","Dernier échec ({t}) : {r} — {u}",{t:date(de.t),r:de.resultat,u:de.url}):'';pe.hidden=!de;
+    var de=d&&d.dernier_echec,pe=el('echEchec');vide(pe);if(de){var kd=/^refus/.test(de.resultat||'')?'refuse':'echec';add(pe,avec(kd,T("captures.ech.echec","Dernier échec ({t}) : {r} — {u}",{t:date(de.t),r:de.resultat,u:de.url}),de.resultat));}pe.hidden=!de;
     if(c&&c.raison&&!c.active){pe.textContent=T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison});pe.hidden=false;}}
   function signatures(d){var tb=vide(el('sigs')),l=(d&&d.signatures)||[];
     l.slice(0,100).forEach(function(g){
       var fam=g.famille==='inconnue'||!g.famille?T("captures.sig.inconnue","inconnue"):g.famille+((g.justification||[]).length?' ('+g.justification.join(' ; ')+')':'');
-      add(tb,add(cree('tr'),cree('td','mono',g.empreinte||'—'),cree('td',null,fam),cree('td','mono',(g.marqueurs||[]).join(', ')||'—'),
+      add(tb,add(cree('tr'),add(cree('td','mono'),avec('signatures',g.empreinte||'—')),add(cree('td'),avec(cleFamille(g.famille),fam,(g.justification||[]).join(' ; ')||undefined)),cree('td','mono',(g.marqueurs||[]).join(', ')||'—'),
         cree('td',null,nb(g.sessions)),cree('td',null,nb(g.sources)),cree('td',null,nb(g.reseaux_24)),cree('td',null,g.as==null?'—':nb(g.as)),
         cree('td','mono',(g.chargeurs||[]).join(', ')||'—'),cree('td',null,date(g.premiere)+' → '+date(g.derniere))));});
     if(!l.length){var c=cree('td','vide',T("captures.sig.aucune","Aucune signature."));c.colSpan=9;add(tb,add(cree('tr'),c));}}
   function campagnes(){var box=vide(el('campagnes'));
     if(!ETAT.campagnes.length){add(box,cree('p','vide',T("captures.camp.aucune","Aucune campagne.")));return;}
-    ETAT.campagnes.slice(0,50).forEach(function(c){add(box,cree('p','mono',c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)})));});}
+    ETAT.campagnes.slice(0,50).forEach(function(c){add(box,add(cree('p','mono'),em('campagnes'),em(cleFamille(c.famille)),document.createTextNode(' '+c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)}))));});}
 
   function charger(){
-    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=200'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures')]).then(function(r){
+    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=200'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors')]).then(function(r){
       statut(r[0]);arriere(r[1]);
       ETAT.sessions=(r[2]&&r[2].sessions)||[];ETAT.campagnes=(r[3]&&r[3].campagnes)||[];
       if(!ETAT.sel&&ETAT.sessions.length)ETAT.sel=ETAT.sessions[0].id;
-      liste();campagnes();indicateurs(r[4]);echantillons(r[5],r[0]);signatures(r[6]);var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});
+      liste();campagnes();indicateurs(r[4]);echantillons(r[5],r[0]);signatures(r[6]);decorsTab(r[7]);legende();var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});
       if(ETAT.sel&&(ETAT.sel!==ETAT.vu||!cur||!cur.terminee)){ETAT.vu=ETAT.sel;rejeu(ETAT.sel);}hauteur();});
   }
   el('swRedir').addEventListener('click',function(){geste('redirection',this.getAttribute('aria-checked')!=='true');});

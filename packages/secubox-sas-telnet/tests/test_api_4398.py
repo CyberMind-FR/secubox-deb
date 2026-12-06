@@ -191,7 +191,7 @@ def test_origine_et_essai_4428(env):
     r = env.get("/echantillons").json()
     f = {e["sha256"]: e for e in r["echantillons"]}
     assert f[a]["test"] is True and f[b]["test"] is False and r["reels"] == 1
-    assert f[b]["origines"] == [{"url": "http://1.2.3.4/bins.sh", "session": "20261206T100000Z-000000000001"}]
+    assert f[b]["origines"] == [{"url": "http://1.2.3.4/bins.sh", "session": "20261206T100000Z-000000000001", "decor": None, "arch_demandee": None}]
 
 
 def test_signatures_jwt_sans_liste_d_adresses(env, monkeypatch):
@@ -202,3 +202,13 @@ def test_signatures_jwt_sans_liste_d_adresses(env, monkeypatch):
     s = r["signatures"][0]
     assert r["observation"] is True and s["sources"] == 2 and s["as"] is None and s["reseaux_24"] == 2
     assert "203.0.113.5" not in json.dumps(r)
+
+
+def test_decors_et_arch_demandee(env):
+    """#4459 : suffixe connu → architecture demandée ; sinon le décor servi ; répartition par décor."""
+    assert main._arch_demandee("http://192.0.2.1/bins/x.mips", "arm7") == "mips"
+    assert main._arch_demandee("http://192.0.2.1:43689/i", "mipsel") == "mipsel"
+    assert main._arch_demandee("http://192.0.2.1/i", None) is None
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    r = env.get("/decors").json()["decors"]
+    assert r and all(set(x) == {"decor", "sessions", "acceptees", "echantillons"} for x in r)

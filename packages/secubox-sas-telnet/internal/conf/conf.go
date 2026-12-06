@@ -12,6 +12,7 @@ package conf
 
 import (
 	"fmt"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/decor"
 	"os"
 	"strconv"
 	"strings"
@@ -30,11 +31,14 @@ const (
 
 // Config est la configuration commune à l'hôte et au conteneur.
 type Config struct {
-	Mode              string
-	RedirectionWAN    bool
-	InterfaceWAN      string
-	ArrierePlan       string
+	Mode           string
+	RedirectionWAN bool
+	InterfaceWAN   string
+	ArrierePlan    string
+	// Decor : un nom de la bibliothèque (décor fixe), « rotation » (tiré par source, gardé 24 h) ou « auto »
+	// (rotation en banzaï, arm7 sinon) ; DecorsExclus : jamais tirés (#4459).
 	Decor             string
+	DecorsExclus      []string
 	SessionsMax       int
 	SessionsParSource int
 	DureeMax          time.Duration
@@ -57,10 +61,23 @@ func (c Config) Ports() []int {
 	return []int{23}
 }
 
+// Rotation : vrai si le décor est tiré par source.
+func (c Config) Rotation() bool {
+	return c.Decor == "rotation" || (c.Decor == "auto" && c.Mode == ModeBanzai)
+}
+
+// DecorFixe : décor servi hors rotation.
+func (c Config) DecorFixe() string {
+	if c.Decor == "auto" || c.Decor == "rotation" {
+		return decor.Defaut
+	}
+	return c.Decor
+}
+
 // Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
 func Defaut() Config {
 	return Config{
-		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: "eth2", ArrierePlan: "simule", Decor: "armv7",
+		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: "eth2", ArrierePlan: "simule", Decor: "auto",
 		SessionsMax: 32, SessionsParSource: 2, DureeMax: 300 * time.Second, Inactivite: 60 * time.Second,
 		CommandesMax: 500, PortsBanzai: []int{23, 2323, 23231},
 	}
@@ -174,8 +191,25 @@ func Analyser(texte string) (Config, []string) {
 				av = append(av, "arriere_plan : seul « simule » est disponible (hors POC sinon), refusé")
 			}
 		case "decor":
-			if v == "armv7" || v == "mips" {
+			if v == "auto" || v == "rotation" {
 				c.Decor = v
+			} else if _, ok := decor.Bibliotheque[v]; ok || v == "armv7" {
+				c.Decor = decor.Lire(v).Nom
+			} else {
+				mauvais()
+			}
+		case "decors_exclus":
+			var l []string
+			ok := true
+			for _, x := range strings.FieldsFunc(v, func(r rune) bool { return r == ' ' || r == ',' }) {
+				if _, connu := decor.Bibliotheque[x]; !connu {
+					ok = false
+					break
+				}
+				l = append(l, x)
+			}
+			if ok {
+				c.DecorsExclus = l
 			} else {
 				mauvais()
 			}

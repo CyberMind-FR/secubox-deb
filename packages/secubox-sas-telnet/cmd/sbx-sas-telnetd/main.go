@@ -23,7 +23,8 @@ func main() {
 	ecoute := flag.String("ecoute", "0.0.0.0:2323", "adresse d'écoute (IPv4)")
 	capture := flag.String("capture", "/capture", "dossier de capture")
 	sonde := flag.String("sonde", "10.231.23.1", "adresse de la sonde de l'hôte (jamais journalisée)")
-	decor := flag.String("decor", "armv7", "décor : armv7 ou mips")
+	decor := flag.String("decor", "auto", "décor : nom de la bibliothèque, rotation ou auto")
+	exclus := flag.String("exclus", "", "décors jamais tirés (liste séparée par des virgules)")
 	smax := flag.Int("sessions-max", 32, "sessions simultanées")
 	spar := flag.Int("sessions-par-source", 2, "sessions simultanées par source")
 	duree := flag.Int("duree-max", 300, "durée maximale d'une session (s)")
@@ -33,7 +34,7 @@ func main() {
 	flag.Parse()
 
 	// Les bornes passent par l'analyseur de configuration : une valeur hors bornes garde le défaut sûr.
-	texte := "decor = \"" + *decor + "\"\n" +
+	texte := "decor = \"" + *decor + "\"\n" + "decors_exclus = \"" + *exclus + "\"\n" +
 		"sessions_max = " + itoa(*smax) + "\nsessions_par_source = " + itoa(*spar) + "\n" +
 		"duree_max_s = " + itoa(*duree) + "\ninactivite_s = " + itoa(*inact) + "\ncommandes_max = " + itoa(*cmax) + "\n"
 	if *banzai {
