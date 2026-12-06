@@ -1,0 +1,11 @@
+{
+ "auth.admin_requis": "Riservato agli amministratori del box",
+ "auth.identifiants_incorrects": "Credenziali errate",
+ "auth.jeton_invalide": "Token non valido o scaduto",
+ "auth.jeton_manquant": "Token Bearer o sessione mancante",
+ "auth.personne_requise": "Riservato alle persone ammesse (profilo user o superiore)",
+ "auth.pilotage_ecriture_fermee": "Scrittura non aperta al controllo delegato da questo modulo",
+ "auth.pilotage_lecture_seule": "Controllo remoto in sola lettura: scrittura rifiutata",
+ "auth.pilotage_route_exclue": "Percorso escluso dal controllo delegato (account, sessioni, segreti)",
+ "auth.trop_de_connexions": "Troppi accessi in corso, riprova tra un istante"
+}

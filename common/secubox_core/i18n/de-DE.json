@@ -1,0 +1,11 @@
+{
+ "auth.admin_requis": "Nur für Administratoren der Box",
+ "auth.identifiants_incorrects": "Falsche Anmeldedaten",
+ "auth.jeton_invalide": "Ungültiges oder abgelaufenes Token",
+ "auth.jeton_manquant": "Bearer-Token oder Sitzung fehlt",
+ "auth.personne_requise": "Nur für zugelassene Personen (Profil „user“ oder höher)",
+ "auth.pilotage_ecriture_fermee": "Schreiben ist von diesem Modul für die delegierte Steuerung nicht freigegeben",
+ "auth.pilotage_lecture_seule": "Fernsteuerung nur lesend: Schreiben verweigert",
+ "auth.pilotage_route_exclue": "Route von der delegierten Steuerung ausgeschlossen (Konten, Sitzungen, Geheimnisse)",
+ "auth.trop_de_connexions": "Zu viele Anmeldungen gleichzeitig, bitte gleich erneut versuchen"
+}

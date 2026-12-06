@@ -13,6 +13,11 @@ seuls la barre latérale (`sidebar.js`, #4335) et les composants traduits
 (`etat-module.js`, `health-banner.js`, #4361) sont lus. Les clés dynamiques (préfixe + identifiant
 de l'API) sont vérifiées par les tests du module.
 
+Lot G (#4382) : même contrôle pour les textes d'API. Pour chaque dossier `packages/<p>/api/i18n/` (et
+`common/secubox_core/i18n/`), les clés des appels `t("clé", "fr")`, `T(...)`, `ErreurApi(code, "clé", "fr")` du code
+Python voisin, plus les valeurs de la table `DETAILS_*` (`"detail": "clé"`) quand elle existe, doivent figurer dans chaque
+catalogue complet avec les mêmes variables.
+
 Usage : scripts/i18n-completude.py [--langue en-US] [racine]   (code 1 si une clé manque)
 """
 import argparse
@@ -87,12 +92,56 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
     return erreurs
 
 
+PY_T_RE = re.compile(r'\b_?[tT]\(\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
+PY_ERR_RE = re.compile(r'\bErreurApi\(\s*\d{3}\s*,\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
+PY_TABLE_RE = re.compile(r'DETAILS_[A-Z_]*\s*(?::[^=]*)?=\s*\{(.*?)\n\}', re.S)
+PY_PAIRE_RE = re.compile(r'"((?:[^"\\]|\\.)*)"\s*:\s*"([A-Za-z0-9_.\-]+)"')
+
+
+def cles_python(texte: str) -> dict:
+    """{clé: français} des textes d'API d'un fichier Python."""
+    out = {k: fr for k, fr in PY_T_RE.findall(texte)}
+    out.update({k: fr for k, fr in PY_ERR_RE.findall(texte)})
+    for bloc in PY_TABLE_RE.findall(texte):
+        out.update({k: fr for fr, k in PY_PAIRE_RE.findall(bloc)})
+    return out
+
+
+def verifier_api(racine: Path, langue: str | None) -> list[str]:
+    erreurs = []
+    dossiers = set(racine.glob("packages/*/api/i18n")) | set(racine.glob("common/secubox_core/i18n"))
+    for dossier in sorted(dossiers):
+        cles = {}
+        for f in sorted(dossier.parent.rglob("*.py")):
+            if "tests" in f.parts or "i18n" in f.relative_to(dossier.parent).parts[:-1]:
+                continue
+            cles.update(cles_python(f.read_text(encoding="utf-8")))
+        for cat in sorted(dossier.glob("*.json")):
+            if langue and cat.stem != langue:
+                continue
+            try:
+                d = json.loads(cat.read_text(encoding="utf-8"))
+            except ValueError as e:
+                erreurs.append(f"{cat}: JSON invalide ({e})")
+                continue
+            if not isinstance(d, dict) or not all(isinstance(v, str) for v in d.values()):
+                erreurs.append(f"{cat}: catalogue non plat (texte attendu partout)")
+                continue
+            for k, fr in sorted(cles.items()):
+                if k not in d:
+                    if cat.stem not in PARTIELLES:
+                        erreurs.append(f"{cat}: clé absente « {k} »")
+                elif set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):
+                    erreurs.append(f"{cat}: variables différentes pour « {k} »")
+    return erreurs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--langue")
     ap.add_argument("racine", nargs="?", default=str(Path(__file__).resolve().parent.parent))
     a = ap.parse_args()
-    erreurs = verifier(Path(a.racine), a.langue)
+    erreurs = verifier(Path(a.racine), a.langue) + verifier_api(Path(a.racine), a.langue)
     for e in erreurs:
         print(e)
     print(f"i18n : {len(erreurs)} manque(s)")

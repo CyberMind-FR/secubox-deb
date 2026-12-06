@@ -1,0 +1,11 @@
+{
+ "auth.admin_requis": "Restricted to the box administrators",
+ "auth.identifiants_incorrects": "Incorrect credentials",
+ "auth.jeton_invalide": "Invalid or expired token",
+ "auth.jeton_manquant": "Missing Bearer token or session",
+ "auth.personne_requise": "Restricted to admitted people (user profile or above)",
+ "auth.pilotage_ecriture_fermee": "Write not opened to delegated control by this module",
+ "auth.pilotage_lecture_seule": "Read-only remote control: write refused",
+ "auth.pilotage_route_exclue": "Route excluded from delegated control (accounts, sessions, secrets)",
+ "auth.trop_de_connexions": "Too many logins in progress, try again in a moment"
+}

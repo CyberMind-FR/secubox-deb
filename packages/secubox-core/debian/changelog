@@ -1,3 +1,9 @@
+secubox-core (1.8.57-1~trixie1) trixie; urgency=medium
+
+  * secubox_core.i18n (lot G1 bêta 3) : textes d'API traduits — catalogue par module api/i18n/<langue>.json, t()/Traducteur, ErreurApi, installer_i18n (middleware de langue : profil #4337 si lisible, X-SBX-Lang, Accept-Language, repli fr-FR ; gestionnaire qui AJOUTE code + message sans changer detail). Catalogue commun des gardes d'auth (ref #4382).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:43:32 +0100
+
 secubox-core (1.8.56-1~trixie1) trixie; urgency=medium
 
   * secubox_core.sessions.ouvrir_verrou : un verrou existant s'ouvre sans O_CREAT (flock en lecture suffit) ; créé par root, il hérite du propriétaire du fichier protégé ou de son répertoire ; illisible : VerrouInaccessible. Utilisé par sessions.muter et second_facteur (ref #4283).
