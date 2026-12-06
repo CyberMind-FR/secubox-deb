@@ -20,9 +20,9 @@ WorkingDirectory=/usr/lib/secubox/portal
 # la board rend des 502 sur des modules qui n'avaient rien demande. Le parent
 # reste root:root 1777, cree hors des unites.
 RuntimeDirectoryMode=0755
-# Ensure config directory is writable
-ExecStartPre=/bin/mkdir -p /etc/secubox
-ExecStartPre=/bin/chown secubox:secubox /etc/secubox
+# /etc/secubox est créé et possédé par secubox-core : l'unité n'y touche pas.
+# Un chown ici (User=secubox) échouait dès qu'un autre paquet rendait le
+# répertoire à root, et le portail restait arrêté (#4421).
 
 # /run/secubox est PARTAGE et colle (1777) : on n'y delie que ce qu'on
 # possede. Une socket laissee par un autre utilisateur rendrait le
