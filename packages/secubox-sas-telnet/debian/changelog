@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.8-1~trixie1) trixie; urgency=medium
+
+  * Ban total sur malware livré : sbx-sas-bannir-malware (root, minuterie 5 min) applique le plan de sbx-sas-analyse ; source de session par wafctl ban 30d et threat_intel, hôte du chargeur par threat_intel seul (collecteur épargné) ; audit avec l'EVID, journal secubox-sas-malware, proposition threatmesh en observation ; prime sur le banzaï (ref #4466).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:47:25 +0100
+
 secubox-sas-telnet (0.6.7-1~trixie1) trixie; urgency=medium
 
   * Bibliothèque de 11 décors cohérents (cpuinfo, uname, ELF factice sans en-tête de programme, bannière, hôte) ; decor = auto (rotation en banzaï, 24 h par source) | rotation | fixe, decors_exclus ; migration de l'ancien défaut armv7 ; API /decors et architecture demandée par échantillon (ref #4459).

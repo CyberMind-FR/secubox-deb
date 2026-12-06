@@ -37,6 +37,9 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/data-secubox-sas-echantillons.mount $(R)/lib/systemd/system/data-secubox-sas-echantillons.mount
 	install -D -m 0755 sbin/secubox-sas-telnet-prep $(R)/usr/sbin/secubox-sas-telnet-prep
 	install -D -m 0755 sbin/secubox-sas-telnetctl $(R)/usr/sbin/secubox-sas-telnetctl
+	install -D -m 0755 sbin/sbx-sas-bannir-malware $(R)/usr/sbin/sbx-sas-bannir-malware
+	install -D -m 0644 systemd/secubox-sas-telnet-malware.service $(R)/lib/systemd/system/secubox-sas-telnet-malware.service
+	install -D -m 0644 systemd/secubox-sas-telnet-malware.timer $(R)/lib/systemd/system/secubox-sas-telnet-malware.timer
 	# rootfs du conteneur : le binaire, un /etc/passwd minimal, les points de montage. Rien d'autre.
 	install -D -m 0755 sbx-sas-telnetd $(ROOTFS)/bin/sbx-sas-telnetd
 	install -d -m 0755 $(ROOTFS)/etc $(ROOTFS)/dev $(ROOTFS)/proc $(ROOTFS)/sys $(ROOTFS)/capture
