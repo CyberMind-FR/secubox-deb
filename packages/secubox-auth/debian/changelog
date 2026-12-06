@@ -1,3 +1,9 @@
+secubox-auth (1.8.31-1~trixie1) trixie; urgency=medium
+
+  * i18n lot G2a : messages de l'API traduits (connexion, sessions, langue, 2FA, mot de passe) par secubox_core.i18n ; detail INCHANGÉ, code + message ajoutés (profil, X-SBX-Lang, Accept-Language, repli fr-FR). Depends secubox-core (>= 1.8.57~) (ref #4402).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:05:57 +0100
+
 secubox-auth (1.8.30-1~trixie1) trixie; urgency=medium
 
   * Langue par défaut de la box (#4386) : GET /api/v1/auth/langue/defaut (lecture anonyme, code seul), POST administrateur (require_jwt, liste blanche, audit avant écriture, renommage atomique) ; stockée dans /etc/secubox/langue/defaut.toml (répertoire secubox 0750 posé par le postinst) (ref #4386).
