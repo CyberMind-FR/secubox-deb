@@ -36,6 +36,10 @@ profile secubox-sas-analyse-api {
   /run/secubox/sas-analyse.sock rwk,
   /proc/sys/net/core/somaxconn r,
   /data/secubox/sas/echantillons/ r,
+  # #4489 : présence d'une charge remontée d'un site (demande de partage).
+  /data/secubox/sas/sites/ r,
+  /data/secubox/sas/sites/*/ r,
+  /data/secubox/sas/sites/*/echantillons/ r,
   /data/secubox/sas/analyse/ r,
   /data/secubox/sas/analyse/* r,
   /data/secubox/sas/analyse/regroupements/ r,

@@ -391,11 +391,22 @@ func main() {
 			fmt.Fprintln(os.Stderr, "configuration refusée :", err, av)
 			os.Exit(1)
 		}
+		wan := c.InterfaceWAN
+		if wan == conf.InterfaceAuto {
+			table, err := os.ReadFile("/proc/net/route")
+			if err == nil {
+				wan, err = conf.InterfaceParDefaut(string(table))
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "interface WAN :", err)
+				os.Exit(1)
+			}
+		}
 		fmt.Printf("BANZAI=%v\n", c.Mode == conf.ModeBanzai)
 		// Noms de la bibliothèque seulement (validés par conf) : sûrs pour sed et la ligne de commande LXC.
 		fmt.Printf("EXCLUS=%s\n", strings.Join(c.DecorsExclus, ","))
 		fmt.Printf("DECOR=%s\nSMAX=%d\nSPAR=%d\nDUREE=%d\nINACT=%d\nCMAX=%d\nWAN=%s\n", c.Decor, c.SessionsMax,
-			c.SessionsParSource, int(c.DureeMax.Seconds()), int(c.Inactivite.Seconds()), c.CommandesMax, c.InterfaceWAN)
+			c.SessionsParSource, int(c.DureeMax.Seconds()), int(c.Inactivite.Seconds()), c.CommandesMax, wan)
 		return
 	}
 	if *verifier != "" {

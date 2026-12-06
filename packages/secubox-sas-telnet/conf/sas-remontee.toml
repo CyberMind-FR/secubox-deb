@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Remontée des captures du sas telnet (#4489). Aucun secret ici. Changée par secubox-sas-telnetctl remontee.
+
+# Nom de CE site dans les captures ; vide = nom court de l'hôte.
+site = ""
+
+# Box d'ANALYSE seulement : sites dont les captures remontent ICI, par le maillage. Aucun par défaut.
+# Chaque site doit avoir reçu la clé publique de cette box (secubox-sas-telnetctl remontee autoriser).
+# [[sites]]
+# nom = "gk1"            # nom court de l'hôte du site
+# adresse = "10.10.0.8"  # son adresse sur le maillage (10.10.0.0/24)

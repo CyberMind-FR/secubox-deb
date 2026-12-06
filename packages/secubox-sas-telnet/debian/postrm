@@ -9,6 +9,11 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     if mountpoint -q /var/lib/secubox-sas-telnet/capture; then umount /var/lib/secubox-sas-telnet/capture || true; fi
     ip link del br-sas 2>/dev/null || true
     apparmor_parser -R /etc/apparmor.d/secubox-sas-telnet 2>/dev/null || true
+    # #4489 : routes maillées de la remontée retirées avec le paquet.
+    if [ -f /etc/nginx/secubox-mesh.d/sas-telnet.conf ]; then
+        rm -f /etc/nginx/secubox-mesh.d/sas-telnet.conf
+        if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; fi
+    fi
 fi
 if [ "$1" = "purge" ]; then
     for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^root:1323000:2000$/d' "$_f"; done

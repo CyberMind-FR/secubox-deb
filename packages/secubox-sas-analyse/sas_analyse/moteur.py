@@ -22,12 +22,16 @@ from . import VERSION, bans, campagnes, famille, local, rapport, regroupement, r
 log = logging.getLogger("sbx-sas-analyse")
 
 ECHANTILLONS = Path(os.environ.get("SBX_SAS_ECHANTILLONS", "/data/secubox/sas/echantillons"))
+# #4489 : charges remontées des sites (sbx-sas-remontee de secubox-sas-telnet) : <SITES>/<site>/echantillons/<sha>.zip
+# et <SITES>/<site>/echantillons.json (fiches du site). Analysées ici comme les locales ; la locale prime.
+SITES = Path(os.environ.get("SBX_SAS_SITES", "/data/secubox/sas/sites"))
 ANALYSE = Path(os.environ.get("SBX_SAS_ANALYSE", "/data/secubox/sas/analyse"))
 ETAT = Path(os.environ.get("SBX_SAS_ETAT", "/var/lib/secubox-sas-analyse"))
 HOTE = Path(os.environ.get("SBX_SAS_HOTE", "/var/lib/secubox-sas-telnet/hote"))
 CONF = Path(os.environ.get("SBX_SAS_ANALYSE_CONF", "/etc/secubox/sas-analyse.toml"))
 AUDIT = Path(os.environ.get("SBX_AUDIT", "/var/log/secubox/audit.log"))
 SHA = re.compile(r"[0-9a-f]{64}")
+NOM_SITE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 DEFAUT = {"reputation": True, "partage_echantillons": False, "cache_h": 24, "vt_par_minute": 4, "vt_par_jour": 500,
           "vt_par_passage": 20, "abuse_par_passage": 60, "urls_par_echantillon": 5}
 DORMIR = time.sleep  # remplacé par les tests
@@ -115,8 +119,43 @@ def ecrire_json(p: Path, obj) -> None:
         raise
 
 
+def _sites() -> list[Path]:
+    try:
+        return sorted(p for p in SITES.iterdir() if NOM_SITE.fullmatch(p.name) and p.is_dir() and not p.is_symlink())
+    except OSError:
+        return []
+
+
+def zips() -> dict[str, Path]:
+    """sha256 → zip : le local d'abord, puis chaque site remonté (#4489). Noms validés, jamais de lien suivi."""
+    out: dict[str, Path] = {}
+    for d in [ECHANTILLONS] + [s / "echantillons" for s in _sites()]:
+        try:
+            for p in d.glob("*.zip"):
+                if SHA.fullmatch(p.name[:-4]) and p.name[:-4] not in out:
+                    out[p.name[:-4]] = p
+        except OSError:
+            continue
+    return out
+
+
+def index_sites() -> dict[str, dict]:
+    """Fiches des charges remontées (#4489), chacune marquée de son site ; la première vue l'emporte."""
+    out: dict[str, dict] = {}
+    for s in _sites():
+        ix = (lire_json(s / "echantillons.json", {}, 16 * 1024 * 1024) or {}).get("echantillons") or {}
+        if isinstance(ix, dict):
+            for sha, fiche in ix.items():
+                if isinstance(fiche, dict) and SHA.fullmatch(str(sha)) and sha not in out:
+                    out[sha] = dict(fiche, site=s.name)
+    return out
+
+
 def lire_echantillon(sha: str) -> bytes:
-    fd = os.open(ECHANTILLONS / f"{sha}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    chemin = ECHANTILLONS / f"{sha}.zip"
+    if not chemin.is_file():
+        chemin = zips().get(sha, chemin)
+    fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
     with os.fdopen(fd, "rb") as f:
         donnees = f.read(zipae.ZIP_MAX + 1)
     _nom, clair = zipae.lire(donnees)
@@ -176,8 +215,9 @@ def passage() -> int:
     quota = Quota(etat, conf)
     cvt, cab = cle("vt"), cle("abusech")
     index = (lire_json(ECHANTILLONS / "index.json", {}, 16 * 1024 * 1024) or {}).get("echantillons") or {}
+    index = index_sites() | (index if isinstance(index, dict) else {})
     vloc = {"code": VERSION, "clamav": local.version_clamav(), "yara": local.version_yara()}
-    shas = sorted(p.name[:-4] for p in ECHANTILLONS.glob("*.zip") if SHA.fullmatch(p.name[:-4]))
+    shas = sorted(zips())
     n_abuse, bilan = 0, {"analyses": 0, "erreurs": 0}
     for sha in shas:
         chemin = ANALYSE / f"{sha}.json"

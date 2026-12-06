@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.10-1~trixie1) trixie; urgency=medium
+
+  * analyse aussi les charges remontées des sites (/data/secubox/sas/sites/<site>/echantillons, fiches echantillons.json) ; la charge locale prime ; profils AppArmor en lecture seule sur ces chemins (ref #4489).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:31:35 +0100
+
 secubox-sas-analyse (0.1.9-1~trixie1) trixie; urgency=medium
 
   * zip de regroupement multi-architectures par campagne (ou par chargeur sans campagne) :
