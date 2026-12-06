@@ -1,3 +1,9 @@
+secubox-garde (0.3.16-1~trixie1) trixie; urgency=medium
+
+  * i18n (lot F2) : page de quarantaine isole.html en en-US, en-GB, de-DE, es-ES, it-IT (variantes de référence, sans script, même hachage de style) (ref #4376).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:45:35 +0100
+
 secubox-garde (0.3.15-1~trixie1) trixie; urgency=medium
 
   * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).

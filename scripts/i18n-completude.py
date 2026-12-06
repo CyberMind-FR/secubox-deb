@@ -12,6 +12,8 @@ contrôlé que sur les clés qu'il porte), avec les mêmes variables `{nom}` que
 seuls la barre latérale (`sidebar.js`, #4335) et les composants traduits
 (`etat-module.js`, `health-banner.js`, #4361) sont lus. Les clés dynamiques (préfixe + identifiant
 de l'API) sont vérifiées par les tests du module.
+Pages SANS script (#4376) : leurs variantes `page.<langue>.html` (table `i18n-variantes.json`) sont contrôlées par
+scripts/i18n-variantes.py, appelé ici : table complète et variantes à jour.
 
 Lot G (#4382) : même contrôle pour les textes d'API. Pour chaque dossier `packages/<p>/api/i18n/` (et
 `common/secubox_core/i18n/`), les clés des appels `t("clé", "fr")`, `T(...)`, `ErreurApi(code, "clé", "fr")` du code
@@ -136,12 +138,28 @@ def verifier_api(racine: Path, langue: str | None) -> list[str]:
     return erreurs
 
 
+def verifier_variantes(racine: Path) -> list[str]:
+    """Pages sans script (#4376) : tables i18n-variantes.json complètes et variantes pré-générées à jour."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("i18n_variantes", Path(__file__).resolve().parent / "i18n-variantes.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    erreurs = []
+    for t in m.tables(racine):
+        e, attendu = m.controler(t)
+        erreurs += e
+        for cible, contenu in attendu.items():
+            if not cible.exists() or cible.read_text(encoding="utf-8") != contenu:
+                erreurs.append(f"{cible}: variante à régénérer (scripts/i18n-variantes.py)")
+    return erreurs
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--langue")
     ap.add_argument("racine", nargs="?", default=str(Path(__file__).resolve().parent.parent))
     a = ap.parse_args()
-    erreurs = verifier(Path(a.racine), a.langue) + verifier_api(Path(a.racine), a.langue)
+    erreurs = verifier(Path(a.racine), a.langue) + verifier_api(Path(a.racine), a.langue) + verifier_variantes(Path(a.racine))
     for e in erreurs:
         print(e)
     print(f"i18n : {len(erreurs)} manque(s)")

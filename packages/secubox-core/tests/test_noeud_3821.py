@@ -311,7 +311,7 @@ def test_chemin_inconnu_du_nom_public_rend_la_404_a_la_mire_3885(box):
     assert "error_page 404 /_noeud/404.html;" in c
     bloc = c[c.index("location = /_noeud/404.html {"):]
     bloc = bloc[:bloc.index("}")]
-    assert "internal;" in bloc and "/noeud/404.html;" in bloc and "Content-Security-Policy" in bloc
+    assert "internal;" in bloc and "/noeud/404$sbx_noeud_langue.html;" in bloc and "Content-Security-Policy" in bloc   # variante de langue, #4376
     assert "proxy_intercept_errors" not in c
     page = (PKG / "www" / "noeud" / "404.html").read_text(encoding="utf-8")
     assert "404 · CETTE PAGE N’EXISTE PAS" in page or "404 · CETTE PAGE N'EXISTE PAS" in page
