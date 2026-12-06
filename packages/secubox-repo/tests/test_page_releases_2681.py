@@ -15,7 +15,8 @@ SRC = PAGE.read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r"<script src=", SRC) == []          # le menu est injecté dynamiquement
+    # le menu est injecté dynamiquement ; seul /shared/i18n.js est chargé (bêta 3, #4370)
+    assert re.findall(r"<script src=\"([^\"]+)\"", SRC) == ["/shared/i18n.js"]
     assert "'/shared/sidebar.js'" in SRC and "EMBED || DEMO" in SRC
     assert "hybrid-dark" not in SRC and "hybrid-skin" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick="):

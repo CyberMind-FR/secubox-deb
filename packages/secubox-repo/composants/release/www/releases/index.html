@@ -76,6 +76,7 @@
         .toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,12px);background:rgba(8,18,38,.96);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:.8rem;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
         .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
+<script src="/shared/i18n.js"></script>
 </head>
 <body>
 <nav class="sidebar" id="sidebar"></nav>
@@ -83,49 +84,49 @@
     <header class="tete">
         <div class="marque">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 2 5 5.2 5 9l2.2 3.2-3.2.4L12 21l-4-5.4-3.2-.4L7 12c0-3.800 2-7 5-9z"/><circle cx="12" cy="10" r="1.6"/></svg>
-            <div><h1>Releases</h1><small>Évolutions et anneaux de diffusion (draft, internal, published)</small></div>
+            <div><h1 data-i18n="titre">Releases</h1><small data-i18n="sous_titre">Évolutions et anneaux de diffusion (draft, internal, published)</small></div>
         </div>
-        <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-        <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+        <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+        <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
     </header>
-    <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-    <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+    <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+    <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
     <div id="erreur" role="alert" hidden></div>
 
-    <section class="tuiles" aria-label="Indicateurs">
-        <div class="tuile cy" title="Nombre d’évolutions publiées dans le journal de confiance, tous anneaux confondus. Vue souveraine : seules les promotions décidées par les centres accordés comptent."><span class="l">Évolutions</span><span class="v" id="tTotal">—</span><span class="s">au journal</span></div>
-        <div class="tuile ok" title="Évolutions à l’anneau published : visibles de toutes les boxes."><span class="l">Publiées</span><span class="v" id="tPub">—</span><span class="s">anneau published</span></div>
-        <div class="tuile cy" title="Évolutions à l’anneau internal : réservées aux boxes affectées à cet anneau."><span class="l">Internes</span><span class="v" id="tInt">—</span><span class="s">anneau internal</span></div>
-        <div class="tuile jn" title="Évolutions à l’anneau draft : brouillons, pas encore promus."><span class="l">Brouillons</span><span class="v" id="tDraft">—</span><span class="s">anneau draft</span></div>
+    <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+        <div class="tuile cy" title="Nombre d’évolutions publiées dans le journal de confiance, tous anneaux confondus. Vue souveraine : seules les promotions décidées par les centres accordés comptent." data-i18n-attr="title:k.total.t"><span class="l" data-i18n="k.total">Évolutions</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="k.total.s">au journal</span></div>
+        <div class="tuile ok" title="Évolutions à l’anneau published : visibles de toutes les boxes." data-i18n-attr="title:k.pub.t"><span class="l" data-i18n="k.pub">Publiées</span><span class="v" id="tPub">—</span><span class="s" data-i18n="k.pub.s">anneau published</span></div>
+        <div class="tuile cy" title="Évolutions à l’anneau internal : réservées aux boxes affectées à cet anneau." data-i18n-attr="title:k.int.t"><span class="l" data-i18n="k.int">Internes</span><span class="v" id="tInt">—</span><span class="s" data-i18n="k.int.s">anneau internal</span></div>
+        <div class="tuile jn" title="Évolutions à l’anneau draft : brouillons, pas encore promus." data-i18n-attr="title:k.draft.t"><span class="l" data-i18n="k.draft">Brouillons</span><span class="v" id="tDraft">—</span><span class="s" data-i18n="k.draft.s">anneau draft</span></div>
     </section>
 
-    <div class="pan"><h3>Évolutions × anneaux <i>GET /evolutions</i></h3>
+    <div class="pan"><h3><span data-i18n="evo.titre">Évolutions × anneaux</span> <i>GET /evolutions</i></h3>
         <div class="filtre">
-            <input id="rech" type="search" placeholder="Rechercher une évolution" aria-label="Rechercher une évolution" autocomplete="off">
-            <select id="fAnneau" aria-label="Filtrer par anneau"><option value="">Tous les anneaux</option><option value="draft">draft</option><option value="internal">internal</option><option value="published">published</option></select>
+            <input id="rech" type="search" placeholder="Rechercher une évolution" aria-label="Rechercher une évolution" data-i18n-attr="placeholder:evo.rech;aria-label:evo.rech" autocomplete="off">
+            <select id="fAnneau" aria-label="Filtrer par anneau" data-i18n-attr="aria-label:evo.filtre"><option value="" data-i18n="evo.tous">Tous les anneaux</option><option value="draft">draft</option><option value="internal">internal</option><option value="published">published</option></select>
         </div>
         <div id="rEvo" class="retour" hidden></div>
-        <div class="tab"><table><thead><tr><th>Évolution</th><th>Anneau</th><th>Actions</th></tr></thead><tbody id="bEvo"></tbody></table></div>
-        <p class="note">Promouvoir fait avancer l’évolution d’un anneau (draft, internal, published) ; rétrograder la fait reculer. Chaque décision est signée au journal.</p>
+        <div class="tab"><table><thead><tr><th data-i18n="col.evolution">Évolution</th><th data-i18n="col.anneau">Anneau</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bEvo"></tbody></table></div>
+        <p class="note" data-i18n="evo.note">Promouvoir fait avancer l’évolution d’un anneau (draft, internal, published) ; rétrograder la fait reculer. Chaque décision est signée au journal.</p>
     </div>
 
     <div class="grille">
-        <div class="pan"><h3>Publier une évolution <i>POST /publish</i></h3>
+        <div class="pan"><h3><span data-i18n="pub.titre">Publier une évolution</span> <i>POST /publish</i></h3>
             <form class="saisie" id="fPub">
-                <label class="large">Artefacts (liste JSON)<textarea id="pubArtefacts" placeholder='["secubox-core_1.0.0-1_arm64.deb"]' spellcheck="false"></textarea></label>
-                <label class="large">Notes<input id="pubNotes" placeholder="notes de version" autocomplete="off"></label>
-                <div class="bout" style="margin:0"><button class="btn prim" id="btnPub" type="submit" data-act="publish">Publier</button></div>
+                <label class="large"><span data-i18n="pub.artefacts">Artefacts (liste JSON)</span><textarea id="pubArtefacts" placeholder='["secubox-core_1.0.0-1_arm64.deb"]' spellcheck="false"></textarea></label>
+                <label class="large"><span data-i18n="pub.notes">Notes</span><input id="pubNotes" placeholder="notes de version" data-i18n-attr="placeholder:pub.notes.aide" autocomplete="off"></label>
+                <div class="bout" style="margin:0"><button class="btn prim" id="btnPub" type="submit" data-act="publish" data-i18n="pub.publier">Publier</button></div>
             </form>
             <div id="rPub" class="retour" hidden></div>
         </div>
-        <div class="pan"><h3>Box × anneau <i>POST /assign</i></h3>
+        <div class="pan"><h3><span data-i18n="ass.titre">Box × anneau</span> <i>POST /assign</i></h3>
             <form class="saisie" id="fAss">
-                <label class="large">DID de la box<input id="assBox" placeholder="did:plc:… de la box" autocomplete="off" class="mono"></label>
-                <label>Anneau<select id="assAnneau"><option value="draft">draft</option><option value="internal">internal</option><option value="published">published</option></select></label>
-                <div class="bout" style="margin:0"><button class="btn prim" id="btnAss" type="submit" data-act="assign">Assigner</button></div>
+                <label class="large"><span data-i18n="ass.did">DID de la box</span><input id="assBox" placeholder="did:plc:… de la box" data-i18n-attr="placeholder:ass.did.aide" autocomplete="off" class="mono"></label>
+                <label><span data-i18n="col.anneau">Anneau</span><select id="assAnneau"><option value="draft">draft</option><option value="internal">internal</option><option value="published">published</option></select></label>
+                <div class="bout" style="margin:0"><button class="btn prim" id="btnAss" type="submit" data-act="assign" data-i18n="ass.assigner">Assigner</button></div>
             </form>
             <div id="rAss" class="retour" hidden></div>
-            <p class="note">Affecte une box à un anneau : elle ne reçoit alors que les évolutions de cet anneau ou des anneaux plus larges.</p>
+            <p class="note" data-i18n="ass.note">Affecte une box à un anneau : elle ne reçoit alors que les évolutions de cet anneau ou des anneaux plus larges.</p>
         </div>
     </div>
 </div></div></main>
@@ -138,6 +139,8 @@ else { const s = document.createElement('script'); s.src = '/shared/sidebar.js';
 const API = '/api/v1/release';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 const ANNEAUX = { draft: 'jn', internal: 'cy', published: 'ok' };
 
 let EVOS = null, SESSION_OK = true, CHARGE = false;
@@ -160,12 +163,12 @@ async function ecrire(chemin, corps) {
 }
 function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
 function detail(res) {
-    if (res.demo) return 'Démonstration : action inerte.';
-    if (res.statut === 401) return 'Session expirée — reconnectez-vous';
+    if (res.demo) return T("demo_inerte", "Démonstration : action inerte.");
+    if (res.statut === 401) return T("session_expiree", "Session expirée — reconnectez-vous");
     const d = res.data && res.data.detail;
     if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
     if (d) return String(d);
-    return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+    return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
 }
 
 function demoData() {
@@ -174,6 +177,7 @@ function demoData() {
 }
 
 async function charger() {
+    await (charger.i18n = charger.i18n || window.sbxI18n?.charger("releases"));
     if (DEMO) { demoData(); SESSION_OK = true; CHARGE = true; rendre(); return; }
     let erreur = false;
     try {
@@ -184,7 +188,7 @@ async function charger() {
         EVOS = null;
         SESSION_OK = !(e.statut === 401 || e.statut === 403);
         erreur = SESSION_OK;
-        $('erreur').textContent = erreur ? 'Impossible de lire les évolutions (' + e.message + ').' : '';
+        $('erreur').textContent = erreur ? T("erreur", "Impossible de lire les évolutions ({e}).", { e: e.message }) : '';
     }
     CHARGE = true;
     $('erreur').hidden = !erreur;
@@ -197,13 +201,13 @@ function rendre() {
     $('demo').hidden = !DEMO;
     $('session').hidden = SESSION_OK;
     const etat = $('etat');
-    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-    else if (!EVOS) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-    else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!EVOS) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+    else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
     $('tTotal').textContent = EVOS ? EVOS.length : '—';
     $('tPub').textContent = compte('published'); $('tInt').textContent = compte('internal'); $('tDraft').textContent = compte('draft');
     rendreEvos();
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
     annoncer();
 }
 
@@ -213,18 +217,18 @@ function btn(txt, cls, act, evo) { const b = el('button', 'btn sm ' + cls, txt);
 function rendreEvos() {
     const tb = $('bEvo'); tb.replaceChildren();
     if (!EVOS) { tb.appendChild(ligneVide('—')); return; }
-    if (!EVOS.length) { tb.appendChild(ligneVide('Aucune évolution')); return; }
+    if (!EVOS.length) { tb.appendChild(ligneVide(T("evo.vide", "Aucune évolution"))); return; }
     const q = $('rech').value.trim().toLowerCase(), f = $('fAnneau').value;
     const liste = EVOS.filter(e => (!f || e.ring === f) && (!q || String(e.evo_id).toLowerCase().includes(q)));
-    if (!liste.length) { tb.appendChild(ligneVide('Aucune évolution ne correspond au filtre')); return; }
+    if (!liste.length) { tb.appendChild(ligneVide(T("evo.aucune_filtre", "Aucune évolution ne correspond au filtre"))); return; }
     liste.forEach(e => {
         const tr = el('tr');
         tr.appendChild(el('td', 'mono', e.evo_id));
         const tdr = el('td'); tdr.appendChild(el('span', 'pill ' + (ANNEAUX[e.ring] || ''), e.ring || '—')); tr.appendChild(tdr);
         const act = el('td', 'act');
-        act.appendChild(btn('Promouvoir', 'prim', 'promote', e.evo_id));
+        act.appendChild(btn(T("evo.promouvoir", "Promouvoir"), 'prim', 'promote', e.evo_id));
         act.appendChild(document.createTextNode(' '));
-        act.appendChild(btn('Rétrograder', 'warn', 'demote', e.evo_id));
+        act.appendChild(btn(T("evo.retrograder", "Rétrograder"), 'warn', 'demote', e.evo_id));
         tr.appendChild(act); tb.appendChild(tr);
     });
 }
@@ -238,29 +242,29 @@ $('bEvo').addEventListener('click', async ev => {
     const act = b.dataset.act, evo = b.dataset.evo;
     b.disabled = true;
     const r = await ecrire('/' + act, { evo_id: evo });
-    if (r.ok) { retour('rEvo', true, (act === 'promote' ? 'Promue : ' : 'Rétrogradée : ') + evo); charger(); }
-    else { retour('rEvo', false, (act === 'promote' ? 'Promotion' : 'Rétrogradation') + ' impossible : ' + detail(r)); b.disabled = false; }
+    if (r.ok) { retour('rEvo', true, act === 'promote' ? T("evo.promue", "Promue : {evo}", { evo }) : T("evo.retrogradee", "Rétrogradée : {evo}", { evo })); charger(); }
+    else { retour('rEvo', false, act === 'promote' ? T("evo.promotion_ko", "Promotion impossible : {d}", { d: detail(r) }) : T("evo.retrogradation_ko", "Rétrogradation impossible : {d}", { d: detail(r) })); b.disabled = false; }
 });
 $('fPub').addEventListener('submit', async ev => {
     ev.preventDefault();
     const brut = $('pubArtefacts').value.trim(), notes = $('pubNotes').value;
     let artefacts;
-    try { artefacts = brut ? JSON.parse(brut) : []; } catch (e) { retour('rPub', false, 'artifacts : JSON invalide'); return; }
+    try { artefacts = brut ? JSON.parse(brut) : []; } catch (e) { retour('rPub', false, T("pub.json_invalide", "artifacts : JSON invalide")); return; }
     $('btnPub').disabled = true;
     const r = await ecrire('/publish', { artifacts: artefacts, notes: notes });
     $('btnPub').disabled = false;
-    if (r.ok) { retour('rPub', true, 'Évolution publiée'); $('pubArtefacts').value = ''; $('pubNotes').value = ''; charger(); }
-    else retour('rPub', false, 'Publication impossible : ' + detail(r));
+    if (r.ok) { retour('rPub', true, T("pub.ok", "Évolution publiée")); $('pubArtefacts').value = ''; $('pubNotes').value = ''; charger(); }
+    else retour('rPub', false, T("pub.ko", "Publication impossible : {d}", { d: detail(r) }));
 });
 $('fAss').addEventListener('submit', async ev => {
     ev.preventDefault();
     const box = $('assBox').value.trim(), anneau = $('assAnneau').value;
-    if (!box) { retour('rAss', false, 'box_did requis'); return; }
+    if (!box) { retour('rAss', false, T("ass.requis", "box_did requis")); return; }
     $('btnAss').disabled = true;
     const r = await ecrire('/assign', { box_did: box, ring: anneau });
     $('btnAss').disabled = false;
-    if (r.ok) { retour('rAss', true, 'Anneau assigné : ' + box + ' → ' + anneau); $('assBox').value = ''; }
-    else retour('rAss', false, 'Assignation impossible : ' + detail(r));
+    if (r.ok) { retour('rAss', true, T("ass.ok", "Anneau assigné : {box} → {anneau}", { box, anneau })); $('assBox').value = ''; }
+    else retour('rAss', false, T("ass.ko", "Assignation impossible : {d}", { d: detail(r) }));
 });
 $('rafraichir').addEventListener('click', charger);
 

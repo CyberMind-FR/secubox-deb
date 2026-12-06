@@ -20,6 +20,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SecuBox — Torrent</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -90,42 +91,42 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
-      <div><h1>Torrent</h1><small id="sousTitre">BitTorrent et lecteur WebTorrent</small></div>
+      <div><h1>Torrent</h1><small id="sousTitre" data-i18n="sous_titre">BitTorrent et lecteur WebTorrent</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="btnRefresh" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="btnRefresh" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
   <div id="erreur" role="alert" hidden></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Torrents chargés dans le moteur WebTorrent en ce moment (valeur « active » de /status). Un torrent conservé mais inactif n’y figure pas : il est chargé à la lecture."><span class="l">Actifs</span><span class="v" id="tActifs">—</span><span class="s">dans le moteur</span></div>
-    <div class="tuile cy" title="Place libre sur le disque du moteur (disk_free de /status). Sert à savoir s’il reste de quoi télécharger."><span class="l">Disque libre</span><span class="v" id="tDisque">—</span><span class="s">pour les téléchargements</span></div>
-    <div class="tuile cy" id="cWebrtc" title="Pairs WebRTC du moteur. « BitTorrent seul » : WebRTC désactivé, seuls les pairs BitTorrent classiques sont joints. « — » : l’API ne l’annonce pas (moteur endormi)."><span class="l">WebRTC</span><span class="v" id="tWebrtc">—</span><span class="s">pairs navigateur</span></div>
-    <div class="tuile cy" title="Nombre de torrents de la bibliothèque (réponse de /list), conservés ou à purger."><span class="l">Torrents</span><span class="v" id="tTorrents">—</span><span class="s">dans la bibliothèque</span></div>
-    <div class="tuile att" id="cEph" title="Torrents dont une purge est programmée (ephemeral_until renseigné). Sans action de votre part ils seront supprimés avec leurs données."><span class="l">À purger</span><span class="v" id="tEph">—</span><span class="s">purge programmée</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+    <div class="tuile cy" title="Torrents chargés dans le moteur WebTorrent en ce moment (valeur « active » de /status). Un torrent conservé mais inactif n’y figure pas : il est chargé à la lecture." data-i18n-attr="title:k.actifs.t"><span class="l" data-i18n="k.actifs">Actifs</span><span class="v" id="tActifs">—</span><span class="s" data-i18n="k.actifs.s">dans le moteur</span></div>
+    <div class="tuile cy" title="Place libre sur le disque du moteur (disk_free de /status). Sert à savoir s’il reste de quoi télécharger." data-i18n-attr="title:k.disque.t"><span class="l" data-i18n="k.disque">Disque libre</span><span class="v" id="tDisque">—</span><span class="s" data-i18n="k.disque.s">pour les téléchargements</span></div>
+    <div class="tuile cy" id="cWebrtc" title="Pairs WebRTC du moteur. « BitTorrent seul » : WebRTC désactivé, seuls les pairs BitTorrent classiques sont joints. « — » : l’API ne l’annonce pas (moteur endormi)." data-i18n-attr="title:k.webrtc.t"><span class="l">WebRTC</span><span class="v" id="tWebrtc">—</span><span class="s" data-i18n="k.webrtc.s">pairs navigateur</span></div>
+    <div class="tuile cy" title="Nombre de torrents de la bibliothèque (réponse de /list), conservés ou à purger." data-i18n-attr="title:k.torrents.t"><span class="l">Torrents</span><span class="v" id="tTorrents">—</span><span class="s" data-i18n="k.torrents.s">dans la bibliothèque</span></div>
+    <div class="tuile att" id="cEph" title="Torrents dont une purge est programmée (ephemeral_until renseigné). Sans action de votre part ils seront supprimés avec leurs données." data-i18n-attr="title:k.eph.t"><span class="l" data-i18n="k.eph">À purger</span><span class="v" id="tEph">—</span><span class="s" data-i18n="k.eph.s">purge programmée</span></div>
   </section>
 
-  <div class="pan"><h3>Ajouter un torrent <i>POST /add, /add-file</i></h3>
+  <div class="pan"><h3><span data-i18n="ajout.titre">Ajouter un torrent</span> <i>POST /add, /add-file</i></h3>
     <div class="ajout">
-      <select id="addMode" aria-label="Source du torrent"><option value="magnet">Lien magnet</option><option value="url">Adresse d’un .torrent</option><option value="file">Fichier .torrent</option></select>
-      <input type="text" id="magnetInput" placeholder="magnet:?xt=urn:btih:…" autocomplete="off" aria-label="Lien magnet">
-      <input type="text" id="urlInput" placeholder="https://…/fichier.torrent" autocomplete="off" aria-label="Adresse du fichier .torrent" hidden>
-      <input type="file" id="fileInput" accept=".torrent,application/x-bittorrent" aria-label="Fichier .torrent" hidden>
-      <button class="btn prim" id="btnAdd" type="button">Ajouter</button>
+      <select id="addMode" aria-label="Source du torrent" data-i18n-attr="aria-label:ajout.source"><option value="magnet" data-i18n="ajout.magnet">Lien magnet</option><option value="url" data-i18n="ajout.url">Adresse d’un .torrent</option><option value="file" data-i18n="ajout.fichier">Fichier .torrent</option></select>
+      <input type="text" id="magnetInput" placeholder="magnet:?xt=urn:btih:…" autocomplete="off" aria-label="Lien magnet" data-i18n-attr="aria-label:ajout.magnet">
+      <input type="text" id="urlInput" placeholder="https://…/fichier.torrent" autocomplete="off" aria-label="Adresse du fichier .torrent" data-i18n-attr="aria-label:ajout.url_t" hidden>
+      <input type="file" id="fileInput" accept=".torrent,application/x-bittorrent" aria-label="Fichier .torrent" data-i18n-attr="aria-label:ajout.fichier" hidden>
+      <button class="btn prim" id="btnAdd" type="button" data-i18n="ajouter">Ajouter</button>
     </div>
     <div id="rAjout" class="retour" role="status" hidden></div>
   </div>
 
-  <div class="pan" id="playerCard" hidden><h3>Lecture <i>GET /stream/&lt;infohash&gt;/&lt;fichier&gt;</i></h3>
+  <div class="pan" id="playerCard" hidden><h3><span data-i18n="lecture">Lecture</span> <i>GET /stream/&lt;infohash&gt;/&lt;fichier&gt;</i></h3>
     <div id="player"></div>
   </div>
 
   <div class="pan"><h3>Torrents <i id="nTorrents"></i></h3>
     <div id="rListe" class="retour" role="status" hidden></div>
-    <div id="list"><p class="vide">Chargement…</p></div>
-    <p class="note">Cliquer sur un nom déplie ses fichiers ; les formats lisibles (mp4, webm, m4v, mp3, m4a, ogg) se lisent dans le lecteur, les autres se téléchargent.</p>
+    <div id="list"><p class="vide" data-i18n="chargement">Chargement…</p></div>
+    <p class="note" data-i18n="note.liste">Cliquer sur un nom déplie ses fichiers ; les formats lisibles (mp4, webm, m4v, mp3, m4a, ogg) se lisent dans le lecteur, les autres se téléchargent.</p>
   </div>
 </div></div></main>
 
@@ -137,6 +138,8 @@
   if (DEMO) document.body.classList.add('dem');
   if (!EMBED && !DEMO) { try { var sj = document.createElement('script'); sj.src = '/shared/sidebar.js'; document.body.appendChild(sj); } catch (e) { /* menu absent : la page reste utilisable */ } }
   var API = '/api/v1/torrent';
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR'; };
   var PLAYABLE = ['mp4', 'webm', 'm4v', 'mp3', 'm4a', 'ogg'];
   var $ = function (id) { return document.getElementById(id); };
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -165,10 +168,10 @@
     }).catch(function () { return { ok: false, statut: 0, data: null }; });
   }
   function detail(res) {
-    if (res.demo) return 'Démonstration : action inerte.';
-    if (res.statut === 401 || res.statut === 403) return 'session requise';
+    if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+    if (res.statut === 401 || res.statut === 403) return T("session_requise", "session requise");
     if (res.data && res.data.error) return String(res.data.error);
-    return res.statut ? 'HTTP ' + res.statut : 'serveur injoignable';
+    return res.statut ? 'HTTP ' + res.statut : T("injoignable", "serveur injoignable");
   }
   function retour(id, ok, msg) { var r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
 
@@ -188,9 +191,9 @@
   }
   function quand(ts) {
     var d = ts * 1000 - Date.now();
-    if (d <= 0) return 'imminente';
+    if (d <= 0) return T("quand.imminente", "imminente");
     var h = Math.round(d / 3600000);
-    return h < 24 ? 'dans ' + h + ' h' : 'dans ' + Math.round(h / 24) + ' j';
+    return h < 24 ? T("quand.h", "dans {n} h", {n: h}) : T("quand.j", "dans {n} j", {n: Math.round(h / 24)});
   }
 
   // ----- Données de démonstration (adresses et noms fictifs) -----
@@ -221,7 +224,7 @@
       LISTE = Array.isArray(val(1)) ? val(1) : null;
       CHARGE = true;
       $('erreur').hidden = !(tous && !refus);
-      if (tous && !refus) $('erreur').textContent = 'Impossible de lire le moteur torrent (arrêté ou injoignable).';
+      if (tous && !refus) $('erreur').textContent = T("erreur.moteur", "Impossible de lire le moteur torrent (arrêté ou injoignable).");
       rendre();
     });
   }
@@ -230,20 +233,21 @@
     $('demo').hidden = !DEMO;
     $('session').hidden = SESSION_OK;
     var s = STATUT, etat = $('etat');
-    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-    else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-    else if (s.asleep === true || s.running === false) { etat.className = 'actif att'; etat.textContent = 'MOTEUR ENDORMI'; }
-    else { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
+    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+    else if (s.asleep === true || s.running === false) { etat.className = 'actif att'; etat.textContent = T("etat.endormi", "MOTEUR ENDORMI"); }
+    else { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); }
     $('tActifs').textContent = s && s.active != null ? s.active : '—';
     $('tDisque').textContent = s ? octets(s.disk_free) : '—';
-    var w = s ? (s.webrtc === false ? 'BitTorrent seul' : s.webrtc === true ? 'Actif' : '—') : '—';
+    var wk = s ? (s.webrtc === false ? 'seul' : s.webrtc === true ? 'actif' : '') : '';
+    var w = wk === 'seul' ? T("webrtc.seul", "BitTorrent seul") : wk === 'actif' ? T("webrtc.actif", "Actif") : '—';
     $('tWebrtc').textContent = w; $('tWebrtc').classList.toggle('long', w.length > 8);
-    $('cWebrtc').className = 'tuile ' + (w === 'BitTorrent seul' ? 'att' : w === 'Actif' ? 'ok' : 'cy');
-    $('sousTitre').textContent = s && s.webrtc === false ? 'BitTorrent et lecteur WebTorrent · mode BitTorrent seul (WebRTC désactivé)' : 'BitTorrent et lecteur WebTorrent';
+    $('cWebrtc').className = 'tuile ' + (wk === 'seul' ? 'att' : wk === 'actif' ? 'ok' : 'cy');
+    $('sousTitre').textContent = s && s.webrtc === false ? T("sous_titre.seul", "BitTorrent et lecteur WebTorrent · mode BitTorrent seul (WebRTC désactivé)") : T("sous_titre", "BitTorrent et lecteur WebTorrent");
     $('tTorrents').textContent = LISTE ? LISTE.length : '—';
     $('tEph').textContent = LISTE ? LISTE.filter(function (r) { return r.ephemeral_until; }).length : '—';
     rendreListe();
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     annoncer();
   }
 
@@ -251,13 +255,13 @@
 
   function statsLigne(st) {
     var pct = Math.round((st.progress || 0) * 100), fils = (st.wires || []).length;
-    return pct + ' % · ↓ ' + octets(st.downloadSpeed) + '/s · ↑ ' + octets(st.uploadSpeed) + '/s · ' + (st.numPeers || 0) + ' pairs · ' + fils + ' connexions' + (st.sources == null ? '' : ' · ' + st.sources + ' avec des pièces · ' + st.envoient + ' envoient');
+    return T("stats", "{pct} % · ↓ {down}/s · ↑ {up}/s · {pairs} pairs · {fils} connexions", {pct: pct, down: octets(st.downloadSpeed), up: octets(st.uploadSpeed), pairs: st.numPeers || 0, fils: fils}) + (st.sources == null ? '' : T("stats.sources", " · {s} avec des pièces · {e} envoient", {s: st.sources, e: st.envoient}));
   }
 
   function rendreListe() {
     var cible = $('list'); cible.replaceChildren();
-    $('nTorrents').textContent = LISTE && LISTE.length ? LISTE.length + ' torrent' + (LISTE.length > 1 ? 's' : '') : '';
-    if (!LISTE || !LISTE.length) { cible.appendChild(el('p', 'vide', !SESSION_OK || !LISTE ? '—' : CHARGE ? 'Aucun torrent — collez un lien magnet ci-dessus.' : '—')); return; }
+    $('nTorrents').textContent = LISTE && LISTE.length ? (LISTE.length > 1 ? T("torrents.n", "{n} torrents", {n: LISTE.length}) : T("torrents.1", "{n} torrent", {n: LISTE.length})) : '';
+    if (!LISTE || !LISTE.length) { cible.appendChild(el('p', 'vide', !SESSION_OK || !LISTE ? '—' : CHARGE ? T("aucun", "Aucun torrent — collez un lien magnet ci-dessus.") : '—')); return; }
     LISTE.forEach(function (r) { cible.appendChild(ligne(r)); });
     Object.keys(OUVERT).forEach(function (ih) { if (OUVERT[ih]) { var z = cible.querySelector('[data-ih="' + ih.replace(/["\\]/g, '\\$&') + '"] .fichiers'); if (z) chargerFichiers(ih, z); } });
   }
@@ -270,7 +274,7 @@
     var haut = el('div', 'item-top'); it.appendChild(haut);
 
     var t = el('button', 'titre', (eph ? '⏳ ' : '📌 ') + (r.name || ih)); t.type = 'button'; t.title = r.name || ih;
-    if (eph) t.appendChild(el('i', '', ' (purge ' + quand(eph) + ')'));
+    if (eph) t.appendChild(el('i', '', T("purge.quand", " (purge {q})", {q: quand(eph)})));
     t.addEventListener('click', function () {
       OUVERT[ih] = !OUVERT[ih];
       var z = it.querySelector('.fichiers'); z.hidden = !OUVERT[ih];
@@ -279,46 +283,46 @@
     haut.appendChild(t);
 
     var act = el('div', 'actions'); haut.appendChild(act);
-    if (pct == null) act.appendChild(bouton('▶ Reprendre', '', function () { agir('/resume/' + encodeURIComponent(ih), null, function (res) { return res && res.status === 'resuming' ? 'Reprise du téléchargement…' : 'Torrent chargé.'; }, 'Reprendre'); }, 'Charger / reprendre'));
+    if (pct == null) act.appendChild(bouton(T("reprendre.b", "▶ Reprendre"), '', function () { agir('/resume/' + encodeURIComponent(ih), null, function (res) { return res && res.status === 'resuming' ? T("reprendre.ok", "Reprise du téléchargement…") : T("charge.ok", "Torrent chargé."); }, T("reprendre", "Reprendre")); }, T("reprendre.t", "Charger / reprendre")));
     if (r.complete) {
-      var z = el('a', 'btn sm', '🗜 ZIP'); z.href = API + '/zip/' + encodeURIComponent(ih); z.setAttribute('download', ''); z.title = 'Télécharger tout le dossier en ZIP';
-      z.addEventListener('click', function () { retour('rListe', true, 'Préparation de l’archive ZIP… le téléchargement va démarrer.'); });
+      var z = el('a', 'btn sm', '🗜 ZIP'); z.href = API + '/zip/' + encodeURIComponent(ih); z.setAttribute('download', ''); z.title = T("zip.t", "Télécharger tout le dossier en ZIP");
+      z.addEventListener('click', function () { retour('rListe', true, T("zip.prep", "Préparation de l’archive ZIP… le téléchargement va démarrer.")); });
       act.appendChild(z);
     }
     if (pt === 'done' && dansHttp(r.peertube_url)) {
       var pa = el('a', 'btn sm bon', '📼 PeerTube ✓'); pa.href = r.peertube_url; pa.target = '_blank'; pa.rel = 'noopener'; act.appendChild(pa);
     } else if (ly === 'done' && r.lyrion_path) {
       var lb = el('span', 'btn sm bon inerte', '🎵 Lyrion ✓'); lb.title = r.lyrion_path; act.appendChild(lb);
-    } else if (pt === 'queued') act.appendChild(el('span', 'btn sm inerte', '⏳ conservation…'));
+    } else if (pt === 'queued') act.appendChild(el('span', 'btn sm inerte', T("conservation.encours", "⏳ conservation…")));
     else {
       // La destination (PeerTube pour la vidéo, Lyrion pour l'audio) se décide côté hôte selon le type de fichier (#967).
-      act.appendChild(bouton('💾 Conserver', '', function () { agir('/conserve/' + encodeURIComponent(ih), null, function () { return 'Envoi vers PeerTube en file d’attente…'; }, 'Conservation'); }, 'Conserver (vidéo → PeerTube, audio → Lyrion ; téléchargement complet requis)'));
-      if (pt === 'error' || ly === 'error') act.appendChild(el('span', 'note', '⚠ échec de conservation'));
+      act.appendChild(bouton(T("conserver.b", "💾 Conserver"), '', function () { agir('/conserve/' + encodeURIComponent(ih), null, function () { return T("conserver.ok", "Envoi vers PeerTube en file d’attente…"); }, T("conservation", "Conservation")); }, T("conserver.t", "Conserver (vidéo → PeerTube, audio → Lyrion ; téléchargement complet requis)")));
+      if (pt === 'error' || ly === 'error') act.appendChild(el('span', 'note', T("conservation.echec", "⚠ échec de conservation")));
     }
-    if (eph) act.appendChild(bouton('📌 Conserver', 'bon', function () { agir('/keep/' + encodeURIComponent(ih), null, function () { return 'Torrent conservé.'; }, 'Conserver'); }, 'Annuler la purge'));
+    if (eph) act.appendChild(bouton(T("garder.b", "📌 Conserver"), 'bon', function () { agir('/keep/' + encodeURIComponent(ih), null, function () { return T("garder.ok", "Torrent conservé."); }, T("conserver", "Conserver")); }, T("garder.t", "Annuler la purge")));
     else {
-      var sel = el('select'); sel.title = 'Programmer une purge'; sel.setAttribute('aria-label', 'Programmer une purge');
-      [['', 'Purger dans…'], ['3600', '1 h'], ['21600', '6 h'], ['86400', '24 h'], ['604800', '7 j']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+      var sel = el('select'); sel.title = T("purge.programmer", "Programmer une purge"); sel.setAttribute('aria-label', T("purge.programmer", "Programmer une purge"));
+      [['', T("purge.dans", "Purger dans…")], ['3600', T("duree.h", "{n} h", {n: 1})], ['21600', T("duree.h", "{n} h", {n: 6})], ['86400', T("duree.h", "{n} h", {n: 24})], ['604800', T("duree.j", "{n} j", {n: 7})]].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
       sel.addEventListener('change', function () {
         var secs = Number(sel.value); if (!secs) return;
-        agir('/ephemeral/' + encodeURIComponent(ih), JSON.stringify({ seconds: secs }), function () { return 'Purge programmée ' + quand(Math.floor(Date.now() / 1000) + secs) + '.'; }, 'Purge');
+        agir('/ephemeral/' + encodeURIComponent(ih), JSON.stringify({ seconds: secs }), function () { return T("purge.ok", "Purge programmée {q}.", {q: quand(Math.floor(Date.now() / 1000) + secs)}); }, T("purge", "Purge"));
       });
       act.appendChild(sel);
     }
-    act.appendChild(bouton('🗑 Supprimer', 'danger', function () { CONFIRM = ih; rendre(); }, 'Supprimer ce torrent et ses données'));
+    act.appendChild(bouton(T("supprimer.b", "🗑 Supprimer"), 'danger', function () { CONFIRM = ih; rendre(); }, T("supprimer.t", "Supprimer ce torrent et ses données")));
     if (CONFIRM === ih) {
-      var c = el('div', 'confirme'); c.appendChild(el('span', '', 'Supprimer ce torrent et ses données, sans retour possible ?'));
-      c.appendChild(bouton('Confirmer', 'danger', function () { CONFIRM = null; agir('/remove/' + encodeURIComponent(ih), null, function () { delete OUVERT[ih]; return 'Torrent supprimé.'; }, 'Suppression'); }));
-      c.appendChild(bouton('Annuler', '', function () { CONFIRM = null; rendre(); }));
+      var c = el('div', 'confirme'); c.appendChild(el('span', '', T("supprimer.conf", "Supprimer ce torrent et ses données, sans retour possible ?")));
+      c.appendChild(bouton(T("confirmer", "Confirmer"), 'danger', function () { CONFIRM = null; agir('/remove/' + encodeURIComponent(ih), null, function () { delete OUVERT[ih]; return T("supprimer.ok", "Torrent supprimé."); }, T("suppression", "Suppression")); }));
+      c.appendChild(bouton(T("annuler", "Annuler"), '', function () { CONFIRM = null; rendre(); }));
       it.appendChild(c);
     }
 
-    if (pct == null) it.appendChild(el('div', 'meta', '📌 conservé — chargé à la lecture'));
+    if (pct == null) it.appendChild(el('div', 'meta', T("conserve.meta", "📌 conservé — chargé à la lecture")));
     else {
       var b = el('div', 'barre'); var f = el('div'); f.style.width = pct + '%'; b.appendChild(f); it.appendChild(b);
       it.appendChild(el('div', 'meta', statsLigne(r.stats)));
     }
-    var fz = el('div', 'fichiers'); fz.hidden = !OUVERT[ih]; fz.appendChild(el('p', 'note', 'Chargement des fichiers…')); it.appendChild(fz);
+    var fz = el('div', 'fichiers'); fz.hidden = !OUVERT[ih]; fz.appendChild(el('p', 'note', T("fichiers.chargement", "Chargement des fichiers…"))); it.appendChild(fz);
     return it;
   }
 
@@ -326,24 +330,24 @@
   function agir(chemin, corps, msgOk, nom) {
     return ecrire('POST', chemin, corps).then(function (res) {
       if (res.ok) { retour('rListe', true, msgOk(res.data)); return charger(); }
-      retour('rListe', false, nom + ' impossible : ' + detail(res));
+      retour('rListe', false, T("agir.ko", "{nom} impossible : {d}", {nom: nom, d: detail(res)}));
     });
   }
 
   function chargerFichiers(ih, zone) {
     var peint = function (files) {
       zone.replaceChildren();
-      if (!Array.isArray(files) || !files.length) { zone.appendChild(el('p', 'note', 'Métadonnées pas encore disponibles.')); annoncer(); return; }
+      if (!Array.isArray(files) || !files.length) { zone.appendChild(el('p', 'note', T("fichiers.meta", "Métadonnées pas encore disponibles."))); annoncer(); return; }
       files.forEach(function (f) {
         var l = el('div', 'ligne-f');
         if (PLAYABLE.indexOf(ext(f.name)) !== -1) {
-          var b = el('button', 'fich', '▶ ' + f.name); b.type = 'button'; b.title = 'Lire dans le lecteur';
+          var b = el('button', 'fich', '▶ ' + f.name); b.type = 'button'; b.title = T("lire.t", "Lire dans le lecteur");
           b.addEventListener('click', function () { lire_fichier(ih, f.idx, f.name); });
           l.appendChild(b);
         } else l.appendChild(el('span', 'fich', f.name));
         var d = el('span', 'actions'); d.appendChild(el('span', 'taille', octets(f.length)));
         if (PLAYABLE.indexOf(ext(f.name)) === -1) {
-          var a = el('a', 'btn sm', '⬇ Télécharger'); a.href = '/stream/' + encodeURIComponent(ih) + '/' + encodeURIComponent(f.idx); a.setAttribute('download', nomSur(f.name));
+          var a = el('a', 'btn sm', T("telecharger", "⬇ Télécharger")); a.href = '/stream/' + encodeURIComponent(ih) + '/' + encodeURIComponent(f.idx); a.setAttribute('download', nomSur(f.name));
           if (DEMO) a.addEventListener('click', function (ev) { ev.preventDefault(); retour('rListe', false, detail({ demo: true })); });
           d.appendChild(a);
         }
@@ -352,14 +356,14 @@
       annoncer();
     };
     if (DEMO) { peint(FICHIERS[ih]); return; }
-    lire('/files/' + encodeURIComponent(ih)).then(peint).catch(function () { zone.replaceChildren(el('p', 'note', 'Erreur de chargement des fichiers.')); annoncer(); });
+    lire('/files/' + encodeURIComponent(ih)).then(peint).catch(function () { zone.replaceChildren(el('p', 'note', T("fichiers.erreur", "Erreur de chargement des fichiers."))); annoncer(); });
   }
 
   // Le lecteur : une balise video native sur /stream/<infohash>/<index>, comme avant.
   function lire_fichier(ih, idx, nom) {
     var carte = $('playerCard'), p = $('player');
     carte.hidden = false;
-    if (DEMO) { p.replaceChildren(el('p', 'note', 'Démonstration : aucun flux n’est lu (' + nom + ').')); annoncer(); return; }
+    if (DEMO) { p.replaceChildren(el('p', 'note', T("demo.flux", "Démonstration : aucun flux n’est lu ({nom}).", {nom: nom}))); annoncer(); return; }
     var v = document.createElement('video'); v.controls = true; v.autoplay = true; v.src = '/stream/' + encodeURIComponent(ih) + '/' + encodeURIComponent(idx);
     p.replaceChildren(v, el('p', 'note', nom));
     annoncer();
@@ -368,7 +372,7 @@
 
   // ----- Ajout -----
   function ajoute(meta) {
-    retour('rAjout', true, 'Torrent ajouté : ' + ((meta && (meta.name || meta.infohash)) || 'ok'));
+    retour('rAjout', true, T("ajout.ok", "Torrent ajouté : {nom}", {nom: (meta && (meta.name || meta.infohash)) || 'ok'}));
     $('fileInput').value = '';
     return charger();
   }
@@ -376,22 +380,22 @@
     var mode = $('addMode').value, b = $('btnAdd');
     if (mode === 'file') {
       var f = $('fileInput').files[0];
-      if (!f) { retour('rAjout', false, 'Fichier .torrent requis.'); return; }
+      if (!f) { retour('rAjout', false, T("ajout.fichier_requis", "Fichier .torrent requis.")); return; }
       if (DEMO) { retour('rAjout', false, detail({ demo: true })); return; }
       b.disabled = true;
       f.arrayBuffer().then(function (buf) { return ecrire('POST', '/add-file', buf, 'application/x-bittorrent'); }).then(function (res) {
         b.disabled = false;
-        if (res.ok) ajoute(res.data); else retour('rAjout', false, 'Échec de l’ajout : ' + detail(res));
+        if (res.ok) ajoute(res.data); else retour('rAjout', false, T("ajout.ko", "Échec de l’ajout : {d}", {d: detail(res)}));
       });
       return;
     }
     var champ = $(mode === 'url' ? 'urlInput' : 'magnetInput'), val = champ.value.trim();
-    if (!val) { retour('rAjout', false, mode === 'url' ? 'URL .torrent requise.' : 'Lien magnet requis.'); return; }
+    if (!val) { retour('rAjout', false, mode === 'url' ? T("ajout.url_requise", "URL .torrent requise.") : T("ajout.magnet_requis", "Lien magnet requis.")); return; }
     var corps = mode === 'url' ? { torrentUrl: val } : { magnet: val };
     b.disabled = true;
     ecrire('POST', '/add', JSON.stringify(corps)).then(function (res) {
       b.disabled = false;
-      if (res.ok) { champ.value = ''; ajoute(res.data); } else retour('rAjout', false, 'Échec de l’ajout : ' + detail(res));
+      if (res.ok) { champ.value = ''; ajoute(res.data); } else retour('rAjout', false, T("ajout.ko", "Échec de l’ajout : {d}", {d: detail(res)}));
     });
   }
 
@@ -410,7 +414,7 @@
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
 
-  charger();
+  (window.sbxI18n && window.sbxI18n.charger ? window.sbxI18n.charger("torrent").catch(function () {}) : Promise.resolve()).then(charger);
   // Pas d'actualisation onglet masqué, en démonstration, pendant une confirmation ou un choix de purge ouvert.
   setInterval(function () {
     if (document.hidden || DEMO || CONFIRM) return;

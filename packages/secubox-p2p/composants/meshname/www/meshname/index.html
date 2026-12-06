@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Mesh DNS</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -90,69 +91,69 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
-                <div><h1>Mesh DNS</h1><small>Noms du maillage : nœuds, mappages et résolution</small></div>
+                <div><h1>Mesh DNS</h1><small data-i18n="sous_titre">Noms du maillage : nœuds, mappages et résolution</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nœuds enregistrés dans le maillage (liste /nodes) : chacun reçoit un nom nœud.domaine dans dnsmasq."><span class="l">Nœuds du maillage</span><span class="v" id="tNoeuds">—</span><span class="s">enregistrés</span></div>
-            <div class="tuile cy" title="Noms personnalisés (liste /mappings) ajoutés tels quels à dnsmasq."><span class="l">Mappages</span><span class="v" id="tMappages">—</span><span class="s">personnalisés</span></div>
-            <div class="tuile cy" title="Domaine ajouté aux noms des nœuds (domain= et local=/domaine/ dans dnsmasq)."><span class="l">Domaine du maillage</span><span class="v" id="tDomaine" style="font-size:1.1rem">—</span><span class="s">suffixe des nœuds</span></div>
-            <div class="tuile" id="cAvahi" title="État du service systemd avahi-daemon (systemctl is-active). Nécessaire à la découverte mDNS."><span class="l">Avahi (mDNS)</span><span class="v" id="tAvahi">—</span><span class="s">découverte</span></div>
-            <div class="tuile" id="cDnsmasq" title="État du service systemd dnsmasq (systemctl is-active). Il sert les noms du maillage."><span class="l">dnsmasq</span><span class="v" id="tDnsmasq">—</span><span class="s">résolveur</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Nœuds enregistrés dans le maillage (liste /nodes) : chacun reçoit un nom nœud.domaine dans dnsmasq." data-i18n-attr="title:k.noeuds.t"><span class="l" data-i18n="k.noeuds">Nœuds du maillage</span><span class="v" id="tNoeuds">—</span><span class="s" data-i18n="k.noeuds.s">enregistrés</span></div>
+            <div class="tuile cy" title="Noms personnalisés (liste /mappings) ajoutés tels quels à dnsmasq." data-i18n-attr="title:k.mappages.t"><span class="l" data-i18n="k.mappages">Mappages</span><span class="v" id="tMappages">—</span><span class="s" data-i18n="k.mappages.s">personnalisés</span></div>
+            <div class="tuile cy" title="Domaine ajouté aux noms des nœuds (domain= et local=/domaine/ dans dnsmasq)." data-i18n-attr="title:k.domaine.t"><span class="l" data-i18n="k.domaine">Domaine du maillage</span><span class="v" id="tDomaine" style="font-size:1.1rem">—</span><span class="s" data-i18n="k.domaine.s">suffixe des nœuds</span></div>
+            <div class="tuile" id="cAvahi" title="État du service systemd avahi-daemon (systemctl is-active). Nécessaire à la découverte mDNS." data-i18n-attr="title:k.avahi.t"><span class="l">Avahi (mDNS)</span><span class="v" id="tAvahi">—</span><span class="s" data-i18n="k.avahi.s">découverte</span></div>
+            <div class="tuile" id="cDnsmasq" title="État du service systemd dnsmasq (systemctl is-active). Il sert les noms du maillage." data-i18n-attr="title:k.dnsmasq.t"><span class="l">dnsmasq</span><span class="v" id="tDnsmasq">—</span><span class="s" data-i18n="k.dnsmasq.s">résolveur</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan"><h3>Ce nœud</h3>
-                <dl class="kv"><dt>Nom d’hôte</dt><dd id="kNom">—</dd><dt>Adresses</dt><dd class="mono" id="kIps">—</dd><dt>Domaine</dt><dd class="mono" id="kDom">—</dd></dl></div>
-            <div class="pan"><h3>Service Mesh DNS <i id="nServ"></i><button class="btn prim sm" id="bascule" type="button" disabled>—</button></h3>
+            <div class="pan"><h3 data-i18n="ce_noeud">Ce nœud</h3>
+                <dl class="kv"><dt data-i18n="nom_hote">Nom d’hôte</dt><dd id="kNom">—</dd><dt data-i18n="adresses">Adresses</dt><dd class="mono" id="kIps">—</dd><dt data-i18n="domaine">Domaine</dt><dd class="mono" id="kDom">—</dd></dl></div>
+            <div class="pan"><h3><span data-i18n="service">Service Mesh DNS</span> <i id="nServ"></i><button class="btn prim sm" id="bascule" type="button" disabled>—</button></h3>
                 <div id="cService" class="conf" hidden></div>
                 <div id="rService" class="retour" hidden></div>
-                <p class="note" style="margin:0">Activer écrit la configuration dnsmasq du maillage et la recharge. Désactiver la supprime : les noms du maillage cessent alors de se résoudre.</p></div>
+                <p class="note" style="margin:0" data-i18n="service.note">Activer écrit la configuration dnsmasq du maillage et la recharge. Désactiver la supprime : les noms du maillage cessent alors de se résoudre.</p></div>
         </section>
 
-        <div class="pan"><h3>Nœuds du maillage <i id="nNoeuds"></i><button class="btn prim sm" id="addNoeud" type="button">+ Ajouter un nœud</button></h3>
+        <div class="pan"><h3><span data-i18n="noeuds">Nœuds du maillage</span> <i id="nNoeuds"></i><button class="btn prim sm" id="addNoeud" type="button" data-i18n="noeuds.ajouter">+ Ajouter un nœud</button></h3>
             <div id="cNoeuds" class="conf" hidden></div>
             <div id="rNoeuds" class="retour" hidden></div>
             <form class="saisie" id="fNoeud" hidden>
-                <label>Nom du nœud<input name="name" placeholder="serveur1" required></label>
-                <label>Adresse IPv4<input name="ip" placeholder="192.0.2.10" inputmode="decimal" pattern="(\d{1,3}\.){3}\d{1,3}" title="Adresse IPv4, par exemple 192.0.2.10" required></label>
-                <label>Services (séparés par des virgules)<input name="services" placeholder="http, ssh, mqtt"></label>
-                <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fNoeud">Annuler</button></div>
+                <label><span data-i18n="f.nom_noeud">Nom du nœud</span><input name="name" placeholder="serveur1" data-i18n-attr="placeholder:f.nom_noeud.ex" required></label>
+                <label><span data-i18n="f.ipv4">Adresse IPv4</span><input name="ip" placeholder="192.0.2.10" inputmode="decimal" pattern="(\d{1,3}\.){3}\d{1,3}" title="Adresse IPv4, par exemple 192.0.2.10" data-i18n-attr="title:f.ipv4.t" required></label>
+                <label><span data-i18n="f.services">Services (séparés par des virgules)</span><input name="services" placeholder="http, ssh, mqtt"></label>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="ajouter">Ajouter</button><button class="btn" type="button" data-i18n="annuler" data-ferme="fNoeud">Annuler</button></div>
             </form>
-            <div class="tab"><table><thead><tr><th>Nom</th><th>Adresse IP</th><th>Nom complet</th><th>Services</th><th>Ajouté</th><th>Actions</th></tr></thead><tbody id="bNoeuds"></tbody></table></div>
-            <p class="note">Le nom complet est celui que dnsmasq sert : nom du nœud, point, domaine du maillage. Ajouter un nom déjà présent remplace son adresse.</p></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.ip">Adresse IP</th><th data-i18n="col.nom_complet">Nom complet</th><th data-i18n="col.services">Services</th><th data-i18n="col.ajoute">Ajouté</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bNoeuds"></tbody></table></div>
+            <p class="note" data-i18n="noeuds.note">Le nom complet est celui que dnsmasq sert : nom du nœud, point, domaine du maillage. Ajouter un nom déjà présent remplace son adresse.</p></div>
 
-        <div class="pan"><h3>Mappages personnalisés <i id="nMappages"></i><button class="btn prim sm" id="addMappage" type="button">+ Ajouter un mappage</button></h3>
+        <div class="pan"><h3><span data-i18n="mappages">Mappages personnalisés</span> <i id="nMappages"></i><button class="btn prim sm" id="addMappage" type="button" data-i18n="mappages.ajouter">+ Ajouter un mappage</button></h3>
             <div id="cMappages" class="conf" hidden></div>
             <div id="rMappages" class="retour" hidden></div>
             <form class="saisie" id="fMappage" hidden>
-                <label>Nom complet<input name="hostname" placeholder="monservice.exemple.org" required></label>
-                <label>Adresse IPv4<input name="ip" placeholder="192.0.2.10" inputmode="decimal" pattern="(\d{1,3}\.){3}\d{1,3}" title="Adresse IPv4, par exemple 192.0.2.10" required></label>
-                <label>TTL (secondes)<input name="ttl" type="number" min="60" max="86400" value="300"></label>
-                <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fMappage">Annuler</button></div>
+                <label><span data-i18n="col.nom_complet">Nom complet</span><input name="hostname" placeholder="monservice.exemple.org" data-i18n-attr="placeholder:f.hostname.ex" required></label>
+                <label><span data-i18n="f.ipv4">Adresse IPv4</span><input name="ip" placeholder="192.0.2.10" inputmode="decimal" pattern="(\d{1,3}\.){3}\d{1,3}" title="Adresse IPv4, par exemple 192.0.2.10" data-i18n-attr="title:f.ipv4.t" required></label>
+                <label><span data-i18n="f.ttl">TTL (secondes)</span><input name="ttl" type="number" min="60" max="86400" value="300"></label>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="ajouter">Ajouter</button><button class="btn" type="button" data-i18n="annuler" data-ferme="fMappage">Annuler</button></div>
             </form>
-            <div class="tab"><table><thead><tr><th>Nom complet</th><th>Adresse IP</th><th>TTL</th><th>Ajouté</th><th>Actions</th></tr></thead><tbody id="bMappages"></tbody></table></div>
-            <p class="note">Le TTL est enregistré avec le mappage, mais la configuration dnsmasq générée par l’API ne l’emploie pas (directive address=). Ajouter un nom déjà présent remplace son adresse.</p></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.nom_complet">Nom complet</th><th data-i18n="col.ip">Adresse IP</th><th>TTL</th><th data-i18n="col.ajoute">Ajouté</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bMappages"></tbody></table></div>
+            <p class="note" data-i18n="mappages.note">Le TTL est enregistré avec le mappage, mais la configuration dnsmasq générée par l’API ne l’emploie pas (directive address=). Ajouter un nom déjà présent remplace son adresse.</p></div>
 
         <div class="grille">
-            <div class="pan"><h3>Hôtes découverts (mDNS) <i id="nDecouv"></i><button class="btn sm" id="decouvrir" type="button">Découvrir</button></h3>
+            <div class="pan"><h3><span data-i18n="decouv">Hôtes découverts (mDNS)</span> <i id="nDecouv"></i><button class="btn sm" id="decouvrir" type="button" data-i18n="decouvrir">Découvrir</button></h3>
                 <div id="cDecouv" class="conf" hidden></div>
                 <div id="rDecouv" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Hôte</th><th>Adresse</th><th>Type</th><th>Actions</th></tr></thead><tbody id="bDecouv"></tbody></table></div>
-                <p class="note">La recherche interroge avahi-browse sur le réseau local (jusqu’à 30 s). Importer ajoute l’hôte comme nœud ; l’API n’écrase pas un nœud du même nom, elle l’ajoute en double.</p></div>
-            <div class="pan"><h3>Test de résolution</h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.hote">Hôte</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.type">Type</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bDecouv"></tbody></table></div>
+                <p class="note" data-i18n="decouv.note">La recherche interroge avahi-browse sur le réseau local (jusqu’à 30 s). Importer ajoute l’hôte comme nœud ; l’API n’écrase pas un nœud du même nom, elle l’ajoute en double.</p></div>
+            <div class="pan"><h3 data-i18n="resol">Test de résolution</h3>
                 <form class="saisie" id="fResol">
-                    <label>Nom à résoudre<input name="nom" id="resolNom" placeholder="serveur1.mesh.local" autocomplete="off" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Résoudre</button></div>
+                    <label><span data-i18n="resol.nom">Nom à résoudre</span><input name="nom" id="resolNom" placeholder="serveur1.mesh.local" data-i18n-attr="placeholder:resol.nom.ex" autocomplete="off" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="resoudre">Résoudre</button></div>
                 </form>
-                <div class="retour" id="rResol">Saisir un nom puis Résoudre.</div>
-                <p class="note">Ordre de l’API : nœuds du maillage, mappages, puis résolveur du système. Lecture seule.</p></div>
+                <div class="retour" id="rResol" data-i18n="resol.invite">Saisir un nom puis Résoudre.</div>
+                <p class="note" data-i18n="resol.note">Ordre de l’API : nœuds du maillage, mappages, puis résolveur du système. Lecture seule.</p></div>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -162,6 +163,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/meshname';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -170,7 +173,7 @@
         let CONFIRM = null;   // identifiant du bandeau de confirmation ouvert : jamais de dialogue natif
 
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
-        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const jt = jeton(); if (jt) h.Authorization = 'Bearer ' + jt; return h; }
         async function lire(chemin) {
             const r = await fetch(API + chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
             if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
@@ -189,17 +192,17 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise ou expirée';
+            if (res.demo) return T("err.demo", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "session requise ou expirée");
             const d = res.data && res.data.detail;
             if (typeof d === 'string') return d;
-            if (Array.isArray(d)) return 'valeur refusée par le serveur';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (Array.isArray(d)) return T("err.refus", "valeur refusée par le serveur");
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
         function quand(ts) {
             if (!ts) return '—';
             const d = new Date(ts);
-            return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleDateString(LOCALE());
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -210,7 +213,7 @@
             const c = $(id); c.replaceChildren();
             c.appendChild(el('span', 'q', message));
             c.appendChild(btn(libelle, 'danger', () => { fermer(id); fn(); }));
-            c.appendChild(btn('Annuler', '', () => fermer(id)));
+            c.appendChild(btn(T("annuler", "Annuler"), '', () => fermer(id)));
             c.hidden = false; CONFIRM = id; annoncer();
         }
         function fermer(id) { const c = $(id); c.hidden = true; c.replaceChildren(); if (CONFIRM === id) CONFIRM = null; annoncer(); }
@@ -240,14 +243,14 @@
             const n = val(1); NOEUDS = n && Array.isArray(n.nodes) ? n.nodes : null; DOMAINE = (n && n.mesh_domain) || (SERVICE && SERVICE.mesh_domain) || null;
             const m = val(2); MAPPAGES = m && Array.isArray(m.mappings) ? m.mappings : null;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le service Mesh DNS (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le service Mesh DNS (service arrêté ou injoignable).");
             rendre();
         }
 
         function tuileService(idTuile, idVal, dispo) {
             const v = $(idVal), c = $(idTuile);
             if (dispo === null || dispo === undefined) { v.textContent = '—'; c.className = 'tuile'; return; }
-            v.textContent = dispo ? 'Actif' : 'Inactif'; c.className = 'tuile ' + (dispo ? 'ok' : 'hors');
+            v.textContent = dispo ? T("svc.actif", "Actif") : T("svc.inactif", "Inactif"); c.className = 'tuile ' + (dispo ? 'ok' : 'hors');
         }
 
         function rendre() {
@@ -255,11 +258,11 @@
             $('session').hidden = SESSION_OK;
             const s = SERVICE;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!s.enabled) { etat.className = 'actif neutre'; etat.textContent = 'DÉSACTIVÉ'; }
-            else if (!s.dnsmasq_available) { etat.className = 'actif att'; etat.textContent = 'ACTIVÉ — DNSMASQ ARRÊTÉ'; }
-            else { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (!s.enabled) { etat.className = 'actif neutre'; etat.textContent = T("etat.desactive", "DÉSACTIVÉ"); }
+            else if (!s.dnsmasq_available) { etat.className = 'actif att'; etat.textContent = T("etat.dnsmasq_arrete", "ACTIVÉ — DNSMASQ ARRÊTÉ"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); }
             $('tNoeuds').textContent = NOEUDS ? NOEUDS.length : (s && s.nodes_count != null ? s.nodes_count : '—');
             $('tMappages').textContent = MAPPAGES ? MAPPAGES.length : (s && s.mappings_count != null ? s.mappings_count : '—');
             $('tDomaine').textContent = tiret(DOMAINE);
@@ -269,11 +272,11 @@
             $('kIps').textContent = s && Array.isArray(s.local_ips) && s.local_ips.length ? s.local_ips.join(', ') : '—';
             $('kDom').textContent = tiret(DOMAINE);
             const b = $('bascule');
-            if (s) { b.disabled = false; b.textContent = s.enabled ? 'Désactiver' : 'Activer'; b.className = 'btn sm ' + (s.enabled ? 'danger' : 'prim'); }
+            if (s) { b.disabled = false; b.textContent = s.enabled ? T("desactiver", "Désactiver") : T("activer", "Activer"); b.className = 'btn sm ' + (s.enabled ? 'danger' : 'prim'); }
             else { b.disabled = true; b.textContent = '—'; b.className = 'btn sm'; }
-            $('nServ').textContent = s ? (s.enabled ? 'activé' : 'désactivé') : '';
+            $('nServ').textContent = s ? (s.enabled ? T("serv.active", "activé") : T("serv.desactive", "désactivé")) : '';
             rendreNoeuds(); rendreMappages(); rendreDecouverts();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -281,8 +284,8 @@
 
         function rendreNoeuds() {
             const tb = $('bNoeuds'); tb.replaceChildren();
-            $('nNoeuds').textContent = NOEUDS && NOEUDS.length ? NOEUDS.length + ' nœud' + (NOEUDS.length > 1 ? 's' : '') : '';
-            if (!NOEUDS || !NOEUDS.length) { ligneVide(tb, 6, NOEUDS && SESSION_OK ? 'Aucun nœud enregistré' : '—'); return; }
+            $('nNoeuds').textContent = NOEUDS && NOEUDS.length ? (NOEUDS.length > 1 ? T("n.noeuds", "{n} nœuds", { n: NOEUDS.length }) : T("n.noeud", "{n} nœud", { n: NOEUDS.length })) : '';
+            if (!NOEUDS || !NOEUDS.length) { ligneVide(tb, 6, NOEUDS && SESSION_OK ? T("noeuds.aucun", "Aucun nœud enregistré") : '—'); return; }
             NOEUDS.forEach(n => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(n.name)));
@@ -291,15 +294,15 @@
                 tr.appendChild(el('td', '', Array.isArray(n.services) && n.services.filter(Boolean).length ? n.services.filter(Boolean).join(', ') : '—'));
                 tr.appendChild(el('td', '', quand(n.added)));
                 const act = el('td', 'act');
-                act.appendChild(btn('Retirer', 'danger', () => demander('cNoeuds', 'Retirer le nœud « ' + n.name + ' » ? Le nom ' + (DOMAINE ? n.name + '.' + DOMAINE : n.name) + ' cessera de se résoudre.', 'Confirmer le retrait', () => retirerNoeud(n.name))));
+                act.appendChild(btn(T("retirer", "Retirer"), 'danger', () => demander('cNoeuds', T("noeuds.retirer.q", "Retirer le nœud « {nom} » ? Le nom {fqdn} cessera de se résoudre.", { nom: n.name, fqdn: DOMAINE ? n.name + '.' + DOMAINE : n.name }), T("confirmer_retrait", "Confirmer le retrait"), () => retirerNoeud(n.name))));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         function rendreMappages() {
             const tb = $('bMappages'); tb.replaceChildren();
-            $('nMappages').textContent = MAPPAGES && MAPPAGES.length ? MAPPAGES.length + ' mappage' + (MAPPAGES.length > 1 ? 's' : '') : '';
-            if (!MAPPAGES || !MAPPAGES.length) { ligneVide(tb, 5, MAPPAGES && SESSION_OK ? 'Aucun mappage personnalisé' : '—'); return; }
+            $('nMappages').textContent = MAPPAGES && MAPPAGES.length ? (MAPPAGES.length > 1 ? T("n.mappages", "{n} mappages", { n: MAPPAGES.length }) : T("n.mappage", "{n} mappage", { n: MAPPAGES.length })) : '';
+            if (!MAPPAGES || !MAPPAGES.length) { ligneVide(tb, 5, MAPPAGES && SESSION_OK ? T("mappages.aucun", "Aucun mappage personnalisé") : '—'); return; }
             MAPPAGES.forEach(m => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(m.hostname)));
@@ -307,26 +310,26 @@
                 tr.appendChild(el('td', 'nw', m.ttl != null ? m.ttl + ' s' : '—'));
                 tr.appendChild(el('td', '', quand(m.added)));
                 const act = el('td', 'act');
-                act.appendChild(btn('Retirer', 'danger', () => demander('cMappages', 'Retirer le mappage « ' + m.hostname + ' » ? Ce nom cessera de se résoudre.', 'Confirmer le retrait', () => retirerMappage(m.hostname))));
+                act.appendChild(btn(T("retirer", "Retirer"), 'danger', () => demander('cMappages', T("mappages.retirer.q", "Retirer le mappage « {nom} » ? Ce nom cessera de se résoudre.", { nom: m.hostname }), T("confirmer_retrait", "Confirmer le retrait"), () => retirerMappage(m.hostname))));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         function rendreDecouverts() {
             const tb = $('bDecouv'); tb.replaceChildren();
-            $('nDecouv').textContent = DECOUV && DECOUV.length ? DECOUV.length + ' hôte' + (DECOUV.length > 1 ? 's' : '') : '';
+            $('nDecouv').textContent = DECOUV && DECOUV.length ? (DECOUV.length > 1 ? T("n.hotes", "{n} hôtes", { n: DECOUV.length }) : T("n.hote", "{n} hôte", { n: DECOUV.length })) : '';
             if (DECOUV_ERR) { ligneVide(tb, 4, DECOUV_ERR); return; }
-            if (DECOUV === null) { ligneVide(tb, 4, 'Appuyer sur « Découvrir » pour chercher des hôtes mDNS'); return; }
-            if (!DECOUV.length) { ligneVide(tb, 4, 'Aucun hôte mDNS trouvé'); return; }
+            if (DECOUV === null) { ligneVide(tb, 4, T("decouv.invite", "Appuyer sur « Découvrir » pour chercher des hôtes mDNS")); return; }
+            if (!DECOUV.length) { ligneVide(tb, 4, T("decouv.aucun", "Aucun hôte mDNS trouvé")); return; }
             DECOUV.forEach(h => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(h.hostname)));
                 tr.appendChild(el('td', 'mono', tiret(h.ip)));
                 tr.appendChild(el('td', '', tiret(h.type)));
                 const act = el('td', 'act');
-                act.appendChild(btn('Importer', 'prim', () => {
+                act.appendChild(btn(T("importer", "Importer"), 'prim', () => {
                     const nom = nomNoeud(h.hostname);
-                    if (NOEUDS && NOEUDS.some(n => n.name === nom)) demander('cDecouv', 'Un nœud « ' + nom + ' » existe déjà : l’import en ajoutera un second du même nom. Importer quand même ?', 'Importer quand même', () => importer(h.hostname));
+                    if (NOEUDS && NOEUDS.some(n => n.name === nom)) demander('cDecouv', T("decouv.double.q", "Un nœud « {nom} » existe déjà : l’import en ajoutera un second du même nom. Importer quand même ?", { nom }), T("importer_quand_meme", "Importer quand même"), () => importer(h.hostname));
                     else importer(h.hostname);
                 }));
                 tr.appendChild(act); tb.appendChild(tr);
@@ -336,70 +339,70 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function basculer(actif) {
             const r = await ecrire('POST', '/enable?enabled=' + actif);
-            if (r.ok) { retour('rService', true, actif ? 'Mesh DNS activé.' : 'Mesh DNS désactivé.'); charger(); } else retour('rService', false, 'Échec : ' + detail(r));
+            if (r.ok) { retour('rService', true, actif ? T("r.active", "Mesh DNS activé.") : T("r.desactive", "Mesh DNS désactivé.")); charger(); } else retour('rService', false, T("r.echec", "Échec : {d}", { d: detail(r) }));
         }
         $('bascule').addEventListener('click', () => {
             if (!SERVICE) return;
-            if (SERVICE.enabled) demander('cService', 'Désactiver le Mesh DNS ? La configuration dnsmasq du maillage sera supprimée et ses noms cesseront de se résoudre.', 'Confirmer la désactivation', () => basculer(false));
+            if (SERVICE.enabled) demander('cService', T("service.desactiver.q", "Désactiver le Mesh DNS ? La configuration dnsmasq du maillage sera supprimée et ses noms cesseront de se résoudre."), T("confirmer_desactivation", "Confirmer la désactivation"), () => basculer(false));
             else basculer(true);
         });
         async function ajouterNoeud(corps) {
             const r = await ecrire('POST', '/nodes', corps);
-            if (r.ok) { $('fNoeud').reset(); $('fNoeud').hidden = true; retour('rNoeuds', true, 'Nœud ' + corps.name + ' enregistré.'); charger(); } else retour('rNoeuds', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { $('fNoeud').reset(); $('fNoeud').hidden = true; retour('rNoeuds', true, T("r.noeud_ok", "Nœud {nom} enregistré.", { nom: corps.name })); charger(); } else retour('rNoeuds', false, T("r.ajout_ko", "Ajout impossible : {d}", { d: detail(r) }));
         }
         $('fNoeud').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const name = f.name.value.trim(), ip = f.ip.value.trim();
             const services = f.services.value.split(',').map(s => s.trim()).filter(s => s);
-            if (!name || !ip) { retour('rNoeuds', false, 'Nom et adresse requis.'); return; }
+            if (!name || !ip) { retour('rNoeuds', false, T("r.requis", "Nom et adresse requis.")); return; }
             const corps = { name, ip, services };
             const existant = NOEUDS && NOEUDS.find(n => n.name === name);
-            if (existant) demander('cNoeuds', 'Le nœud « ' + name + ' » existe déjà (' + existant.ip + ') : le remplacer par ' + ip + ' ?', 'Confirmer le remplacement', () => ajouterNoeud(corps));
+            if (existant) demander('cNoeuds', T("noeuds.remplacer.q", "Le nœud « {nom} » existe déjà ({ancien}) : le remplacer par {ip} ?", { nom: name, ancien: existant.ip, ip }), T("confirmer_remplacement", "Confirmer le remplacement"), () => ajouterNoeud(corps));
             else ajouterNoeud(corps);
         });
         async function ajouterMappage(corps) {
             const r = await ecrire('POST', '/mappings', corps);
-            if (r.ok) { $('fMappage').reset(); $('fMappage').hidden = true; retour('rMappages', true, 'Mappage ' + corps.hostname + ' enregistré.'); charger(); } else retour('rMappages', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { $('fMappage').reset(); $('fMappage').hidden = true; retour('rMappages', true, T("r.mappage_ok", "Mappage {nom} enregistré.", { nom: corps.hostname })); charger(); } else retour('rMappages', false, T("r.ajout_ko", "Ajout impossible : {d}", { d: detail(r) }));
         }
         $('fMappage').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const hostname = f.hostname.value.trim(), ip = f.ip.value.trim();
             const ttl = parseInt(f.ttl.value, 10) || 300;
-            if (!hostname || !ip) { retour('rMappages', false, 'Nom et adresse requis.'); return; }
+            if (!hostname || !ip) { retour('rMappages', false, T("r.requis", "Nom et adresse requis.")); return; }
             const corps = { hostname, ip, ttl };
             const existant = MAPPAGES && MAPPAGES.find(m => m.hostname === hostname);
-            if (existant) demander('cMappages', 'Le mappage « ' + hostname + ' » existe déjà (' + existant.ip + ') : le remplacer par ' + ip + ' ?', 'Confirmer le remplacement', () => ajouterMappage(corps));
+            if (existant) demander('cMappages', T("mappages.remplacer.q", "Le mappage « {nom} » existe déjà ({ancien}) : le remplacer par {ip} ?", { nom: hostname, ancien: existant.ip, ip }), T("confirmer_remplacement", "Confirmer le remplacement"), () => ajouterMappage(corps));
             else ajouterMappage(corps);
         });
         async function retirerNoeud(nom) {
             const r = await ecrire('DELETE', '/nodes/' + encodeURIComponent(nom));
-            if (r.ok) { retour('rNoeuds', true, 'Nœud ' + nom + ' retiré.'); charger(); } else retour('rNoeuds', false, 'Retrait impossible : ' + detail(r));
+            if (r.ok) { retour('rNoeuds', true, T("r.noeud_retire", "Nœud {nom} retiré.", { nom })); charger(); } else retour('rNoeuds', false, T("r.retrait_ko", "Retrait impossible : {d}", { d: detail(r) }));
         }
         async function retirerMappage(nom) {
             const r = await ecrire('DELETE', '/mappings/' + encodeURIComponent(nom));
-            if (r.ok) { retour('rMappages', true, 'Mappage ' + nom + ' retiré.'); charger(); } else retour('rMappages', false, 'Retrait impossible : ' + detail(r));
+            if (r.ok) { retour('rMappages', true, T("r.mappage_retire", "Mappage {nom} retiré.", { nom })); charger(); } else retour('rMappages', false, T("r.retrait_ko", "Retrait impossible : {d}", { d: detail(r) }));
         }
         async function importer(hostname) {
             const r = await ecrire('POST', '/discover/import', [hostname]);
             if (r.ok) {
                 const n = r.data && Array.isArray(r.data.imported) ? r.data.imported : [];
-                retour('rDecouv', true, n.length ? 'Importé : ' + n.join(', ') + '.' : 'Aucun hôte importé (introuvable à la nouvelle recherche).'); charger();
-            } else retour('rDecouv', false, 'Import impossible : ' + detail(r));
+                retour('rDecouv', true, n.length ? T("r.importe", "Importé : {liste}.", { liste: n.join(', ') }) : T("r.aucun_importe", "Aucun hôte importé (introuvable à la nouvelle recherche).")); charger();
+            } else retour('rDecouv', false, T("r.import_ko", "Import impossible : {d}", { d: detail(r) }));
         }
 
         // ----- Lectures à la demande -----
         $('decouvrir').addEventListener('click', async () => {
             const b = $('decouvrir'); DECOUV_ERR = ''; $('rDecouv').hidden = true;
             if (DEMO) { demoData(); rendreDecouverts(); return; }
-            b.disabled = true; retour('rDecouv', true, 'Recherche en cours…');
+            b.disabled = true; retour('rDecouv', true, T("decouv.en_cours", "Recherche en cours…"));
             try {
                 const d = await lire('/discover');
                 DECOUV = Array.isArray(d.hosts) ? d.hosts : [];
                 $('rDecouv').hidden = true;
-                if (d.error) { DECOUV_ERR = d.error === 'Avahi not available' ? 'Avahi n’est pas actif : découverte impossible.' : String(d.error); }
+                if (d.error) { DECOUV_ERR = d.error === 'Avahi not available' ? T("decouv.avahi", "Avahi n’est pas actif : découverte impossible.") : String(d.error); }
             } catch (e) {
                 DECOUV = null; $('rDecouv').hidden = true;
-                DECOUV_ERR = (e.statut === 401 || e.statut === 403) ? 'Session requise.' : 'Découverte impossible (HTTP ' + (e.statut || '—') + ').';
+                DECOUV_ERR = (e.statut === 401 || e.statut === 403) ? T("err.session_requise", "Session requise.") : T("decouv.ko", "Découverte impossible (HTTP {s}).", { s: e.statut || '—' });
             }
             b.disabled = false; rendreDecouverts(); annoncer();
         });
@@ -407,18 +410,18 @@
             ev.preventDefault();
             const nom = $('resolNom').value.trim(); const r = $('rResol');
             if (!nom) return;
-            r.className = 'retour'; r.textContent = 'Résolution…';
-            const source = { mesh: 'nœud du maillage', custom: 'mappage personnalisé', system: 'résolveur du système' };
+            r.className = 'retour'; r.textContent = T("resol.en_cours", "Résolution…");
+            const source = { mesh: T("source.mesh", "nœud du maillage"), custom: T("source.custom", "mappage personnalisé"), system: T("source.system", "résolveur du système") };
             const montre = d => { r.className = 'retour ok'; r.replaceChildren(el('b', 'mono', nom), document.createTextNode(' → '), el('b', 'mono', d.ip), document.createTextNode(' (' + (source[d.source] || tiret(d.source)) + ')')); };
             if (DEMO) {
                 const n = (NOEUDS || []).find(x => x.name === nom || x.name + '.' + DOMAINE === nom), m = (MAPPAGES || []).find(x => x.hostname === nom);
-                if (n) montre({ ip: n.ip, source: 'mesh' }); else if (m) montre({ ip: m.ip, source: 'custom' }); else { r.className = 'retour ko'; r.textContent = 'Introuvable : ' + nom; }
+                if (n) montre({ ip: n.ip, source: 'mesh' }); else if (m) montre({ ip: m.ip, source: 'custom' }); else { r.className = 'retour ko'; r.textContent = T("resol.introuvable", "Introuvable : {nom}", { nom }); }
                 annoncer(); return;
             }
             try { montre(await lire('/resolve/' + encodeURIComponent(nom))); }
             catch (e) {
                 r.className = 'retour ko';
-                r.textContent = e.statut === 404 ? 'Introuvable : ' + nom : (e.statut === 401 || e.statut === 403) ? 'Session requise.' : 'Résolution impossible (HTTP ' + (e.statut || '—') + ').';
+                r.textContent = e.statut === 404 ? T("resol.introuvable", "Introuvable : {nom}", { nom }) : (e.statut === 401 || e.statut === 403) ? T("err.session_requise", "Session requise.") : T("resol.ko", "Résolution impossible (HTTP {s}).", { s: e.statut || '—' });
             }
             annoncer();
         });
@@ -435,7 +438,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger('meshname'); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const saisie = ['fNoeud', 'fMappage'].some(f => !$(f).hidden) || (document.activeElement && document.activeElement.tagName === 'INPUT');

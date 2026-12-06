@@ -16,6 +16,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — ProxyPAC</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -87,61 +88,61 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-                <div><h1>ProxyPAC</h1><small>Fichier PAC, WPAD et règles de routage des clients</small></div>
+                <div><h1>ProxyPAC</h1><small data-i18n="sous_titre">Fichier PAC, WPAD et règles de routage des clients</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="confirm" role="alertdialog" aria-live="assertive" hidden>
             <span id="confirmTexte"></span>
-            <button class="btn prim" id="confirmOui" type="button">Confirmer</button>
-            <button class="btn" id="confirmNon" type="button">Annuler</button>
+            <button class="btn prim" id="confirmOui" type="button" data-i18n="confirmer">Confirmer</button>
+            <button class="btn" id="confirmNon" type="button" data-i18n="annuler">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Rôle détecté de ce nœud sur le LAN (master : DHCP sur le LAN ; slave : sinon) et niveau (1 = DHCP, 2 = résolveur DNS, 3 = ni l’un ni l’autre)."><span class="l">Rôle / niveau</span><span class="v txt" id="tRole">—</span><span class="s">détection passive</span></div>
-            <div class="tuile cy" title="Mode de publication WPAD effectivement choisi par proxypac-wpad (master : option DHCP 252 ; slave-dns : enregistrement DNS wpad ; off/slave : aucune publication)."><span class="l">Publication WPAD</span><span class="v txt" id="tWpad">—</span><span class="s">mode appliqué</span></div>
-            <div class="tuile cy" title="Adresse du SOCKS Tor utilisée dans les directives du fichier PAC."><span class="l">Point SOCKS</span><span class="v txt mono" id="tSocks">—</span><span class="s">hôte:port</span></div>
-            <div class="tuile" id="cTrans" title="Mode transparent : redirection nft implicite, sans configuration côté client."><span class="l">Mode transparent</span><span class="v" id="tTrans">—</span><span class="s">redirection nft</span></div>
-            <div class="tuile cy" title="Adresse LAN détectée de ce nœud."><span class="l">Adresse LAN</span><span class="v txt mono" id="tLan">—</span><span class="s">de ce nœud</span></div>
-            <div class="tuile cy" title="Nombre de règles de routage lues dans les fichiers rules.d (fournies par le paquet et ajoutées ici)."><span class="l">Règles actives</span><span class="v" id="tRegles">—</span><span class="s">hôtes routés</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Rôle détecté de ce nœud sur le LAN (master : DHCP sur le LAN ; slave : sinon) et niveau (1 = DHCP, 2 = résolveur DNS, 3 = ni l’un ni l’autre)." data-i18n-attr="title:k.role.t"><span class="l" data-i18n="k.role">Rôle / niveau</span><span class="v txt" id="tRole">—</span><span class="s" data-i18n="k.role.s">détection passive</span></div>
+            <div class="tuile cy" title="Mode de publication WPAD effectivement choisi par proxypac-wpad (master : option DHCP 252 ; slave-dns : enregistrement DNS wpad ; off/slave : aucune publication)." data-i18n-attr="title:k.wpad.t"><span class="l" data-i18n="k.wpad">Publication WPAD</span><span class="v txt" id="tWpad">—</span><span class="s" data-i18n="k.wpad.s">mode appliqué</span></div>
+            <div class="tuile cy" title="Adresse du SOCKS Tor utilisée dans les directives du fichier PAC." data-i18n-attr="title:k.socks.t"><span class="l" data-i18n="k.socks">Point SOCKS</span><span class="v txt mono" id="tSocks">—</span><span class="s" data-i18n="k.socks.s">hôte:port</span></div>
+            <div class="tuile" id="cTrans" title="Mode transparent : redirection nft implicite, sans configuration côté client." data-i18n-attr="title:k.trans.t"><span class="l" data-i18n="k.trans">Mode transparent</span><span class="v" id="tTrans">—</span><span class="s" data-i18n="k.trans.s">redirection nft</span></div>
+            <div class="tuile cy" title="Adresse LAN détectée de ce nœud." data-i18n-attr="title:k.lan.t"><span class="l" data-i18n="k.lan">Adresse LAN</span><span class="v txt mono" id="tLan">—</span><span class="s" data-i18n="k.lan.s">de ce nœud</span></div>
+            <div class="tuile cy" title="Nombre de règles de routage lues dans les fichiers rules.d (fournies par le paquet et ajoutées ici)." data-i18n-attr="title:k.regles.t"><span class="l" data-i18n="k.regles">Règles actives</span><span class="v" id="tRegles">—</span><span class="s" data-i18n="k.regles.s">hôtes routés</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Mode transparent</h3>
+            <div class="pan"><h3 data-i18n="k.trans">Mode transparent</h3>
                 <div class="etat-tr"><span class="pill" id="pTrans">—</span>
-                    <button class="btn prim" id="bascule" type="button" disabled>Basculer</button>
-                    <button class="btn" id="wpadApply" type="button">Appliquer WPAD</button></div>
+                    <button class="btn prim" id="bascule" type="button" disabled data-i18n="basculer">Basculer</button>
+                    <button class="btn" id="wpadApply" type="button" data-i18n="wpad.appliquer">Appliquer WPAD</button></div>
                 <div id="rTrans" class="retour" hidden style="margin-top:8px"></div>
-                <p class="note">Transparent activé : redirection nft implicite, aucune configuration côté client. Désactivé : le client doit utiliser explicitement le PAC ou le SOCKS. « Appliquer WPAD » réécrit la publication WPAD (DHCP 252 ou DNS) selon le rôle.</p></div>
-            <div class="pan"><h3>Accès client <i>runbook</i></h3>
-                <dl class="kv"><dt>Fichier PAC (LAN)</dt><dd><code id="dPac">—</code></dd><dt>URL WPAD</dt><dd><code id="dWpad">—</code></dd><dt>Domaine WPAD</dt><dd id="dDom">—</dd></dl>
-                <p class="note" style="margin-top:8px">Firefox, réglages recommandés (about:config) :</p>
+                <p class="note" data-i18n="note.trans">Transparent activé : redirection nft implicite, aucune configuration côté client. Désactivé : le client doit utiliser explicitement le PAC ou le SOCKS. « Appliquer WPAD » réécrit la publication WPAD (DHCP 252 ou DNS) selon le rôle.</p></div>
+            <div class="pan"><h3><span data-i18n="acces">Accès client</span> <i>runbook</i></h3>
+                <dl class="kv"><dt data-i18n="acces.pac">Fichier PAC (LAN)</dt><dd><code id="dPac">—</code></dd><dt data-i18n="acces.url">URL WPAD</dt><dd><code id="dWpad">—</code></dd><dt data-i18n="acces.domaine">Domaine WPAD</dt><dd id="dDom">—</dd></dl>
+                <p class="note" style="margin-top:8px" data-i18n="firefox">Firefox, réglages recommandés (about:config) :</p>
                 <ul class="pref">
-                    <li><code>network.proxy.socks_remote_dns = true</code> — la résolution DNS passe par le proxy (indispensable pour les hôtes .onion, évite les fuites DNS locales).</li>
-                    <li><code>network.dns.blockDotOnion = false</code> — laisse Firefox transmettre les hôtes .onion au résolveur proxy au lieu de les bloquer avant l’appel PAC.</li>
-                    <li><code>network.trr.mode = 0</code> — désactive le DoH natif pour que la résolution suive <code>socks_remote_dns</code>.</li>
+                    <li><code>network.proxy.socks_remote_dns = true</code> <span data-i18n="pref.remote_dns">— la résolution DNS passe par le proxy (indispensable pour les hôtes .onion, évite les fuites DNS locales).</span></li>
+                    <li><code>network.dns.blockDotOnion = false</code> <span data-i18n="pref.onion">— laisse Firefox transmettre les hôtes .onion au résolveur proxy au lieu de les bloquer avant l’appel PAC.</span></li>
+                    <li><code>network.trr.mode = 0</code> <span data-i18n="pref.trr">— désactive le DoH natif pour que la résolution suive</span> <code>socks_remote_dns</code>.</li>
                 </ul></div>
         </div>
 
-        <div class="pan"><h3>Règles actives <i id="nRegles"></i></h3>
+        <div class="pan"><h3><span data-i18n="k.regles">Règles actives</span> <i id="nRegles"></i></h3>
             <div id="rRegles" class="retour" hidden></div>
-            <div class="tab"><table><thead><tr><th>Hôte (glob)</th><th>Directive PAC</th><th>Actions</th></tr></thead><tbody id="bRegles"></tbody></table></div>
-            <p class="note">Seules les règles ajoutées ici (fichier 50-webui.rules) sont supprimables ; les règles fournies par le paquet restent en place.</p>
+            <div class="tab"><table><thead><tr><th data-i18n="col.hote_glob">Hôte (glob)</th><th data-i18n="col.directive">Directive PAC</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bRegles"></tbody></table></div>
+            <p class="note" data-i18n="note.regles">Seules les règles ajoutées ici (fichier 50-webui.rules) sont supprimables ; les règles fournies par le paquet restent en place.</p>
             <form class="saisie" id="fOverride">
-                <label>Hôte (glob)<input id="host" name="host" placeholder="bank.example" required></label>
+                <label><span data-i18n="col.hote_glob">Hôte (glob)</span><input id="host" name="host" placeholder="bank.example" required></label>
                 <label>Proxy<select id="proxy" name="proxy"><option value="direct">direct</option><option value="socks5">socks5</option><option value="http">http</option><option value="gateway">gateway</option></select></label>
-                <label>Adresse (socks5 / http)<input id="address" name="address" placeholder="192.0.2.10:9050"></label>
-                <div><button class="btn prim" type="submit">+ Ajouter une règle</button></div>
+                <label><span data-i18n="champ.adresse">Adresse (socks5 / http)</span><input id="address" name="address" placeholder="192.0.2.10:9050"></label>
+                <div><button class="btn prim" type="submit" data-i18n="ajouter">+ Ajouter une règle</button></div>
             </form></div>
 
-        <div class="pan"><h3>Candidats détectés <i id="nCand"></i></h3>
+        <div class="pan"><h3><span data-i18n="candidats">Candidats détectés</span> <i id="nCand"></i></h3>
             <div id="rCand" class="retour" hidden></div>
-            <div class="tab"><table><thead><tr><th>Hôte</th><th>Famille</th><th>Requêtes</th><th>Appareils</th><th>Cache</th></tr></thead><tbody id="bCand"></tbody></table></div>
-            <p class="note">Hôtes de CDN observés dans les requêtes DNS des appareils. « Mettre en cache » n’existe que pour les CDN de fichiers statiques (polices, bibliothèques JS) : le moteur MITM garde leurs réponses et les resert aux appareils acheminés par wg-toolbox. Une API (Google Play, etc.) n’est jamais mise en cache.</p></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.hote">Hôte</th><th data-i18n="col.famille">Famille</th><th data-i18n="col.requetes">Requêtes</th><th data-i18n="col.appareils">Appareils</th><th data-i18n="col.cache">Cache</th></tr></thead><tbody id="bCand"></tbody></table></div>
+            <p class="note" data-i18n="note.candidats">Hôtes de CDN observés dans les requêtes DNS des appareils. « Mettre en cache » n’existe que pour les CDN de fichiers statiques (polices, bibliothèques JS) : le moteur MITM garde leurs réponses et les resert aux appareils acheminés par wg-toolbox. Une API (Google Play, etc.) n’est jamais mise en cache.</p></div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -150,6 +151,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/proxypac';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -177,7 +180,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable")); }
 
         function demoData() {
             STATUT = { role: 'master', tier: 1, dns_resolver: true, lan_ip: '192.0.2.1', socks_endpoint: '192.0.2.1:9050', transparent: true, pac_url: 'http://wpad.example.net/wpad.dat' };
@@ -213,25 +216,25 @@
             const toutKo = Object.keys(PANNES).length === 4;
             const e = $('erreur');
             e.hidden = !(toutKo && SESSION_OK === true);
-            if (!e.hidden) e.textContent = 'Le service ProxyPAC ne répond pas (' + (PANNES.statut ? PANNES.statut.message : '—') + ').';
+            if (!e.hidden) e.textContent = T("erreur.service", "Le service ProxyPAC ne répond pas ({m}).", {m: PANNES.statut ? PANNES.statut.message : '—'});
             const pil = $('etat');
-            if (!SESSION_OK) { pil.className = 'actif att'; pil.textContent = 'SESSION REQUISE'; }
-            else if (DEMO) { pil.className = 'actif att'; pil.textContent = 'DÉMONSTRATION'; }
-            else if (s) { pil.className = 'actif'; pil.textContent = 'ACTIF'; }
-            else if (STATUT === null && Object.keys(PANNES).length === 0) { pil.className = 'actif neutre'; pil.textContent = 'CHARGEMENT…'; }
-            else { pil.className = 'actif hors'; pil.textContent = 'INDISPONIBLE'; }
+            if (!SESSION_OK) { pil.className = 'actif att'; pil.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (DEMO) { pil.className = 'actif att'; pil.textContent = T("etat.demo", "DÉMONSTRATION"); }
+            else if (s) { pil.className = 'actif'; pil.textContent = T("etat.actif", "ACTIF"); }
+            else if (STATUT === null && Object.keys(PANNES).length === 0) { pil.className = 'actif neutre'; pil.textContent = T("etat.chargement", "CHARGEMENT…"); }
+            else { pil.className = 'actif hors'; pil.textContent = T("etat.indisponible", "INDISPONIBLE"); }
 
-            majTuile('tRole', s ? tiret(s.role) + ' / niveau ' + tiret(s.tier) : '—');
+            majTuile('tRole', s ? T("role.niveau", "{role} / niveau {n}", {role: tiret(s.role), n: tiret(s.tier)}) : '—');
             majTuile('tWpad', w ? tiret(w.role) : '—');
             majTuile('tSocks', s ? tiret(s.socks_endpoint) : '—');
             majTuile('tLan', s ? tiret(s.lan_ip) : '—');
             majTuile('tRegles', reglesOk ? String(reglesOk.length) : '—');
             const trans = s ? !!s.transparent : null;
-            majTuile('tTrans', trans === null ? '—' : (trans ? 'ACTIF' : 'INACTIF'), trans === null ? '' : (trans ? 'ok' : 'att'));
-            $('pTrans').textContent = trans === null ? '—' : (trans ? 'Transparent activé (nft)' : 'Transparent désactivé (client explicite)');
+            majTuile('tTrans', trans === null ? '—' : (trans ? T("etat.actif", "ACTIF") : T("etat.inactif", "INACTIF")), trans === null ? '' : (trans ? 'ok' : 'att'));
+            $('pTrans').textContent = trans === null ? '—' : (trans ? T("trans.on", "Transparent activé (nft)") : T("trans.off", "Transparent désactivé (client explicite)"));
             $('pTrans').className = 'pill ' + (trans === null ? '' : (trans ? 'ok' : 'att'));
             const bt = $('bascule'); bt.disabled = trans === null;
-            bt.textContent = trans ? 'Désactiver le transparent' : 'Activer le transparent';
+            bt.textContent = trans ? T("trans.desactiver", "Désactiver le transparent") : T("trans.activer", "Activer le transparent");
             bt.dataset.cible = trans ? 'off' : 'on';
 
             // Accès client : valeurs réelles uniquement (état WPAD du serveur, sinon statut).
@@ -247,18 +250,18 @@
                     tr.append(el('td', 'mono', tiret(r.host)), el('td', 'mono', tiret(r.directive)));
                     const td = el('td', 'act');
                     if (CONFIRM && CONFIRM.cle === 'del:' + r.host) {
-                        td.append(el('span', 'pill att', 'À confirmer ci-dessus'));
+                        td.append(el('span', 'pill att', T("a_confirmer", "À confirmer ci-dessus")));
                     } else {
-                        const b = el('button', 'btn sm danger', 'Supprimer'); b.type = 'button';
+                        const b = el('button', 'btn sm danger', T("supprimer", "Supprimer")); b.type = 'button';
                         b.dataset.action = 'supprimer'; b.dataset.host = String(r.host);
                         td.append(b);
                     }
                     tr.append(td); tb.append(tr);
                 }
             } else {
-                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (PANNES.regles ? 'Règles indisponibles (' + PANNES.regles.message + ').' : 'Aucune règle.') : '—'); td.colSpan = 3; tr.append(td); tb.append(tr);
+                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (PANNES.regles ? T("regles.ko", "Règles indisponibles ({m}).", {m: PANNES.regles.message}) : T("regles.aucune", "Aucune règle.")) : '—'); td.colSpan = 3; tr.append(td); tb.append(tr);
             }
-            $('nRegles').textContent = reglesOk ? reglesOk.length + ' règle' + (reglesOk.length > 1 ? 's' : '') : '';
+            $('nRegles').textContent = reglesOk ? (reglesOk.length > 1 ? T("regles.n", "{n} règles", {n: reglesOk.length}) : T("regles.1", "{n} règle", {n: reglesOk.length})) : '';
 
             // Candidats
             const tc = $('bCand'); tc.replaceChildren();
@@ -269,21 +272,21 @@
                     const tr = el('tr'); tr.append(el('td', 'mono', h), el('td', null, tiret(obj.famille)), el('td', null, obj.hits === undefined ? '—' : String(obj.hits)), el('td', null, obj.clients === undefined ? '—' : String(obj.clients)));
                     const td = el('td', 'act');
                     if (obj.en_cache) {
-                        const b = el('button', 'btn sm', 'Retirer'); b.type = 'button'; b.dataset.action = 'decache'; b.dataset.host = String(h);
-                        td.append(el('span', 'pill ok', 'En cache'), b);
+                        const b = el('button', 'btn sm', T("retirer", "Retirer")); b.type = 'button'; b.dataset.action = 'decache'; b.dataset.host = String(h);
+                        td.append(el('span', 'pill ok', T("en_cache", "En cache")), b);
                     } else if (obj.cacheable) {
-                        const b = el('button', 'btn sm prim', 'Mettre en cache'); b.type = 'button'; b.dataset.action = 'cache'; b.dataset.host = String(h);
+                        const b = el('button', 'btn sm prim', T("mettre_cache", "Mettre en cache")); b.type = 'button'; b.dataset.action = 'cache'; b.dataset.host = String(h);
                         td.append(b);
-                    } else if (obj.cacheable === false) td.append(el('span', 'pill', 'API : non cacheable'));
+                    } else if (obj.cacheable === false) td.append(el('span', 'pill', T("non_cacheable", "API : non cacheable")));
                     else td.append(el('span', 'vide', '—'));
                     tr.append(td); tc.append(tr);
                 }
             } else {
-                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (PANNES.cand ? 'Candidats indisponibles (' + PANNES.cand.message + ').' : 'Aucun candidat.') : '—'); tr.append(td); tc.append(tr);
+                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (PANNES.cand ? T("cand.ko", "Candidats indisponibles ({m}).", {m: PANNES.cand.message}) : T("cand.aucun", "Aucun candidat.")) : '—'); tr.append(td); tc.append(tr);
             }
-            $('nCand').textContent = candOk ? candOk.length + ' hôte' + (candOk.length > 1 ? 's' : '') : '';
+            $('nCand').textContent = candOk ? (candOk.length > 1 ? T("hotes.n", "{n} hôtes", {n: candOk.length}) : T("hotes.1", "{n} hôte", {n: candOk.length})) : '';
 
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             annoncer();
         }
 
@@ -298,29 +301,29 @@
         // --- Actions (mêmes routes, méthodes et corps que l'ancienne page) ---
         async function appliquerWpad() {
             const r = await ecrire('POST', '/wpad/apply');
-            if (r.ok) { retour('rTrans', true, 'WPAD appliqué.' + (r.data && r.data.detail ? ' ' + r.data.detail : '')); toast('WPAD appliqué'); }
-            else retour('rTrans', false, 'Application WPAD échouée : ' + detail(r));
+            if (r.ok) { retour('rTrans', true, T("wpad.ok", "WPAD appliqué.") + (r.data && r.data.detail ? ' ' + r.data.detail : '')); toast(T("wpad.ok_court", "WPAD appliqué")); }
+            else retour('rTrans', false, T("wpad.ko", "Application WPAD échouée : {d}", {d: detail(r)}));
             charger();
         }
         async function basculer(on) {
             const r = await ecrire('POST', '/transparent', { on });
-            if (r.ok) { retour('rTrans', true, 'Transparent ' + (on ? 'activé' : 'désactivé') + '.'); toast('Transparent ' + (on ? 'activé' : 'désactivé')); }
-            else retour('rTrans', false, 'Bascule transparent échouée : ' + detail(r));
+            if (r.ok) { retour('rTrans', true, on ? T("trans.active", "Transparent activé.") : T("trans.desactive", "Transparent désactivé.")); toast(on ? T("trans.active_court", "Transparent activé") : T("trans.desactive_court", "Transparent désactivé")); }
+            else retour('rTrans', false, T("trans.ko", "Bascule transparent échouée : {d}", {d: detail(r)}));
             charger();
         }
         async function supprimer(host) {
             const r = await ecrire('DELETE', '/override/' + encodeURIComponent(host));
-            if (!r.ok) { retour('rRegles', false, 'Suppression impossible : ' + detail(r)); return; }
+            if (!r.ok) { retour('rRegles', false, T("suppr.ko", "Suppression impossible : {d}", {d: detail(r)})); return; }
             await charger();
             const reste = REGLES && Array.isArray(REGLES.rules) && REGLES.rules.some(x => x.host === host);
-            if (reste) retour('rRegles', false, 'La règle « ' + host + ' » est toujours présente : elle vient d’un fichier du paquet et ne se supprime pas ici.');
-            else retour('rRegles', true, 'Règle « ' + host + ' » supprimée.');
+            if (reste) retour('rRegles', false, T("suppr.reste", "La règle « {h} » est toujours présente : elle vient d’un fichier du paquet et ne se supprime pas ici.", {h: host}));
+            else retour('rRegles', true, T("suppr.ok", "Règle « {h} » supprimée.", {h: host}));
         }
 
         async function cacheCdn(host, mettre) {
             const r = mettre ? await ecrire('POST', '/candidate/' + encodeURIComponent(host) + '/cache') : await ecrire('DELETE', '/cdn-cache/' + encodeURIComponent(host));
-            if (r.ok) { retour('rCand', true, mettre ? '« ' + host + ' » sera mis en cache par le moteur MITM.' : '« ' + host + ' » retiré du cache.'); toast(mettre ? 'Mis en cache' : 'Retiré du cache'); }
-            else retour('rCand', false, (mettre ? 'Mise en cache' : 'Retrait') + ' impossible : ' + detail(r));
+            if (r.ok) { retour('rCand', true, mettre ? T("cache.ok", "« {h} » sera mis en cache par le moteur MITM.", {h: host}) : T("decache.ok", "« {h} » retiré du cache.", {h: host})); toast(mettre ? T("cache.court", "Mis en cache") : T("decache.court", "Retiré du cache")); }
+            else retour('rCand', false, (mettre ? T("cache.ko", "Mise en cache impossible : {d}", {d: detail(r)}) : T("decache.ko", "Retrait impossible : {d}", {d: detail(r)})));
             charger();
         }
         $('bCand').addEventListener('click', ev => {
@@ -334,20 +337,20 @@
             const b = ev.target.closest('[data-action]');
             if (!b || b.dataset.action !== 'supprimer') return;
             const host = b.dataset.host;
-            demande('del:' + host, 'Supprimer la règle « ' + host + ' » ? Le fichier PAC sera régénéré pour tous les clients.', () => supprimer(host));
+            demande('del:' + host, T("conf.suppr", "Supprimer la règle « {h} » ? Le fichier PAC sera régénéré pour tous les clients.", {h: host}), () => supprimer(host));
         });
         $('bascule').addEventListener('click', () => {
             const on = $('bascule').dataset.cible === 'on';
-            demande('trans', on ? 'Activer le mode transparent ? Le trafic des clients sera redirigé par nft.' : 'Désactiver le mode transparent ? Les clients devront utiliser explicitement le PAC ou le SOCKS.', () => basculer(on));
+            demande('trans', on ? T("conf.trans_on", "Activer le mode transparent ? Le trafic des clients sera redirigé par nft.") : T("conf.trans_off", "Désactiver le mode transparent ? Les clients devront utiliser explicitement le PAC ou le SOCKS."), () => basculer(on));
         });
-        $('wpadApply').addEventListener('click', () => demande('wpad', 'Appliquer la publication WPAD ? Les fichiers DHCP/DNS correspondants seront réécrits selon le rôle.', appliquerWpad));
+        $('wpadApply').addEventListener('click', () => demande('wpad', T("conf.wpad", "Appliquer la publication WPAD ? Les fichiers DHCP/DNS correspondants seront réécrits selon le rôle."), appliquerWpad));
         $('fOverride').addEventListener('submit', async ev => {
             ev.preventDefault();
             const host = $('host').value.trim();
-            if (!host) { retour('rRegles', false, 'Hôte requis.'); return; }
+            if (!host) { retour('rRegles', false, T("hote_requis", "Hôte requis.")); return; }
             const r = await ecrire('POST', '/override', { host, proxy: $('proxy').value, address: $('address').value.trim() });
-            if (r.ok) { $('host').value = ''; $('address').value = ''; retour('rRegles', true, 'Règle ajoutée.'); charger(); }
-            else retour('rRegles', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { $('host').value = ''; $('address').value = ''; retour('rRegles', true, T("ajout.ok", "Règle ajoutée.")); charger(); }
+            else retour('rRegles', false, T("ajout.ko", "Ajout impossible : {d}", {d: detail(r)}));
         });
         $('rafraichir').addEventListener('click', charger);
 
@@ -358,7 +361,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("proxypac"); } catch (e) { /* repli français */ } charger(); })();
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM) return;
             if ($('host').value || $('address').value || document.activeElement === $('host') || document.activeElement === $('address')) return;
