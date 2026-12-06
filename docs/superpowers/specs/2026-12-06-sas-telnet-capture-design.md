@@ -224,3 +224,13 @@ Constat sur gk2 : 1 seul SYN vers le port 23 en 120 s sur eth2, compteur dnat à
 - `secubox_blacklist` (secubox-toolbox) reçoit une exemption étroite, placée avant ses drops de transit : `iifname eth2 oifname br-sas ip daddr 10.231.23.2 tcp dport 2323 ct status dnat accept`.
 - Une session dont la source est déjà bannie porte `deja_banni`. Sa fin de session n'écrit rien dans `fins.log` : pas de second ban.
 - L'élément `actif` est vérifié : il se renouvelle en continu, son expiration reste vers 1 min 14 s.
+
+## Terrain gk2 (06/12) : collecteur et gestes de la webui
+
+- **Résolveur.** gk2 résout par 1.1.1.1 et non par 127.0.0.1. Le collecteur peut donc envoyer du DNS (port 53) vers des résolveurs publics ; les adresses privées restent rejetées avant cette règle.
+- **audit.log.** Le fichier n'accorde au groupe qu'un droit de lecture. Le postinst pose une ACL d'écriture pour `secubox-sas-collecte`, sur le modèle des autres modules.
+- **Refus prouvés sur gk2.** Le collecteur a refusé 10.0.0.1, 192.168.1.1, 127.0.0.1, fe80::1, ::1 et localhost (ce dernier par l'adresse résolue). Ses 5 sondes à écoute témoin sont bloquées par le noyau.
+- **Gestes de la webui** (décision du propriétaire du 06/12 : « ajouter switch »).
+  - `POST /redirection` et `POST /collecte` exigent `require_jwt` et l'en-tête `X-SBX-Geste: 1`.
+  - L'API dépose la demande dans un dossier collant en 1770. Root l'applique (`secubox-sas-telnetctl geste`, unité par chemin, durcie) et écrit la réponse dans un dossier où lui seul écrit.
+  - Toute activation est refusée sans preuve d'isolement, côté API (réponse 409) comme côté ctl, et chaque geste est écrit dans audit.log.

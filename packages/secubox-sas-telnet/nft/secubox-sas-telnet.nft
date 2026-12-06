@@ -79,6 +79,7 @@ table inet secubox_sas_telnet {
 		ct state established,related accept
 		ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } counter drop comment "collecte : jamais d'adresse privee"
 		ip6 daddr { ::/127, 200::/7, 2001::/23, ::ffff:0:0/96, 64:ff9b::/96, 2002::/16, fc00::/7, fe80::/10, ff00::/8 } counter drop comment "collecte : jamais d'adresse privee (v6)"
+		meta l4proto { tcp, udp } th dport 53 ct state new accept comment "resolveurs publics de l'hote (adresses privees deja rejetees)"
 		tcp dport { 80, 443, 8080 } ct state new accept
 		udp dport 69 ct state new ct helper set "tftp-collecte" accept
 		counter drop comment "collecte : rien d'autre"
