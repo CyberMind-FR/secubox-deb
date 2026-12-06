@@ -1,3 +1,12 @@
+secubox-webos (1.21.16-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot E1 : la carte Éphéméride du Hall est traduite (catalogue partagé hall/cardlets, clés « ephemeride. »,
+    valeurs de l'API traduites par clé construite, dates dans la langue de l'utilisateur) ; le relais de session est
+    traduit avec le catalogue de la coque du Hall (clés « relais. »), sans lecture du profil et avec la même liste close
+    des retours (ref #4371).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 18:00:00 +0100
+
 secubox-webos (1.21.15-1~trixie1) trixie; urgency=medium
 
   * Vhost du Hall : la location des catalogues /hall/(cardlets/)?i18n/ a son motif entre guillemets — sans eux, nginx lisait le `{` de `{2}` comme ouverture de bloc et `nginx -t` échouait (constaté sur gk2 après 1.21.14) ; test qui l'impose pour toute regex à accolades (ref #4359).
