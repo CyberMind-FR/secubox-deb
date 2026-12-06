@@ -10,7 +10,8 @@ Pour chaque dossier `www/<module>/` (ou `composants/<c>/www/<module>/`, ou `inte
 présent (toutes les langues : en-US, de-DE, es-ES, it-IT complets ; en-GB, surcharge partielle de en-US, n'est
 contrôlé que sur les clés qu'il porte), avec les mêmes variables `{nom}` que le texte français. Pour `www/shared/`,
 seuls la barre latérale (`sidebar.js`, #4335) et les composants traduits
-(`etat-module.js`, `health-banner.js`, #4361) sont lus. Les clés dynamiques (préfixe + identifiant
+(`etat-module.js`, `health-banner.js`, #4361) sont lus. Une copie locale de `i18n.js` (vhost public sans /shared/, #4377)
+n'est pas lue comme une page et doit être identique à `packages/secubox-hub/www/shared/i18n.js`. Les clés dynamiques (préfixe + identifiant
 de l'API) sont vérifiées par les tests du module.
 Pages SANS script (#4376) : leurs variantes `page.<langue>.html` (table `i18n-variantes.json`) sont contrôlées par
 scripts/i18n-variantes.py, appelé ici : table complète et variantes à jour.
@@ -41,6 +42,9 @@ PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js",
 CATALOGUE_DEPORTE = {
     "secubox-metablogizer/www/metablogizer/empty-site.html": "secubox-metablogizer/www/metablogizer/vide/i18n",
 }
+# Copies locales du mécanisme (#4377) : un vhost public sans /shared/ sert sa copie de i18n.js à côté de la page. Elle n'est
+# pas une page (son commentaire d'exemple porte de fausses clés) et doit rester IDENTIQUE à la source.
+SOURCE_I18N = Path("packages/secubox-hub/www/shared/i18n.js")
 
 
 def cles_page(texte: str) -> dict:
@@ -91,6 +95,10 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
                     erreurs.append(f"{cat}: clé absente « {k} »")
                 elif fr is not None and set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):
                     erreurs.append(f"{cat}: variables différentes pour « {k} »")
+    source = (racine / SOURCE_I18N).read_bytes() if (racine / SOURCE_I18N).exists() else None
+    for copie in sorted(set(racine.glob("packages/*/www/**/i18n.js")) - {racine / SOURCE_I18N}):
+        if source is not None and copie.read_bytes() != source:
+            erreurs.append(f"{copie}: copie de {SOURCE_I18N} divergente (recopier la source)")
     return erreurs
 
 

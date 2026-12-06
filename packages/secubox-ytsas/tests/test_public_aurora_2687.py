@@ -17,7 +17,8 @@ CODE = re.sub(r"<!--.*?-->", "", SRC, flags=re.S)
 
 def test_page_autonome_sans_dialogue_natif_ni_innerhtml():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert not re.search(r"<script[^>]+src=", CODE) and not re.search(r"<link[^>]+href=", CODE)   # ni sidebar, ni skin partagé
+    # ni sidebar, ni skin partagé : seule la copie locale de i18n.js (#4377, identique à /shared/i18n.js, test_i18n_lot_f3_4377.py)
+    assert re.findall(r"<script[^>]+src=\"([^\"]+)\"", CODE) == ["i18n.js"] and not re.search(r"<link[^>]+href=", CODE)
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "outerHTML", "insertAdjacentHTML", "onclick=", "document.write"):
         assert interdit not in CODE
     assert "lorem" not in CODE.lower() and "demo" not in CODE.lower()

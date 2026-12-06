@@ -4,88 +4,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SecuBox Live — état du réseau</title>
-<meta name="description" content="État en direct du réseau SecuBox : boîtiers, pare-feu, menaces, visites et développement.">
+<title data-i18n="titre">SecuBox Live — état du réseau</title>
+<meta data-i18n-attr="content:description" name="description" content="État en direct du réseau SecuBox : boîtiers, pare-feu, menaces, visites et développement.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230a0714' stroke='%232ee6ff' stroke-width='2' d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z'/%3E%3Cpath fill='none' stroke='%23ff3da6' stroke-width='2' d='M8.5 12l2.5 2.5 4.5-4.5'/%3E%3C/svg%3E">
 <!-- ?v= : numéro du paquet (test), pour qu'une mise à jour ne mélange jamais une page et un script de versions différentes. -->
-<link rel="stylesheet" href="/live.css?v=0.3.3">
+<link rel="stylesheet" href="/live.css?v=0.3.4">
 <!-- Dans l'en-tête : l'ambiance choisie est posée avant le premier affichage ; le reste attend DOMContentLoaded. -->
-<script src="/live.js?v=0.3.3"></script>
+<!-- Traduction (#4377) : copie de /shared/i18n.js servie par ce vhost, AVANT live.js qui l'utilise. -->
+<script src="/i18n.js?v=0.3.4"></script>
+<script src="/live.js?v=0.3.4"></script>
 </head>
 <body>
 <canvas id="pluie" aria-hidden="true"></canvas>
 <div class="page">
  <header class="haut">
   <div class="enseigne"><span aria-hidden="true">🛡️</span> SECU<i>BOX</i> LIVE</div>
-  <span class="releve" id="releve">relevé en cours…</span>
+  <span class="releve" id="releve" data-i18n="releve.en_cours">relevé en cours…</span>
   <button id="ambiance" type="button">☀️ Passer au jour</button>
  </header>
  <p class="invisible" id="annonce" role="status"></p>
- <noscript><p class="nappe">Cette page lit ses mesures en direct : elle a besoin de JavaScript.</p></noscript>
+ <noscript><p class="nappe" data-i18n="noscript">Cette page lit ses mesures en direct : elle a besoin de JavaScript.</p></noscript>
  <main class="corps">
- <section class="ville" aria-label="Le réseau en un coup d’œil">
+ <section class="ville" data-i18n-attr="aria-label:ville.aria" aria-label="Le réseau en un coup d’œil">
   <div class="mot">
-   <h1><b id="h-stop" hidden></b> <span id="h-suite">Relevé en cours…</span> <span aria-hidden="true">🥷</span></h1>
+   <h1><b id="h-stop" hidden></b> <span id="h-suite" data-i18n="ouv.en_cours">Relevé en cours…</span> <span aria-hidden="true">🥷</span></h1>
    <p id="h-phrase"></p>
-   <div class="pouls" id="pouls"><s aria-hidden="true"></s><span id="h-etat">état du réseau inconnu</span></div>
+   <div class="pouls" id="pouls"><s aria-hidden="true"></s><span id="h-etat" data-i18n="reseau.inconnu">état du réseau inconnu</span></div>
   </div>
-  <div class="defile" id="rue"><svg id="skyline" viewBox="0 0 1180 400" role="group" aria-label="Les boîtiers du réseau, dessinés comme les tours d'une ville"></svg></div>
+  <div class="defile" id="rue"><svg id="skyline" viewBox="0 0 1180 400" role="group" data-i18n-attr="aria-label:ville.skyline" aria-label="Les boîtiers du réseau, dessinés comme les tours d'une ville"></svg></div>
   <p class="mot vide" id="ville-note" hidden></p>
  </section>
 
- <section class="billets" aria-label="Les chiffres du jour">
-  <div class="billet" data-b="Sites hébergés et publiés sur Internet, tous derrière le pare-feu applicatif."><em aria-hidden="true">🏠</em><b id="t-sites">—</b><span>sites protégés</span></div>
-  <div class="billet" data-b="Chaque page, image ou appel servi aujourd’hui aux visiteurs des sites hébergés. Toutes passent par le pare-feu applicatif (WAF)."><em aria-hidden="true">📬</em><b id="t-requetes">—</b><span>requêtes servies aujourd’hui</span></div>
-  <div class="billet" data-b="Requêtes jugées suspectes par le WAF sur 24 h : scanners automatiques, recherche de fichiers sensibles, robots abusifs… La plupart sont notées, pas forcément bloquées : c’est le bruit de fond normal d’Internet."><em aria-hidden="true">👾</em><b id="t-menaces">—</b><span>tentatives louches, 24 h</span></div>
-  <div class="billet" data-b="Adresses tenues à l’écart à cet instant au niveau du pare-feu, pour une durée limitée (1 h à 7 jours), levée automatiquement à l’échéance."><em aria-hidden="true">⛔</em><b id="t-bans">—</b><span>adresses mises au coin</span></div>
-  <div class="billet" data-b="Boîtiers SecuBox du maillage qui ont donné signe de vie ces 5 dernières minutes."><em aria-hidden="true">🏙️</em><b id="t-noeuds">—</b><span>boîtiers en ligne</span></div>
+ <section class="billets" data-i18n-attr="aria-label:billets.aria" aria-label="Les chiffres du jour">
+  <div class="billet" data-i18n-attr="data-b:billet.sites.aide" data-b="Sites hébergés et publiés sur Internet, tous derrière le pare-feu applicatif."><em aria-hidden="true">🏠</em><b id="t-sites">—</b><span data-i18n="billet.sites">sites protégés</span></div>
+  <div class="billet" data-i18n-attr="data-b:billet.requetes.aide" data-b="Chaque page, image ou appel servi aujourd’hui aux visiteurs des sites hébergés. Toutes passent par le pare-feu applicatif (WAF)."><em aria-hidden="true">📬</em><b id="t-requetes">—</b><span data-i18n="billet.requetes">requêtes servies aujourd’hui</span></div>
+  <div class="billet" data-i18n-attr="data-b:billet.menaces.aide" data-b="Requêtes jugées suspectes par le WAF sur 24 h : scanners automatiques, recherche de fichiers sensibles, robots abusifs… La plupart sont notées, pas forcément bloquées : c’est le bruit de fond normal d’Internet."><em aria-hidden="true">👾</em><b id="t-menaces">—</b><span data-i18n="billet.menaces">tentatives louches, 24 h</span></div>
+  <div class="billet" data-i18n-attr="data-b:billet.bans.aide" data-b="Adresses tenues à l’écart à cet instant au niveau du pare-feu, pour une durée limitée (1 h à 7 jours), levée automatiquement à l’échéance."><em aria-hidden="true">⛔</em><b id="t-bans">—</b><span data-i18n="billet.bans">adresses mises au coin</span></div>
+  <div class="billet" data-i18n-attr="data-b:billet.noeuds.aide" data-b="Boîtiers SecuBox du maillage qui ont donné signe de vie ces 5 dernières minutes."><em aria-hidden="true">🏙️</em><b id="t-noeuds">—</b><span data-i18n="billet.noeuds">boîtiers en ligne</span></div>
  </section>
 
  <section class="bloc">
-  <div class="entete"><h2><span aria-hidden="true">🌍</span> D'où ça vient</h2>
-   <div class="choix" role="group" aria-label="Choisir la carte"><button id="m-att" type="button" aria-pressed="true">👾 Attaques</button><button id="m-vis" type="button" aria-pressed="false">👋 Visiteurs</button></div>
-   <span class="note">pays seulement, aucune adresse publiée</span><span id="monde-quand"></span></div>
-  <div class="nappe"><svg id="monde" viewBox="0 6 120 46" role="group" aria-label="Carte du monde"></svg><p class="vide" id="monde-note" hidden></p><ul class="top" id="top"></ul></div>
+  <div class="entete"><h2><span aria-hidden="true">🌍</span> <span data-i18n="monde.titre">D'où ça vient</span></h2>
+   <div class="choix" role="group" data-i18n-attr="aria-label:monde.choisir" aria-label="Choisir la carte"><button id="m-att" type="button" aria-pressed="true" data-i18n="monde.bouton_att">👾 Attaques</button><button id="m-vis" type="button" aria-pressed="false" data-i18n="monde.bouton_vis">👋 Visiteurs</button></div>
+   <span class="note" data-i18n="monde.note">pays seulement, aucune adresse publiée</span><span id="monde-quand"></span></div>
+  <div class="nappe"><svg id="monde" viewBox="0 6 120 46" role="group" data-i18n-attr="aria-label:monde.carte" aria-label="Carte du monde"></svg><p class="vide" id="monde-note" hidden></p><ul class="top" id="top"></ul></div>
  </section>
 
  <div class="deux">
-  <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🚪</span> Qui frappe à la porte</h2><span class="note">24 h</span></div>
+  <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🚪</span> <span data-i18n="portes.titre">Qui frappe à la porte</span></h2><span class="note">24 h</span></div>
    <div class="nappe"><div id="portes"></div><p class="vide" id="portes-note" hidden></p></div></section>
   <div class="pile">
-   <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🎛️</span> La dernière heure</h2><span class="note" id="heure-note"></span></div>
-    <div class="nappe"><svg id="heure" viewBox="0 0 480 260" role="img" aria-label="Requêtes bloquées par minute"></svg><div class="quand" id="heure-quand"></div><p class="vide" id="heure-vide" hidden></p></div></section>
-   <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🛠️</span> L'atelier</h2><a class="note" href="https://github.com/CyberMind-FR/secubox-deb" rel="noopener">code ouvert à la lecture</a></div>
+   <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🎛️</span> <span data-i18n="heure.titre">La dernière heure</span></h2><span class="note" id="heure-note"></span></div>
+    <div class="nappe"><svg id="heure" viewBox="0 0 480 260" role="img" data-i18n-attr="aria-label:heure.svg" aria-label="Requêtes bloquées par minute"></svg><div class="quand" id="heure-quand"></div><p class="vide" id="heure-vide" hidden></p></div></section>
+   <section class="bloc"><div class="entete"><h2><span aria-hidden="true">🛠️</span> <span data-i18n="atelier.titre">L'atelier</span></h2><a class="note" href="https://github.com/CyberMind-FR/secubox-deb" rel="noopener" data-i18n="atelier.code">code ouvert à la lecture</a></div>
     <div class="nappe"><div class="cles" id="cles"></div><div class="terminal" id="term"></div><p class="vide" id="term-note" hidden></p></div></section>
   </div>
  </div>
 
- <section class="bloc"><div class="entete"><h2><span aria-hidden="true">📈</span> Notre histoire</h2><span class="note" id="histo-note"></span></div>
+ <section class="bloc"><div class="entete"><h2><span aria-hidden="true">📈</span> <span data-i18n="histo.titre">Notre histoire</span></h2><span class="note" id="histo-note"></span></div>
   <div class="nappe"><div class="cles" id="cumuls"></div>
-   <div class="defile" id="frise" tabindex="0" role="region" aria-label="Historique par jour, à faire défiler"><svg id="histo" viewBox="0 0 1100 372" role="img" aria-label="Visites, attaques et bans par jour"></svg></div>
+   <div class="defile" id="frise" tabindex="0" role="region" data-i18n-attr="aria-label:histo.frise" aria-label="Historique par jour, à faire défiler"><svg id="histo" viewBox="0 0 1100 372" role="img" data-i18n-attr="aria-label:histo.svg" aria-label="Visites, attaques et bans par jour"></svg></div>
    <div class="quand" id="histo-quand"></div><p class="vide" id="histo-vide" hidden></p>
-   <p class="note legende">░ jour non mesuré, ce n'est pas un zéro · chaque bande a sa propre échelle</p></div>
+   <p class="note legende" data-i18n="histo.legende">░ jour non mesuré, ce n'est pas un zéro · chaque bande a sa propre échelle</p></div>
  </section>
 
- <section class="bloc" id="bloc-route" hidden><h2><span aria-hidden="true">🗺️</span> Feuille de route</h2><ul class="nappe route" id="route"></ul></section>
+ <section class="bloc" id="bloc-route" hidden><h2><span aria-hidden="true">🗺️</span> <span data-i18n="route.titre">Feuille de route</span></h2><ul class="nappe route" id="route"></ul></section>
 
- <section class="bloc"><h2><span aria-hidden="true">🤓</span> En clair</h2>
+ <section class="bloc"><h2><span aria-hidden="true">🤓</span> <span data-i18n="lexique.titre">En clair</span></h2>
   <div class="lexique">
-   <details><summary>🛡️ Le pare-feu (WAF)</summary><p>Toutes les requêtes passent devant lui avant d’atteindre un site. Il regarde, il note, et il stoppe ce qui est dangereux. Une requête, c’est une page, une image ou un appel servi aux visiteurs des sites hébergés.</p></details>
-   <details><summary>👾 Une tentative louche</summary><p>Un scanner, un robot abusif, quelqu’un qui cherche un fichier sensible. La plupart sont notées sans être bloquées : c’est le bruit de fond normal d’Internet, que reçoit tout site public.</p></details>
-   <details><summary>🥷 Stoppée net</summary><p>Une tentative bloquée par le pare-feu : la requête n’atteint jamais le site. C’est le grand chiffre en haut de la page, sur 24 heures.</p></details>
-   <details><summary>⛔ Un ban</summary><p>Une adresse qui insiste est mise à l’écart de 1 heure à 7 jours, puis relâchée toute seule. La durée dépend de la gravité et de la récidive : 1 h, 4 h (le cas le plus courant), 24 h, et 7 jours pour les récidivistes. Aucune liste noire définitive : une adresse partagée, ou réattribuée à quelqu’un d’autre, n’est pas pénalisée durablement. « Mises au coin » : les adresses à l’écart à cet instant.</p></details>
-   <details><summary>🤔 Plus de tentatives que de visites ?</summary><p>Une seule adresse peut frapper des centaines de fois avant d’être bannie. Après, toutes ses requêtes sont arrêtées au pare-feu et elle n’est même plus comptée. D’où beaucoup plus de tentatives que de requêtes bloquées et de bans.</p></details>
-   <details><summary>⛰️ Un pic</summary><p>Une vague de scans automatiques, encaissée sans incident (par exemple le 30 octobre).</p></details>
-   <details><summary>🕶️ Vie privée</summary><p>Aucune adresse IP n’est publiée. Les pays sont déduits des adresses, puis additionnés (agrégés). Les données des boîtiers se limitent à leur état technique.</p></details>
-   <details><summary>░ Les jours en gris</summary><p>Les jours en gris ne sont pas mesurés : les journaux plus anciens n’ont pas été conservés. Ce n’est pas un zéro.</p></details>
-   <details><summary>🏙️ Les tours</summary><p>Un boîtier par tour. Sa hauteur suit sa mémoire occupée, ses fenêtres allumées suivent son processeur. Il est en ligne s’il a donné signe de vie ces 5 dernières minutes ; sinon sa tour dort, sans chiffre et à une hauteur fixe.</p></details>
+   <details><summary data-i18n="lex.1.titre">🛡️ Le pare-feu (WAF)</summary><p data-i18n="lex.1.texte">Toutes les requêtes passent devant lui avant d’atteindre un site. Il regarde, il note, et il stoppe ce qui est dangereux. Une requête, c’est une page, une image ou un appel servi aux visiteurs des sites hébergés.</p></details>
+   <details><summary data-i18n="lex.2.titre">👾 Une tentative louche</summary><p data-i18n="lex.2.texte">Un scanner, un robot abusif, quelqu’un qui cherche un fichier sensible. La plupart sont notées sans être bloquées : c’est le bruit de fond normal d’Internet, que reçoit tout site public.</p></details>
+   <details><summary data-i18n="lex.3.titre">🥷 Stoppée net</summary><p data-i18n="lex.3.texte">Une tentative bloquée par le pare-feu : la requête n’atteint jamais le site. C’est le grand chiffre en haut de la page, sur 24 heures.</p></details>
+   <details><summary data-i18n="lex.4.titre">⛔ Un ban</summary><p data-i18n="lex.4.texte">Une adresse qui insiste est mise à l’écart de 1 heure à 7 jours, puis relâchée toute seule. La durée dépend de la gravité et de la récidive : 1 h, 4 h (le cas le plus courant), 24 h, et 7 jours pour les récidivistes. Aucune liste noire définitive : une adresse partagée, ou réattribuée à quelqu’un d’autre, n’est pas pénalisée durablement. « Mises au coin » : les adresses à l’écart à cet instant.</p></details>
+   <details><summary data-i18n="lex.5.titre">🤔 Plus de tentatives que de visites ?</summary><p data-i18n="lex.5.texte">Une seule adresse peut frapper des centaines de fois avant d’être bannie. Après, toutes ses requêtes sont arrêtées au pare-feu et elle n’est même plus comptée. D’où beaucoup plus de tentatives que de requêtes bloquées et de bans.</p></details>
+   <details><summary data-i18n="lex.6.titre">⛰️ Un pic</summary><p data-i18n="lex.6.texte">Une vague de scans automatiques, encaissée sans incident (par exemple le 30 octobre).</p></details>
+   <details><summary data-i18n="lex.7.titre">🕶️ Vie privée</summary><p data-i18n="lex.7.texte">Aucune adresse IP n’est publiée. Les pays sont déduits des adresses, puis additionnés (agrégés). Les données des boîtiers se limitent à leur état technique.</p></details>
+   <details><summary data-i18n="lex.8.titre">░ Les jours en gris</summary><p data-i18n="lex.8.texte">Les jours en gris ne sont pas mesurés : les journaux plus anciens n’ont pas été conservés. Ce n’est pas un zéro.</p></details>
+   <details><summary data-i18n="lex.9.titre">🏙️ Les tours</summary><p data-i18n="lex.9.texte">Un boîtier par tour. Sa hauteur suit sa mémoire occupée, ses fenêtres allumées suivent son processeur. Il est en ligne s’il a donné signe de vie ces 5 dernières minutes ; sinon sa tour dort, sans chiffre et à une hauteur fixe.</p></details>
   </div>
  </section>
  </main>
- <footer class="note"><span>🔒 Aucune adresse, aucun nom de personne : seulement des mesures agrégées.</span><a href="https://secubox.in">secubox.in</a></footer>
+ <footer class="note"><span data-i18n="pied">🔒 Aucune adresse, aucun nom de personne : seulement des mesures agrégées.</span><a href="https://secubox.in">secubox.in</a></footer>
 </div>
 <div class="bulle" id="bulle" aria-hidden="true" hidden></div>
 <script src="/carte.js"></script>
-<script src="/pouls.js?v=0.3.3"></script>
+<script src="/pouls.js?v=0.3.4"></script>
 </body>
 </html>

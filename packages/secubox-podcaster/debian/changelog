@@ -1,3 +1,9 @@
+secubox-podcaster (1.6.6-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F3 (ref #4377) : Portail public (portal/index.html, micro.html) traduit : copie de i18n.js et catalogue portal/i18n/ à côté des pages ; profil sous le hub, sbx_lang puis navigateur sur podcaster.<domaine>.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:54:08 +0100
+
 secubox-podcaster (1.6.5-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

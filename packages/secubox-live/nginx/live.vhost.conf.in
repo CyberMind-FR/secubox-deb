@@ -30,6 +30,10 @@ server {
     location = /live.js      { limit_except GET HEAD { deny all; } try_files /live.js =404; }
     location = /carte.js     { limit_except GET HEAD { deny all; } try_files /carte.js =404; }
     location = /pouls.js     { limit_except GET HEAD { deny all; } try_files /pouls.js =404; }
+    # Traduction (#4377) : copie de /shared/i18n.js (vérifiée identique par un test) et catalogues des seules langues connues ;
+    # regex entre guillemets (#4367), aucun autre fichier du dossier n'est servi. Aucun appel au profil : ce vhost n'a pas d'API.
+    location = /i18n.js      { limit_except GET HEAD { deny all; } try_files /i18n.js =404; }
+    location ~ "^/i18n/(en-US|en-GB|de-DE|es-ES|it-IT)\.json$" { limit_except GET HEAD { deny all; } try_files /i18n/$1.json =404; }
     # Polices hébergées ici (OFL, #3933) : noms exacts, jamais le dossier ; `expires` ne touche pas aux add_header du server.
     location = /polices/unbounded-latin.woff2      { limit_except GET HEAD { deny all; } types { font/woff2 woff2; } expires 7d; try_files /polices/unbounded-latin.woff2 =404; }
     location = /polices/jetbrains-mono-latin.woff2 { limit_except GET HEAD { deny all; } types { font/woff2 woff2; } expires 7d; try_files /polices/jetbrains-mono-latin.woff2 =404; }

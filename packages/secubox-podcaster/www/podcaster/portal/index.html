@@ -20,6 +20,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Podcasts · SecuBox</title>
+<!-- Traduction (#4377) : copie de /shared/i18n.js à côté de la page (/i18n.js sur podcaster.<domaine>, /podcaster/portal/i18n.js sous le hub). -->
+<script src="i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -105,35 +107,35 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-      <div><h1 id="title">Podcasts</h1><small id="sub">Relayés localement par SecuBox · écoute libre</small></div>
+      <div><h1 id="title">Podcasts</h1><small id="sub" data-i18n="sous_titre">Relayés localement par SecuBox · écoute libre</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
     <div class="droite">
-      <a class="btn prim" id="rss" href="/api/v1/podcaster/share/feed.xml" target="_blank" rel="noopener" title="Adresse du flux RSS des épisodes téléchargés (GET /share/feed.xml)">📡 S’abonner (RSS)</a>
-      <button class="btn" id="copy" type="button" title="Copier l’adresse du flux RSS dans le presse-papiers">🔗 Copier l’adresse du flux</button>
+      <a class="btn prim" id="rss" href="/api/v1/podcaster/share/feed.xml" target="_blank" rel="noopener" title="Adresse du flux RSS des épisodes téléchargés (GET /share/feed.xml)" data-i18n-attr="title:rss.aide" data-i18n="rss">📡 S’abonner (RSS)</a>
+      <button class="btn" id="copy" type="button" title="Copier l’adresse du flux RSS dans le presse-papiers" data-i18n-attr="title:copier.aide" data-i18n="copier">🔗 Copier l’adresse du flux</button>
     </div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucun média lu</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucun média lu</div>
+  <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connexion">Se connecter</a></div>
   <div id="erreur" role="alert" hidden></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile" title="Épisodes téléchargés et partagés, tels que les renvoie /public/library. Un épisode non encore téléchargé n’y figure pas."><span class="l">Épisodes</span><span class="v" id="tEp">—</span><span class="s">disponibles à l’écoute</span></div>
-    <div class="tuile" title="Nombre de flux (officines) qui ont au moins un épisode téléchargé. Un flux sans épisode téléchargé n’apparaît pas."><span class="l">Flux</span><span class="v" id="tFlux">—</span><span class="s">avec épisodes</span></div>
-    <div class="tuile" title="Date de parution de l’épisode le plus récent (pubdate). « — » si aucun épisode ne porte de date."><span class="l">Dernière parution</span><span class="v long" id="tDernier">—</span><span class="s">épisode le plus récent</span></div>
-    <div class="tuile" title="Somme des tailles annoncées (bytes) des épisodes. Partielle si certains épisodes n’annoncent pas leur taille : le nombre d’épisodes mesurés est alors indiqué."><span class="l">Volume</span><span class="v" id="tVolume">—</span><span class="s" id="sVolume">taille cumulée</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles">
+    <div class="tuile" data-i18n-attr="title:t.ep.aide" title="Épisodes téléchargés et partagés, tels que les renvoie /public/library. Un épisode non encore téléchargé n’y figure pas."><span class="l" data-i18n="t.ep">Épisodes</span><span class="v" id="tEp">—</span><span class="s" data-i18n="t.ep.s">disponibles à l’écoute</span></div>
+    <div class="tuile" data-i18n-attr="title:t.flux.aide" title="Nombre de flux (officines) qui ont au moins un épisode téléchargé. Un flux sans épisode téléchargé n’apparaît pas."><span class="l" data-i18n="t.flux">Flux</span><span class="v" id="tFlux">—</span><span class="s" data-i18n="t.flux.s">avec épisodes</span></div>
+    <div class="tuile" data-i18n-attr="title:t.dernier.aide" title="Date de parution de l’épisode le plus récent (pubdate). « — » si aucun épisode ne porte de date."><span class="l" data-i18n="t.dernier">Dernière parution</span><span class="v long" id="tDernier">—</span><span class="s" data-i18n="t.dernier.s">épisode le plus récent</span></div>
+    <div class="tuile" data-i18n-attr="title:t.volume.aide" title="Somme des tailles annoncées (bytes) des épisodes. Partielle si certains épisodes n’annoncent pas leur taille : le nombre d’épisodes mesurés est alors indiqué."><span class="l" data-i18n="t.volume">Volume</span><span class="v" id="tVolume">—</span><span class="s" id="sVolume">taille cumulée</span></div>
   </section>
 
   <div class="pan filtres-pan" id="filtresPan" hidden>
-    <h3>Podcasts <i id="nPod"></i></h3>
-    <div class="filtres" id="chips" role="group" aria-label="Filtrer par flux"></div>
-    <div class="pods" id="filters" role="group" aria-label="Choisir un podcast"></div>
+    <h3><span data-i18n="podcasts">Podcasts</span> <i id="nPod"></i></h3>
+    <div class="filtres" id="chips" role="group" aria-label="Filtrer par flux" data-i18n-attr="aria-label:filtrer"></div>
+    <div class="pods" id="filters" role="group" aria-label="Choisir un podcast" data-i18n-attr="aria-label:choisir"></div>
   </div>
   <div class="zipbar" id="zipbar"></div>
 
-  <div class="pan"><h3>Épisodes <i id="nEp"></i></h3>
+  <div class="pan"><h3><span data-i18n="episodes">Épisodes</span> <i id="nEp"></i></h3>
     <div id="rActions" class="retour" role="status" hidden></div>
-    <div id="list"><div class="vide">Chargement…</div></div>
+    <div id="list"><div class="vide" data-i18n="chargement">Chargement…</div></div>
   </div>
   <p class="note">SecuBox Podcaster · <a href="https://cybermind.fr" target="_blank" rel="noopener">CyberMind</a></p>
 </div></div></main>
@@ -154,6 +156,11 @@
   }
 
   var API = '/api/v1/podcaster';
+  // Traduction (bêta 3, #4377) : français dans la page ; catalogue i18n/ à côté de la page. Sous le hub, langue du profil ;
+  // sur le vhost public (sans /api/v1/auth), sbx_lang puis le navigateur. Les titres et descriptions des flux restent tels quels.
+  var I = window.sbxI18n, SOUS_HUB = location.pathname.indexOf('/podcaster/portal') === 0;
+  function T(k, fr, v) { return I ? I.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
+  function LOCALE() { return (I && I.langue()) || 'fr-FR'; }
   var $ = function (id) { return document.getElementById(id); };
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -163,10 +170,10 @@
   function entetes() { var h = { Accept: 'application/json' }, t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
   function octets(n) {
     if (n == null || !isFinite(n)) return '—';
-    var u = ['o', 'Ko', 'Mo', 'Go', 'To'], i = n > 0 ? Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024))) : 0;
-    return (n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1).replace('.', ',') + ' ' + u[i];
+    var u = T("unites", "o,Ko,Mo,Go,To").split(','), i = n > 0 ? Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024))) : 0;
+    return (n / Math.pow(1024, i)).toLocaleString(LOCALE(), { maximumFractionDigits: i === 0 ? 0 : 1, minimumFractionDigits: i === 0 ? 0 : 1 }) + ' ' + (u[i] || '');
   }
-  function jour(ts) { if (!ts) return ''; var d = new Date(ts * 1000); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR'); }
+  function jour(ts) { if (!ts) return ''; var d = new Date(ts * 1000); return isNaN(d) ? '' : d.toLocaleDateString(LOCALE()); }
   // L'adresse copiée est celle du podcast choisi (son flux propre, #2998), sinon celle du flux global.
   function podChoisi() { var p = null; (DATA.podcasts || []).forEach(function (x) { if (FILT && x.title === FILT) p = x; }); return p; }
   function rssUrl() { var p = podChoisi(); return location.origin + (p ? p.rss : API + '/share/feed.xml'); }
@@ -212,7 +219,7 @@
     }).catch(function (e) {
       OK = false; CHARGE = true; SESSION_OK = !(e && (e.statut === 401 || e.statut === 403));
       $('erreur').hidden = !SESSION_OK;
-      if (SESSION_OK) $('erreur').textContent = 'Portail indisponible (service arrêté ou injoignable).';
+      if (SESSION_OK) $('erreur').textContent = T("erreur", "Portail indisponible (service arrêté ou injoignable).");
       rendreTout(false);
     });
   }
@@ -221,10 +228,10 @@
     $('demo').hidden = !DEMO;
     $('session').hidden = SESSION_OK;
     var etat = $('etat');
-    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-    else if (!OK) { etat.className = 'actif hors'; etat.textContent = 'INDISPONIBLE'; }
-    else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
-    $('title').textContent = (OK && DATA.title) || 'Podcasts';
+    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!OK) { etat.className = 'actif hors'; etat.textContent = T("etat.indispo", "INDISPONIBLE"); }
+    else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
+    $('title').textContent = (OK && DATA.title) || T("podcasts", "Podcasts");
     $('rss').href = API + '/share/feed.xml';
     var eps = OK ? DATA.episodes : [], feeds = Object.keys(OK ? DATA.feeds : {});
     // Tuiles : seulement ce que l'API fournit. Rien lu → « — » (0 est une mesure, l'absence n'en est pas une).
@@ -234,7 +241,7 @@
     $('tDernier').textContent = OK && dates.length ? jour(Math.max.apply(null, dates)) : '—';
     var tailles = eps.map(function (e) { return e.bytes; }).filter(function (x) { return x != null && isFinite(x); });
     $('tVolume').textContent = OK && tailles.length ? octets(tailles.reduce(function (a, b) { return a + b; }, 0)) : '—';
-    $('sVolume').textContent = OK && tailles.length && tailles.length < eps.length ? 'partiel : ' + tailles.length + ' sur ' + eps.length + ' mesurés' : 'taille cumulée';
+    $('sVolume').textContent = OK && tailles.length && tailles.length < eps.length ? T("t.volume.partiel", "partiel : {n} sur {t} mesurés", { n: tailles.length, t: eps.length }) : T("t.volume.s", "taille cumulée");
     filtres(feeds);
     liste(force);
     pousseMegabarre(feeds, OK ? DATA.feeds : {});
@@ -247,9 +254,9 @@
     var fl = $('filters'), ch = $('chips'), pods = OK ? (DATA.podcasts || []) : [];
     fl.replaceChildren(); ch.replaceChildren();
     $('filtresPan').hidden = !pods.length;
-    $('nPod').textContent = pods.length ? pods.length + ' podcast' + (pods.length > 1 ? 's' : '') + ' · chacun avec son flux RSS' : '';
+    $('nPod').textContent = pods.length ? (pods.length > 1 ? T("n_podcasts", "{n} podcasts · chacun avec son flux RSS", { n: pods.length }) : T("n_podcast", "{n} podcast · chacun avec son flux RSS", { n: pods.length })) : '';
     if (!pods.length) return;
-    var tous = el('button', 'chip' + (FILT === null ? ' on' : ''), 'Tous'); tous.type = 'button'; tous.addEventListener('click', function () { setF(null); }); ch.appendChild(tous);
+    var tous = el('button', 'chip' + (FILT === null ? ' on' : ''), T("tous", "Tous")); tous.type = 'button'; tous.addEventListener('click', function () { setF(null); }); ch.appendChild(tous);
     pods.forEach(function (p) {
       // UN bouton par tuile (pochette, titre, description, compte, date) + le lien RSS à côté : un lien ne se niche pas dans un bouton.
       var t = el('div', 'pod' + (FILT === p.title ? ' on' : '')); t.setAttribute('data-id', p.id);
@@ -263,13 +270,13 @@
       b.appendChild(poch);
       b.appendChild(el('div', 'ptitre', p.title));
       if (p.description) b.appendChild(el('div', 'pdesc', p.description));
-      var m = el('div', 'pmeta'); var n = el('span', '', ''); n.appendChild(el('b', '', String(p.episodes))); n.appendChild(document.createTextNode(' épisode' + (p.episodes > 1 ? 's' : ''))); m.appendChild(n);
+      var m = el('div', 'pmeta'); var n = el('span', '', ''); n.appendChild(el('b', '', String(p.episodes))); n.appendChild(document.createTextNode(' ' + (p.episodes > 1 ? T("mot.episodes", "épisodes") : T("mot.episode", "épisode")))); m.appendChild(n);
       if (p.last) m.appendChild(el('span', '', jour(p.last)));
       b.appendChild(m);
       b.addEventListener('click', function () { setF(p.title); });
       t.appendChild(b);
-      var r = el('a', 'podrss', '📡 RSS'); r.href = p.rss; r.target = '_blank'; r.rel = 'noopener'; r.title = 'Flux RSS de ce podcast seul : ' + p.title; r.setAttribute('aria-label', 'Flux RSS : ' + p.title);
-      if (DEMO) r.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, 'Démonstration : aucun flux n’est servi.'); });
+      var r = el('a', 'podrss', '📡 RSS'); r.href = p.rss; r.target = '_blank'; r.rel = 'noopener'; r.title = T("rss.seul", "Flux RSS de ce podcast seul : {t}", { t: p.title }); r.setAttribute('aria-label', T("rss.aria", "Flux RSS : {t}", { t: p.title }));
+      if (DEMO) r.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, T("demo.flux", "Démonstration : aucun flux n’est servi.")); });
       t.appendChild(r);
       fl.appendChild(t);
     });
@@ -280,7 +287,7 @@
   // L'item ACTIF prend un ✓ ; on re-pousse après chaque choix pour rafraîchir la coche.
   function pousseMegabarre(feeds, compte) {
     if (!EMBED || feeds.length < 2) return;
-    var items = [{ cle: '__all', label: 'Tous les épisodes', icon: FILT === null ? '✓' : '🎧' }].concat(
+    var items = [{ cle: '__all', label: T("mega.tous", "Tous les épisodes"), icon: FILT === null ? '✓' : '🎧' }].concat(
       feeds.map(function (f) { return { cle: 'feed:' + f, label: f, badge: String(compte[f] || ''), icon: FILT === f ? '✓' : '📡' }; }));
     try { parent.postMessage({ sbx: 'contexte', id: 'podcaster', titre: 'Officines', items: items }, '*'); } catch (e) { /* hors Hall */ }
   }
@@ -303,22 +310,22 @@
   function liste(force) {
     var cible = $('list'), eps = OK ? DATA.episodes : [];
     if (FILT) eps = eps.filter(function (e) { return e.feed === FILT; });
-    $('nEp').textContent = eps.length ? eps.length + ' épisode' + (eps.length > 1 ? 's' : '') + (FILT ? ' · ' + FILT : '') : '';
+    $('nEp').textContent = eps.length ? (eps.length > 1 ? T("n_episodes", "{n} épisodes", { n: eps.length }) : T("n_episode", "{n} épisode", { n: eps.length })) + (FILT ? ' · ' + FILT : '') : '';
     // Un podcast choisi : « tout télécharger » (ZIP) puis SON flux RSS (#2998).
     var zb = $('zipbar'); zb.replaceChildren();
     var fid = eps.length ? eps[0].feed_id : null, pod = podChoisi();
     if (FILT && fid != null) {
-      var z = el('a', 'btn bon', '⬇ Tout télécharger (ZIP) · ' + FILT); z.href = API + '/public/feed/' + encodeURIComponent(fid) + '/zip';
-      z.title = 'Archive ZIP de tous les épisodes de ce flux (GET /public/feed/' + fid + '/zip)';
-      if (DEMO) z.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, 'Démonstration : aucun fichier n’est servi.'); });
+      var z = el('a', 'btn bon', T("zip", "⬇ Tout télécharger (ZIP) · {f}", { f: FILT })); z.href = API + '/public/feed/' + encodeURIComponent(fid) + '/zip';
+      z.title = T("zip.aide", "Archive ZIP de tous les épisodes de ce flux (GET /public/feed/{id}/zip)", { id: fid });
+      if (DEMO) z.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, T("demo.fichier", "Démonstration : aucun fichier n’est servi.")); });
       zb.appendChild(z);
-      var fx = el('a', 'btn prim podflux', '📡 Flux RSS de ce podcast'); fx.href = pod ? pod.rss : API + '/share/feed/' + encodeURIComponent(fid) + '.xml';
-      fx.target = '_blank'; fx.rel = 'noopener'; fx.title = 'Adresse du flux RSS de « ' + FILT + ' » seul (GET /share/feed/' + fid + '.xml)';
-      if (DEMO) fx.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, 'Démonstration : aucun flux n’est servi.'); });
+      var fx = el('a', 'btn prim podflux', T("rss.podcast", "📡 Flux RSS de ce podcast")); fx.href = pod ? pod.rss : API + '/share/feed/' + encodeURIComponent(fid) + '.xml';
+      fx.target = '_blank'; fx.rel = 'noopener'; fx.title = T("rss.podcast.aide", "Adresse du flux RSS de « {f} » seul (GET /share/feed/{id}.xml)", { f: FILT, id: fid });
+      if (DEMO) fx.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, T("demo.flux", "Démonstration : aucun flux n’est servi.")); });
       zb.appendChild(fx);
     }
     if (!eps.length) {
-      cible.replaceChildren(el('div', 'vide', !SESSION_OK || !OK ? '—' : CHARGE ? 'Aucun épisode publié pour le moment.' : '—'));
+      cible.replaceChildren(el('div', 'vide', !SESSION_OK || !OK ? '—' : CHARGE ? T("aucun", "Aucun épisode publié pour le moment.") : '—'));
       LISTE_SIG = ''; return;
     }
     // Ne pas reconstruire la liste (ce qui détruirait un <audio> en lecture) quand rien n'a changé ou pendant l'écoute :
@@ -334,10 +341,10 @@
       m.appendChild(el('span', '', [e.feed, jour(e.pubdate), e.duration ? e.duration : ''].filter(Boolean).join(' · ') || '—')); r.appendChild(m);
       var a = document.createElement('audio'); a.controls = true; a.preload = 'none';
       if (!DEMO) a.setAttribute('src', API + '/media/' + encodeURIComponent(e.id));   // démonstration : aucun média demandé
-      else a.title = 'Démonstration : aucun média';
+      else a.title = T("demo.media", "Démonstration : aucun média");
       r.appendChild(a);
-      var d = el('a', 'btn bon', '⬇'); d.title = 'Télécharger l’épisode'; d.setAttribute('aria-label', 'Télécharger : ' + (e.title || 'épisode'));
-      if (DEMO) { d.href = '#'; d.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, 'Démonstration : aucun fichier n’est servi.'); }); }
+      var d = el('a', 'btn bon', '⬇'); d.title = T("telecharger", "Télécharger l’épisode"); d.setAttribute('aria-label', T("telecharger.aria", "Télécharger : {t}", { t: e.title || T("mot.episode", "épisode") }));
+      if (DEMO) { d.href = '#'; d.addEventListener('click', function (ev) { ev.preventDefault(); retour(false, T("demo.fichier", "Démonstration : aucun fichier n’est servi.")); }); }
       else { d.href = API + '/media/' + encodeURIComponent(e.id); d.setAttribute('download', ''); }
       r.appendChild(d); cible.appendChild(r);
     });
@@ -345,7 +352,7 @@
 
   $('copy').addEventListener('click', function () {
     var b = $('copy');
-    var fin = function (ok) { b.textContent = ok ? '✓ Copié' : '⚠ Copie impossible'; setTimeout(function () { b.textContent = '🔗 Copier l’adresse du flux'; }, 1800); };
+    var fin = function (ok) { b.textContent = ok ? T("copie.ok", "✓ Copié") : T("copie.ko", "⚠ Copie impossible"); setTimeout(function () { b.textContent = T("copier", "🔗 Copier l’adresse du flux"); }, 1800); };
     try { navigator.clipboard.writeText(rssUrl()).then(function () { fin(true); }, function () { fin(false); }); } catch (e) { fin(false); }
   });
 
@@ -412,7 +419,9 @@
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
 
-  charger();
+  // La langue d'abord (avant le premier rendu) ; sans i18n.js, tout de suite en français.
+  var MOD = location.pathname.replace(/\/[^\/]*$/, '').replace(/^\//, '') || '.';   // podcaster/portal sous le hub, « . » à la racine du vhost public
+  (I ? (SOUS_HUB ? I.charger(MOD) : I.charger(MOD, I.detecter())).catch(function () { return null; }) : Promise.resolve()).then(charger);
   setInterval(function () { if (!document.hidden && !DEMO) charger(); }, 15000);
 })();
 </script>
