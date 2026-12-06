@@ -31,6 +31,7 @@ from secubox_core.auth import require_jwt, require_lecture
 app = FastAPI(title="secubox-sas-analyse", docs_url=None, redoc_url=None, openapi_url=None)
 
 ECHANTILLONS = Path(os.environ.get("SBX_SAS_ECHANTILLONS", "/data/secubox/sas/echantillons"))
+SITES = Path(os.environ.get("SBX_SAS_SITES", "/data/secubox/sas/sites"))  # charges remontées des sites (#4489)
 ANALYSE = Path(os.environ.get("SBX_SAS_ANALYSE", "/data/secubox/sas/analyse"))
 ETAT = Path(os.environ.get("SBX_SAS_ETAT", "/var/lib/secubox-sas-analyse"))
 CONF = Path(os.environ.get("SBX_SAS_ANALYSE_CONF", "/etc/secubox/sas-analyse.toml"))
@@ -170,7 +171,7 @@ def partage(d: Demande, request: Request, utilisateur=Depends(require_jwt)):
     if d.confirmation != d.sha256[:12]:
         _auditer("sas_partage_refuse", sha256=d.sha256, utilisateur=nom, raison="confirmation incorrecte")
         raise HTTPException(400, "confirmation incorrecte")
-    if not (ECHANTILLONS / f"{d.sha256}.zip").is_file():
+    if not (ECHANTILLONS / f"{d.sha256}.zip").is_file() and not any(SITES.glob(f"*/echantillons/{d.sha256}.zip")):
         raise HTTPException(404, "échantillon absent")
     dossier = ETAT / "demandes"
     p = dossier / f"{d.sha256}.json"

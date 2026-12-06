@@ -12,6 +12,11 @@
   GET /campagnes, /indicateurs     scripts regroupés, indicateurs PROPOSÉS (require_jwt)
   GET /decors                      répartition des sessions et échantillons par décor servi (require_jwt, #4459)
   GET /signatures                  signatures comportementales, /24 et AS distincts (require_jwt, #4457)
+  GET /remontee/...                LECTURE par la box d'analyse (compte de service sas-lecture, #4489) : sessions,
+                                   journal d'une session, fiches et zip d'une charge de CE site
+
+Multi-sites (#4489) : chaque session et chaque charge porte `site` (CE site, ou le site remonté sous
+/data/secubox/sas/sites/<site>/ par sbx-sas-remontee).
 
 AUCUNE route d'action : le mode et la redirection se changent par secubox-sas-telnetctl (root), sur décision du
 propriétaire. Tout ce qui vient des captures est HOSTILE : servi en JSON, jamais interprété ; le rendu échappe.
@@ -28,6 +33,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from secubox_core.auth import require_jwt, require_lecture
+from secubox_core.compte_service import garde_compte_service
+
+from . import remontee
+
+#: #4489 : la box d'analyse (clé privée sur elle seule) lit les captures de CE site par le maillage.
+require_sas_lecture = garde_compte_service("sas-lecture")
 
 app = FastAPI(title="SecuBox sas telnet", version="0.3.0")
 
@@ -39,6 +50,20 @@ MAX_FICHIER = 512 * 1024
 ECHANTILLONS = Path("/data/secubox/sas/echantillons")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ID_SESSION = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
+SITES = remontee.SITES
+
+
+def _site_local() -> str:
+    return remontee.site_local()
+
+
+def _sites() -> list[Path]:
+    return remontee.dossiers_sites(SITES)
+
+
+def _site_json(site: Path, nom: str) -> dict:
+    v = _json(site / nom, {}, 16 * 1024 * 1024)
+    return v if isinstance(v, dict) else {}
 
 
 def _json(chemin: Path, defaut, maxi: int = 32 * 1024 * 1024):
@@ -95,7 +120,18 @@ def status():
         "familles_24h": {str(k): int(v) for k, v in familles.items() if isinstance(v, int)},
         "preuve_isolement": preuve,
         "collecte": _etat_collecte(),
+        "remontee": _etat_remontee(),
     }
+
+
+def _etat_remontee() -> dict:
+    """#4489 : nom de CE site et dernier tirage de chaque site remonté (sans adresse de robot)."""
+    sites = []
+    for d in _sites():
+        e = _site_json(d, "etat.json")
+        sites.append({"site": d.name, "maj": e.get("t"), "ok": bool(e.get("ok")), "erreur": e.get("erreur") or None,
+                      "sessions": int(e.get("sessions") or 0), "echantillons": int(e.get("echantillons") or 0)})
+    return {"site": _site_local(), "sites": sites}
 
 
 def _etat_collecte() -> dict:
@@ -136,19 +172,30 @@ def sessions(limite: int = 200):
     if not isinstance(url_sha, dict):
         url_sha = {}
     asn, pays = _lecteur_asn(), _lecteur_pays()
+    lots = [(_site_local(), _rapport().get("sessions") or [], url_sha)]
+    for d in _sites():
+        r = _site_json(d, "sessions.json")
+        us = r.get("url_sha") if isinstance(r.get("url_sha"), dict) else {}
+        lots.append((d.name, r.get("sessions") or [], us))
     try:
-        for s in (_rapport().get("sessions") or [])[:limite]:
-            if isinstance(s, dict):
+        for site, liste, us in lots:
+            for s in (liste if isinstance(liste, list) else [])[:limite]:
+                if not isinstance(s, dict):
+                    continue
                 s = dict(s)
+                s["site"] = site
                 s["commandes"] = len(s.get("commandes") or [])
-                s["echantillons"] = sorted({url_sha[i.get("valeur")] for i in (s.get("ioc") or [])
-                                            if isinstance(i, dict) and i.get("valeur") in url_sha})
+                s["echantillons"] = sorted({us[i.get("valeur")] for i in (s.get("ioc") or [])
+                                            if isinstance(i, dict) and i.get("valeur") in us})
                 s.update(_geo(asn, pays, s.get("src")))  # #4473 : AS et pays par session, bases locales seulement
                 out.append(s)
     finally:
         for lec in (asn, pays):
             if lec is not None:
                 lec.close()
+    if len(lots) > 1:  # plusieurs sites : la plus récente d'abord, toutes origines confondues
+        out.sort(key=lambda x: str(x.get("debut") or ""), reverse=True)
+        out = out[:limite]
     return {"total": len(out), "sessions": out}
 
 
@@ -156,14 +203,26 @@ def sessions(limite: int = 200):
 def session(ident: str):
     if not ID_SESSION.fullmatch(ident):
         raise HTTPException(status_code=400, detail="identifiant invalide")
+    evenements, site = _evenements(ident)
+    if evenements is None:
+        raise HTTPException(status_code=404, detail="session inconnue")
+    if site is None:
+        resume = next((s for s in _rapport().get("sessions") or [] if isinstance(s, dict) and s.get("id") == ident), None)
+    else:
+        resume = next((s for s in _site_json(SITES / site, "sessions.json").get("sessions") or []
+                       if isinstance(s, dict) and s.get("id") == ident), None)
+    return {"id": ident, "site": site or _site_local(), "resume": resume, "evenements": evenements}
+
+
+def _lire_evenements(chemin: Path) -> list | None:
     try:
-        fd = os.open(SESSIONS / f"{ident}.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError:
-        raise HTTPException(status_code=404, detail="session inconnue") from None
+        return None
     evenements = []
     with os.fdopen(fd, "rb") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-            raise HTTPException(status_code=404, detail="session inconnue")
+            return None
         for ligne in f.read(MAX_FICHIER).splitlines()[:5000]:
             try:
                 e = json.loads(ligne)
@@ -171,8 +230,19 @@ def session(ident: str):
                 continue
             if isinstance(e, dict):
                 evenements.append(e)
-    resume = next((s for s in _rapport().get("sessions") or [] if isinstance(s, dict) and s.get("id") == ident), None)
-    return {"id": ident, "resume": resume, "evenements": evenements}
+    return evenements
+
+
+def _evenements(ident: str) -> tuple[list | None, str | None]:
+    """Événements d'une session : CE site d'abord (site None), puis chaque site remonté (#4489)."""
+    ev = _lire_evenements(SESSIONS / f"{ident}.jsonl")
+    if ev is not None:
+        return ev, None
+    for d in _sites():
+        ev = _lire_evenements(d / "sessions" / f"{ident}.jsonl")
+        if ev is not None:
+            return ev, d.name
+    return None, None
 
 
 ASN_MMDB = Path("/var/lib/GeoIP/GeoLite2-ASN.mmdb")
@@ -256,8 +326,29 @@ def indicateurs():
 
 @app.get("/echantillons", dependencies=[Depends(require_jwt)])
 def echantillons(limite: int = 200):
-    """Charges collectées (#4428), par empreinte, la plus récente d'abord. Aucun contenu, seulement les fiches."""
+    """Charges collectées (#4428), par empreinte, la plus récente d'abord. Aucun contenu, seulement les fiches.
+    #4489 : celles des sites remontés aussi, marquées `site` ; une charge vue ici et ailleurs garde la fiche locale et
+    liste tous ses sites dans `sites`."""
     limite = max(1, min(limite, 2000))
+    local = _site_local()
+    par_sha: dict = {}
+    for e in _fiches_locales(limite):
+        par_sha[e["sha256"]] = dict(e, site=local, sites=[local])
+    for d in _sites():
+        fiches = _site_json(d, "echantillons.json").get("echantillons") or {}
+        for sha, e in (fiches.items() if isinstance(fiches, dict) else []):
+            if not (isinstance(e, dict) and SHA256.fullmatch(str(sha)) and e.get("sha256") == sha):
+                continue
+            if sha in par_sha:
+                par_sha[sha]["sites"].append(d.name)
+            else:
+                par_sha[sha] = dict(e, site=d.name, sites=[d.name])
+    fiches = sorted(par_sha.values(), key=lambda e: str(e.get("derniere") or ""), reverse=True)[:limite]
+    return {"reels": sum(1 for e in fiches if not e.get("test")), "mot_de_passe_zip": "infected", "echantillons": fiches,
+            "dernier_echec": _dernier_echec()}
+
+
+def _fiches_locales(limite: int) -> list:
     ix = _index_collecte().get("echantillons") or {}
     fiches = [e for e in ix.values() if isinstance(e, dict) and SHA256.fullmatch(str(e.get("sha256") or ""))]
     fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
@@ -271,7 +362,7 @@ def echantillons(limite: int = 200):
                          for x in o[:16]]
         # Essai de l'administrateur : marqué, exclu des compteurs (et jamais proposé en indicateur).
         e["test"] = bool(o) and all(x["session"] in essais for x in o)
-    return {"reels": sum(1 for e in fiches if not e["test"]),"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
+    return fiches
 
 
 # Suffixes d'architecture usuels des charges (x.mips, bins.arm7…) ; sinon l'architecture est celle du décor servi.
@@ -386,10 +477,19 @@ def echantillon_zip(sha: str):
     """Zip AES-256 (mot de passe « infected ») : fichier malveillant, jamais servi par nginx, téléchargement d'administrateur."""
     if not SHA256.fullmatch(sha):
         raise HTTPException(status_code=400, detail="empreinte invalide")
-    try:
-        fd = os.open(ECHANTILLONS / f"{sha}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
-    except OSError:
-        raise HTTPException(status_code=404, detail="échantillon inconnu") from None
+    return _servir_zip(sha, [ECHANTILLONS] + [d / "echantillons" for d in _sites()])
+
+
+def _servir_zip(sha: str, dossiers: list):
+    fd = None
+    for dossier in dossiers:
+        try:
+            fd = os.open(dossier / f"{sha}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+            break
+        except OSError:
+            continue
+    if fd is None:
+        raise HTTPException(status_code=404, detail="échantillon inconnu")
     f = os.fdopen(fd, "rb")
     st = os.fstat(f.fileno())
     if not stat.S_ISREG(st.st_mode) or st.st_size > 64 * 1024 * 1024:
@@ -408,6 +508,44 @@ def echantillon_zip(sha: str):
         "Cache-Control": "no-store",
         "X-Avertissement": "fichier malveillant, zip chiffre (mot de passe infected)",
     })
+
+
+# --- Remontée vers la box d'analyse (#4489) --------------------------------------------------------------------------
+# LECTURE SEULE, compte de service `sas-lecture` (Ed25519, GET + chemin exact, ≤ 60 s, jti unique, audience = CE site) ;
+# publiées sur l'écouteur maillé :8799 (10.10.0.0/24) par nginx/sas-telnet-maillage.conf. Seules les captures de CE
+# site sortent (jamais celles qu'il aurait lui-même tirées d'ailleurs). Aucun paramètre de requête : le jeton ne lie
+# que le chemin.
+
+@app.get("/remontee/sessions", dependencies=[Depends(require_sas_lecture)])
+def remontee_sessions():
+    r = _rapport()
+    us = _index_collecte().get("url_sha")
+    return {"site": _site_local(), "sessions": [x for x in (r.get("sessions") or []) if isinstance(x, dict)][:5000],
+            "url_sha": us if isinstance(us, dict) else {},
+            "signatures": [x for x in (r.get("signatures") or []) if isinstance(x, dict)][:1000],
+            "campagnes": [x for x in (r.get("campagnes") or []) if isinstance(x, dict)][:1000]}
+
+
+@app.get("/remontee/session/{ident}", dependencies=[Depends(require_sas_lecture)])
+def remontee_session(ident: str):
+    if not ID_SESSION.fullmatch(ident):
+        raise HTTPException(status_code=400, detail="identifiant invalide")
+    ev = _lire_evenements(SESSIONS / f"{ident}.jsonl")
+    if ev is None:
+        raise HTTPException(status_code=404, detail="session inconnue")
+    return {"id": ident, "site": _site_local(), "evenements": ev}
+
+
+@app.get("/remontee/echantillons", dependencies=[Depends(require_sas_lecture)])
+def remontee_echantillons():
+    return {"site": _site_local(), "echantillons": {e["sha256"]: e for e in _fiches_locales(2000)}}
+
+
+@app.get("/remontee/echantillon/{sha}", dependencies=[Depends(require_sas_lecture)])
+def remontee_echantillon(sha: str):
+    if not SHA256.fullmatch(sha):
+        raise HTTPException(status_code=400, detail="empreinte invalide")
+    return _servir_zip(sha, [ECHANTILLONS])
 
 
 # --- Gestes de la webui (#4399, décision du propriétaire du 06/12) -------------------------------------------------

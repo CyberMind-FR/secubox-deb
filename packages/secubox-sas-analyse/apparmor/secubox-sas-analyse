@@ -50,6 +50,12 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /data/secubox/sas/echantillons/index.json r,
   # Plan de ban sur malware livré (#4466) : historique du collecteur et sessions de l'hôte, en lecture.
   /data/secubox/sas/echantillons/historique.jsonl r,
+  # #4489 : charges remontées des sites (lecture seule, jamais d'exécution).
+  /data/secubox/sas/sites/ r,
+  /data/secubox/sas/sites/*/ r,
+  /data/secubox/sas/sites/*/echantillons.json r,
+  /data/secubox/sas/sites/*/echantillons/ r,
+  /data/secubox/sas/sites/*/echantillons/[0-9a-f]*.zip r,
   /var/lib/secubox-sas-telnet/hote/ r,
   /var/lib/secubox-sas-telnet/hote/analyse.json r,
   /data/secubox/sas/analyse/ rw,

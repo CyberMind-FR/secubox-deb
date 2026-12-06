@@ -2062,5 +2062,6 @@
   "captures.suivi.toutes_archi": "📦 alle Archs ({n})",
   "captures.suivi.toutes_archi_t": "AES-verschlüsseltes Zip (Passwort „infected“): eine Variante pro Architektur und MANIFESTE.json",
   "captures.suivi.chargeur": "Loader ohne verknüpfte Kampagne",
-  "captures.suivi.archi_absent": "Bündel fehlt (nächster Analysedurchlauf)."
+  "captures.suivi.archi_absent": "Bündel fehlt (nächster Analysedurchlauf).",
+  "captures.site": "erfasst am Standort {s}"
 }

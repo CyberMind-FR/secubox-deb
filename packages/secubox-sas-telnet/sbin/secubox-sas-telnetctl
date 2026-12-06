@@ -11,6 +11,11 @@
 #   retour                      revient à la configuration précédente (4R)
 #   preuve-isolement            depuis l'espace réseau du conteneur, avec les outils et les droits ROOT de l'hôte
 #                               (le pire cas) : tout doit échouer
+#   remontee cle                (box d'analyse) crée si besoin la clé sas-lecture, imprime sa clé PUBLIQUE
+#   remontee autoriser FICHIER  (site) reconnaît la clé publique de la box d'analyse (« - » = entrée standard)
+#   remontee ajouter NOM IP     (box d'analyse) tire les captures du site NOM (adresse du maillage 10.10.0.0/24)
+#   remontee retour             revient à la configuration précédente des sites
+#   remontee etat               dernier tirage de chaque site
 # Chaque changement : double tampon (copie → validation par l'analyseur Go → remplacement atomique), audit.
 set -euo pipefail
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -246,5 +251,65 @@ PY
     nft list table inet secubox_sas_telnet | grep -E "counter .*drop" || true
     [[ $prouve == true ]] || rc=1
     exit $rc ;;
-  *) sed -n '6,14p' "$0"; exit 2 ;;
+  remontee)
+    # #4489 : remontée des captures d'un site vers la box d'analyse (compte de service sas-lecture, maillage).
+    [[ $EUID -eq 0 ]] || { echo "root requis" >&2; exit 1; }
+    readonly PRIVE=/etc/secubox-comptes-service-prive/sas-lecture
+    readonly PUBS=/etc/secubox-comptes-service/sas-lecture
+    readonly RCONF=/etc/secubox/sas-remontee.toml
+    case "${2:-}" in
+      cle)
+        install -d -m 0755 -o root -g root /etc/secubox-comptes-service-prive
+        # Clé lue par systemd (LoadCredential, en root) seulement : jamais par le groupe du sas (API exposée au hostile).
+        install -d -m 0700 -o root -g root "$PRIVE"
+        if [[ ! -e $PRIVE/sas-lecture.pem && ! -L $PRIVE/sas-lecture.pem ]]; then
+            t=$(mktemp -d); trap 'rm -rf -- "$t"' EXIT
+            openssl genpkey -algorithm ed25519 -out "$t/k.pem"
+            install -m 0600 -o root -g root "$t/k.pem" "$PRIVE/sas-lecture.pem"
+            _audit remontee-cle generee sas-lecture
+        fi
+        openssl pkey -in "$PRIVE/sas-lecture.pem" -pubout ;;
+      autoriser)
+        src=${3:-}; [[ -n $src ]] || { echo "remontee autoriser FICHIER|-" >&2; exit 2; }
+        t=$(mktemp -d); trap 'rm -rf -- "$t"' EXIT
+        if [[ $src == - ]]; then head -c 4096 > "$t/in.pem"; else head -c 4096 -- "$src" > "$t/in.pem"; fi
+        # Ed25519 seulement, recodée par openssl (jamais le texte reçu tel quel).
+        openssl pkey -pubin -in "$t/in.pem" -outform DER -out "$t/p.der" 2>/dev/null || { echo "clé publique illisible" >&2; exit 1; }
+        openssl pkey -pubin -inform DER -in "$t/p.der" -text -noout 2>/dev/null | grep -q '^ED25519 Public-Key' \
+            || { echo "refusé : clé Ed25519 attendue" >&2; _audit remontee-autoriser refuse non_ed25519; exit 1; }
+        openssl pkey -pubin -inform DER -in "$t/p.der" -out "$t/p.pem"
+        kid=$(sha256sum "$t/p.der" | cut -d' ' -f1)
+        install -d -m 0755 -o root -g root /etc/secubox-comptes-service "$PUBS"
+        install -m 0644 -o root -g root "$t/p.pem" "$PUBS/$kid.pub"
+        _audit remontee-autoriser applique "$kid"
+        echo "clé $kid reconnue pour sas-lecture (redémarrage de l'API non requis)" ;;
+      ajouter)
+        nom=${3:-}; ip=${4:-}
+        [[ $nom =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || { echo "nom de site invalide" >&2; exit 2; }
+        [[ $ip =~ ^10\.10\.0\.([0-9]{1,3})$ ]] && (( BASH_REMATCH[1] >= 1 && BASH_REMATCH[1] <= 254 )) \
+            || { echo "adresse du maillage 10.10.0.0/24 attendue" >&2; exit 2; }
+        [[ -f $RCONF ]] || install -m 0640 -o root -g secubox-sas-telnet /dev/null "$RCONF"
+        if grep -qx "nom = \"$nom\"" "$RCONF"; then echo "site $nom déjà présent" >&2; exit 1; fi
+        ombre=$(mktemp "$RCONF.ombre.XXXXXX")
+        cp -p "$RCONF" "$ombre"
+        printf '\n[[sites]]\nnom = "%s"\nadresse = "%s"\n' "$nom" "$ip" >> "$ombre"
+        if ! python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$ombre"; then
+            rm -f "$ombre"; _audit remontee-ajouter refuse "$nom"; echo "refusé : TOML invalide" >&2; exit 1
+        fi
+        cp -p "$RCONF" "$RCONF.precedent"
+        mv -f "$ombre" "$RCONF"
+        _audit remontee-ajouter applique "$nom"
+        install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /data/secubox/sas/sites
+        systemctl enable --now secubox-sas-remontee.timer >/dev/null 2>&1 || true
+        systemctl start --no-block secubox-sas-remontee.service || true
+        echo "site $nom ($ip) ajouté : premier tirage lancé" ;;
+      etat)
+        # Dossier du compte du sas : lu SOUS ce compte (jamais root, un lien posé là n'ouvre rien).
+        runuser -u secubox-sas-telnet -- sh -c 'for f in /data/secubox/sas/sites/*/etat.json; do [ -f "$f" ] && { cat "$f"; echo; }; done' ;;
+      retour)
+        [[ -f $RCONF.precedent ]] || { echo "aucune configuration précédente" >&2; exit 1; }
+        cp -p "$RCONF.precedent" "$RCONF"; _audit remontee-retour applique precedent; echo "configuration précédente rétablie" ;;
+      *) echo "remontee cle|autoriser FICHIER|ajouter NOM IP|retour|etat" >&2; exit 2 ;;
+    esac ;;
+  *) sed -n '6,18p' "$0"; exit 2 ;;
 esac

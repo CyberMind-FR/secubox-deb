@@ -78,9 +78,12 @@ DOSSIER_COMPTES_SERVICE = "/etc/secubox-comptes-service"
 #: Liste FERMÉE des comptes de service et de leur portée unique.
 COMPTES_SERVICE = {"ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "garde-ban", "ai-lecture": "waf-lecture",
                    # #4183 : la posture de sécurité de la box (secubox-security-posture, utilisateur dédié) lit ses voisins.
-                   "posture-lecture": "posture-lecture"}
+                   "posture-lecture": "posture-lecture",
+                   # #4489 : la box d'analyse (gk2) LIT les captures du sas telnet d'un site (remontée par le maillage).
+                   "sas-lecture": "sas-lecture"}
 #: Comptes dont le jeton est lié à la méthode et au chemin exact de la requête (#3720), et leurs méthodes permises.
-COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": frozenset({"GET"})}
+COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": frozenset({"GET"}),
+                        "sas-lecture": frozenset({"GET"})}
 _TAILLE_MAX_CHEMIN = 1024
 DUREE_MAX_S = 60
 DERIVE_S = 5

@@ -1,3 +1,11 @@
+secubox-sas-telnet (0.7.0-1~trixie1) trixie; urgency=medium
+
+  * Multi-sites (ref #4489) : interface_wan = "auto" par défaut (route IPv4 par défaut, plus d'eth2 en dur) ; nom de site (sas-remontee.toml, défaut = nom court de l'hôte) porté par chaque session et charge.
+  * Remontée vers la box d'analyse par le maillage : routes /remontee/ (lecture, compte de service Ed25519 sas-lecture, chemin exact, audience = site) publiées sur l'écouteur :8799 de l'annuaire (secubox-mesh.d) ; tireur secubox-sas-remontee (minuterie 5 min, clé par LoadCredential, IPAddressAllow=10.10.0.0/24) ; rangement /data/secubox/sas/sites/<site>/ ; API : sessions, journaux, fiches et zips fusionnés et marqués du site, /status.remontee.
+  * secubox-sas-telnetctl remontee cle|autoriser|ajouter|etat (audit).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:35:27 +0100
+
 secubox-sas-telnet (0.6.11-1~trixie1) trixie; urgency=medium
 
   * EVID commun (EVID-AAAAMMJJ-12hex, EVID-TEST pour les essais) posé par le Honeypot à la première sortie tentée, repris par l'hôte (evid, evid_empreinte = maillon 1) et le Collector (evid, precedent ; fiche evids et campagnes) ; conservation 90 jours sauf campagne ouverte, purge auditée (ref #4463).

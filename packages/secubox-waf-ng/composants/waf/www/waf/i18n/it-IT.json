@@ -2062,5 +2062,6 @@
   "captures.suivi.toutes_archi": "📦 tutte le arch ({n})",
   "captures.suivi.toutes_archi_t": "Zip cifrato AES (password «infected»): una variante per architettura e MANIFESTE.json",
   "captures.suivi.chargeur": "loader senza campagna collegata",
-  "captures.suivi.archi_absent": "Pacchetto assente (prossimo passaggio di analisi)."
+  "captures.suivi.archi_absent": "Pacchetto assente (prossimo passaggio di analisi).",
+  "captures.site": "catturato sul sito {s}"
 }

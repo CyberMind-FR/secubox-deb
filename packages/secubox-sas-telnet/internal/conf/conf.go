@@ -77,7 +77,7 @@ func (c Config) DecorFixe() string {
 // Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
 func Defaut() Config {
 	return Config{
-		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: "eth2", ArrierePlan: "simule", Decor: "auto",
+		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: InterfaceAuto, ArrierePlan: "simule", Decor: "auto",
 		SessionsMax: 32, SessionsParSource: 2, DureeMax: 300 * time.Second, Inactivite: 60 * time.Second,
 		CommandesMax: 500, PortsBanzai: []int{23, 2323, 23231},
 	}
@@ -105,6 +105,34 @@ func entier(v string, min, max int) (int, bool) {
 		return 0, false
 	}
 	return n, true
+}
+
+// InterfaceAuto (#4489) : l'interface WAN est celle de la route IPv4 par défaut, relue à chaque préparation. Rien de
+// propre à une box en dur : gk2 garde « eth2 » dans son TOML, une autre box suit sa route par défaut.
+const InterfaceAuto = "auto"
+
+// InterfaceParDefaut lit une table au format /proc/net/route et rend l'interface de la route par défaut (destination
+// 00000000, masque 00000000) de plus petite métrique. Erreur si aucune, ou si le nom n'est pas un nom d'interface sûr.
+func InterfaceParDefaut(table string) (string, error) {
+	meilleure, metrique := "", -1
+	for i, ligne := range strings.Split(table, "\n") {
+		ch := strings.Fields(ligne)
+		if i == 0 || len(ch) < 8 || ch[1] != "00000000" || ch[7] != "00000000" {
+			continue
+		}
+		flags, err1 := strconv.ParseUint(ch[3], 16, 16)
+		m, err2 := strconv.Atoi(ch[6])
+		if err1 != nil || err2 != nil || flags&1 == 0 || !nomInterface(ch[0]) || ch[0] == InterfaceAuto {
+			continue
+		}
+		if metrique < 0 || m < metrique {
+			meilleure, metrique = ch[0], m
+		}
+	}
+	if meilleure == "" {
+		return "", fmt.Errorf("aucune route IPv4 par défaut : interface WAN introuvable (interface_wan = \"auto\")")
+	}
+	return meilleure, nil
 }
 
 func nomInterface(v string) bool {

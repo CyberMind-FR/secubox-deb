@@ -47,12 +47,30 @@ case "$1" in
     chmod 0640 /etc/secubox/sas-telnet.toml
     # Retour TFTP du collecteur sous masquerade WAN : sans nf_nat_tftp, l'attente n'est pas traduite (#4453).
     modprobe nf_nat_tftp 2>/dev/null || echo "secubox-sas-telnet : nf_nat_tftp non chargé" >&2
+    # #4489 : remontée multi-sites. Captures tirées des sites (box d'analyse) ; configuration sans secret.
+    install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /data/secubox/sas/sites
+    if [ -f /etc/secubox/sas-remontee.toml ]; then
+      chown root:secubox-sas-telnet /etc/secubox/sas-remontee.toml
+      chmod 0640 /etc/secubox/sas-remontee.toml
+    fi
+    # Routes /remontee/ sur l'écouteur maillé :8799 de secubox-annuaire (inclut /etc/nginx/secubox-mesh.d/*.conf).
+    # Sans annuaire ni maillage : rien n'est posé (aucune écoute nouvelle). Refusé par nginx -t : retiré.
+    if [ -d /etc/nginx/secubox-mesh.d ] && [ ! -L /etc/nginx/secubox-mesh.d ]; then
+      install -m 0644 -o root -g root /usr/share/secubox-sas-telnet/sas-telnet-maillage.conf /etc/nginx/secubox-mesh.d/sas-telnet.conf
+      if command -v nginx >/dev/null 2>&1 && ! nginx -t >/dev/null 2>&1; then
+        rm -f /etc/nginx/secubox-mesh.d/sas-telnet.conf
+        echo "secubox-sas-telnet : routes maillées refusées par nginx -t, retirées" >&2
+      elif [ -d /run/systemd/system ]; then
+        systemctl reload nginx >/dev/null 2>&1 || true
+      fi
+    fi
     install -d -m 0755 /var/lib/secubox-sas-telnet
     install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/lib/secubox-sas-telnet/hote
     install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/log/secubox/sas-telnet
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-collecte || echo "secubox-sas-telnet : profil du collecteur non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-remontee || echo "secubox-sas-telnet : profil de la remontée non chargé" >&2
     fi
     for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
       if deb-systemd-helper --quiet was-enabled "$_u"; then
@@ -76,6 +94,8 @@ case "$1" in
       systemctl enable --now secubox-sas-telnet-malware.timer >/dev/null 2>&1 || true
       systemctl enable --now data-secubox-sas-echantillons.mount >/dev/null 2>&1 || echo "secubox-sas-telnet : montage noexec des échantillons absent, collecte impossible" >&2
       systemctl enable --now secubox-sas-collecte.timer >/dev/null 2>&1 || true
+      # Sans site configuré ni clé, le passage ne fait rien (ConditionPathExists, puis « aucun site »).
+      systemctl enable --now secubox-sas-remontee.timer >/dev/null 2>&1 || true
       systemd-tmpfiles --create /usr/lib/tmpfiles.d/secubox-sas-telnet.conf || true
       systemctl enable --now secubox-sas-telnet-geste.path >/dev/null 2>&1 || true
       systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true

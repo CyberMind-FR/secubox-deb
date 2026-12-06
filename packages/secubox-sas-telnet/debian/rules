@@ -65,9 +65,15 @@ override_dh_auto_install:
 	install -d $(R)/usr/lib/secubox/sas-telnet/api
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-telnet/api/
 	install -D -m 0644 nginx/sas-telnet.conf $(R)/etc/nginx/secubox-routes.d/sas-telnet.conf
+	# #4489 : remontée des captures (écouteur maillé :8799, posé par le postinst si secubox-annuaire l'inclut).
+	install -D -m 0644 nginx/sas-telnet-maillage.conf $(R)/usr/share/secubox-sas-telnet/sas-telnet-maillage.conf
+	install -D -m 0640 conf/sas-remontee.toml $(R)/etc/secubox/sas-remontee.toml
+	install -D -m 0644 systemd/secubox-sas-remontee.service $(R)/lib/systemd/system/secubox-sas-remontee.service
+	install -D -m 0644 apparmor/secubox-sas-remontee $(R)/etc/apparmor.d/secubox-sas-remontee
+	install -D -m 0644 systemd/secubox-sas-remontee.timer $(R)/lib/systemd/system/secubox-sas-remontee.timer
 
 override_dh_fixperms:
-	dh_fixperms -X etc/secubox/sas-telnet.toml
+	dh_fixperms -X etc/secubox/sas-telnet.toml -X etc/secubox/sas-remontee.toml
 
 override_dh_strip:
 override_dh_dwz:

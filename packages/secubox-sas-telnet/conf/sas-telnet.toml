@@ -15,7 +15,8 @@ redirection_wan = true
 # Collecte des charges par sbx-sas-collecte, HORS du sas (#4428) : décision du propriétaire du 06/12, active par
 # défaut, gardée par les sondes du collecteur (adresses privées, de boucle, lien-local refusées). false = coupée.
 collecte = true
-interface_wan = "eth2"
+# Interface WAN : "auto" = celle de la route IPv4 par défaut (#4489), ou un nom explicite (ex. "eth2").
+interface_wan = "auto"
 # Seul « simule » existe (arrière-plan réel : hors POC).
 arriere_plan = "simule"
 # Décor annoncé aux robots (#4459) : auto (rotation en banzaï, arm7 sinon) | rotation (tiré par source, gardé

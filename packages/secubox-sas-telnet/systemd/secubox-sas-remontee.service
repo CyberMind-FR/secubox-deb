@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4489 — box d'ANALYSE : tire les captures des sites de /etc/secubox/sas-remontee.toml par le maillage (écouteur
+# :8799 de chaque site), jeton sas-lecture signé par la clé privée remise par LoadCredential (jamais lue autrement).
+# Range sous /data/secubox/sas/sites/<site>/ ; aucun zip n'est déchiffré ici. Sans clé : l'unité ne démarre pas.
+[Unit]
+Description=SecuBox sas telnet — remontée des captures des sites par le maillage
+After=network-online.target
+ConditionPathExists=/etc/secubox-comptes-service-prive/sas-lecture/sas-lecture.pem
+
+[Service]
+Type=oneshot
+User=secubox-sas-telnet
+Group=secubox-sas-telnet
+AppArmorProfile=secubox-sas-remontee
+WorkingDirectory=/usr/lib/secubox/sas-telnet
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+LoadCredential=cle:/etc/secubox-comptes-service-prive/sas-lecture/sas-lecture.pem
+ExecStart=/usr/bin/python3 -m api.remontee
+# Un site injoignable est inscrit dans son etat.json (vue Captures, /status) : l unité ne passe pas en échec pour lui.
+SuccessExitStatus=2
+TimeoutStartSec=15min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=10.10.0.0/24
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0027
+NoExecPaths=/data
+ReadWritePaths=/data/secubox/sas/sites
