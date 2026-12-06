@@ -724,5 +724,16 @@
   "v.sit": "Situazioni da decidere ",
   "v.actif.t": "Motori il cui stato è noto e attivo, su quelli il cui stato è letto",
   "v.crb": "Throughput in entrata e in uscita su 1 h",
-  "v.monde": "Flussi di attacchi verso la box e di visite servite dalla box"
+  "v.monde": "Flussi di attacchi verso la box e di visite servite dalla box",
+  "campagnes.prem.action": "Azione",
+  "campagnes.prem.aucune": "Nessun tentativo nel registro: campagna stabilita dal rilevatore.",
+  "campagnes.prem.categorie": "Categoria",
+  "campagnes.prem.cible": "Bersaglio",
+  "campagnes.prem.date": "Data",
+  "campagnes.prem.hors_retention": "Primi tentativi oltre la conservazione: la popolazione era già attiva all'inizio dei registri conservati (7 giorni).",
+  "campagnes.prem.indisponible": "Primi tentativi non rilevati.",
+  "campagnes.prem.requete": "Richiesta",
+  "campagnes.prem.reseau": "Rete",
+  "campagnes.prem.titre": "Primi tentativi",
+  "campagnes.prem.titre_n": "Primi tentativi ({n})"
 }

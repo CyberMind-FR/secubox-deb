@@ -128,6 +128,37 @@
     t.appendChild(tb); w2.appendChild(t); d.appendChild(w2);
     return d;
   }
+  // #4388 : les premières tentatives de la population (relevé : `premieres`, `premieres_etat`), ordre chronologique.
+  // Aucune adresse dans le relevé : réseau (AS, opérateur) et pays seulement. Hors rétention : un message, aucune ligne.
+  function T(k, fr, v) { return w.sbxI18n ? w.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
+  function premEtat(e) {
+    if (e === "hors_retention") return T("campagnes.prem.hors_retention", "Premières tentatives hors de la rétention : la population était déjà active au début des journaux conservés (7 jours).");
+    if (e === "aucune") return T("campagnes.prem.aucune", "Aucune tentative au journal : campagne établie par le détecteur.");
+    return T("campagnes.prem.indisponible", "Premières tentatives non relevées.");
+  }
+  function premieres(doc, R, p) {
+    var etat = p.premieres_etat, l = liste(p.premieres).filter(objet).slice(0, 10);
+    if (typeof etat !== "string") return null;              // relevé antérieur : rien
+    var d = el(doc, "details", "popprem");
+    d.appendChild(el(doc, "summary", "", etat === "ok" && l.length ? T("campagnes.prem.titre_n", "Premières tentatives ({n})", { n: l.length }) : T("campagnes.prem.titre", "Premières tentatives")));
+    if (etat !== "ok" || !l.length) { d.appendChild(el(doc, "p", "popnr", premEtat(etat))); return d; }
+    var w2 = el(doc, "div", "popdet"), t = el(doc, "table"), th = el(doc, "thead"), tr = el(doc, "tr"), tb = el(doc, "tbody");
+    [T("campagnes.prem.date", "Date"), T("campagnes.prem.reseau", "Réseau"), T("campagnes.prem.cible", "Cible"), T("campagnes.prem.requete", "Requête"),
+      T("campagnes.prem.categorie", "Catégorie"), T("campagnes.prem.action", "Action")].forEach(function (x) { tr.appendChild(el(doc, "th", "", x)); });
+    th.appendChild(tr); t.appendChild(th);
+    l.forEach(function (x) {
+      var r = el(doc, "tr"), k = typeof x.pays === "string" && /^[A-Z]{2}$/.test(x.pays) ? x.pays : "";
+      r.appendChild(el(doc, "td", "", nombre(x.t) ? new Date(x.t * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"));
+      r.appendChild(el(doc, "td", "o", (k ? R.drapeau(k) + " " + k + " · " : "") + (nombre(x.asn) ? "AS" + Math.round(x.asn) : "—") + (typeof x.org === "string" && x.org ? " " + x.org : "")));
+      r.appendChild(el(doc, "td", "o", typeof x.cible === "string" && x.cible ? x.cible.replace(/\.secubox\.in$/, "") : "—"));
+      r.appendChild(el(doc, "td", "o", ((typeof x.methode === "string" ? x.methode + " " : "") + (typeof x.chemin === "string" ? x.chemin : "")).trim() || "—"));
+      r.appendChild(el(doc, "td", "o", typeof x.categorie === "string" && x.categorie ? x.categorie : "—"));
+      r.appendChild(el(doc, "td", "", typeof x.action === "string" && x.action ? x.action : "—"));
+      tb.appendChild(r);
+    });
+    t.appendChild(tb); w2.appendChild(t); d.appendChild(w2);
+    return d;
+  }
   function carte(doc, R, p, genere) {
     var a = el(doc, "article", "popc"), h = el(doc, "header"), cb = cibles(p), fam = cleOu(R.FAMILLES, p.famille, "autre");
     h.appendChild(el(doc, "h3", "", titre(R, p)));
@@ -164,6 +195,8 @@
     a.appendChild(pied);
     var top = liste(p.reseaux_top).filter(objet).slice(0, 5);
     if (top.length) a.appendChild(reseaux(doc, R, top));
+    var pr = premieres(doc, R, p);
+    if (pr) a.appendChild(pr);
     return a;
   }
   // « Relevé partiel (date) » et ses sources manquantes ; bases réseau absentes : relevé complet, types incomplets.
@@ -230,10 +263,11 @@
     return { disponible: true, complet: true, genere_le: genere, age_s: 300, recouvrement: { adresses_communes: 7, adresses_total: 5730 }, populations: [
       { id: "rotation:0a1b2c3d", famille: "collecte", cibles: ["git.example.test"], adresses: 1840, reseaux: 41, une: 97, le3: 100, classes: { proxy_loue: 84, hebergeur: 12, inconnu: 4 },
         pays_top: [["US", 52], ["GB", 11], ["CA", 6]], reseaux_top: [res(64496, "Proxy Exemple A", "proxy_loue", 512), res(64497, "Proxy Exemple B", "proxy_loue", 430), res(64498, "Nuage Exemple", "hebergeur", 190), res(64499, "Proxy Exemple C", "proxy_loue", 160), res(64500, "Proxy Exemple D", "proxy_loue", 121)],
-        serie: [0, 0, 0, 0, 0, 120, 1730], bans: 1702, rotation: true, etat: "bannie" },
+        serie: [0, 0, 0, 0, 0, 120, 1730], bans: 1702, rotation: true, etat: "bannie", premieres_etat: "ok",
+        premieres: [0, 1, 2, 3].map(function (i) { return { t: genere - 2 * 86400 + i * 7, asn: 64496 + (i % 2), org: i % 2 ? "Proxy Exemple B" : "Proxy Exemple A", pays: "US", cible: "git.example.test", methode: "GET", chemin: "/exemple/" + i, categorie: "aspirateur_ua", gravite: "medium", action: i < 3 ? "detect" : "banned" }; }) },
       { id: "famille:messagerie", famille: "messagerie", cibles: ["adm…", "inf…", "con…"], adresses: 960, reseaux: 312, une: 41, le3: 82, classes: { acces: 61, inconnu: 35, hebergeur: 4 },
         pays_top: [["US", 20], ["CN", 15], ["KR", 9]], reseaux_top: [res(64501, "Fournisseur Exemple", "acces", 140), res(64502, "Opérateur Exemple", "acces", 96), res(64503, "Câble Exemple", "acces", 57)],
-        serie: [410, 220, 380, 512, 460, 300, 260], bans: 830, rotation: true, etat: "bannie" },
+        serie: [410, 220, 380, 512, 460, 300, 260], bans: 830, rotation: true, etat: "bannie", premieres_etat: "hors_retention", premieres: [] },
       { id: "famille:acces_distant", famille: "acces_distant", cibles: ["telnet", "rdp", "vnc"], adresses: 2433, reseaux: 481, une: 75, le3: 94, classes: { inconnu: 31, hebergeur: 25, acces: 22, scanner_recherche: 20, proxy_loue: 2 },
         pays_top: [["US", 25], ["GB", 14], ["NL", 9]], reseaux_top: [res(64507, "Sonde Exemple", "scanner_recherche", 399), res(64508, "Accès Exemple", "acces", 169), res(64509, "Nuage Exemple B", "hebergeur", 166)],
         serie: [160, 110, 210, 150, 190, 240, 120], bans: 640, rotation: true, etat: "bannie" },

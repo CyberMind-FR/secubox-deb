@@ -724,5 +724,16 @@
   "v.sit": "Zu entscheidende Lagen ",
   "v.actif.t": "Engines mit bekanntem und aktivem Status, von denen, deren Status gelesen wird",
   "v.crb": "Eingehender und ausgehender Durchsatz über 1 h",
-  "v.monde": "Angriffsflüsse zur Box und von der Box ausgelieferte Besuche"
+  "v.monde": "Angriffsflüsse zur Box und von der Box ausgelieferte Besuche",
+  "campagnes.prem.action": "Aktion",
+  "campagnes.prem.aucune": "Kein Versuch im Protokoll: vom Detektor festgestellte Kampagne.",
+  "campagnes.prem.categorie": "Kategorie",
+  "campagnes.prem.cible": "Ziel",
+  "campagnes.prem.date": "Datum",
+  "campagnes.prem.hors_retention": "Erste Versuche außerhalb der Aufbewahrung: Die Population war bereits zu Beginn der aufbewahrten Protokolle (7 Tage) aktiv.",
+  "campagnes.prem.indisponible": "Erste Versuche nicht erfasst.",
+  "campagnes.prem.requete": "Anfrage",
+  "campagnes.prem.reseau": "Netz",
+  "campagnes.prem.titre": "Erste Versuche",
+  "campagnes.prem.titre_n": "Erste Versuche ({n})"
 }
