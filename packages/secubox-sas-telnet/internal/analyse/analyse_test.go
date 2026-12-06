@@ -88,3 +88,23 @@ func FuzzLire(f *testing.F) {
 		}
 	})
 }
+
+// Session réelle du 06/12 (adresse de documentation), TRONQUÉE : sans « fin », dernière ligne coupée.
+// Une session en cours ou close sans fin doit figurer au rapport (#4397).
+func TestSessionReelleTronqueeSansFin(t *testing.T) {
+	jsonl := `{"t":"2026-12-06T07:23:43.9Z","session":"20261206T072343Z-ec99a6689f81","type":"debut","src":"198.51.100.7","src_port":52916,"decor":"armv7"}
+{"t":"2026-12-06T07:23:44.3Z","session":"20261206T072343Z-ec99a6689f81","type":"login","utilisateur":"root","mot_de_passe":"xc3511","accepte":true}
+{"t":"2026-12-06T07:23:44.4Z","session":"20261206T072343Z-ec99a6689f81","type":"commande","commande":"echo QZ9$((3+4))","reponse":"QZ97\r\n"}
+{"t":"2026-12-06T07:23:45.0Z","session":"20261206T072343Z-ec99a6689f81","type":"comm`
+	s, err := Lire(strings.NewReader(jsonl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Terminee || !s.Accepte || len(s.Commandes) != 1 || s.Src != "198.51.100.7" {
+		t.Fatalf("session mal lue : %+v", s)
+	}
+	r := Construire([]Session{*s}, func(string) bool { return false })
+	if len(r.Sessions) != 1 {
+		t.Fatalf("session sans fin écartée du rapport : %d", len(r.Sessions))
+	}
+}
