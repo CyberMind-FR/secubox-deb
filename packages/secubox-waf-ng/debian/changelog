@@ -1,3 +1,15 @@
+secubox-waf-ng (1.76.9-1~trixie1) trixie; urgency=medium
+
+  * Campagnes et populations : repli « Premières tentatives » dans chaque carte (ref #4388). Le relevé des
+    populations (tâche de fond, cache inchangé, même route GET /populations, même garde) porte `premieres` : les
+    10 premières tentatives de la population, ordre chronologique (date, AS, opérateur, pays, cible, méthode,
+    chemin sans requête ni jeton, catégorie, gravité, action ; jamais l'adresse, jamais un compte ni la trame d'un
+    leurre) et `premieres_etat` (ok, hors_retention, aucune, indisponible). Première ligne au premier jour des
+    journaux lus : « premières tentatives hors de la rétention », aucune ligne à leur place. Réserve des journaux
+    tournés en version 5 (recalcul unique), revalidée à la relecture. Textes en en-US, de-DE, es-ES, it-IT.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:03:39 +0100
+
 secubox-waf-ng (1.76.8-1~trixie1) trixie; urgency=medium
 
   * Bêta 3 i18n, lot E7 (ref #4387) : pages Attaquants, Campagnes, Tromperie, Filtres IA, Historique,
