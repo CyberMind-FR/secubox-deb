@@ -5,6 +5,10 @@
 
 (function () {
   'use strict';
+  // Traduction (bêta 3, #4390) : français source ; i18n.js embarqué (/static/i18n.js), catalogue "static".
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
+    : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var PRET = window.sbxI18n ? window.sbxI18n.charger("static").catch(function () { return null; }) : Promise.resolve(null);
 
   // MODES COMPACTS (#1131m/#1131o) : la même page sert de widget incorporé.
   //   /mini  → lecteur + playlist + antenne, resserré (fenêtre détachée).
@@ -110,7 +114,7 @@
   function nom() {
     var n = cookie('sbx_radio_nom');
     if (!n) {
-      n = (prompt('Votre nom sur l\'antenne ?') || '').trim();
+      n = (prompt(T("nom.demande", "Votre nom sur l'antenne ?")) || '').trim();
       if (n) poseCookie('sbx_radio_nom', n);
     }
     return n;
@@ -150,7 +154,8 @@
     // barre à bullets « double bullet » — clic = choisir (manuel), sinon la
     // rotation continue (auto). Remplace l'ancien va-et-vient antenne↔playlist.
     var VUES = ['messages', 'playlist', 'proposals'], i = 0, pause = false;
-    var LAB = ['💬 Messages', '🔁 Playlist', '🗳️ Propositions'];
+    var libelles = function () { return ['💬 ' + T("vue.messages", "Messages"), '🔁 ' + T("vue.playlist", "Playlist"), '🗳️ ' + T("vue.propositions", "Propositions")]; };
+    var LAB = libelles();
     var bar = document.createElement('div'); bar.className = 'radio-slbar';
     var dots = document.createElement('div'); dots.className = 'sbx-dots auto';
     var lab = document.createElement('span'); lab.className = 'radio-sllab';
@@ -177,6 +182,11 @@
     document.addEventListener('focusin', function () { pause = true; });
     document.addEventListener('focusout', function () { pause = false; });
     pose();
+    PRET.then(function () {   // libellés traduits une fois le catalogue lu
+      LAB = libelles();
+      Array.prototype.forEach.call(dots.children, function (b, k) { b.title = LAB[k]; b.setAttribute('aria-label', LAB[k]); });
+      pose();
+    });
     setInterval(function () {
       var champ = document.activeElement;
       if (pause || (champ && champ.tagName === 'INPUT')) return;
@@ -431,8 +441,8 @@
     if (!e || e.silence) {
       ecran.classList.add('muet');
       lecteur.classList.remove('joue');
-      titre.textContent = 'Silence';
-      meta.textContent = 'Aucune piste prête — proposez-en une.';
+      titre.textContent = T("silence", "Silence");
+      meta.textContent = T("silence.meta", "Aucune piste prête — proposez-en une.");
       jauge.style.width = '0';
       ecoule.textContent = '0:00'; duree.textContent = '--:--';
       derive.textContent = '';
@@ -451,7 +461,7 @@
         ? { id: p.id, url: 'https://www.youtube.com/watch?v=' + yt, titre: p.titre || '' } : null;
       titre.textContent = p.titre || p.source;
       meta.textContent = (p.auteur ? p.auteur + ' · ' : '') +
-                         (p.coeurs ? '♥ ' + p.coeurs : 'aucun ♥');
+                         (p.coeurs ? '♥ ' + p.coeurs : T("coeurs.aucun", "aucun ♥"));
       bAime.classList.toggle('on', !!p.aime);
       pochette.innerHTML = '<span id="glyphe">💿</span>';
       poseVignette(pochette, $('glyphe'), p);
@@ -469,7 +479,7 @@
         var essai = ecran.play();
         if (essai && essai.catch) essai.catch(function () { bJouer.textContent = '▶'; armeRelance(); });
       } else {
-        bJouer.textContent = '▶'; bJouer.title = 'Écouter';
+        bJouer.textContent = '▶'; bJouer.title = T("cmd.ecouter", "Écouter");
       }
       return;
     }
@@ -500,7 +510,8 @@
     var precedents = pas.slice(0, 2).reverse();
     var avenir = (d.avenir || []).slice(0, 3);
     if (!courante && !precedents.length && !avenir.length) {
-      file.innerHTML = '<li class="vide">Rien en attente — proposez un titre.</li>';
+      file.innerHTML = '<li class="vide"></li>';
+      file.firstChild.textContent = T("file.vide", "Rien en attente — proposez un titre.");
       return;
     }
     var vues = [];
@@ -538,9 +549,9 @@
       var b = document.createElement('b');
       b.textContent = p.titre || p.source; // titre d'un tiers : jamais du balisage
       var s = document.createElement('small');
-      s.textContent = rel === 0 ? 'en cours'
-                    : p.ecarte ? (p.raison || 'écartée')
-                    : (p.en_cache ? (p.coeurs ? '♥ ' + p.coeurs : '') : 'récupération…');
+      s.textContent = rel === 0 ? T("file.encours", "en cours")
+                    : p.ecarte ? (p.raison || T("file.ecartee", "écartée"))
+                    : (p.en_cache ? (p.coeurs ? '♥ ' + p.coeurs : '') : T("file.recuperation", "récupération…"));
       nm.appendChild(b); nm.appendChild(s);
       var dr = document.createElement('span'); dr.className = 'dr';
       dr.textContent = p.duree_ms ? mmss(p.duree_ms) : '';
@@ -584,13 +595,13 @@
     var b = document.createElement('b');
     b.textContent = p.titre || p.source; // titre d'un tiers : jamais du balisage
     var s = document.createElement('small');
-    s.textContent = p.auteur || 'en attente';
+    s.textContent = p.auteur || T("attente.etat", "en attente");
     nm.appendChild(b); nm.appendChild(s);
     var vote = document.createElement('button');
     vote.type = 'button';
     vote.className = 'vote' + (p.aime ? ' on' : '');
     vote.textContent = '♥ ' + (p.coeurs || 0);
-    vote.setAttribute('aria-label', 'Voter pour ce titre');
+    vote.setAttribute('aria-label', T("attente.voter", "Voter pour ce titre"));
     vote.addEventListener('click', function () {
       nom(); // voter, c'est signer
       var poser = !vote.classList.contains('on');
@@ -609,7 +620,8 @@
     attente.innerHTML = '';
     var n = propos.length;
     if (!n) {
-      attente.innerHTML = '<li class="vide">Aucun titre en attente — proposez-en un.</li>';
+      attente.innerHTML = '<li class="vide"></li>';
+      attente.firstChild.textContent = T("attente.vide", "Aucun titre en attente — proposez-en un.");
       return;
     }
     for (var i = 0; i < Math.min(3, n); i++) {
@@ -618,7 +630,7 @@
     if (n > 3) {
       var more = document.createElement('li');
       more.className = 'plusattente';
-      more.textContent = '… ' + n + ' en attente · défilement';
+      more.textContent = T("attente.plus", "… {n} en attente · défilement", { n: n });
       attente.appendChild(more);
     }
   }
@@ -698,7 +710,7 @@
       if (r.corps.piste) {
         bAime.classList.toggle('on', r.corps.piste.aime);
         meta.textContent = (r.corps.piste.auteur ? r.corps.piste.auteur + ' · ' : '') +
-                           (r.corps.piste.coeurs ? '♥ ' + r.corps.piste.coeurs : 'aucun ♥');
+                           (r.corps.piste.coeurs ? '♥ ' + r.corps.piste.coeurs : T("coeurs.aucun", "aucun ♥"));
       }
     });
   });
@@ -722,8 +734,8 @@
       ecran.pause();
     }
   });
-  ecran.addEventListener('play', function () { bJouer.textContent = '❚❚'; bJouer.title = 'Pause'; });
-  ecran.addEventListener('pause', function () { bJouer.textContent = '▶'; bJouer.title = 'Écouter'; });
+  ecran.addEventListener('play', function () { bJouer.textContent = '❚❚'; bJouer.title = T("cmd.pause", "Pause"); });
+  ecran.addEventListener('pause', function () { bJouer.textContent = '▶'; bJouer.title = T("cmd.ecouter", "Écouter"); });
 
   // ⧉ DÉTACHER (#1131ae, revu #1266). Dans le Hall, on n'ouvre plus une fenêtre
   // détachée : on demande au Hall d'agrandir la radio dans SON viewer, en mode
@@ -755,15 +767,15 @@
     return json('/api/v1/radio/propositions', { method: 'POST', body: JSON.stringify({ source: url }) })
       .then(function (r) {
         var m = $('retour');
-        if (r.code === 409) { if (m) m.textContent = 'Cette piste a déjà été refusée.'; }
-        else if (r.code >= 400) { if (m) m.textContent = (r.corps && r.corps.error) || 'Refusé.'; }
+        if (r.code === 409) { if (m) m.textContent = T("proposer.refusee", "Cette piste a déjà été refusée."); }
+        else if (r.code >= 400) { if (m) m.textContent = (r.corps && r.corps.error) || T("proposer.refuse", "Refusé."); }
         else {
           if (champ) champ.value = '';
           if (m) m.textContent = (r.corps && r.corps.neuve)
-            ? 'Proposée — en attente de validation par le sysop.'
-            : 'Déjà connue : elle est dans la file ou à l’antenne.';
+            ? T("proposer.ok", "Proposée — en attente de validation par le sysop.")
+            : T("proposer.connue", "Déjà connue : elle est dans la file ou à l’antenne.");
           // Un mot dans le chat d'ambiance : « untel a glissé un titre ».
-          poseChat(['🎵 titre glissé dans la file']);
+          poseChat(['🎵 ' + T("proposer.chat", "titre glissé dans la file")]);
           if (typeof sonde === 'function') sonde();   // la file se rafraîchit tout de suite
         }
       });
@@ -786,7 +798,7 @@
     if (jeton) options.headers = { 'Authorization': 'Bearer ' + jeton };
     json('/api/v1/radio/chat', options)
       .then(function (r) {
-        if (r.code === 429) dire.placeholder = 'Laissez souffler l’antenne…';
+        if (r.code === 429) dire.placeholder = T("dire.souffle", "Laissez souffler l’antenne…");
         else if (r.corps.phrase) poseChat([r.corps.phrase]);
       });
   });
@@ -816,7 +828,7 @@
     proposeSource(lien, champ);
   });
 
-  sonde();
+  PRET.then(function () { sonde(); });   // premier rendu une fois le catalogue lu (borné : 1,5 s au plus)
   setInterval(sonde, PERIODE);
   // RÉACTIVITÉ : au retour d'onglet (ou du réseau), on resonde tout de suite au
   // lieu d'attendre le prochain tick — l'affichage se remet à jour aussitôt.
