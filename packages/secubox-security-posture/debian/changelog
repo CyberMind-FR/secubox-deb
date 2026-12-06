@@ -1,3 +1,12 @@
+secubox-security-posture (2.10.21-1~trixie1) trixie; urgency=medium
+
+  * Validation des règles (ref #4486) : une catégorie à mode fixé que
+    l écriture ne touche pas garde son mode hérité et ne bloque plus
+    l écriture des filtres de l IA (gk1 : product_absent_probes en escalate,
+    graine d un ancien waf-rules.json). Touchée, elle reste revalidée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:23:56 +0100
+
 secubox-security-posture (2.10.20-1~trixie1) trixie; urgency=medium
 
   * Filtres WAF de l IA en observation décidée par la box cible (ref #4486) :
