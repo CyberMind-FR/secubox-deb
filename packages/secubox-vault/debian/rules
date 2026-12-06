@@ -19,6 +19,8 @@ override_dh_auto_install:
 	install -D -m 644 -t $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/vault/i18n www/vault/i18n/*.json
 	install -d $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre
 	install -m 644 www/coffre/index.html $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre/
+	install -d $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre/i18n
+	install -m 644 www/coffre/i18n/*.json $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre/i18n/
 	install -d $(CURDIR)/debian/secubox-vault/etc/nginx/secubox.d
 	install -m 644 nginx/vault.conf $(CURDIR)/debian/secubox-vault/etc/nginx/secubox.d/
 	# Route AUSSI installee dans secubox-routes.d/ : c est le seul repertoire

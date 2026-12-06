@@ -1,0 +1,16 @@
+{
+  "vide.titre_page": "Sitio sin página de inicio — SecuBox MetaBlogizer",
+  "vide.titre": "Este sitio no tiene página de inicio",
+  "vide.resume.a": "El dominio",
+  "vide.resume.b": "está bien enrutado y bien servido: lo que falta en la raíz del sitio es",
+  "vide.resume.c": ".",
+  "vide.causes": "Las dos causas, por orden de frecuencia",
+  "vide.c1.titre": "El archivo contenía una carpeta envoltorio.",
+  "vide.c1.a": "antepone a todos sus miembros",
+  "vide.c1.b": ": el contenido queda un nivel demasiado abajo, presente pero fuera de alcance. Basta con volver a publicar: el asistente ahora desempaqueta esta carpeta.",
+  "vide.c2.titre": "Todavía no se ha depositado nada.",
+  "vide.c2.texte": "El sitio existe, su dominio está reservado, su sitio está hecho. Espera su contenido.",
+  "vide.panneau": "Abrir el panel MetaBlogizer",
+  "vide.note.a": "Esta página no sustituye ningún contenido: desaparece en cuanto existe un",
+  "vide.note.b": "."
+}

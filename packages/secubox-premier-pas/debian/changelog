@@ -1,3 +1,10 @@
+secubox-premier-pas (0.9.24-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F4 : panneau maître « Boxes à préparer » traduit (catalogue premier-pas-maitre, 5 langues,
+    installé par debian/rules) ; dates relatives et messages par la langue active (ref #4378).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:47:56 +0100
+
 secubox-premier-pas (0.9.23-1~trixie1) trixie; urgency=medium
 
   * Bêta 3 : Premier Pas en anglais (en-US), langue choisie au premier écran appliquée tout de suite ; français inchangé (ref #4333).

@@ -1,3 +1,11 @@
+secubox-vault (2.1.15-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F4 : « Mon coffre » (servi par le Hall) traduit par /shared/i18n.js, même origine, CSP du
+    Hall inchangée ; catalogue coffre installé. Page OpenPGP (pgp.<domaine>) non traduite : sans interface,
+    ses erreurs sont des codes rendus au webmail (ref #4378).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:47:56 +0100
+
 secubox-vault (2.1.14-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

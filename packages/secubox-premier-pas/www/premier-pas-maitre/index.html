@@ -10,7 +10,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — Boxes à préparer</title>
+<title data-i18n="pm.titre_page">SecuBox — Boxes à préparer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/hybrid-skin.css">
@@ -70,65 +70,66 @@ label.auto{display:flex;gap:8px;align-items:flex-start;margin-top:.7rem;font-siz
 </head>
 <body class="hybrid-dark">
 <nav class="sidebar" id="sidebar"></nav>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/sidebar.js"></script>
 <main class="main">
   <header class="header">
-    <div><h1>🧭 Boxes à préparer</h1>
-      <div class="sub">Préparez le profil d'une future SecuBox, exportez-le (clé USB « SBXPROFIL », /boot/secubox/profil.toml) ou poussez-le à la box neuve : le maître repère les box neuves du réseau et prend leur session distante (sans code), ou utilise le code affiché sur leur écran. Elle l'applique après validation de la personne devant elle — ou tout de suite en mode forcé, avec une alerte à l'écran.</div></div>
-    <button class="btn" id="nouveau">➕ Nouvelle box</button>
+    <div><h1>🧭 <span data-i18n="pm.titre">Boxes à préparer</span></h1>
+      <div class="sub" data-i18n="pm.sous_titre">Préparez le profil d'une future SecuBox, exportez-le (clé USB « SBXPROFIL », /boot/secubox/profil.toml) ou poussez-le à la box neuve : le maître repère les box neuves du réseau et prend leur session distante (sans code), ou utilise le code affiché sur leur écran. Elle l'applique après validation de la personne devant elle — ou tout de suite en mode forcé, avec une alerte à l'écran.</div></div>
+    <button class="btn" id="nouveau">➕ <span data-i18n="pm.nouvelle">Nouvelle box</span></button>
   </header>
 
   <div class="grille">
-    <section class="card" id="detection"><h3>📡 Boîtes détectées</h3>
-      <div class="liste" id="boxes" aria-live="polite"><div class="etat">Analyse en cours…</div></div>
-      <div class="actions"><button class="btn" id="analyser" type="button">🔍 Analyser le réseau</button></div>
-      <label class="auto"><input type="checkbox" id="auto"> Pousser automatiquement aux box neuves
-        <small>profil sélectionné, mode « remplir » ou « proposer » (jamais « forcer »), une seule tentative par box</small></label>
+    <section class="card" id="detection"><h3>📡 <span data-i18n="pm.detectees">Boîtes détectées</span></h3>
+      <div class="liste" id="boxes" aria-live="polite"><div class="etat" data-i18n="pm.analyse">Analyse en cours…</div></div>
+      <div class="actions"><button class="btn" id="analyser" type="button">🔍 <span data-i18n="pm.analyser">Analyser le réseau</span></button></div>
+      <label class="auto"><input type="checkbox" id="auto"> <span data-i18n="pm.auto">Pousser automatiquement aux box neuves</span>
+        <small data-i18n="pm.auto.s">profil sélectionné, mode « remplir » ou « proposer » (jamais « forcer »), une seule tentative par box</small></label>
       <div class="etat" id="detNote"></div>
     </section>
-    <section class="card"><h3>📋 Profils préparés</h3><div class="liste" id="liste"></div></section>
+    <section class="card"><h3>📋 <span data-i18n="pm.profils">Profils préparés</span></h3><div class="liste" id="liste"></div></section>
 
     <section class="card" id="edition">
       <h3 id="titre-ed">Nouvelle box</h3>
       <form id="f" autocomplete="off">
-        <fieldset><legend>Box</legend>
-          <label>Nom<input id="f-nom" required pattern="[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" placeholder="gk3"></label>
-          <label>Fuseau<input id="f-fuseau" value="Europe/Paris"></label>
-          <label>Langue<select id="f-langue"><option value="fr">fr</option><option value="en">en</option></select></label>
+        <fieldset><legend data-i18n="pm.lg.box">Box</legend>
+          <label><span data-i18n="pm.nom">Nom</span><input id="f-nom" required pattern="[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" placeholder="gk3"></label>
+          <label><span data-i18n="pm.fuseau">Fuseau</span><input id="f-fuseau" value="Europe/Paris"></label>
+          <label><span data-i18n="pm.langue">Langue</span><select id="f-langue"><option value="fr">fr</option><option value="en">en</option></select></label>
         </fieldset>
-        <fieldset><legend>Administrateur</legend>
-          <label>Mot de passe<input id="f-mdp" type="password" autocomplete="new-password" placeholder="vide = « demander » à l'écran"></label>
-          <label>Encore<input id="f-mdp2" type="password" autocomplete="new-password"></label>
-          <label>Actuel<input id="f-mdp-etat" disabled value="demander"></label>
+        <fieldset><legend data-i18n="pm.lg.admin">Administrateur</legend>
+          <label><span data-i18n="pm.mdp">Mot de passe</span><input id="f-mdp" type="password" autocomplete="new-password" placeholder="vide = « demander » à l'écran" data-i18n-attr="placeholder:pm.mdp.ph"></label>
+          <label><span data-i18n="pm.mdp2">Encore</span><input id="f-mdp2" type="password" autocomplete="new-password"></label>
+          <label><span data-i18n="pm.actuel">Actuel</span><input id="f-mdp-etat" disabled value="demander"></label>
         </fieldset>
-        <fieldset><legend>Réseau</legend>
-          <label>Mode<select id="f-mode"><option value="routeur">routeur</option><option value="pont">pont</option><option value="lan">LAN seul</option></select></label>
-          <label id="l-dom">Domaine<input id="f-domaine" placeholder="gk3.secubox.in"></label>
+        <fieldset><legend data-i18n="pm.lg.reseau">Réseau</legend>
+          <label><span data-i18n="pm.mode">Mode</span><select id="f-mode"><option value="routeur" data-i18n="pm.mode.routeur">routeur</option><option value="pont" data-i18n="pm.mode.pont">pont</option><option value="lan" data-i18n="pm.mode.lan">LAN seul</option></select></label>
+          <label id="l-dom"><span data-i18n="pm.domaine">Domaine</span><input id="f-domaine" placeholder="gk3.secubox.in"></label>
         </fieldset>
-        <fieldset><legend>Services · maillage · mises à jour</legend>
-          <label>Profil de services<input id="f-profil" value="actuel" list="l-profils"></label><datalist id="l-profils"><option value="actuel">Garder les modules actuels</option><option value="secure-gateway"><option value="minimal"><option value="mobile"><option value="lite"><option value="full"><option value="distante"><option value="isp"><option value="media-lab"></datalist>
-          <label>Maillage<select id="f-maillage"><option value="rejoindre">rejoindre cette box</option><option value="premiere">première box</option><option value="plus_tard">plus tard</option></select></label>
-          <label>Mises à jour<select id="f-auto"><option value="oui">automatiques</option><option value="non">sur validation</option></select></label>
-          <label>Heure<input id="f-heure" value="03:00"></label>
+        <fieldset><legend data-i18n="pm.lg.services">Services · maillage · mises à jour</legend>
+          <label><span data-i18n="pm.profil_services">Profil de services</span><input id="f-profil" value="actuel" list="l-profils"></label><datalist id="l-profils"><option value="actuel" data-i18n="pm.garder">Garder les modules actuels</option><option value="secure-gateway"><option value="minimal"><option value="mobile"><option value="lite"><option value="full"><option value="distante"><option value="isp"><option value="media-lab"></datalist>
+          <label><span data-i18n="pm.maillage">Maillage</span><select id="f-maillage"><option value="rejoindre" data-i18n="pm.maillage.rejoindre">rejoindre cette box</option><option value="premiere" data-i18n="pm.maillage.premiere">première box</option><option value="plus_tard" data-i18n="pm.maillage.plus_tard">plus tard</option></select></label>
+          <label><span data-i18n="pm.maj">Mises à jour</span><select id="f-auto"><option value="oui" data-i18n="pm.maj.oui">automatiques</option><option value="non" data-i18n="pm.maj.non">sur validation</option></select></label>
+          <label><span data-i18n="pm.heure">Heure</span><input id="f-heure" value="03:00"></label>
         </fieldset>
         <div class="actions">
-          <button class="btn primary" type="submit">💾 Enregistrer</button>
-          <button class="btn" type="button" id="exporter">⬇️ Exporter profil.toml</button>
+          <button class="btn primary" type="submit">💾 <span data-i18n="pm.enregistrer">Enregistrer</span></button>
+          <button class="btn" type="button" id="exporter">⬇️ <span data-i18n="pm.exporter">Exporter profil.toml</span></button>
           <button class="btn danger" type="button" id="supprimer">🗑️ Supprimer</button>
         </div>
         <div class="etat" id="examen"></div>
       </form>
 
-      <h3 style="margin-top:1.2rem">🤝 Pousser à la box neuve</h3>
-      <fieldset><legend>Box neuve</legend>
-        <label>Adresse (LAN ou maillage)<input id="p-adr" inputmode="decimal" placeholder="192.168.1.60"></label>
-        <label>Code affiché sur son écran <small>(facultatif : vide = session distante)</small><input id="p-code" spellcheck="false" placeholder="vide : le maître prend la session distante"></label>
-        <label>Mode<select id="p-mode">
-          <option value="proposer">proposer — l'utilisateur valide</option>
-          <option value="forcer">forcer — appliquer, avec alerte</option>
-          <option value="remplir">remplir seulement</option></select></label>
+      <h3 style="margin-top:1.2rem">🤝 <span data-i18n="pm.pousser_titre">Pousser à la box neuve</span></h3>
+      <fieldset><legend data-i18n="pm.lg.neuve">Box neuve</legend>
+        <label><span data-i18n="pm.adresse">Adresse (LAN ou maillage)</span><input id="p-adr" inputmode="decimal" placeholder="192.168.1.60"></label>
+        <label><span data-i18n="pm.code">Code affiché sur son écran</span> <small data-i18n="pm.code.s">(facultatif : vide = session distante)</small><input id="p-code" spellcheck="false" placeholder="vide : le maître prend la session distante" data-i18n-attr="placeholder:pm.code.ph"></label>
+        <label><span data-i18n="pm.mode">Mode</span><select id="p-mode">
+          <option value="proposer" data-i18n="pm.pmode.proposer">proposer — l'utilisateur valide</option>
+          <option value="forcer" data-i18n="pm.pmode.forcer">forcer — appliquer, avec alerte</option>
+          <option value="remplir" data-i18n="pm.pmode.remplir">remplir seulement</option></select></label>
       </fieldset>
-      <div class="actions"><button class="btn primary" id="pousser">🤝 Pousser</button></div>
+      <div class="actions"><button class="btn primary" id="pousser">🤝 <span data-i18n="pm.pousser">Pousser</span></button></div>
       <div class="etat" id="suivi"></div>
     </section>
   </div>
@@ -141,6 +142,8 @@ const API = "/api/v1/premier-pas";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let courant = null, suiviT = null;
+// Traduction (bêta 3, #4378) : catalogue /premier-pas-maitre/i18n/ ; sans /shared/i18n.js, le français.
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
 
 function toast(m, err) { const t = $("#toast"); t.textContent = m; t.className = "toast" + (err ? " error" : ""); t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = "none", 3500); }
 async function api(chemin, opts = {}) {
@@ -157,9 +160,9 @@ async function liste() {
   try { l = (await api("/maitre/profils")).profils; }
   catch (e) { $("#liste").innerHTML = `<div class="etat">${esc(e.message)}</div>`; return; }
   $("#liste").innerHTML = l.map(p => `<div class="ligne ${p.complet ? "ok" : "ko"} ${p.nom === courant ? "sel" : ""}" data-n="${esc(p.nom)}">
-      <span>${p.complet ? "🟢" : "🟠"}</span><b>${esc(p.nom)}</b><span class="pill ${p.complet ? "p-ok" : "p-ko"}">${p.complet ? "prêt" : "à compléter"}</span>
-      <small>${esc((p.profil.reseau || {}).mode || "—")} · ${esc((p.profil.services || {}).profil || "—")} · maillage ${esc((p.profil.maillage || {}).mode || "—")}${p.complet ? "" : " · reprendre à " + esc(p.reprendre)}</small></div>`).join("")
-    || `<div class="etat">Aucun profil. « Nouvelle box » pour en préparer un.</div>`;
+      <span>${p.complet ? "🟢" : "🟠"}</span><b>${esc(p.nom)}</b><span class="pill ${p.complet ? "p-ok" : "p-ko"}">${p.complet ? esc(T("pm.pret", "prêt")) : esc(T("pm.a_completer", "à compléter"))}</span>
+      <small>${esc((p.profil.reseau || {}).mode || "—")} · ${esc((p.profil.services || {}).profil || "—")} · ${esc(T("pm.maillage_min", "maillage"))} ${esc((p.profil.maillage || {}).mode || "—")}${p.complet ? "" : " · " + esc(T("pm.reprendre", "reprendre à {etape}", {etape: p.reprendre}))}</small></div>`).join("")
+    || `<div class="etat">${esc(T("pm.aucun_profil", "Aucun profil. « Nouvelle box » pour en préparer un."))}</div>`;
   document.querySelectorAll(".ligne").forEach(x => x.onclick = () => ouvre(x.dataset.n));
 }
 
@@ -181,7 +184,7 @@ async function ouvre(nom) {
 }
 
 function nouveau() {
-  courant = null; $("#f").reset(); $("#f-nom").disabled = false; $("#titre-ed").textContent = "Nouvelle box";
+  courant = null; $("#f").reset(); $("#f-nom").disabled = false; $("#titre-ed").textContent = T("pm.nouvelle", "Nouvelle box");
   $("#f-mdp-etat").value = "demander"; $("#examen").textContent = ""; visibilite(); liste();
 }
 
@@ -209,20 +212,20 @@ $("#f").onsubmit = async ev => {
     if (prof.maillage.mode === "rejoindre") Object.assign(prof.maillage, await invitation());
     const r = await api("/maitre/profils/" + encodeURIComponent(nom), {method: "PUT", body: JSON.stringify(prof)});
     $("#f-mdp").value = $("#f-mdp2").value = "";
-    $("#examen").textContent = r.complet ? "✓ Profil complet : applicable sans écran."
-      : "À compléter : " + r.reprendre + (Object.keys(r.erreurs).length ? "\n" + Object.entries(r.erreurs).map(([k, v]) => `✗ ${k} : ${v}`).join("\n") : "");
-    toast("Profil « " + nom + " » enregistré");
+    $("#examen").textContent = r.complet ? T("pm.complet", "✓ Profil complet : applicable sans écran.")
+      : T("pm.a_completer_n", "À compléter : {etape}", {etape: r.reprendre}) + (Object.keys(r.erreurs).length ? "\n" + Object.entries(r.erreurs).map(([k, v]) => `✗ ${k} : ${v}`).join("\n") : "");
+    toast(T("pm.enregistre", "Profil « {nom} » enregistré", {nom}));
     await ouvre(nom);
   } catch (e) { toast(e.message, true); }
 };
 
 $("#exporter").onclick = async () => {
-  if (!courant) return toast("Enregistrez d'abord le profil.", true);
+  if (!courant) return toast(T("pm.enregistrez", "Enregistrez d'abord le profil."), true);
   try {
     const t = await api("/maitre/profils/" + encodeURIComponent(courant) + "/export");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([t], {type: "text/plain"})); a.download = "profil.toml"; a.click();
-    toast("profil.toml exporté — à poser sur la clé SBXPROFIL ou dans /boot/secubox/");
+    toast(T("pm.exporte", "profil.toml exporté — à poser sur la clé SBXPROFIL ou dans /boot/secubox/"));
   } catch (e) { toast(e.message, true); }
 };
 
@@ -230,23 +233,23 @@ $("#exporter").onclick = async () => {
 $("#supprimer").onclick = async ev => {
   if (!courant) return;
   const b = ev.currentTarget;
-  if (b.dataset.arme !== "1") { b.dataset.arme = "1"; b.textContent = "🗑️ Confirmer ?"; setTimeout(() => { b.dataset.arme = ""; b.textContent = "🗑️ Supprimer"; }, 4000); return; }
-  try { await api("/maitre/profils/" + encodeURIComponent(courant), {method: "DELETE"}); toast("Profil supprimé"); nouveau(); }
+  if (b.dataset.arme !== "1") { b.dataset.arme = "1"; b.textContent = "🗑️ " + T("pm.confirmer", "Confirmer ?"); setTimeout(() => { b.dataset.arme = ""; b.textContent = "🗑️ " + T("pm.supprimer", "Supprimer"); }, 4000); return; }
+  try { await api("/maitre/profils/" + encodeURIComponent(courant), {method: "DELETE"}); toast(T("pm.supprime", "Profil supprimé")); nouveau(); }
   catch (e) { toast(e.message, true); }
 };
 
 $("#pousser").onclick = async () => {
-  if (!courant) return toast("Choisissez un profil.", true);
+  if (!courant) return toast(T("pm.choisissez", "Choisissez un profil."), true);
   const mode = $("#p-mode").value;
   $("#pousser").disabled = true;
   try {
     const r = await api("/maitre/pousser", {method: "POST", body: JSON.stringify(
       {nom: courant, adresse: $("#p-adr").value, code: $("#p-code").value, mode})});
-    if (!r.ok) { $("#suivi").textContent = `✗ Arrêt à « ${r.arret} » : ${r.detail}`; return; }
+    if (!r.ok) { $("#suivi").textContent = "✗ " + T("pm.arret", "Arrêt à « {etape} » : {detail}", {etape: r.arret, detail: r.detail}); return; }
     const pr = r.proposition || {};
-    $("#suivi").textContent = `✓ ${r.faites.length} étapes remplies.` + (pr.erreur ? `\n✗ ${pr.erreur}` :
-      mode === "proposer" ? "\n⏳ En attente de la validation de la personne devant la box." :
-      mode === "forcer" ? "\n⚠️ Application imposée : la box l'annonce à l'écran." : "");
+    $("#suivi").textContent = "✓ " + T("pm.etapes", "{n} étapes remplies.", {n: r.faites.length}) + (pr.erreur ? `\n✗ ${pr.erreur}` :
+      mode === "proposer" ? "\n⏳ " + T("pm.attente", "En attente de la validation de la personne devant la box.") :
+      mode === "forcer" ? "\n⚠️ " + T("pm.imposee", "Application imposée : la box l'annonce à l'écran.") : "");
     suivre($("#p-adr").value);
   } catch (e) { toast(e.message, true); }
   finally { $("#pousser").disabled = false; }
@@ -258,9 +261,9 @@ function suivre(adr) {
     try {
       const e = await api("/maitre/distant?adresse=" + encodeURIComponent(adr));
       const p = e.proposition || {}, m = e.moteur || {};
-      const st = e.fait ? "🟢 configurée" : p.statut === "refusee" ? "🔴 proposition refusée"
-        : p.statut === "en_attente" ? "🟡 en attente de validation"
-        : m.phase === "echec" ? `🔴 arrêt à « ${m.etape} » : ${m.erreur}`
+      const st = e.fait ? "🟢 " + T("pm.st.configuree", "configurée") : p.statut === "refusee" ? "🔴 " + T("pm.st.refusee", "proposition refusée")
+        : p.statut === "en_attente" ? "🟡 " + T("pm.st.attente", "en attente de validation")
+        : m.phase === "echec" ? "🔴 " + T("pm.st.arret", "arrêt à « {etape} » : {detail}", {etape: m.etape, detail: m.erreur})
         : m.phase === "application" ? `⏳ ${m.action} (${m.n}/${m.total})` : "…";
       $("#suivi").innerHTML = `<div>${esc(st)}</div><div class="pas">${e.etapes.map(x => `<span class="${x.statut === "pret" ? "ok" : ""}">${esc(x.libelle)}</span>`).join("")}</div>`;
       if (e.fait || p.statut === "refusee" || m.phase === "echec") return;
@@ -271,23 +274,24 @@ function suivre(adr) {
 }
 
 // ── Détection des box neuves (#2728) : le maître les repère, les liste, leur pousse le profil par la session distante ──
-const ETATS = {nouvelle: ["🆕", "nouvelle"], preparee: ["📨", "profil envoyé"], configuree: ["🟢", "configurée"]};
+const ETATS = {nouvelle: ["🆕", "nouvelle", "pm.etat.nouvelle"], preparee: ["📨", "profil envoyé", "pm.etat.preparee"], configuree: ["🟢", "configurée", "pm.st.configuree"]};
+void [T("pm.etat.nouvelle", "nouvelle"), T("pm.etat.preparee", "profil envoyé")];   // clés construites, lues par scripts/i18n-completude.py
 let reglages = {auto: false, profil: "", mode: "remplir"};
 
-function depuis(s) { const d = Math.max(0, Math.round(Date.now() / 1000 - s)); return d < 90 ? `il y a ${d} s` : d < 5400 ? `il y a ${Math.round(d / 60)} min` : `il y a ${Math.round(d / 3600)} h`; }
+function depuis(s) { const d = Math.max(0, Math.round(Date.now() / 1000 - s)); return d < 90 ? T("pm.il_y_a_s", "il y a {n} s", {n: d}) : d < 5400 ? T("pm.il_y_a_min", "il y a {n} min", {n: Math.round(d / 60)}) : T("pm.il_y_a_h", "il y a {n} h", {n: Math.round(d / 3600)}); }
 
 function rendBoxes(r) {
   reglages = r.reglages || reglages;
   $("#auto").checked = !!reglages.auto;
   const l = r.boxes || [];
   $("#boxes").innerHTML = l.length ? l.map(b => {
-    const [ic, lib] = ETATS[b.etat] || ["❔", b.etat], d = b.dernier;
+    const [ic, libFr, cle] = ETATS[b.etat] || ["❔", b.etat, ""], lib = cle ? T(cle, libFr) : libFr, d = b.dernier;
     return `<div class="det ${esc(b.etat)}" data-adr="${esc(b.adresse)}">
       <span>${ic}</span><span><b>${esc(b.adresse)}</b> ${b.nom ? "· " + esc(b.nom) : ""}</span>
-      <span class="btns">${b.etat === "configuree" ? "" : `<button class="btn" type="button" data-act="preparer">📨 Préparer</button>`}<button class="btn" type="button" data-act="oublier" title="Oublier cette box">✖</button></span>
-      <small>${esc(lib)} · vue ${esc(depuis(b.derniere_vue || 0))}${d ? ` · dernier envoi : ${d.ok ? "✓" : "✗"} ${esc(d.profil)} (${esc(d.mode)}${d.auto ? ", automatique" : ""})${d.arret ? " — " + esc(d.arret) : ""}` : ""}</small></div>`;
-  }).join("") : `<div class="etat">Aucune box SecuBox détectée sur le réseau local ou le maillage.</div>`;
-  $("#detNote").textContent = reglages.auto ? `Envoi automatique actif : profil « ${reglages.profil} », mode ${reglages.mode}.` : "";
+      <span class="btns">${b.etat === "configuree" ? "" : `<button class="btn" type="button" data-act="preparer">📨 ${esc(T("pm.preparer", "Préparer"))}</button>`}<button class="btn" type="button" data-act="oublier" title="${esc(T("pm.oublier", "Oublier cette box"))}">✖</button></span>
+      <small>${esc(lib)} · ${esc(T("pm.vue", "vue {quand}", {quand: depuis(b.derniere_vue || 0)}))}${d ? ` · ${esc(T("pm.dernier_envoi", "dernier envoi :"))} ${d.ok ? "✓" : "✗"} ${esc(d.profil)} (${esc(d.mode)}${d.auto ? ", " + esc(T("pm.automatique", "automatique")) : ""})${d.arret ? " — " + esc(d.arret) : ""}` : ""}</small></div>`;
+  }).join("") : `<div class="etat">${esc(T("pm.aucune_box", "Aucune box SecuBox détectée sur le réseau local ou le maillage."))}</div>`;
+  $("#detNote").textContent = reglages.auto ? T("pm.auto_actif", "Envoi automatique actif : profil « {profil} », mode {mode}.", {profil: reglages.profil, mode: reglages.mode}) : "";
   document.querySelectorAll("#boxes [data-act]").forEach(x => x.onclick = () => action(x.closest(".det").dataset.adr, x.dataset.act));
 }
 
@@ -298,12 +302,12 @@ async function detecte(analyse) {
 
 async function action(adr, act) {
   if (act === "oublier") { try { await api("/maitre/decouverte/" + encodeURIComponent(adr), {method: "DELETE"}); detecte(false); } catch (e) { toast(e.message, true); } return; }
-  if (!courant) return toast("Choisissez d'abord un profil dans « Profils préparés ».", true);
+  if (!courant) return toast(T("pm.choisissez_dabord", "Choisissez d'abord un profil dans « Profils préparés »."), true);
   const mode = $("#p-mode").value;
-  $("#suivi").textContent = `Envoi du profil « ${courant} » à ${adr}…`;
+  $("#suivi").textContent = T("pm.envoi", "Envoi du profil « {nom} » à {adr}…", {nom: courant, adr});
   try {
     const r = await api("/maitre/decouverte/preparer", {method: "POST", body: JSON.stringify({adresse: adr, nom: courant, mode})});
-    $("#suivi").textContent = r.ok ? `✓ ${r.faites.length} étapes remplies sur ${adr} (session distante, sans code).` : `✗ Arrêt à « ${r.arret} » : ${r.detail}`;
+    $("#suivi").textContent = r.ok ? "✓ " + T("pm.etapes_sur", "{n} étapes remplies sur {adr} (session distante, sans code).", {n: r.faites.length, adr}) : "✗ " + T("pm.arret", "Arrêt à « {etape} » : {detail}", {etape: r.arret, detail: r.detail});
     if (r.ok) suivre(adr);
   } catch (e) { $("#suivi").textContent = "✗ " + e.message; toast(e.message, true); }
   detecte(false);
@@ -317,13 +321,12 @@ $("#auto").onchange = async () => {
     rendBoxes({boxes: (await api("/maitre/decouverte")).boxes, reglages: rg});
   } catch (e) { $("#auto").checked = !!reglages.auto; toast(e.message, true); }
 };
-detecte(true);
+Promise.resolve(window.sbxI18n && window.sbxI18n.charger("premier-pas-maitre")).catch(() => {}).then(() => { if (!courant) $("#titre-ed").textContent = T("pm.nouvelle", "Nouvelle box"); $("#supprimer").textContent = "🗑️ " + T("pm.supprimer", "Supprimer"); detecte(true); liste(); });
 setInterval(() => { if (!document.hidden) detecte(true); }, 60000);
 
 $("#nouveau").onclick = nouveau;
 $("#f-mode").onchange = visibilite;
 visibilite();
-liste();
 </script>
 </body>
 </html>

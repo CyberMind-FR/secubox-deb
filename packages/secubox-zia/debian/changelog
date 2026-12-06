@@ -1,3 +1,11 @@
+secubox-zia (0.4.7-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F4 : carte /micro (micro.html) et saisie vocale (voix.js) traduites en en-US, de-DE, es-ES,
+    it-IT par /shared/i18n.js et le catalogue zia ; les suggestions envoient toujours la phrase française
+    au moteur local (ref #4378).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:47:56 +0100
+
 secubox-zia (0.4.6-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

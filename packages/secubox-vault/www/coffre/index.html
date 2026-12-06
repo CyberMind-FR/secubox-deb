@@ -18,7 +18,8 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon coffre</title>
+<script src="/shared/i18n.js"></script>
+<title data-i18n="cf.titre">Mon coffre</title>
 <style>
   [hidden]{display:none!important}   /* un `display:flex` d'auteur ne doit pas annuler `hidden` (#2146) */
   :root{ --fond:#ffffff; --texte:#131722; --muted:#5b6478; --faint:#8a93a6; --line:#e2e6f0;
@@ -65,86 +66,85 @@
   .msg{font-size:.78rem;min-height:1.1em} .msg.ok{color:var(--up)} .msg.ko{color:var(--hot)}
 </style>
 <main>
-  <div class="h"><span>🔐</span><b>Mon coffre</b><span class="etat" id="etat">…</span></div>
-  <p class="note" id="intro">Votre compartiment dans le Coffre de la box. Il s'ouvre avec <b>votre</b> serrure
+  <div class="h"><span>🔐</span><b data-i18n="cf.titre">Mon coffre</b><span class="etat" id="etat">…</span></div>
+  <p class="note" id="intro" data-i18n="cf.intro">Votre compartiment dans le Coffre de la box. Il s'ouvre avec votre serrure
     (votre connexion, une phrase, ou une clé d'appareil) — pas même un administrateur n'y lit.</p>
 
   <section id="s-indispo" hidden><p class="note" id="indispo"></p></section>
 
   <section id="s-creer" hidden>
-    <h2>Créer ma serrure</h2>
-    <p class="note">Une phrase d'au moins 12 caractères. Personne ne pourra la retrouver pour vous : sans
-      elle (ni une clé d'appareil ajoutée ensuite), le contenu de votre compartiment est perdu.<br>
-      Plus simple : <b>reconnectez-vous</b> pendant que le Coffre de la box est ouvert — votre mot de passe de
+    <h2 data-i18n="cf.creer.t">Créer ma serrure</h2>
+    <p data-i18n="cf.creer.note" class="note">Une phrase d'au moins 12 caractères. Personne ne pourra la retrouver pour vous : sans
+      elle (ni une clé d'appareil ajoutée ensuite), le contenu de votre compartiment est perdu. Plus simple : reconnectez-vous pendant que le Coffre de la box est ouvert — votre mot de passe de
       connexion crée et ouvre alors votre compartiment, sans phrase de plus.</p>
-    <label for="c-phrase">Phrase</label><input id="c-phrase" type="password" autocomplete="new-password">
-    <label for="c-phrase2">La même, encore</label><input id="c-phrase2" type="password" autocomplete="new-password">
-    <div class="rang"><button class="pr" id="b-creer">Créer</button></div>
+    <label data-i18n="cf.phrase" for="c-phrase">Phrase</label><input id="c-phrase" type="password" autocomplete="new-password">
+    <label data-i18n="cf.phrase2" for="c-phrase2">La même, encore</label><input id="c-phrase2" type="password" autocomplete="new-password">
+    <div class="rang"><button data-i18n="cf.creer" class="pr" id="b-creer">Créer</button></div>
   </section>
 
   <section id="s-ouvrir" hidden>
-    <h2>Ouvrir mon compartiment</h2>
+    <h2 data-i18n="cf.ouvrir.t">Ouvrir mon compartiment</h2>
     <form id="f-ouvrir" class="rang" style="flex-direction:column;align-items:stretch">
-      <label for="o-phrase">Ma phrase</label>
+      <label data-i18n="cf.ma_phrase" for="o-phrase">Ma phrase</label>
       <input id="o-phrase" type="password" autocomplete="current-password">
-      <div class="rang"><button class="pr" type="submit">Ouvrir</button>
-        <button type="button" id="b-cle" hidden>🔑 Avec ma clé d'appareil</button></div>
+      <div class="rang"><button data-i18n="cf.ouvrir" class="pr" type="submit">Ouvrir</button>
+        <button type="button" id="b-cle" hidden>🔑 <span data-i18n="cf.avec_cle">Avec ma clé d'appareil</span></button></div>
     </form>
   </section>
 
   <section id="s-dedans" hidden>
-    <div class="rang"><h2 style="flex:1">Mes secrets</h2><button id="b-verrouiller">🔒 Verrouiller</button></div>
+    <div class="rang"><h2 data-i18n="cf.secrets" style="flex:1">Mes secrets</h2><button id="b-verrouiller">🔒 <span data-i18n="cf.verrouiller">Verrouiller</span></button></div>
     <ul id="secrets"></ul>
-    <label for="n-nom">Nom (minuscules, chiffres, . _ -)</label>
-    <input id="n-nom" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{0,63}" placeholder="ex. gpg-cle-privee">
-    <label for="n-val">Valeur</label><textarea id="n-val" maxlength="65536"></textarea>
-    <div class="rang"><button class="pr" id="b-ranger">Ranger</button></div>
+    <label data-i18n="cf.nom" for="n-nom">Nom (minuscules, chiffres, . _ -)</label>
+    <input id="n-nom" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{0,63}" placeholder="ex. gpg-cle-privee" data-i18n-attr="placeholder:cf.nom.ph">
+    <label data-i18n="cf.valeur" for="n-val">Valeur</label><textarea id="n-val" maxlength="65536"></textarea>
+    <div class="rang"><button data-i18n="cf.ranger" class="pr" id="b-ranger">Ranger</button></div>
 
-    <h2>Ma clé OpenPGP</h2>
+    <h2 data-i18n="cf.pgp.t">Ma clé OpenPGP</h2>
     <div id="pgp-absente" style="display:flex;flex-direction:column;gap:.45rem">
-      <p class="note">Une paire de clés pour signer et chiffrer vos courriels, née sur la box et rangée ici.
+      <p data-i18n="cf.pgp.note" class="note">Une paire de clés pour signer et chiffrer vos courriels, née sur la box et rangée ici.
         Relisez la clé secrète (« voir ») pour l'importer dans votre client, qui lui posera une phrase.</p>
-      <label for="pgp-nom">Nom affiché</label><input id="pgp-nom" maxlength="64">
-      <label for="pgp-courriel">Adresse de courriel</label><input id="pgp-courriel" type="email" maxlength="254">
-      <div class="rang"><button id="b-pgp">Créer ma clé</button></div>
+      <label data-i18n="cf.pgp.nom" for="pgp-nom">Nom affiché</label><input id="pgp-nom" maxlength="64">
+      <label data-i18n="cf.pgp.courriel" for="pgp-courriel">Adresse de courriel</label><input id="pgp-courriel" type="email" maxlength="254">
+      <div class="rang"><button data-i18n="cf.pgp.creer" id="b-pgp">Créer ma clé</button></div>
     </div>
     <div id="pgp-presente" hidden style="display:flex;flex-direction:column;gap:.45rem">
-      <p class="note">Votre clé est dans votre coffre : <b>openpgp-publique</b> à partager,
-        <b>openpgp-secrete</b> pour votre client de courriel seulement.</p>
-      <div class="rang"><button id="b-pgp-publier">📢 Publier ma clé publique dans l'annuaire de la box</button></div>
+      <p data-i18n="cf.pgp.presente" class="note">Votre clé est dans votre coffre : openpgp-publique à partager,
+        openpgp-secrete pour votre client de courriel seulement.</p>
+      <div class="rang"><button id="b-pgp-publier">📢 <span data-i18n="cf.pgp.publier">Publier ma clé publique dans l'annuaire de la box</span></button></div>
     </div>
 
-    <h2>Mes serrures</h2>
+    <h2 data-i18n="cf.serrures">Mes serrures</h2>
     <ul id="serrures"></ul>
-    <label for="s-phrase">Ajouter une phrase</label>
+    <label data-i18n="cf.ajout_phrase" for="s-phrase">Ajouter une phrase</label>
     <input id="s-phrase" type="password" autocomplete="new-password">
-    <div class="rang"><button id="b-ajout-phrase">➕ Phrase</button>
-      <button id="b-ajout-cle">➕ Clé d'appareil (FIDO, Touch ID, téléphone)</button></div>
+    <div class="rang"><button id="b-ajout-phrase">➕ <span data-i18n="cf.plus_phrase">Phrase</span></button>
+      <button id="b-ajout-cle">➕ <span data-i18n="cf.plus_cle">Clé d'appareil (FIDO, Touch ID, téléphone)</span></button></div>
     <div id="relier" hidden style="display:none;flex-direction:column;gap:.45rem">
-      <label for="s-mdp">Relier mon mot de passe de connexion</label>
-      <p class="note">Une fois relié, votre connexion ouvre ce compartiment sans phrase (le Coffre de la box doit
+      <label data-i18n="cf.relier.t" for="s-mdp">Relier mon mot de passe de connexion</label>
+      <p data-i18n="cf.relier.note" class="note">Une fois relié, votre connexion ouvre ce compartiment sans phrase (le Coffre de la box doit
         aussi être ouvert). Le mot de passe est vérifié, puis oublié : seule une serrure en reste.</p>
       <input id="s-mdp" type="password" autocomplete="current-password">
-      <div class="rang"><button id="b-relier">🔗 Relier ma connexion</button></div>
+      <div class="rang"><button id="b-relier">🔗 <span data-i18n="cf.relier">Relier ma connexion</span></button></div>
     </div>
   </section>
 
   <section id="s-annuaire" hidden>
-    <h2>Annuaire des clés OpenPGP</h2>
+    <h2 data-i18n="cf.annuaire">Annuaire des clés OpenPGP</h2>
     <p class="note" id="a-moi"></p>
     <p class="note" id="a-portee"></p>
     <details>
-      <summary class="note">Publier une clé publique que j'ai déjà</summary>
+      <summary data-i18n="cf.a.deja" class="note">Publier une clé publique que j'ai déjà</summary>
       <textarea id="a-coller" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"></textarea>
-      <div class="rang"><button id="b-a-publier">Publier</button></div>
+      <div class="rang"><button data-i18n="cf.a.publier" id="b-a-publier">Publier</button></div>
     </details>
     <div class="rang"><button class="danger" id="b-a-retirer" hidden>Retirer ma clé de l'annuaire</button></div>
     <ul id="a-liste"></ul>
     <details>
-      <summary class="note">Dans le webmail (chiffrer, signer, déchiffrer)</summary>
-      <p class="note">La clé secrète ne quitte jamais votre navigateur : installez l'extension
-        <b>Mailvelope</b> (Firefox, Chrome, Edge), importez-y votre clé secrète (« voir » sur
-        <b>openpgp-secrete</b> ci-dessus, puis copier), et autorisez l'adresse de votre webmail dans
+      <summary data-i18n="cf.webmail.t" class="note">Dans le webmail (chiffrer, signer, déchiffrer)</summary>
+      <p data-i18n="cf.webmail.note" class="note">La clé secrète ne quitte jamais votre navigateur : installez l'extension
+        Mailvelope (Firefox, Chrome, Edge), importez-y votre clé secrète (« voir » sur
+        openpgp-secrete ci-dessus, puis copier), et autorisez l'adresse de votre webmail dans
         Mailvelope. Le webmail propose alors de chiffrer et de signer. Les clés publiques de vos
         correspondants de la box et des box liées se téléchargent ci-dessus (« clé »), à importer
         dans Mailvelope.</p>
@@ -158,6 +158,8 @@
   'use strict';
   const API = '/api/v1/vault/moi';
   const OUBLI_MS = 5 * 60 * 1000;
+  // Traduction (bêta 3, #4378) : catalogue /coffre/i18n/ ; sans /shared/i18n.js, le français.
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
   const $ = (id) => document.getElementById(id);
   const txt = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
   const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -175,8 +177,8 @@
     let j = {};
     try { j = await r.json(); } catch (e) {}
     if (!r.ok) {
-      const e = new Error(r.status === 429 ? "trop d'essais — réessayer dans une heure"
-        : r.status === 423 ? 'le Coffre de la box vient d\'être scellé' : (j.detail || ('HTTP ' + r.status)));
+      const e = new Error(r.status === 429 ? T("cf.err.429", "trop d'essais — réessayer dans une heure")
+        : r.status === 423 ? T("cf.err.423", "le Coffre de la box vient d'être scellé") : (j.detail || ('HTTP ' + r.status)));
       e.code = r.status; throw e;
     }
     return j;
@@ -193,7 +195,7 @@
 
   function site() {
     const h = location.hostname;
-    if (/^[0-9.]+$/.test(h) || h.includes(':')) throw new Error("les clés d'appareil exigent le nom du Hall, pas une adresse IP");
+    if (/^[0-9.]+$/.test(h) || h.includes(':')) throw new Error(T("cf.err.ip", "les clés d'appareil exigent le nom du Hall, pas une adresse IP"));
     return h;
   }
   async function sortiePrf(appareils) {
@@ -203,7 +205,7 @@
       allowCredentials: appareils.map(x => ({ type: 'public-key', id: b64uDec(x.cred_id) })),
       userVerification: 'required', extensions: { prf: { evalByCredential: evalPar } } } });
     const s = ((a.getClientExtensionResults().prf || {}).results || {}).first;
-    if (!s) throw new Error("la clé n'a rendu aucune sortie PRF");
+    if (!s) throw new Error(T("cf.err.prf", "la clé n'a rendu aucune sortie PRF"));
     return { secret: b64u(s), genre: 'appareil', cred_id: b64u(a.rawId) };
   }
 
@@ -212,23 +214,23 @@
     ['s-indispo', 's-creer', 's-ouvrir', 's-dedans'].forEach(id => { $(id).hidden = true; });
     $('etat').className = 'etat';
     if (!e.initialise || !e.ouvert) {
-      $('etat').textContent = 'indisponible'; $('etat').classList.add('ko');
+      $('etat').textContent = T("cf.etat.indispo", "indisponible"); $('etat').classList.add('ko');
       $('indispo').textContent = !e.initialise
-        ? "Le Coffre de la box n'est pas encore initialisé."
-        : "Le Coffre de la box est scellé : votre compartiment attend la connexion d'un administrateur, qui l'ouvre. Rien n'y est lisible d'ici là — pas même par vous.";
+        ? T("cf.non_init", "Le Coffre de la box n'est pas encore initialisé.")
+        : T("cf.scelle", "Le Coffre de la box est scellé : votre compartiment attend la connexion d'un administrateur, qui l'ouvre. Rien n'y est lisible d'ici là — pas même par vous.");
       $('s-indispo').hidden = false; return;
     }
     const serrures = e.serrures || [];
-    if (!serrures.length) { $('etat').textContent = 'à créer'; $('s-creer').hidden = false; return; }
+    if (!serrures.length) { $('etat').textContent = T("cf.etat.a_creer", "à créer"); $('s-creer').hidden = false; return; }
     if (!OUV) {
-      $('etat').textContent = 'verrouillé';
+      $('etat').textContent = T("cf.etat.verrouille", "verrouillé");
       $('b-cle').hidden = !serrures.some(s => s.genre === 'appareil');
       $('s-ouvrir').hidden = false; return;
     }
-    $('etat').textContent = 'ouvert'; $('etat').classList.add('ok');
+    $('etat').textContent = T("cf.etat.ouvert", "ouvert"); $('etat').classList.add('ok');
     $('serrures').innerHTML = serrures.map(s =>
       `<li><span>${s.genre === 'appareil' ? '📱' : s.genre === 'compte' ? '🔗' : '🔑'}</span><span class="nom">${txt(s.libelle || s.genre)}</span>` +
-      (serrures.length > 1 ? `<button class="danger" data-serrure="${txt(s.id)}">retirer</button>` : '') + '</li>').join('');
+      (serrures.length > 1 ? `<button class="danger" data-serrure="${txt(s.id)}">${txt(T("cf.retirer", "retirer"))}</button>` : '') + '</li>').join('');
     $('s-dedans').hidden = false;
     const relie = serrures.some(s => s.genre === 'compte');
     $('relier').hidden = relie; $('relier').style.display = relie ? 'none' : 'flex';
@@ -238,8 +240,8 @@
     const l = (await api('/secrets/lister', { ouverture: OUV })).secrets || [];
     $('secrets').innerHTML = l.length ? l.map(s =>
       `<li data-nom="${txt(s.nom)}"><span class="nom">${txt(s.nom)}</span><span class="v">v${s.version}</span>` +
-      `<button data-voir>voir</button><button class="danger" data-retirer>retirer</button></li>`).join('')
-      : '<li class="note">Aucun secret pour l\'instant.</li>';
+      `<button data-voir>${txt(T("cf.voir", "voir"))}</button><button class="danger" data-retirer>${txt(T("cf.retirer", "retirer"))}</button></li>`).join('')
+      : '<li class="note">' + txt(T("cf.aucun_secret", "Aucun secret pour l'instant.")) + '</li>';
     const a = l.some(s => s.nom === 'openpgp-secrete');
     $('pgp-absente').hidden = a; $('pgp-absente').style.display = a ? 'none' : 'flex';
     $('pgp-presente').hidden = !a; $('pgp-presente').style.display = a ? 'flex' : 'none';
@@ -263,37 +265,38 @@
     $('s-annuaire').hidden = false;
     const c = moi.cle;
     $('a-moi').innerHTML = c
-      ? `Publiée : <span class="v">${txt(blocFpr(c.empreinte))}</span><br>` +
-        (c.verifies.length ? `Vérifiée pour ${c.verifies.map(txt).join(', ')} (boîte que la box vous a confiée)` +
-          (moi.wkd_public ? ' — <b>visible publiquement</b> : tout correspondant la trouve par WKD.' : '.') :
-          `Aucune adresse vérifiée : ${moi.adresses_confiees.length ? 'la clé ne porte pas ' + moi.adresses_confiees.map(txt).join(', ') : "la box ne vous a pas encore confié de boîte"}.`)
-      : 'Vous n\'avez pas publié de clé.' + (moi.adresses_confiees.length ? ' Boîte confiée : ' + moi.adresses_confiees.map(txt).join(', ') + '.' : '');
+      ? txt(T("cf.a.publiee", "Publiée :")) + ` <span class="v">${txt(blocFpr(c.empreinte))}</span><br>` +
+        (c.verifies.length ? txt(T("cf.a.verifiee", "Vérifiée pour {adresses} (boîte que la box vous a confiée)", {adresses: c.verifies.join(', ')})) +
+          (moi.wkd_public ? ' — <b>' + txt(T("cf.a.visible", "visible publiquement")) + '</b> ' + txt(T("cf.a.wkd", ": tout correspondant la trouve par WKD.")) : '.') :
+          txt(moi.adresses_confiees.length ? T("cf.a.non_verifiee", "Aucune adresse vérifiée : la clé ne porte pas {adresses}.", {adresses: moi.adresses_confiees.join(', ')})
+            : T("cf.a.sans_boite", "Aucune adresse vérifiée : la box ne vous a pas encore confié de boîte.")))
+      : txt(T("cf.a.aucune", "Vous n'avez pas publié de clé.") + (moi.adresses_confiees.length ? ' ' + T("cf.a.confiee", "Boîte confiée : {adresses}.", {adresses: moi.adresses_confiees.join(', ')}) : ''));
     $('b-a-retirer').hidden = !c;
     $('a-portee').textContent = moi.wkd_public
-      ? "Publier rend votre clé publique visible des box liées ET du monde entier (WKD) pour l'adresse que la box vous a confiée. La retirer la retire partout."
-      : "Publier rend votre clé publique visible des personnes de cette box et des box liées. La retirer la retire partout.";
+      ? T("cf.a.portee_wkd", "Publier rend votre clé publique visible des box liées ET du monde entier (WKD) pour l'adresse que la box vous a confiée. La retirer la retire partout.")
+      : T("cf.a.portee", "Publier rend votre clé publique visible des personnes de cette box et des box liées. La retirer la retire partout.");
     try {
       const l = (await pgp('/annuaire')).cles || [];
       $('a-liste').innerHTML = l.length ? l.map(e =>
         `<li><span class="nom">${txt(e.pseudo || '?')} · ${(e.courriels || []).map(a => txt(a) + ((e.verifies || []).includes(a) ? ' ✓' : '')).join(', ')}` +
         `<br><span class="v">${txt(blocFpr(e.empreinte))} — ${txt(e.origine || '')}</span></span>` +
-        `<a href="${PGP}/annuaire/${encodeURIComponent(e.empreinte)}.asc" target="_blank" rel="noopener">clé</a></li>`).join('')
-        : '<li class="note">Aucune clé publiée pour l\'instant.</li>';
+        `<a href="${PGP}/annuaire/${encodeURIComponent(e.empreinte)}.asc" target="_blank" rel="noopener">${txt(T("cf.a.cle", "clé"))}</a></li>`).join('')
+        : '<li class="note">' + txt(T("cf.a.vide", "Aucune clé publiée pour l'instant.")) + '</li>';
     } catch (err) { $('a-liste').innerHTML = ''; }
   }
   async function publier(cle) {
     try {
       const e = await pgp('/moi/cle', 'POST', { cle_publique: cle });
-      msg('Clé publiée' + (e.verifies.length ? ', vérifiée pour ' + e.verifies.join(', ') : ' (aucune adresse vérifiée)') + '.', true);
+      msg(e.verifies.length ? T("cf.publiee_v", "Clé publiée, vérifiée pour {adresses}.", {adresses: e.verifies.join(', ')}) : T("cf.publiee", "Clé publiée (aucune adresse vérifiée)."), true);
     } catch (err) { msg(err.message); }
     chargeAnnuaire();
   }
   $('b-a-publier').addEventListener('click', () => publier($('a-coller').value));
   $('b-a-retirer').addEventListener('click', async () => {
     const b = $('b-a-retirer');
-    if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'vraiment ? (les box liées l\'apprendront)'; return; }
-    b.dataset.sur = ''; b.textContent = "Retirer ma clé de l'annuaire";
-    try { await pgp('/moi/cle', 'DELETE'); msg('Clé retirée de l\'annuaire.', true); } catch (err) { msg(err.message); }
+    if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = T("cf.a.vraiment", "vraiment ? (les box liées l'apprendront)"); return; }
+    b.dataset.sur = ''; b.textContent = T("cf.a.retirer", "Retirer ma clé de l'annuaire");
+    try { await pgp('/moi/cle', 'DELETE'); msg(T("cf.a.retiree", "Clé retirée de l'annuaire."), true); } catch (err) { msg(err.message); }
     chargeAnnuaire();
   });
   $('b-pgp-publier').addEventListener('click', async () => {
@@ -306,9 +309,9 @@
     chargeAnnuaire();
     try { ETAT = await api(''); }
     catch (err) {
-      ETAT = null; $('etat').textContent = err.code === 403 || err.code === 401 ? 'réservé' : 'injoignable';
-      $('indispo').textContent = err.code === 401 ? 'Connectez-vous au Hall pour ouvrir votre coffre.'
-        : err.code === 403 ? "Votre session n'est rattachée à aucune personne SBX OS." : 'Le Coffre ne répond pas.';
+      ETAT = null; $('etat').textContent = err.code === 403 || err.code === 401 ? T("cf.etat.reserve", "réservé") : T("cf.etat.injoignable", "injoignable");
+      $('indispo').textContent = err.code === 401 ? T("cf.err.401", "Connectez-vous au Hall pour ouvrir votre coffre.")
+        : err.code === 403 ? T("cf.err.403", "Votre session n'est rattachée à aucune personne SBX OS.") : T("cf.err.muet", "Le Coffre ne répond pas.");
       ['s-creer', 's-ouvrir', 's-dedans'].forEach(id => { $(id).hidden = true; });
       $('s-indispo').hidden = false; return;
     }
@@ -320,14 +323,14 @@
 
   async function ouvreAvec(ouv) {
     OUV = ouv;
-    try { await chargeSecrets(); geste(); msg('Compartiment ouvert.', true); }
+    try { await chargeSecrets(); geste(); msg(T("cf.ouvert", "Compartiment ouvert."), true); }
     catch (err) { OUV = null; msg(err.message); }
     rend();
   }
 
   $('b-creer').addEventListener('click', async () => {
     const p = $('c-phrase').value;
-    if (p !== $('c-phrase2').value) return msg('les deux phrases diffèrent');
+    if (p !== $('c-phrase2').value) return msg(T("cf.differentes", "les deux phrases diffèrent"));
     try { ETAT = await api('/initialiser', { phrase: p }); $('c-phrase').value = $('c-phrase2').value = '';
       await ouvreAvec({ secret: p, genre: 'phrase' }); }
     catch (err) { msg(err.message); }
@@ -341,13 +344,13 @@
     try { await ouvreAvec(await sortiePrf((ETAT.serrures || []).filter(s => s.genre === 'appareil'))); }
     catch (err) { msg(err.message); }
   });
-  $('b-verrouiller').addEventListener('click', () => { verrouiller(); msg('Verrouillé.', true); });
+  $('b-verrouiller').addEventListener('click', () => { verrouiller(); msg(T("cf.verrouille", "Verrouillé."), true); });
 
   $('b-ranger').addEventListener('click', async () => {
     geste();
     try {
       const r = await api('/secrets', { ouverture: OUV, nom: $('n-nom').value.trim(), valeur: $('n-val').value });
-      msg('Rangé (version ' + r.version + ').', true); $('n-nom').value = ''; $('n-val').value = '';
+      msg(T("cf.range", "Rangé (version {v}).", {v: r.version}), true); $('n-nom').value = ''; $('n-val').value = '';
       await charge();
     } catch (err) { msg(err.message); }
   });
@@ -358,25 +361,25 @@
     const nom = li.dataset.nom;
     if (ev.target.matches('[data-voir]')) {
       const deja = li.querySelector('pre');
-      if (deja) { deja.remove(); ev.target.textContent = 'voir'; return; }
+      if (deja) { deja.remove(); ev.target.textContent = T("cf.voir", "voir"); return; }
       try {
         const v = (await api('/secrets/' + encodeURIComponent(nom) + '/lire', { ouverture: OUV })).valeur;
         const pre = document.createElement('pre'); pre.textContent = v; li.appendChild(pre);
-        ev.target.textContent = 'cacher';
+        ev.target.textContent = T("cf.cacher", "cacher");
       } catch (err) { msg(err.message); }
     } else if (ev.target.matches('[data-retirer]')) {
-      if (ev.target.dataset.sur !== '1') { ev.target.dataset.sur = '1'; ev.target.textContent = 'vraiment ?'; return; }
-      try { await api('/secrets/' + encodeURIComponent(nom) + '/retirer', { ouverture: OUV }); msg('Retiré.', true); await charge(); }
+      if (ev.target.dataset.sur !== '1') { ev.target.dataset.sur = '1'; ev.target.textContent = T("cf.vraiment", "vraiment ?"); return; }
+      try { await api('/secrets/' + encodeURIComponent(nom) + '/retirer', { ouverture: OUV }); msg(T("cf.retire", "Retiré."), true); await charge(); }
       catch (err) { msg(err.message); }
     }
   });
 
   $('b-pgp').addEventListener('click', async () => {
     geste();
-    $('b-pgp').disabled = true; msg('Création de la clé…', true);
+    $('b-pgp').disabled = true; msg(T("cf.creation", "Création de la clé…"), true);
     try {
       const k = await api('/openpgp', { ouverture: OUV, nom: $('pgp-nom').value, courriel: $('pgp-courriel').value });
-      msg('Clé créée — empreinte ' + k.empreinte.replace(/(.{4})/g, '$1 ').trim(), true);
+      msg(T("cf.creee", "Clé créée — empreinte {fpr}", {fpr: k.empreinte.replace(/(.{4})/g, '$1 ').trim()}), true);
       await chargeSecrets();
     } catch (err) { msg(err.message); }
     $('b-pgp').disabled = false;
@@ -384,19 +387,19 @@
   $('b-relier').addEventListener('click', async () => {
     geste();
     try { await api('/serrures/compte', { ouverture: OUV, mot_de_passe: $('s-mdp').value, libelle: 'connexion' });
-      $('s-mdp').value = ''; msg('Connexion reliée : la prochaine ouvrira ce compartiment.', true); await charge(); }
+      $('s-mdp').value = ''; msg(T("cf.reliee", "Connexion reliée : la prochaine ouvrira ce compartiment."), true); await charge(); }
     catch (err) { msg(err.message); }
   });
   $('b-ajout-phrase').addEventListener('click', async () => {
     geste();
     try { await api('/serrures/phrase', { ouverture: OUV, phrase: $('s-phrase').value, libelle: 'phrase' });
-      $('s-phrase').value = ''; msg('Phrase ajoutée.', true); await charge(); }
+      $('s-phrase').value = ''; msg(T("cf.phrase_ajoutee", "Phrase ajoutée."), true); await charge(); }
     catch (err) { msg(err.message); }
   });
   $('b-ajout-cle').addEventListener('click', async () => {
     geste();
     try {
-      if (!window.PublicKeyCredential) throw new Error('WebAuthn indisponible dans ce navigateur');
+      if (!window.PublicKeyCredential) throw new Error(T("cf.err.webauthn", "WebAuthn indisponible dans ce navigateur"));
       const h = site();
       const { sel } = await api('/serrures/appareil/preparer', {});
       const selB = b64uDec(sel);
@@ -408,7 +411,7 @@
         authenticatorSelection: { userVerification: 'required', residentKey: 'discouraged' },
         extensions: { prf: { eval: { first: selB } } } } });
       const ext = cred.getClientExtensionResults().prf || {};
-      if (ext.enabled === false) throw new Error("cette clé ne connaît pas l'extension PRF");
+      if (ext.enabled === false) throw new Error(T("cf.err.prf_ext", "cette clé ne connaît pas l'extension PRF"));
       let s = ext.results && ext.results.first;
       if (!s) {
         const a = await navigator.credentials.get({ publicKey: { challenge: rnd(32), rpId: h,
@@ -416,19 +419,19 @@
           extensions: { prf: { eval: { first: selB } } } } });
         s = ((a.getClientExtensionResults().prf || {}).results || {}).first;
       }
-      if (!s) throw new Error("la clé n'a rendu aucune sortie PRF");
+      if (!s) throw new Error(T("cf.err.prf", "la clé n'a rendu aucune sortie PRF"));
       await api('/serrures/appareil', { ouverture: OUV, cred_id: b64u(cred.rawId), sel, prf: b64u(s),
         libelle: "clé d'appareil · " + h });
-      msg("Clé d'appareil ajoutée.", true); await charge();
+      msg(T("cf.cle_ajoutee", "Clé d'appareil ajoutée."), true); await charge();
     } catch (err) { msg(err.message); }
   });
   $('serrures').addEventListener('click', async (ev) => {
     const b = ev.target.closest('button[data-serrure]');
     if (!b) return;
     geste();
-    if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'vraiment ?'; return; }
+    if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = T("cf.vraiment", "vraiment ?"); return; }
     try { await api('/serrures/' + encodeURIComponent(b.dataset.serrure) + '/retirer', { ouverture: OUV });
-      msg('Serrure retirée.', true); await charge(); }
+      msg(T("cf.serrure_retiree", "Serrure retirée."), true); await charge(); }
     catch (err) { msg(err.message); }
   });
 
@@ -447,6 +450,9 @@
   setInterval(rafraichit, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichit(); });
 
-  charge();
+  Promise.resolve(window.sbxI18n && window.sbxI18n.charger("coffre")).catch(() => {}).then(() => {
+    $('b-a-retirer').textContent = T("cf.a.retirer", "Retirer ma clé de l'annuaire");
+    charge();
+  });
 })();
 </script>

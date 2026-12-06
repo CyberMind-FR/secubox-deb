@@ -74,15 +74,18 @@
     <span class="live"><span class="dot"></span><span id="eng">local</span></span></div>
   <div class="stream" id="stream"></div>
   <div class="sugg" id="sugg"></div>
-  <form class="in" id="form" autocomplete="off"><input id="q" placeholder="demande à ZIA…" aria-label="Message à ZIA"><button type="submit" title="Envoyer">➤</button></form>
-  <div class="foot">🦊 100 % local · le <b>bus</b> reste la source de vérité</div>
+  <form class="in" id="form" autocomplete="off"><input id="q" placeholder="demande à ZIA…" aria-label="Message à ZIA" data-i18n-attr="placeholder:mic.q.ph;aria-label:idx.q.aria"><button type="submit" title="Envoyer" data-i18n-attr="title:idx.envoyer.t">➤</button></form>
+  <div class="foot">🦊 <span data-i18n="mic.pied">100 % local · le bus reste la source de vérité</span></div>
 </div>
 
+<script src="/shared/i18n.js"></script>
 <script src="voix.js"></script>
 <script>
 (function(){
   "use strict";
   var API='/api/v1/zia';
+  // Traduction (bêta 3, #4378) : catalogue du module zia ; sans /shared/i18n.js, le français.
+  var T=function(k,fr,v){ return window.sbxI18n ? window.sbxI18n.T(k,fr,v) : fr.replace(/\{(\w+)\}/g,function(m,x){ return v && x in v ? v[x] : m; }); };
   var el=function(id){return document.getElementById(id);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
   function md(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/❤/g,'<span class="hh">❤</span>'); }
@@ -95,7 +98,7 @@
 
   function objHTML(o){
     var acts=(o.actions||[]).map(function(a,i){
-      var lbl={open:'⬚ Ouvrir',play:'▶ Lire',discuss:'💬 Discuter'}[a]||a;
+      var lbl={open:'⬚ '+esc(T("idx.act.open", "Ouvrir")),play:'▶ '+esc(T("idx.act.play", "Lire")),discuss:'💬 '+esc(T("idx.act.discuss", "Discuter"))}[a]||esc(a);
       return '<button class="'+(i===0?'pri':'')+'" data-act="'+esc(a)+'" data-svc="'+esc(o.service)+'" data-type="'+esc(o.type||'')+'" data-url="'+esc(o.url||'')+'" data-title="'+esc(o.title||'')+'">'+lbl+'</button>';
     }).join('');
     return '<div class="obj"><div class="obj-b"><span class="svc">'+esc(o.service)+'</span>'
@@ -130,8 +133,8 @@
         '<div style="margin-top:6px;font-size:.62rem;opacity:.65">⚡ '+esc(a.service)+' · '+esc(a.action)
         +(a.params&&a.params.value!=null?(' = '+esc(String(a.params.value))):'')+'</div>');
     });
-    if(r.delegate && r.delegate.to){ stream.insertAdjacentHTML('beforeend','<div class="deleg">🦝 délègue à <b style="color:var(--texte)">ZIA · '+esc(r.delegate.to)+'</b> →</div>'); }
-    if(r.engine){ el('eng').textContent = r.engine==='llm'?'modèle':'local'; }
+    if(r.delegate && r.delegate.to){ stream.insertAdjacentHTML('beforeend','<div class="deleg">🦝 '+esc(T("idx.delegue", "délègue à "))+'<b style="color:var(--texte)">ZIA · '+esc(r.delegate.to)+'</b> →</div>'); }
+    if(r.engine){ el('eng').textContent = r.engine==='llm'?T("idx.eng.llm", "modèle"):T("idx.eng.local", "local"); }
     scroll();
   }
 
@@ -143,9 +146,9 @@
       .then(function(r){return r.ok?r.json():null;})
       .then(function(res){
         pending.remove();
-        if(!res){ addZia('Service ZIA injoignable.'); return; }
+        if(!res){ addZia(esc(T("idx.injoignable", "Service ZIA injoignable."))); return; }
         addTrace(res.trace); render(res); if(window.ZIAVoix) ZIAVoix.dit(res.text);
-      }).catch(function(){ pending.remove(); addZia('Oups, réseau.'); });
+      }).catch(function(){ pending.remove(); addZia(esc(T("idx.reseau", "Oups, réseau."))); });
   }
 
   // Clic sur une action d'objet → on demande au Hall d'ouvrir le service porteur.
@@ -164,15 +167,22 @@
     if(noteVoix){ noteVoix.remove(); noteVoix=null; }
     if(m){ noteVoix=addZia('<span style="opacity:.7">'+m.replace(/[&<>"]/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x];})+'</span>'); }
   });
-  var SUG=['la dernière vidéo sur le WAF','les podcasts','les sujets récents','aide'];
-  el('sugg').innerHTML=SUG.map(function(s){ return '<button type="button">'+esc(s)+'</button>'; }).join('');
-  el('sugg').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b){ envoie(b.textContent); el('sugg').style.display='none'; } });
+  // Suggestions : le libellé est traduit, la demande ENVOYÉE reste la phrase française que le moteur local reconnaît.
+  var SUG=[['mic.sug.waf','la dernière vidéo sur le WAF'],['mic.sug.podcasts','les podcasts'],['mic.sug.sujets','les sujets récents'],['mic.sug.aide','aide']];
+  function suggestions(){
+    el('sugg').innerHTML=SUG.map(function(s){ return '<button type="button" data-m="'+esc(s[1])+'">'+esc(T(s[0],s[1]))+'</button>'; }).join('');
+  }
+  void [T("mic.sug.waf", "la dernière vidéo sur le WAF"), T("mic.sug.podcasts", "les podcasts"), T("mic.sug.sujets", "les sujets récents"), T("mic.sug.aide", "aide")];   // clés lues par scripts/i18n-completude.py
+  el('sugg').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b){ envoie(b.getAttribute('data-m')||b.textContent); el('sugg').style.display='none'; } });
 
-  // Salutation d'accueil (santé + modèle).
+  // Catalogue d'abord (1,5 s au plus), puis la salutation d'accueil (santé + modèle).
+  Promise.resolve(window.sbxI18n && window.sbxI18n.charger("zia")).catch(function(){}).then(function(){
+  suggestions();
   fetch(API+'/health',{headers:{'Accept':'application/json'}}).then(function(r){return r.ok?r.json():null;}).then(function(h){
-    if(h){ el('mdl').textContent=h.model||'local'; el('eng').textContent=h.engine==='llm'?'modèle':'local'; }
-    addZia('Salut ! 🦊 Je connais ton Hall — demande-moi un média, un doc, un sujet.');
-  }).catch(function(){ addZia('Salut ! 🦊 (hors ligne)'); });
+    if(h){ el('mdl').textContent=h.model||T("idx.eng.local", "local"); el('eng').textContent=h.engine==='llm'?T("idx.eng.llm", "modèle"):T("idx.eng.local", "local"); }
+    addZia(esc(T("mic.salut", "Salut ! 🦊 Je connais ton Hall — demande-moi un média, un doc, un sujet.")));
+  }).catch(function(){ addZia(esc(T("mic.salut_hors", "Salut ! 🦊 (hors ligne)"))); });
+  });
 
   (function(){ var t=new URLSearchParams(location.search).get('theme'); if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t); })();
   addEventListener('message',function(ev){ var d=ev.data; if(d&&d.sbx==='theme'&&(d.theme==='dark'||d.theme==='light')) document.documentElement.setAttribute('data-theme',d.theme); });
@@ -188,17 +198,18 @@
 </style>
 <script>
 (function(){
+  var T=function(k,fr){ return window.sbxI18n ? window.sbxI18n.T(k,fr) : fr; };
   function post(m){ if(window.parent!==window){ try{window.parent.postMessage(m,'*'); }catch(e){} } }
   var root=document.querySelector('.mw,.mp,.wrap,.micro,.card,main')||document.body;
   if(getComputedStyle(root).position==='static') root.style.position='relative';
   var on=false,tmr=null,nodes=[];
   function zones(){ var out=[],seen=[];
     function add(sel,label){ var e=root.querySelector(sel); if(e&&seen.indexOf(e)<0){seen.push(e);out.push({el:e,label:label});} }
-    add('.h,.head,header,.tete,.clh','En-tête — le service et son état');
-    add('.kpis','Indicateurs clés');
-    add('form,.msg,.compose,.saisie','Saisie — écrire / coller');
-    add('.slice.actif,.slices,.stage,.vue,.np,.list,.mlist,.top,.feed,.threads,.fils,.suite,#chat','Contenu vivant');
-    add('#slbar,.sbx-bar,.dots,.footbar,.pied,.bas','Barre du bas');
+    add('.h,.head,header,.tete,.clh',T("aide.entete", "En-tête — le service et son état"));
+    add('.kpis',T("aide.kpis", "Indicateurs clés"));
+    add('form,.msg,.compose,.saisie',T("aide.saisie", "Saisie — écrire / coller"));
+    add('.slice.actif,.slices,.stage,.vue,.np,.list,.mlist,.top,.feed,.threads,.fils,.suite,#chat',T("aide.contenu", "Contenu vivant"));
+    add('#slbar,.sbx-bar,.dots,.footbar,.pied,.bas',T("aide.bas", "Barre du bas"));
     return out; }
   function clear(){ nodes.forEach(function(n){n.remove();}); nodes=[]; }
   function draw(){ clear(); var rr=root.getBoundingClientRect(), Z=zones();
