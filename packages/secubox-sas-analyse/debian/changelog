@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.2-1~trixie1) trixie; urgency=medium
+
+  * Emplacements des clés créés par le postinst : tmpfiles les refusait (unsafe path transition /etc/secubox → secrets, rc 73) (ref #4460).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:39:42 +0100
+
 secubox-sas-analyse (0.1.1-1~trixie1) trixie; urgency=medium
 
   * Clés : emplacements créés vides par tmpfiles si absents (systemd 257 refuse LoadCredential sur un fichier manquant, SetCredential ne sert pas de repli) (ref #4460).
