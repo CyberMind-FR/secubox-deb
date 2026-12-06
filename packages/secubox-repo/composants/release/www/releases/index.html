@@ -146,7 +146,7 @@ const ANNEAUX = { draft: 'jn', internal: 'cy', published: 'ok' };
 let EVOS = null, SESSION_OK = true, CHARGE = false;
 
 function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
-function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const jt = jeton(); if (jt) h.Authorization = 'Bearer ' + jt; return h; }
+function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
 async function lire(chemin) {
     const r = await fetch(API + chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
     if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
