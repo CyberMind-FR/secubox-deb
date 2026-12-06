@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.5-1~trixie1) trixie; urgency=medium
+
+  * Collecteur : TCP 1024-65535 admis en plus de 80/443/8080 et 69/udp (chargeurs Mirai) ; 25/465/587 et autres ports bas refusés (Go + nft) ; --reprendre <url> d une session réelle (ref #4455).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 09:45:32 +0100
+
 secubox-sas-telnet (0.6.4-1~trixie1) trixie; urgency=medium
 
   * Sessions de source non publique (hôte, essais) marquées test : jamais collectées, hors campagnes, indicateurs et « dernier échec » (ref #4453).

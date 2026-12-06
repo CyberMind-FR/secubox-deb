@@ -65,7 +65,7 @@ table inet secubox_sas_telnet {
 		oifname "br-sas" counter drop
 	}
 	# Collecteur des charges (#4428) : HORS du sas, sous son propre uid. Résolveur local (53) seul en boucle ; jamais
-	# d'adresse privée, de boucle, lien-local ou de maillage ; sortie limitée à 80/443/8080 et TFTP 69 (le transfert
+	# d'adresse privée, de boucle, lien-local ou de maillage ; sortie limitée à 80/443/8080, TCP 1024-65535 et TFTP 69 (le transfert
 	# TFTP suit en « related » grâce à l'assistant de suivi). Tout le reste : rejeté et compté.
 	ct helper tftp-collecte {
 		type "tftp" protocol udp
@@ -79,7 +79,7 @@ table inet secubox_sas_telnet {
 		ct state established,related accept
 		ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } counter drop comment "collecte : jamais d'adresse privee"
 		ip6 daddr { ::/127, 200::/7, 2001::/23, ::ffff:0:0/96, 64:ff9b::/96, 2002::/16, fc00::/7, fe80::/10, ff00::/8 } counter drop comment "collecte : jamais d'adresse privee (v6)"
-		tcp dport { 80, 443, 8080 } ct state new accept
+		tcp dport { 80, 443, 8080, 1024-65535 } ct state new accept comment "ports hauts : chargeurs (#4455)"
 		udp dport 69 ct state new ct helper set "tftp-collecte" accept
 		counter drop comment "collecte : rien d'autre"
 	}

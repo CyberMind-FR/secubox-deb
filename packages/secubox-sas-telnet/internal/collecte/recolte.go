@@ -45,7 +45,7 @@ func controle(_ string, adresse string, _ syscall.RawConn) error {
 		return ErrAdresse
 	}
 	p := int(ap.Port())
-	if !PortsHTTP[p] && p != 69 {
+	if !PortTCPAdmis(p) && p != 69 {
 		return ErrAdresse
 	}
 	return nil
