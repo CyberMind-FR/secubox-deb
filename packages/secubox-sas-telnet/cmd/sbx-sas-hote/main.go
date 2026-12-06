@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/netip"
@@ -25,6 +26,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/analyse"
@@ -133,7 +135,8 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 	}
 	e := Etat{T: time.Now().UTC().Format(time.RFC3339), Mode: c.Mode}
 	if err != nil {
-		e.Erreur = "configuration illisible : " + err.Error()
+		log.Printf("sbx-sas-hote: configuration illisible : %v", err)
+		e.Erreur = "configuration illisible"
 	}
 	e.RedirectionDemandee = err == nil && c.Mode != conf.ModeArret && c.RedirectionWAN
 	e.SondeOK = sonde(cible)
@@ -143,23 +146,29 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 			e.Erreur = motif
 		}
 		if _, err := nft(ctx, nftsas.ScriptCoupe(), "-f", "-"); err != nil {
-			e.Erreur += " ; " + err.Error()
+			log.Printf("sbx-sas-hote: coupure : %v", err)
+			e.Erreur += " ; coupure impossible"
 		}
 		return e
 	}
 	if !e.RedirectionDemandee {
 		return couper("")
 	}
+	if !preuveFraiche() {
+		return couper("isolement non prouvé depuis moins de 2 h : redirection retirée")
+	}
 	if !e.SondeOK {
 		return couper("sas injoignable : redirection retirée")
 	}
 	b, err := bannis(ctx)
 	if err != nil {
-		return couper("copie des bannis impossible : " + err.Error())
+		log.Printf("sbx-sas-hote: copie des bannis : %v", err)
+		return couper("copie des bannis impossible : redirection retirée")
 	}
 	e.Bannis = len(b)
 	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, port, 90*time.Second), "-f", "-"); err != nil {
-		return couper(err.Error())
+		log.Printf("sbx-sas-hote: renouvellement : %v", err)
+		return couper("renouvellement nft impossible : redirection retirée")
 	}
 	e.RedirectionActive = true
 	return e
@@ -190,20 +199,95 @@ func ecrireJSON(chemin string, v any) {
 // La ligne ne porte que des champs de l'hôte : horodatage, adresse validée, motif fixe.
 var lecteur analyse.Lecteur
 
+func lireSansLien(chemin string) ([]byte, error) {
+	f, err := os.OpenFile(chemin, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, 1<<20))
+}
+
+// CheminPreuve : écrit par root (secubox-sas-telnetctl preuve-isolement), dossier root 0755.
+const CheminPreuve = "/var/lib/secubox-sas-telnet/preuve.json"
+
+// preuveFraiche : la redirection n'est permise que si l'isolement a été PROUVÉ il y a moins de 2 h (décision du
+// propriétaire du 06/12 : actif par défaut, mais seulement après des sondes réussies ; la sonde horaire coupe).
+func preuveFraiche() bool {
+	b, err := lireSansLien(CheminPreuve)
+	if err != nil {
+		return false
+	}
+	var p struct {
+		T      string `json:"t"`
+		Prouve bool   `json:"prouve"`
+		Fuites int    `json:"fuites"`
+		Essais int    `json:"essais"`
+	}
+	if json.Unmarshal(b, &p) != nil || !p.Prouve || p.Fuites != 0 || p.Essais < 6 {
+		return false
+	}
+	t, err := time.Parse(time.RFC3339, p.T)
+	return err == nil && time.Since(t) < 2*time.Hour && time.Since(t) > -5*time.Minute
+}
+
+// Resume : compteurs compacts pour /status (l'API ne relit pas le rapport complet à chaque appel).
+type Resume struct {
+	T           string         `json:"t"`
+	Sessions24h int            `json:"sessions_24h"`
+	Acceptees   int            `json:"connexions_acceptees_24h"`
+	Campagnes   int            `json:"campagnes"`
+	Familles    map[string]int `json:"familles_24h"`
+	Indicateurs int            `json:"indicateurs_proposes"`
+}
+
 func analyser(ctx context.Context, captures, dossier, fins string) {
 	ss := lecteur.Dossier(captures)
-	ecrireJSON(filepath.Join(dossier, "analyse.json"), analyse.Construire(ss))
-	out, err := nft(ctx, "", "-j", "list", "set", "inet", "secubox_sas_telnet", "vus4")
-	if err != nil {
-		return
+	var vus []netip.Prefix
+	if out, err := nft(ctx, "", "-j", "list", "set", "inet", "secubox_sas_telnet", "vus4"); err == nil {
+		vus, _ = nftsas.Elements(out)
 	}
-	vus, err := nftsas.Elements(out)
-	if err != nil || len(vus) == 0 {
+	confirme := func(src string) bool {
+		a, err := netip.ParseAddr(src)
+		if err != nil {
+			return false
+		}
+		for _, p := range vus {
+			if p.Contains(a) {
+				return true
+			}
+		}
+		return false
+	}
+	r := analyse.Construire(ss, confirme)
+	ecrireJSON(filepath.Join(dossier, "analyse.json"), r)
+	res := Resume{T: time.Now().UTC().Format(time.RFC3339), Campagnes: len(r.Campagnes), Familles: map[string]int{}}
+	seuil := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
+	for _, s := range r.Sessions {
+		if s.Debut < seuil {
+			continue
+		}
+		res.Sessions24h++
+		if s.Accepte {
+			res.Acceptees++
+		}
+		for _, f := range s.Famille {
+			nom := strings.TrimPrefix(strings.SplitN(f, " (", 2)[0], "ressemble à ")
+			res.Familles[nom]++
+		}
+	}
+	for _, i := range r.Indicateurs {
+		if i.Etat == "propose" {
+			res.Indicateurs++
+		}
+	}
+	ecrireJSON(filepath.Join(dossier, "resume.json"), res)
+	if len(vus) == 0 {
 		return
 	}
 	notees := map[string]bool{}
 	cheminNotees := filepath.Join(dossier, "fins-notees.json")
-	if b, err := os.ReadFile(cheminNotees); err == nil && len(b) < 1<<20 {
+	if b, err := lireSansLien(cheminNotees); err == nil && len(b) < 1<<20 {
 		var l []string
 		if json.Unmarshal(b, &l) == nil {
 			for _, x := range l {
@@ -211,7 +295,7 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 			}
 		}
 	}
-	f, err := os.OpenFile(fins, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o640)
+	f, err := os.OpenFile(fins, os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
 	if err != nil {
 		return
 	}
@@ -231,12 +315,12 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
 		notees[s.ID] = true
 	}
+	// Ne garder que les sessions encore présentes : la liste reste bornée par le dossier lui-même.
 	var l []string
-	for k := range notees {
-		l = append(l, k)
-	}
-	if len(l) > 5000 {
-		l = l[len(l)-5000:]
+	for _, s := range ss {
+		if notees[s.ID] {
+			l = append(l, s.ID)
+		}
 	}
 	ecrireJSON(cheminNotees, l)
 }

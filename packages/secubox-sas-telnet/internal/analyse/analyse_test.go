@@ -49,9 +49,12 @@ func TestRapportCampagnesFamillesIndicateurs(t *testing.T) {
 		}
 	}
 	_ = os.Symlink("/etc/passwd", filepath.Join(d, "20261206T100300Z-000000000004.jsonl"))
-	r := Construire(Dossier(d))
+	r := Construire(Dossier(d), nil)
 	if len(r.Sessions) != 3 {
 		t.Fatalf("sessions : %d", len(r.Sessions))
+	}
+	if r.Sessions[0].ID != "20261206T100200Z-000000000003" {
+		t.Fatalf("identifiant tiré du contenu : %s", r.Sessions[0].ID)
 	}
 	if r.Sessions[2].Campagne != r.Sessions[1].Campagne || r.Sessions[0].Campagne == r.Sessions[1].Campagne {
 		t.Fatal("regroupement en campagnes incorrect")

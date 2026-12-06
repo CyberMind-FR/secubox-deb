@@ -178,6 +178,21 @@ Conteneur sous `/data/lxc` (racine à 80 %), mémoire fortement bornée (swap d�
 `relecteur-securite` : 2 bloquants (B1 bans contournés par le DNAT, B2 IPv6/lien local), 8 importants, 4 mineurs, tous
 intégrés ci-dessus. Restent à vérifier sur la box : chaîne forward réelle de gk2 avant activation.
 
+## Décisions du propriétaire et constats de terrain (06/12, après la spécification)
+
+- **Écart rootfs accepté** (binaire statique seul) : inscrit dans `RULES-CODE.md` § Exceptions.
+- **Redirection du 23 ACTIVE par défaut** (`redirection_wan = true`), mais posée par `sbx-sas-hote` seulement si
+  `/var/lib/secubox-sas-telnet/preuve.json` (écrit par root) dit « prouvé » depuis moins de 2 h. La preuve
+  (`secubox-sas-telnetctl preuve-isolement`) est lancée par le postinst puis par une minuterie horaire ; une fuite
+  coupe la redirection sur-le-champ et l'écrit dans `audit.log`. Retour arrière : `secubox-sas-telnetctl redirection off`.
+  Une valeur posée par l'administrateur survit aux mises à jour (fichier de configuration dpkg, jamais réécrit).
+- **Collecte des charges** (livrable 6, #4393) : demandée active par défaut ; non livrée à ce jour, l'interrupteur
+  n'existe pas encore dans le code (`collecte` affichée `false`).
+- **Terrain gk2** : un bind `ro` du rootfs et `lxc.sysctl` sont refusés dans l'espace de noms (EPERM) ; le rootfs reste
+  en lecture seule par la propriété (root de l'hôte non mappé) et l'IPv6 est coupé côté pont, refusé par AppArmor et
+  jeté par nft. En `output`, la priorité -200 est celle du suivi de connexion : la chaîne `sortie` n'utilise pas `ct`.
+  `newuidmap` exige la plage dans `/etc/subuid` et `/etc/subgid` (postinst).
+
 ## Limites
 
 - Un robot qui vérifie finement l'environnement (temps de réponse, `/proc` incohérent, applets réelles) peut

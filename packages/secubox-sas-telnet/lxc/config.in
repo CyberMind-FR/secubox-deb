@@ -5,10 +5,12 @@
 #
 # Conteneur LXC « sas-telnet » (#4396). Écrit à chaque démarrage par secubox-sas-telnet-prep depuis ce modèle (les
 # @…@ viennent de /etc/secubox/sas-telnet.toml, valeurs validées). Écart déclaré (RULES-CODE § Exceptions) : pas de
-# rootfs Debian, seulement le binaire statique sbx-sas-telnetd et un /etc/passwd minimal, en LECTURE SEULE.
+# rootfs Debian, seulement le binaire statique sbx-sas-telnetd et un /etc/passwd minimal. LECTURE SEULE par la propriété :
+# tout appartient au root de l'HÔTE, non mappé (nobody dans le conteneur) — un bind `ro` est refusé dans l'espace de noms
+# (EPERM constaté sur gk2), et /proc/sys y est en lecture seule (lxc.sysctl refusé) : l'IPv6 est coupé côté pont,
+# refusé par AppArmor (inet6) et jeté par nft (table inet).
 lxc.uts.name = sas
 lxc.rootfs.path = dir:/usr/lib/secubox-sas-telnet/rootfs
-lxc.rootfs.options = ro
 # Non privilégié, plage propre (la base 100000 est celle des autres conteneurs).
 lxc.idmap = u 0 1323000 2000
 lxc.idmap = g 0 1323000 2000
@@ -31,8 +33,6 @@ lxc.net.0.name = eth0
 lxc.net.0.flags = up
 lxc.net.0.hwaddr = 02:5a:54:00:23:02
 lxc.net.0.ipv4.address = 10.231.23.2/30
-lxc.sysctl.net.ipv6.conf.all.disable_ipv6 = 1
-lxc.sysctl.net.ipv6.conf.default.disable_ipv6 = 1
 # AppArmor ENFORCE (profil généré par LXC) durci : ni IPv6, ni socket brute, ni paquet, ni exécution depuis /capture.
 lxc.apparmor.profile = generated
 lxc.apparmor.allow_nesting = 0

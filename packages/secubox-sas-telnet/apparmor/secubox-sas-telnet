@@ -31,6 +31,7 @@ profile secubox-sas-telnet /usr/sbin/sbx-sas-hote {
   /run/secubox-sas-telnet/ r,
   /run/secubox-sas-telnet/** rw,
   /var/lib/secubox-sas-telnet/ r,
+  /var/lib/secubox-sas-telnet/preuve.json r,
   /var/lib/secubox-sas-telnet/capture/ r,
   /var/lib/secubox-sas-telnet/capture/** r,
   /var/lib/secubox-sas-telnet/hote/ rw,

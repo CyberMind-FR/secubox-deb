@@ -20,7 +20,6 @@ import json
 import os
 import re
 import stat
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -31,6 +30,7 @@ app = FastAPI(title="SecuBox sas telnet", version="0.3.0")
 
 ETAT = Path("/run/secubox-sas-telnet/etat.json")
 HOTE = Path("/var/lib/secubox-sas-telnet/hote")
+PREUVE = Path("/var/lib/secubox-sas-telnet/preuve.json")
 SESSIONS = Path("/var/lib/secubox-sas-telnet/capture/sessions")
 MAX_FICHIER = 512 * 1024
 ID_SESSION = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
@@ -38,7 +38,7 @@ ID_SESSION = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
 
 def _json(chemin: Path, defaut, maxi: int = 32 * 1024 * 1024):
     try:
-        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError:
         return defaut
     with os.fdopen(fd, "rb") as f:
@@ -66,30 +66,27 @@ async def health():
 @app.get("/status", dependencies=[Depends(require_lecture)])
 def status():
     etat = _json(ETAT, {}, 64 * 1024)
-    r = _rapport()
-    sessions = r.get("sessions") or []
-    seuil = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
-    jour = [s for s in sessions if isinstance(s, dict) and str(s.get("debut", "")) >= seuil[:19]]
-    familles: dict[str, int] = {}
-    for s in jour:
-        for f in s.get("famille") or []:
-            nom = str(f).split(" (")[0].replace("ressemble à ", "")
-            familles[nom] = familles.get(nom, 0) + 1
-    preuve = _json(HOTE / "preuve.json", None, 64 * 1024)
+    res = _json(HOTE / "resume.json", {}, 256 * 1024)
+    preuve = _json(PREUVE, None, 64 * 1024)
+    if not isinstance(preuve, dict):
+        preuve = None
+    familles = res.get("familles_24h") if isinstance(res.get("familles_24h"), dict) else {}
     return {
         "mode": etat.get("mode"),
         "redirection_demandee": bool(etat.get("redirection_demandee")),
         "redirection_active": bool(etat.get("redirection_active")),
         "sonde_ok": bool(etat.get("sonde_ok")),
         "sorties_bloquees": etat.get("sorties_bloquees"),
-        "sorties_reelles": 0,
+        # Mesuré : fuites relevées par la dernière preuve d'isolement (root de l'hôte dans l'espace réseau du sas).
+        "sorties_reelles": preuve.get("fuites") if preuve else None,
         "maj": etat.get("t"),
         "erreur": etat.get("erreur") or None,
-        "sessions_24h": len(jour),
-        "connexions_acceptees_24h": sum(1 for s in jour if s.get("accepte")),
-        "campagnes": len(r.get("campagnes") or []),
-        "familles_24h": familles,
-        "preuve_isolement": preuve if isinstance(preuve, dict) else None,
+        "sessions_24h": int(res.get("sessions_24h") or 0),
+        "connexions_acceptees_24h": int(res.get("connexions_acceptees_24h") or 0),
+        "campagnes": int(res.get("campagnes") or 0),
+        "indicateurs_proposes": int(res.get("indicateurs_proposes") or 0),
+        "familles_24h": {str(k): int(v) for k, v in familles.items() if isinstance(v, int)},
+        "preuve_isolement": preuve,
         "collecte": False,
     }
 
@@ -118,10 +115,10 @@ def sessions(limite: int = 200):
 
 @app.get("/sessions/{ident}", dependencies=[Depends(require_jwt)])
 def session(ident: str):
-    if not ID_SESSION.match(ident):
+    if not ID_SESSION.fullmatch(ident):
         raise HTTPException(status_code=400, detail="identifiant invalide")
     try:
-        fd = os.open(SESSIONS / f"{ident}.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        fd = os.open(SESSIONS / f"{ident}.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError:
         raise HTTPException(status_code=404, detail="session inconnue") from None
     evenements = []

@@ -107,7 +107,13 @@ func LireFichier(dossier, nom string) (*Session, error) {
 	if err != nil || !st.Mode().IsRegular() {
 		return nil, os.ErrInvalid
 	}
-	return Lire(io.LimitReader(f, MaxFichier))
+	s, err := Lire(io.LimitReader(f, MaxFichier))
+	if err != nil {
+		return nil, err
+	}
+	// L'identifiant vient du NOM validé, jamais du contenu (un fichier ne peut usurper une autre session).
+	s.ID = strings.TrimSuffix(nom, ".jsonl")
+	return s, nil
 }
 
 // Lire analyse un flux JSONL.
@@ -126,6 +132,9 @@ func Lire(r io.Reader) (*Session, error) {
 		}
 		switch e.Type {
 		case "debut":
+			if s.Debut != "" {
+				continue
+			}
 			s.Debut, s.Decor = e.T, e.Decor
 			if a, err := netip.ParseAddr(e.Src); err == nil {
 				s.Src = a.String()
@@ -149,6 +158,9 @@ func Lire(r io.Reader) (*Session, error) {
 		case "tronque":
 			s.Tronquee = true
 		}
+	}
+	if sc.Err() != nil {
+		s.Tronquee = true
 	}
 	if s.ID == "" {
 		return nil, os.ErrInvalid
@@ -235,8 +247,13 @@ func blanche(v string) bool {
 // SeuilSources : un indicateur n'est proposé que vu depuis au moins ce nombre de sources distinctes.
 const SeuilSources = 2
 
-// Construire : rapport sur un ensemble de sessions (les plus récentes d'abord).
-func Construire(ss []Session) Rapport {
+// Construire : rapport sur un ensemble de sessions (les plus récentes d'abord). `confirme` dit si une source a été
+// vue par le NOYAU (ensemble vus4 de la redirection) : seules ces sources comptent pour le seuil d'un indicateur, la
+// source écrite par le conteneur pouvant être forgée (I6). nil = toutes (tests).
+func Construire(ss []Session, confirme func(string) bool) Rapport {
+	if confirme == nil {
+		confirme = func(string) bool { return true }
+	}
 	sort.Slice(ss, func(i, j int) bool { return ss[i].Debut > ss[j].Debut })
 	camp := map[string]*Campagne{}
 	campSrc := map[string]map[string]bool{}
@@ -289,7 +306,9 @@ func Construire(ss []Session) Rapport {
 				inds[k] = a
 			}
 			a.ind.Sessions++
-			a.srcs[s.Src] = true
+			if confirme(s.Src) {
+				a.srcs[s.Src] = true
+			}
 		}
 	}
 	r := Rapport{Sessions: ss, Campagnes: []Campagne{}, Indicateurs: []Indicateur{}}
@@ -302,21 +321,32 @@ func Construire(ss []Session) Rapport {
 		i := a.ind
 		i.Sources = len(a.srcs)
 		i.Etat, i.Raison = "propose", ""
-		hote := i.Valeur
-		if i.Genre == "url" {
-			if u, err := url.Parse(i.Valeur); err == nil {
+		hote, lisible := i.Valeur, true
+		switch i.Genre {
+		case "url":
+			u, err := url.Parse(i.Valeur)
+			lisible = err == nil && u.Hostname() != ""
+			if lisible {
 				hote = u.Hostname()
 			}
+		case "ip":
+			if ap, err := netip.ParseAddrPort(i.Valeur); err == nil {
+				hote = ap.Addr().String()
+			}
+			_, err := netip.ParseAddr(hote)
+			lisible = err == nil
 		}
 		switch {
+		case !lisible:
+			i.Etat, i.Raison = "ecarte", "valeur illisible"
 		case blanche(hote):
 			i.Etat, i.Raison = "ecarte", "liste blanche"
 		case nonRoutable(hote):
 			i.Etat, i.Raison = "ecarte", "adresse non routable"
 		case i.Genre == "hote":
 			i.Etat, i.Raison = "ecarte", "nom de domaine seul : jamais proposé au ban"
-		case i.Sources < SeuilSources && i.Genre != "fichier":
-			i.Etat, i.Raison = "ecarte", "une seule source"
+		case i.Sources < SeuilSources:
+			i.Etat, i.Raison = "ecarte", "moins de 2 sources confirmées par le noyau"
 		}
 		r.Indicateurs = append(r.Indicateurs, i)
 	}
@@ -330,6 +360,9 @@ func Construire(ss []Session) Rapport {
 }
 
 func nonRoutable(h string) bool {
+	if ap, err := netip.ParseAddrPort(h); err == nil {
+		h = ap.Addr().String()
+	}
 	a, err := netip.ParseAddr(h)
 	if err != nil {
 		return false

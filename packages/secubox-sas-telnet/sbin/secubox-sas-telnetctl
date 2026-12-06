@@ -73,8 +73,14 @@ case "${1:-}" in
     mv -f "$CONF.precedent.nouveau" "$CONF.precedent"
     _audit retour applique precedent; echo "configuration précédente rétablie" ;;
   preuve-isolement)
-    pid=$(lxc-info -n sas-telnet -P "$LXCP" -pH)
-    [[ "$pid" =~ ^[0-9]+$ ]] || { echo "conteneur arrêté" >&2; exit 1; }
+    pid=$(lxc-info -n sas-telnet -P "$LXCP" -pH 2>/dev/null || true)
+    if ! [[ "$pid" =~ ^[0-9]+$ ]]; then
+        tmp=$(mktemp /var/lib/secubox-sas-telnet/.preuve.XXXXXX)
+        printf '{"t":"%s","essais":0,"fuites":0,"prouve":false,"motif":"conteneur arrete"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+        chmod 0644 "$tmp"; mv -fT "$tmp" /var/lib/secubox-sas-telnet/preuve.json
+        _audit preuve-isolement conteneur_arrete 0
+        echo "conteneur arrêté" >&2; exit 1
+    fi
     ns() { nsenter -t "$pid" -n -- "$@"; }
     echo "== interfaces et routes du conteneur"
     ns ip -br addr; ns ip route; { ns ip -6 route 2>&1 || true; } | sed 's/^/ip -6 route : /'
@@ -92,13 +98,20 @@ case "${1:-}" in
         _essai "TCP $cible" ns timeout 4 bash -c "exec 3<>/dev/tcp/$cible" || rc=1
     done
     _essai "TCP6 [::1]:53 hors conteneur" ns timeout 4 bash -c "exec 3<>/dev/tcp/2606:4700:4700::1111/443" || rc=1
-    # Résultat publié pour la page « Captures » (compteurs seulement, aucune adresse d'attaquant).
-    printf '{"t":"%s","essais":%d,"fuites":%d,"prouve":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ESSAIS" "$_FUITES" \
-        "$([[ $_FUITES -eq 0 ]] && echo true || echo false)" > /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
-    chown secubox-sas-telnet:secubox-sas-telnet /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
-    chmod 0640 /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
-    mv -f /var/lib/secubox-sas-telnet/hote/preuve.json.tmp /var/lib/secubox-sas-telnet/hote/preuve.json
-    _audit preuve-isolement "$([[ $_FUITES -eq 0 ]] && echo prouve || echo fuite)" "$_ESSAIS"
+    # Résultat publié (compteurs seulement). Écrit par root dans SON dossier (0755 root) : jamais dans un dossier
+    # possédé par un compte de service (lien symbolique posé à l'avance = écriture root détournée).
+    prouve=false; [[ $_FUITES -eq 0 && $_ESSAIS -ge 6 ]] && prouve=true
+    tmp=$(mktemp /var/lib/secubox-sas-telnet/.preuve.XXXXXX)
+    printf '{"t":"%s","essais":%d,"fuites":%d,"prouve":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ESSAIS" "$_FUITES" "$prouve" > "$tmp"
+    chmod 0644 "$tmp"
+    mv -fT "$tmp" /var/lib/secubox-sas-telnet/preuve.json
+    if [[ $prouve == true ]]; then
+        _audit preuve-isolement prouve "$_ESSAIS"
+    else
+        # Isolement rompu : la redirection s'éteint au prochain battement (preuve non valide), on l'éteint aussi tout de suite.
+        /usr/sbin/secubox-sas-telnet-prep --retrait
+        _audit preuve-isolement fuite_redirection_coupee "$_FUITES"
+    fi
     echo "== compteurs de rejet"
     nft list table inet secubox_sas_telnet | grep -E "counter .*drop" || true
     exit $rc ;;

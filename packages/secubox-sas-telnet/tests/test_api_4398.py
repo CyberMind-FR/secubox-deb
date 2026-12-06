@@ -28,6 +28,10 @@ def env(tmp_path, monkeypatch):
                              "famille": ["ressemble à Mirai (motif x)"]}],
                "campagnes": [{"id": "abc"}], "indicateurs": [{"genre": "url", "valeur": "http://192.0.2.1/x"}]}
     (hote / "analyse.json").write_text(json.dumps(rapport))
+    (hote / "resume.json").write_text(json.dumps({"sessions_24h": 1, "connexions_acceptees_24h": 1, "campagnes": 1,
+                                                  "familles_24h": {"Mirai": 1}}))
+    (tmp_path / "preuve.json").write_text(json.dumps({"t": "x", "essais": 15, "fuites": 0, "prouve": True}))
+    monkeypatch.setattr(main, "PREUVE", tmp_path / "preuve.json")
     (sess / "20261206T100000Z-000000000001.jsonl").write_text('{"type":"debut","src":"203.0.113.5"}\nxx\n')
     os.symlink("/etc/passwd", sess / "20261206T100000Z-000000000002.jsonl")
     monkeypatch.setattr(main, "ETAT", tmp_path / "etat.json")

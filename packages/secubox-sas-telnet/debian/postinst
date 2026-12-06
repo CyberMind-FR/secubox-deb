@@ -41,6 +41,13 @@ case "$1" in
       systemctl enable secubox-sas-telnet-lxc.service secubox-sas-telnet.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-lxc.service || echo "secubox-sas-telnet : conteneur non démarré (journalctl -u secubox-sas-telnet-lxc)" >&2
       systemctl restart secubox-sas-telnet.service || true
+      # Preuve d'isolement AVANT toute redirection (la redirection n'est posée qu'avec une preuve fraîche).
+      for _i in $(seq 1 30); do
+        lxc-info -n sas-telnet -P /run/secubox-sas-telnet-lxc -sH 2>/dev/null | grep -qx RUNNING && break
+        sleep 1
+      done
+      systemctl start secubox-sas-telnet-preuve.service || echo "secubox-sas-telnet : preuve d'isolement en échec, redirection coupée (audit.log)" >&2
+      systemctl enable --now secubox-sas-telnet-preuve.timer >/dev/null 2>&1 || true
       systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-api.service || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
