@@ -17,13 +17,14 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import VERSION, local, reputation, zipae
+from . import VERSION, bans, local, reputation, zipae
 
 log = logging.getLogger("sbx-sas-analyse")
 
 ECHANTILLONS = Path(os.environ.get("SBX_SAS_ECHANTILLONS", "/data/secubox/sas/echantillons"))
 ANALYSE = Path(os.environ.get("SBX_SAS_ANALYSE", "/data/secubox/sas/analyse"))
 ETAT = Path(os.environ.get("SBX_SAS_ETAT", "/var/lib/secubox-sas-analyse"))
+HOTE = Path(os.environ.get("SBX_SAS_HOTE", "/var/lib/secubox-sas-telnet/hote"))
 CONF = Path(os.environ.get("SBX_SAS_ANALYSE_CONF", "/etc/secubox/sas-analyse.toml"))
 AUDIT = Path(os.environ.get("SBX_AUDIT", "/var/log/secubox/audit.log"))
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -230,6 +231,8 @@ def passage() -> int:
         if change:
             ecrire_json(chemin, r)
     traiter_demandes(conf, cab)
+    # Plan de ban sur malware livré (#4466) : appliqué par root (secubox-sas-telnetctl bannir-malware).
+    ecrire_json(ANALYSE / "bans.json", {"t": rfc(maintenant()), "bans": bans.calculer(ECHANTILLONS, ANALYSE, HOTE)})
     ecrire_json(ETAT / "quota.json", etat)
     ecrire_json(ANALYSE / "etat.json", {
         "t": rfc(maintenant()), "version": VERSION, "reputation": conf["reputation"],

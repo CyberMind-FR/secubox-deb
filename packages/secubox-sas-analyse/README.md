@@ -71,3 +71,12 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 Utilisateur `secubox-sas-analyse` (groupe `secubox-sas-telnet` en lecture), AppArmor enforce
 (`secubox-sas-analyse`, `secubox-sas-analyse-api`), `NoExecPaths=/data`, `ProtectSystem=strict`, secrets d'origine
 refusés par le profil, `Nice=19`, `CPUQuota=50%`.
+
+## Plan de ban sur malware livré (#4466)
+
+À chaque passage, `<ANALYSE>/bans.json` liste les adresses à bannir : la source de la session et l'hôte du chargeur
+d'une sortie tentée qui a livré un fichier malveillant (YARA ou ClamAV « detecte », famille « confirmee », ou
+empreinte déjà en quarantaine). Sessions d'essai, `EVID-TEST-…` et adresses non publiques sont écartées. Le plan est
+appliqué par root (`sbx-sas-bannir-malware`, paquet secubox-sas-telnet) : `wafctl ban` 30 j pour la source,
+`threat_intel` (source `sas-malware`, poids 90, donc `secubox-blacklist-sync`) pour les deux ; le chargeur n'entre
+pas dans `waf_ban` pour que le collecteur puisse y revenir une fois par 24 h.

@@ -73,6 +73,7 @@ case "$1" in
       done
       systemctl start secubox-sas-telnet-preuve.service || echo "secubox-sas-telnet : preuve d'isolement en échec, redirection coupée (audit.log)" >&2
       systemctl enable --now secubox-sas-telnet-preuve.timer >/dev/null 2>&1 || true
+      systemctl enable --now secubox-sas-telnet-malware.timer >/dev/null 2>&1 || true
       systemctl enable --now data-secubox-sas-echantillons.mount >/dev/null 2>&1 || echo "secubox-sas-telnet : montage noexec des échantillons absent, collecte impossible" >&2
       systemctl enable --now secubox-sas-collecte.timer >/dev/null 2>&1 || true
       systemd-tmpfiles --create /usr/lib/tmpfiles.d/secubox-sas-telnet.conf || true
