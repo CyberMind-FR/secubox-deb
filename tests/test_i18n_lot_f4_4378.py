@@ -120,9 +120,9 @@ def test_vhost_site_vide_ne_sert_que_le_mecanisme_et_son_catalogue():
     locs = re.findall(r"location ([^{]+)\{", b)
     assert [x.strip() for x in locs] == ["= /empty-site.html", "= /shared/i18n.js",
                                          '~ "^/metablogizer/vide/i18n/(en-US|en-GB|de-DE|es-ES|it-IT)\\\\.json$"', "/"]
-    assert b.count("limit_except GET {{ deny all; }}") == 2
-    assert "alias /usr/share/secubox/www/shared/i18n.js;" in b
-    assert "alias /usr/share/secubox/www/metablogizer/vide/i18n/$1.json;" in b
+    # #4438 : `root` seulement (liste autorisée de secubox-publishctl), jamais alias ni limit_except.
+    assert b.count("{{ root /usr/share/secubox/www; }}") == 2
+    assert "alias" not in b and "limit_except" not in b
     assert "location / {{ return 404; }}" in b and "error_page 404 /empty-site.html;" in b
 
 

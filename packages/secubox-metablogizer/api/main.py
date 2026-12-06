@@ -560,8 +560,10 @@ server {{
     location = /empty-site.html {{ internal; }}
     # TRADUCTION DE LA PAGE D'ACCUEIL (#4378, bete 3) : le mecanisme commun et le seul
     # catalogue de cette page, en LECTURE SEULE, motif strict (langue xx-XX), rien d'autre.
-    location = /shared/i18n.js {{ limit_except GET {{ deny all; }} alias /usr/share/secubox/www/shared/i18n.js; }}
-    location ~ "^/metablogizer/vide/i18n/(en-US|en-GB|de-DE|es-ES|it-IT)\\.json$" {{ limit_except GET {{ deny all; }} alias /usr/share/secubox/www/metablogizer/vide/i18n/$1.json; }}
+    # Par `root` seulement : seules les directives de la liste autorisee de
+    # secubox-publishctl passent (#4438, refus vecu sur gk2). Un fichier statique ne repond qu'a GET/HEAD.
+    location = /shared/i18n.js {{ root /usr/share/secubox/www; }}
+    location ~ "^/metablogizer/vide/i18n/(en-US|en-GB|de-DE|es-ES|it-IT)\\.json$" {{ root /usr/share/secubox/www; }}
     location / {{ return 404; }}
 }}
 """)
