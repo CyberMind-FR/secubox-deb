@@ -1,0 +1,16 @@
+{
+  "vide.titre_page": "Site without a home page — SecuBox MetaBlogizer",
+  "vide.titre": "This site has no home page",
+  "vide.resume.a": "The domain",
+  "vide.resume.b": "is correctly routed and served: what is missing at the site root is",
+  "vide.resume.c": ".",
+  "vide.causes": "The two causes, by order of frequency",
+  "vide.c1.titre": "The archive contained a wrapper folder.",
+  "vide.c1.a": "prefixes all its members with",
+  "vide.c1.b": ": the content ends up one level too deep, present but out of reach. Republishing is enough — the wizard now unwraps this folder.",
+  "vide.c2.titre": "Nothing has been uploaded yet.",
+  "vide.c2.texte": "The site exists, its domain is reserved, its place is ready. It is waiting for its content.",
+  "vide.panneau": "Open the MetaBlogizer panel",
+  "vide.note.a": "This page replaces no content: it disappears as soon as an",
+  "vide.note.b": "exists."
+}

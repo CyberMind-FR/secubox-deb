@@ -10,7 +10,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Site sans page d'accueil — SecuBox MetaBlogizer</title>
+<title data-i18n="vide.titre_page">Site sans page d'accueil — SecuBox MetaBlogizer</title>
 <style>
 /* Charte panneau SecuBox : cyan sur fond sombre, Courier Prime.
    La page est SERVIE PAR NGINX, sans passer par l'API : pas de police
@@ -57,36 +57,41 @@ a.action:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
 <div class="boite">
 
   <p class="chapeau">SecuBox · MetaBlogizer</p>
-  <h1>Ce site n'a pas de page d'accueil</h1>
+  <h1 data-i18n="vide.titre">Ce site n'a pas de page d'accueil</h1>
   <p class="resume">
-    Le domaine <span class="hote" id="hote">demandé</span> est bien routé et
-    bien servi : c'est <code>index.html</code> qui manque à la racine du site.
+    <span data-i18n="vide.resume.a">Le domaine</span> <span class="hote" id="hote">demandé</span>
+    <span data-i18n="vide.resume.b">est bien routé et bien servi : c'est</span> <code>index.html</code>
+    <span data-i18n="vide.resume.c">qui manque à la racine du site.</span>
   </p>
 
   <div class="carte">
-    <h2>Les deux causes, dans l'ordre de fréquence</h2>
+    <h2 data-i18n="vide.causes">Les deux causes, dans l'ordre de fréquence</h2>
     <ol>
-      <li><b>L'archive contenait un dossier enveloppe.</b>
-        <code>zip -r site.zip site/</code> préfixe tous ses membres par
-        <code>site/</code> : le contenu se retrouve un cran trop bas, présent
+      <li><b data-i18n="vide.c1.titre">L'archive contenait un dossier enveloppe.</b>
+        <code>zip -r site.zip site/</code> <span data-i18n="vide.c1.a">préfixe tous ses membres par</span>
+        <code>site/</code><span data-i18n="vide.c1.b"> : le contenu se retrouve un cran trop bas, présent
         mais hors de portée. Republier suffit — l'assistant déballe désormais
-        ce dossier.</li>
-      <li><b>Rien n'a encore été déposé.</b> Le site existe, son domaine est
-        réservé, sa place est faite. Il attend son contenu.</li>
+        ce dossier.</span></li>
+      <li><b data-i18n="vide.c2.titre">Rien n'a encore été déposé.</b> <span data-i18n="vide.c2.texte">Le site existe, son domaine est
+        réservé, sa place est faite. Il attend son contenu.</span></li>
     </ol>
   </div>
 
   <div class="pied">
-    <a class="action" href="/metablogizer/">Ouvrir le panneau MetaBlogizer</a>
-    <span class="note">Cette page ne remplace aucun contenu : elle s'efface dès
-      qu'un <code>index.html</code> existe.</span>
+    <a class="action" href="/metablogizer/" data-i18n="vide.panneau">Ouvrir le panneau MetaBlogizer</a>
+    <span class="note"><span data-i18n="vide.note.a">Cette page ne remplace aucun contenu : elle s'efface dès
+      qu'un</span> <code>index.html</code> <span data-i18n="vide.note.b">existe.</span></span>
   </div>
 
 </div>
+<script src="/shared/i18n.js"></script>
 <script>
 // Nommer l'hote demande, plutot que de laisser lire « ce site ». Savoir LEQUEL
 // des cent-soixante sites est en cause est la premiere chose qu'on cherche.
 document.getElementById('hote').textContent = location.hostname;
+// Traduction (bêta 3, #4378) : /shared/i18n.js et le catalogue sont servis en lecture seule par le vhost du site vide
+// (api/main.py) ; sans eux, la page reste en français. Ni l'hôte ni index.html ne sont traduits.
+if (window.sbxI18n) window.sbxI18n.charger("metablogizer/vide").catch(function () {});
 </script>
 </body>
 </html>

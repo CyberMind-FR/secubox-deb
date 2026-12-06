@@ -77,7 +77,8 @@ def _cat(dossier, langue):
 @pytest.mark.parametrize("module", sorted(LOT_B))
 def test_catalogues_complets_et_coherents(module):
     dossier = DEPOT / "packages" / LOT_B[module]
-    tout = "".join(p.read_text(encoding="utf-8") for p in dossier.glob("*.html")) + "".join(js.read_text(encoding="utf-8") for js in dossier.glob("*.js"))
+    deportees = {DEPOT / "packages" / pg for pg in C.CATALOGUE_DEPORTE}   # catalogue ailleurs (empty-site.html, #4378)
+    tout = "".join(p.read_text(encoding="utf-8") for p in dossier.glob("*.html") if p not in deportees) + "".join(js.read_text(encoding="utf-8") for js in dossier.glob("*.js"))
     cles = C.cles_page(tout)
     assert len(cles) >= 10, "page à peine marquée"
     assert "/shared/i18n.js" in tout and re.search(r"""charger\(\s*["']%s["']""" % re.escape(module), tout)

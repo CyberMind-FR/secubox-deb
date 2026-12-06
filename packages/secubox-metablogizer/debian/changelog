@@ -1,3 +1,11 @@
+secubox-metablogizer (1.11.8-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F4 : page d'accueil d'un site vide (empty-site.html) traduite. Le vhost généré du site vide
+    sert en lecture seule (GET, motif strict xx-XX) /shared/i18n.js et le seul catalogue metablogizer/vide ;
+    rien d'autre n'est exposé. Effet après régénération (redémarrage du service, auto-publication) (ref #4378).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:47:56 +0100
+
 secubox-metablogizer (1.11.7-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).

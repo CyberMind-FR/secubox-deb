@@ -1,0 +1,16 @@
+{
+  "vide.titre_page": "Website ohne Startseite — SecuBox MetaBlogizer",
+  "vide.titre": "Diese Website hat keine Startseite",
+  "vide.resume.a": "Die Domain",
+  "vide.resume.b": "ist korrekt geroutet und wird ausgeliefert: Im Stammverzeichnis der Website fehlt",
+  "vide.resume.c": ".",
+  "vide.causes": "Die zwei Ursachen, nach Häufigkeit",
+  "vide.c1.titre": "Das Archiv enthielt einen Hüllordner.",
+  "vide.c1.a": "stellt allen Einträgen",
+  "vide.c1.b": " voran: Der Inhalt landet eine Ebene zu tief, vorhanden, aber unerreichbar. Erneutes Veröffentlichen genügt — der Assistent entpackt diesen Ordner inzwischen.",
+  "vide.c2.titre": "Es wurde noch nichts hochgeladen.",
+  "vide.c2.texte": "Die Website existiert, ihre Domain ist reserviert, ihr Platz ist vorbereitet. Sie wartet auf ihren Inhalt.",
+  "vide.panneau": "MetaBlogizer-Panel öffnen",
+  "vide.note.a": "Diese Seite ersetzt keinen Inhalt: Sie verschwindet, sobald eine",
+  "vide.note.b": "existiert."
+}

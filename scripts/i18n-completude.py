@@ -27,6 +27,12 @@ ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
 VAR_RE = re.compile(r"\{(\w+)\}")
 PARTIELLES = {"en-GB"}                          # surcharges partielles : clés présentes contrôlées, absentes = repli
 PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js")}   # dossiers communs : seules ces pages portent les clés (#4335, #4361)
+# Pages dont le catalogue vit AILLEURS que dans le dossier `i18n/` voisin (lot F4, #4378) : page (relative à packages/) ->
+# dossier du catalogue (relatif à packages/). La page est retirée du dossier voisin et contrôlée contre ce catalogue.
+# empty-site.html : servie par le vhost public d'un site vide, qui n'expose que ce catalogue (pas celui du panneau).
+CATALOGUE_DEPORTE = {
+    "secubox-metablogizer/www/metablogizer/empty-site.html": "secubox-metablogizer/www/metablogizer/vide/i18n",
+}
 
 
 def cles_page(texte: str) -> dict:
@@ -49,6 +55,9 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
         pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
         if dossier.parent.name in PAGES_LIMITEES:
             pages = [p for p in pages if p.name in PAGES_LIMITEES[dossier.parent.name]]
+        rel = lambda x: x.relative_to(racine / "packages").as_posix()   # noqa: E731
+        pages = [p for p in pages if rel(p) not in CATALOGUE_DEPORTE]
+        pages += [racine / "packages" / pg for pg, cat in CATALOGUE_DEPORTE.items() if cat == rel(dossier) and (racine / "packages" / pg).exists()]
         cles = {}
         for p in pages:
             cles.update(cles_page(p.read_text(encoding="utf-8")))

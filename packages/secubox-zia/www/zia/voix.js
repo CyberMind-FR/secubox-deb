@@ -14,6 +14,8 @@
   var API = '/api/v1/voice';
   var SEUIL = 0.02, SILENCE_MS = 1000, SANS_PAROLE_MS = 5000, MAX_MS = 8000;
   var lire = false, ctxLecture = null;
+  // Traduction (bêta 3, #4378) : /shared/i18n.js chargé par la page ; sans lui, le français.
+  function T(k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
   try { lire = localStorage.getItem('zia.voix.lire') === '1'; } catch (e) { /* stockage refusé */ }
 
   function enregistre(flux, surNiveau) {
@@ -47,9 +49,9 @@
     var f = new FormData();
     f.append('fichier', blob, 'zia.webm'); f.append('langue', 'fr');
     return fetch(API + '/asr', { method: 'POST', body: f, credentials: 'same-origin' }).then(function (r) {
-      if (r.status === 401 || r.status === 403) throw new Error('Connectez-vous pour parler à ZIA.');
-      if (r.status === 429) throw new Error('La voix est occupée, réessayez.');
-      if (!r.ok) throw new Error('Voix indisponible (' + r.status + ').');
+      if (r.status === 401 || r.status === 403) throw new Error(T("voix.connexion", "Connectez-vous pour parler à ZIA."));
+      if (r.status === 429) throw new Error(T("voix.occupee", "La voix est occupée, réessayez."));
+      if (!r.ok) throw new Error(T("voix.indispo", "Voix indisponible ({code}).", { code: r.status }));
       return r.json();
     }).then(function (j) { return (j && j.texte || '').trim(); });
   }
@@ -76,11 +78,11 @@
       // Micro non délégué à ce cadre (autre origine) : pas de bouton qui échouera.
       try { if (document.featurePolicy && !document.featurePolicy.allowsFeature('microphone')) return; } catch (e) { /* API absente */ }
       var micro = document.createElement('button');
-      micro.type = 'button'; micro.className = 'zia-micro'; micro.title = 'Parler à ZIA';
-      micro.setAttribute('aria-label', 'Parler à ZIA'); micro.textContent = '🎙️';
+      micro.type = 'button'; micro.className = 'zia-micro'; micro.title = T("voix.parler", "Parler à ZIA");
+      micro.setAttribute('aria-label', T("voix.parler", "Parler à ZIA")); micro.textContent = '🎙️';
       var haut = document.createElement('button');
       haut.type = 'button'; haut.className = 'zia-haut'; haut.setAttribute('aria-pressed', String(lire));
-      haut.title = 'Lire les réponses'; haut.setAttribute('aria-label', 'Lire les réponses à voix haute');
+      haut.title = T("voix.lire", "Lire les réponses"); haut.setAttribute('aria-label', T("voix.lire.aria", "Lire les réponses à voix haute"));
       haut.textContent = lire ? '🔊' : '🔈';
       haut.addEventListener('click', function () {
         lire = !lire; haut.textContent = lire ? '🔊' : '🔈'; haut.setAttribute('aria-pressed', String(lire));
@@ -92,18 +94,18 @@
       micro.addEventListener('click', function () {
         if (ecoute) { ZIAVoix._arrete(); return; }
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flux) {
-          ecoute = true; micro.classList.add('ecoute'); micro.textContent = '⏺'; note('ZIA écoute…');
+          ecoute = true; micro.classList.add('ecoute'); micro.textContent = '⏺'; note(T("voix.ecoute", "ZIA écoute…"));
           return enregistre(flux, function (n) { micro.style.boxShadow = '0 0 0 ' + (2 + n * 10) + 'px rgba(244,63,94,.35)'; });
         }).then(function (blob) {
           ecoute = false; micro.classList.remove('ecoute'); micro.textContent = '🎙️'; micro.style.boxShadow = '';
           if (!blob) return;
-          note('Je transcris…');
-          return transcrit(blob).then(function (t) { note(null); if (t) envoie(t); else note('Je n’ai rien entendu.'); });
+          note(T("voix.transcrit", "Je transcris…"));
+          return transcrit(blob).then(function (t) { note(null); if (t) envoie(t); else note(T("voix.rien", "Je n’ai rien entendu.")); });
         }).catch(function (e) {
           ecoute = false; micro.classList.remove('ecoute'); micro.textContent = '🎙️'; micro.style.boxShadow = '';
           var refus = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-          note(refus ? 'Micro non autorisé ici. Ouvrez ZIA depuis le Hall, ou autorisez le micro pour ce site.'
-                     : (e && e.message ? e.message : 'Micro refusé ou absent.'));
+          note(refus ? T("voix.refus", "Micro non autorisé ici. Ouvrez ZIA depuis le Hall, ou autorisez le micro pour ce site.")
+                     : (e && e.message ? e.message : T("voix.absent", "Micro refusé ou absent.")));
         });
       });
     },

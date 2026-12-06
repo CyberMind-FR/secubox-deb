@@ -558,6 +558,10 @@ server {{
     add_header X-Robots-Tag "noindex, nofollow" always;
     error_page 404 /empty-site.html;
     location = /empty-site.html {{ internal; }}
+    # TRADUCTION DE LA PAGE D'ACCUEIL (#4378, bete 3) : le mecanisme commun et le seul
+    # catalogue de cette page, en LECTURE SEULE, motif strict (langue xx-XX), rien d'autre.
+    location = /shared/i18n.js {{ limit_except GET {{ deny all; }} alias /usr/share/secubox/www/shared/i18n.js; }}
+    location ~ "^/metablogizer/vide/i18n/(en-US|en-GB|de-DE|es-ES|it-IT)\\.json$" {{ limit_except GET {{ deny all; }} alias /usr/share/secubox/www/metablogizer/vide/i18n/$1.json; }}
     location / {{ return 404; }}
 }}
 """)
