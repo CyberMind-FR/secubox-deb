@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.7.2-1~trixie1) trixie; urgency=medium
+
+  * AppArmor de sbx-sas-hote : lecture de /proc/<pid>/net/route pour interface_wan = "auto" (refusée sur gk1 : conteneur non démarré, redirection restée coupée) (ref #4489).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 15:59:21 +0100
+
 secubox-sas-telnet (0.7.1-1~trixie1) trixie; urgency=medium
 
   * Écouteur maillé : plus de directive déjà posée par secubox-proxy.conf (proxy_buffering, proxy_read_timeout) ; nginx -t refusait le fichier et le postinst le retirait (constaté sur gk2) (ref #4489).

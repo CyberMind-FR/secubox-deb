@@ -39,5 +39,7 @@ profile secubox-sas-telnet /usr/sbin/sbx-sas-hote {
   /var/log/secubox/sas-telnet/ r,
   /var/log/secubox/sas-telnet/** rw,
   @{PROC}/sys/net/core/somaxconn r,
+  # #4489 : interface_wan = "auto" lit la route IPv4 par défaut (/proc/net = /proc/self/net).
+  @{PROC}/@{pid}/net/route r,
   /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
 }

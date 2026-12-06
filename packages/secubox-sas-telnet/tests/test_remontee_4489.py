@@ -175,3 +175,8 @@ def test_ecouteur_maille_sans_doublon_du_snippet():
     for d in ("proxy_buffering", "proxy_read_timeout", "proxy_send_timeout", "proxy_connect_timeout", "proxy_http_version",
               "proxy_cache "):
         assert not [x for x in lignes if x.startswith(d)], d
+
+
+def test_profil_hote_lit_la_route_par_defaut():
+    """#4489 : sans cette règle, sbx-sas-hote --valeurs-lxc échoue (« open /proc/net/route: permission denied », gk1)."""
+    assert "@{PROC}/@{pid}/net/route r," in (RACINE / "apparmor" / "secubox-sas-telnet").read_text()
