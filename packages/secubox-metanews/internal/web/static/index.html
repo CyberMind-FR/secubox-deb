@@ -7,7 +7,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MetaNews · observer le monde</title>
+<title data-i18n="page.titre">MetaNews · observer le monde</title>
+<!-- Traduction (bêta 3, #4375) : /shared/i18n.js est servi par le nginx metanews (location /shared/) ; catalogues
+     embarqués dans le binaire (static/i18n/<langue>.json), servis par le démon en /static/i18n/ : charger("static"). -->
+<script src="/shared/i18n.js"></script>
 <style>
 /* DESIGN SOMBRE D'ABORD, ET C'EST ASSUME : :root nu reste la palette sombre.
    Mais embarquee dans un Hall CLAIR, la page restait sombre au milieu d'une
@@ -123,48 +126,51 @@ html.sbx-embed .wrap{padding-top:8px}
   } catch (e) {}
 </script>
 <div class="wrap">
-  <header><h1>📡 MetaNews</h1><span class="tagline">observer le monde</span>
-    <button class="gear" id="gear" title="Gérer les flux / sources" aria-label="Sources">⚙ Sources</button></header>
+  <header><h1>📡 MetaNews</h1><span class="tagline" data-i18n="slogan">observer le monde</span>
+    <button class="gear" id="gear" title="Gérer les flux / sources" aria-label="Sources" data-i18n-attr="title:sources.gerer.titre;aria-label:sources.titre">⚙ <span data-i18n="sources.titre">Sources</span></button></header>
   <section id="admin" hidden>
-    <div class="adhead"><b>Flux &amp; sources</b> <span class="admut" id="adcount"></span>
+    <div class="adhead"><b data-i18n="admin.titre">Flux &amp; sources</b> <span class="admut" id="adcount"></span>
       <span class="admut" id="adtok"></span></div>
     <form id="addform" class="addform">
-      <input id="afname" placeholder="Nom (ex. Le Monde)" required>
-      <input id="afurl" placeholder="URL du flux RSS/Atom" required>
+      <input id="afname" placeholder="Nom (ex. Le Monde)" data-i18n-attr="placeholder:admin.nom" required>
+      <input id="afurl" placeholder="URL du flux RSS/Atom" data-i18n-attr="placeholder:admin.url" required>
       <select id="afcat">
-        <option value="general">général</option><option value="france">France</option>
-        <option value="international">international</option><option value="tech">tech</option>
-        <option value="cyber">cyber</option><option value="economie">éco</option>
-        <option value="science">science</option><option value="local">local</option>
+        <option value="general" data-i18n="opt.general">général</option><option value="france" data-i18n="opt.france">France</option>
+        <option value="international" data-i18n="opt.international">international</option><option value="tech" data-i18n="opt.tech">tech</option>
+        <option value="cyber" data-i18n="opt.cyber">cyber</option><option value="economie" data-i18n="opt.economie">éco</option>
+        <option value="science" data-i18n="opt.science">science</option><option value="local" data-i18n="opt.local">local</option>
       </select>
-      <button type="submit">+ Ajouter</button>
+      <button type="submit" data-i18n="admin.ajouter">+ Ajouter</button>
     </form>
     <div id="adlist"></div>
-    <p class="admut hint">Autres sources : Atom géré ; Mastodon/fédiverse à venir (Peek/Poke).
-      Les <b>groupes Facebook</b> n'exposent pas de RSS — il faudra un pont (RSS-Bridge)
-      côté connecteur, pas un flux direct.</p>
+    <p class="admut hint" data-i18n="admin.aide">Autres sources : Atom géré ; Mastodon/fédiverse à venir (Peek/Poke). Les groupes Facebook n'exposent pas de RSS — il faudra un pont (RSS-Bridge) côté connecteur, pas un flux direct.</p>
   </section>
   <div class="tabs" id="tabs"></div>
   <div class="carou" id="carou" hidden>
     <div class="cartrack" id="cartrack"></div>
-    <button class="carnav prev" id="carprev" aria-label="précédent">‹</button>
-    <button class="carnav next" id="carnext" aria-label="suivant">›</button>
+    <button class="carnav prev" id="carprev" aria-label="précédent" data-i18n-attr="aria-label:carou.prec">‹</button>
+    <button class="carnav next" id="carnext" aria-label="suivant" data-i18n-attr="aria-label:carou.suiv">›</button>
   </div>
-  <input class="srch" id="q" placeholder="🔎 rechercher un événement, un lieu, une personne…">
-  <div id="flux"><p class="empty">Chargement…</p></div>
+  <input class="srch" id="q" placeholder="🔎 rechercher un événement, un lieu, une personne…" data-i18n-attr="placeholder:recherche">
+  <div id="flux"><p class="empty" data-i18n="chargement">Chargement…</p></div>
 </div>
 <script>
 const API="/api/v1/metanews";
+// Traduction (#4375) : le français reste la source ; sans i18n.js, la page reste en français.
+const T=(k,fr,v)=>(window.sbxI18n?window.sbxI18n.T(k,fr,v):fr.replace(/\{(\w+)\}/g,(m,x)=>v&&x in v?v[x]:m));
+const PRET=window.sbxI18n?window.sbxI18n.charger("static").catch(()=>null):Promise.resolve(null);
 let cat="une";
-const CATS=[["une","À la une"],["general","Général"],["france","France"],["international","Monde"],
-  ["tech","Tech"],["cyber","Cyber"],["economie","Éco"],["science","Science"]];
+// Les clés (une, general…) sont les catégories de l'API : jamais traduites ; seuls les libellés le sont.
+const CATS=()=>[["une",T("cat.une","À la une")],["general",T("cat.general","Général")],["france",T("cat.france","France")],
+  ["international",T("cat.international","Monde")],["tech",T("cat.tech","Tech")],["cyber",T("cat.cyber","Cyber")],
+  ["economie",T("cat.economie","Éco")],["science",T("cat.science","Science")]];
 function el(h){const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function tabs(){const t=document.getElementById("tabs");t.innerHTML="";
-  for(const[k,lbl]of CATS){const b=el(`<button class="tab${k===cat?" on":""}">${lbl}</button>`);
+  for(const[k,lbl]of CATS()){const b=el(`<button class="tab${k===cat?" on":""}">${lbl}</button>`);
     b.onclick=()=>{cat=k;tabs();charger()};t.appendChild(b)}}
 function ilya(ts){if(!ts)return"";const s=Math.max(1,Math.floor(Date.now()/1000-ts));
-  if(s<3600)return`il y a ${Math.floor(s/60)} min`;if(s<86400)return`il y a ${Math.floor(s/3600)} h`;
-  return`il y a ${Math.floor(s/86400)} j`}
+  if(s<3600)return T("ilya.min","il y a {n} min",{n:Math.floor(s/60)});if(s<86400)return T("ilya.h","il y a {n} h",{n:Math.floor(s/3600)});
+  return T("ilya.j","il y a {n} j",{n:Math.floor(s/86400)})}
 function carte(t){
   const c=el(`<div class="card"></div>`);
   c.id="sujet-"+t.id;   // ancre : le lien du cardlet vise #<id> (voir viseHash)
@@ -173,15 +179,15 @@ function carte(t){
   c.innerHTML=`
     ${vign}
     <h2>${esc(t.title)}</h2>
-    <div class="meta"><span><b>${t.sources_count}</b> source(s)</span>
-      <span>maj ${ilya(t.updated_at)}</span>
-      <span>confiance <span class="conf"><i style="width:${conf}%"></i></span> ${conf}%</span></div>
+    <div class="meta"><span><b>${t.sources_count}</b> ${esc(T("carte.sources","source(s)"))}</span>
+      <span>${esc(T("carte.maj","maj {quand}",{quand:ilya(t.updated_at)}))}</span>
+      <span>${esc(T("carte.confiance","confiance"))} <span class="conf"><i style="width:${conf}%"></i></span> ${conf}%</span></div>
     ${(t.tags||[]).length?`<div class="tags">${t.tags.map(esc).join(" ")}</div>`:""}
     <div class="src">${(t.source_names||[]).map(esc).join(" · ")}</div>
     <p class="dek"${t.summary?"":" hidden"}>${esc(t.summary||"")}</p>
     <div class="foot">
-      <button class="btn bsrc">Sources ${t.sources_count}</button>
-      <button class="btn bdisc">💬 Discuter${t.bbs_thread_id?" ✓":""}</button>
+      <button class="btn bsrc">${esc(T("carte.sources.bouton","Sources {n}",{n:t.sources_count}))}</button>
+      <button class="btn bdisc">💬 ${esc(T("carte.discuter","Discuter"))}${t.bbs_thread_id?" ✓":""}</button>
     </div>
     <div class="srcs"></div>`;
   const box=c.querySelector(".srcs");
@@ -189,7 +195,7 @@ function carte(t){
     if(box.classList.contains("open")){box.classList.remove("open");return}
     const r=await fetch(`${API}/topics/${t.id}/sources`).then(r=>r.json());
     const sources=(r.sources||[]);
-    box.innerHTML=sources.map(s=>`<a href="${esc(surfUrl(s.url))}" data-orig="${esc(s.url)}" data-img="${esc(s.image||"")}" data-titre="${esc(s.title||"")}" data-resume="${esc(s.summary||"")}" target="_blank" rel="noopener nofollow" title="via le proxy SecuBox — ${esc(s.url)}">
+    box.innerHTML=sources.map(s=>`<a href="${esc(surfUrl(s.url))}" data-orig="${esc(s.url)}" data-img="${esc(s.image||"")}" data-titre="${esc(s.title||"")}" data-resume="${esc(s.summary||"")}" target="_blank" rel="noopener nofollow" title="${esc(T("carte.via","via le proxy SecuBox — {url}",{url:s.url}))}">
       🛰️ ${esc(s.name)} — <span class="t">${esc(s.title)}</span></a>`).join("")||`<span class="t">—</span>`;
     box.classList.add("open");
     // ── SURVOL D'UNE SOURCE : APERCU DE SON ANGLE (#1237, etendu #1240) ───────
@@ -227,8 +233,8 @@ function carte(t){
     const tok=localStorage.getItem("sbx_token")||"";
     const r=await fetch(`${API}/topics/${t.id}/discuss`,{method:"POST",
       headers:{"Authorization":"Bearer "+tok}}).then(r=>r.json()).catch(()=>({ok:false}));
-    if(r.ok){e.target.textContent="💬 Discuter ✓";if(r.slug)window.open("/t/"+r.slug,"_blank")}
-    else e.target.textContent="💬 connectez-vous";
+    if(r.ok){e.target.textContent="💬 "+T("carte.discuter","Discuter")+" ✓";if(r.slug)window.open("/t/"+r.slug,"_blank")}
+    else e.target.textContent="💬 "+T("carte.connexion","connectez-vous");
   };
   return c;
 }
@@ -253,9 +259,9 @@ function surfUrl(u){
 async function charger(){
   const f=document.getElementById("flux");const q=document.getElementById("q").value.trim();
   let url=q?`${API}/search?q=${encodeURIComponent(q)}`:`${API}/topics?category=${cat}`;
-  let d;try{d=await fetch(url).then(r=>r.json())}catch(e){f.innerHTML=`<p class="empty">hors ligne</p>`;return}
+  let d;try{d=await fetch(url).then(r=>r.json())}catch(e){f.innerHTML=`<p class="empty">${esc(T("flux.horsligne","hors ligne"))}</p>`;return}
   const ts=d.topics||[];
-  if(!ts.length){f.innerHTML=`<p class="empty">Aucun événement pour l'instant — MetaNews observe.</p>`;return}
+  if(!ts.length){f.innerHTML=`<p class="empty">${esc(T("flux.vide","Aucun événement pour l'instant — MetaNews observe."))}</p>`;return}
   f.innerHTML="";ts.forEach(t=>f.appendChild(carte(t)));
 }
 let deb;document.getElementById("q").addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(charger,250)});
@@ -272,7 +278,7 @@ async function ouvreSujet(id){
   catch(e){ return false; }
   if(!d||!d.ok||!d.topic) return false;
   f.innerHTML="";
-  const bar=el(`<div class="retour"><button class="btn" id="btnretour">← tous les événements</button></div>`);
+  const bar=el(`<div class="retour"><button class="btn" id="btnretour">← ${esc(T("flux.retour","tous les événements"))}</button></div>`);
   f.appendChild(bar);
   const c=carte(d.topic); f.appendChild(c);
   document.getElementById("btnretour").onclick=()=>{ history.replaceState(null,"","#"); location.hash=""; charger(); };
@@ -300,9 +306,8 @@ if(document.documentElement.classList.contains("sbx-embed")){
   }, true);
 }
 
-tabs();
-// Au chargement : si un sujet est visé, on l'ouvre ; sinon le flux normal.
-if(!viseHash()) charger();
+// Au chargement (catalogue lu d'abord) : si un sujet est visé, on l'ouvre ; sinon le flux normal.
+PRET.then(()=>{ tabs(); if(!viseHash()) charger(); });
 // Le rafraichissement periodique NE DOIT PAS ecraser une vue ciblee : sans ce
 // garde, un sujet ouvert depuis le Hall disparaissait au bout d'une minute,
 // remplace par le flux global — le bug d'origine, revenu par la porte de service.
@@ -315,16 +320,17 @@ setInterval(()=>{ if(!location.hash) charger(); },60000);
 // source » veut dire, le Hall non.
 if(document.documentElement.classList.contains('sbx-embed')){
   (async function(){
+    await PRET;
     let d; try{ d=await fetch(`${API}/sources`).then(r=>r.json()); }catch(e){ return; }
     const src=(d&&d.sources)||[];
-    const items=[{cle:'__gerer', label:'Gérer les flux', icon:'⚙'}].concat(
+    const items=[{cle:'__gerer', label:T("admin.gerer","Gérer les flux"), icon:'⚙'}].concat(
       src.map(s=>({
         cle:'src:'+s.id,
         label:s.name,
         badge:s.category||'',
         icon: s.enabled ? (s.last_error?'⚠':'●') : '○'
       })));
-    try{ parent.postMessage({sbx:'contexte', id:'metanews', titre:'Sources', items}, '*'); }catch(e){}
+    try{ parent.postMessage({sbx:'contexte', id:'metanews', titre:T("sources.titre","Sources"), items}, '*'); }catch(e){}
   })();
   window.addEventListener('message', ev=>{
     const m=ev.data; if(!m || m.sbx!=='contexte-choix') return;
@@ -347,13 +353,13 @@ async function loadSources(){
   (d.sources||[]).forEach(s=>{
     const st=s.enabled?(s.last_error?`<span class="sbadge err" title="${esc(s.last_error)}">err</span>`:`<span class="sbadge ok">ok</span>`):`<span class="sbadge off">off</span>`;
     const row=el(`<div class="srow"><span class="snm">${esc(s.name)}</span>${st}<span class="scat">${esc(s.category)}</span><span class="surl">${esc(s.url)}</span></div>`);
-    const bt=el(`<button>${s.enabled?"désactiver":"activer"}</button>`);
+    const bt=el(`<button>${esc(s.enabled?T("admin.desactiver","désactiver"):T("admin.activer","activer"))}</button>`);
     bt.onclick=()=>patchSource(s.id,{enabled:!s.enabled});
-    const bd=el(`<button title="Supprimer">🗑</button>`);
-    bd.onclick=()=>{if(confirm("Supprimer « "+s.name+" » ?"))delSource(s.id)};
+    const bd=el(`<button title="${esc(T("admin.supprimer","Supprimer"))}">🗑</button>`);
+    bd.onclick=()=>{if(confirm(T("admin.supprimer.confirmer","Supprimer « {nom} » ?",{nom:s.name})))delSource(s.id)};
     row.appendChild(bt);row.appendChild(bd);L.appendChild(row);
   });
-  gid("adcount").textContent=(d.sources||[]).length+" flux";
+  gid("adcount").textContent=T("admin.compte","{n} flux",{n:(d.sources||[]).length});
   gid("adtok").textContent="";
 }
 async function patchSource(id,body){
@@ -366,7 +372,7 @@ gid("addform").addEventListener("submit",async e=>{
   const body={name:gid("afname").value.trim(),url:gid("afurl").value.trim(),category:gid("afcat").value,enabled:true};
   const r=await fetch(`${API}/sources`,{method:"POST",headers:{...authH(),"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({ok:false}));
   if(r.ok){gid("afname").value="";gid("afurl").value="";loadSources();}
-  else alert(r.erreur==="jwt"?"échec — session requise : connectez-vous à l administration de la box.":"échec — "+(r.erreur||"refusé"));
+  else alert(r.erreur==="jwt"?T("admin.echec.session","échec — session requise : connectez-vous à l'administration de la box."):T("admin.echec","échec — {raison}",{raison:r.erreur||T("admin.refuse","refusé")}));
 });
 
 // ── Carrousel des 10 dernières news (vignette + auto-rotation) ───────────────

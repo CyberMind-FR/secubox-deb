@@ -1,3 +1,11 @@
+secubox-metanews (0.6.12-1~trixie1) trixie; urgency=medium
+
+  * Traduction (bêta 3, lot F5) : page MetaNews et carte micro du Hall en en-US, de-DE, es-ES, it-IT et en-GB
+    (surcharge). /shared/i18n.js du vhost metanews ; catalogues embarqués dans le binaire, servis en
+    /static/i18n/<langue>.json ; catégories de l'API jamais traduites (ref #4375).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:00:00 +0100
+
 secubox-metanews (0.6.10-1~trixie1) trixie; urgency=medium
 
   * Liste des sujets : ne classe plus toute la table (102 000 sujets sur gk2) mais la fenêtre des
