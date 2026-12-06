@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.6-1~trixie1) trixie; urgency=medium
+
+  * upx -d avec --no-owner --no-mode --no-time : fchown refusé par le filtre d'appels système de l'unité ; décompression de l'échantillon Mozi vérifiée sur gk2 (ref #4468).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:06:14 +0100
+
 secubox-sas-analyse (0.1.5-1~trixie1) trixie; urgency=medium
 
   * upx-ucl hérite du profil (ix) : le sous-profil était refusé sous NoNewPrivileges (EPERM sur gk2) ; bornes rlimit, tmpfs noexec et délai inchangés (ref #4468).

@@ -61,6 +61,8 @@ def reparer(b: bytes) -> tuple[bytes, dict]:
     return bytes(r), info | {"repare": True, "taille_annoncee": taille, "offset_pinfo": pinfo}
 
 
+# --no-owner/--no-mode/--no-time : sans eux upx appelle fchown, refusé par le filtre ~@privileged de l'unité
+# (échec constaté sur gk2 le 06/12).
 def _bornes() -> None:
     """Dans l'enfant upx : fichier écrit et mémoire bornés (entrée hostile, en-têtes forgés)."""
     resource.setrlimit(resource.RLIMIT_FSIZE, (TAILLE_MAX + 1024 * 1024,) * 2)
@@ -80,7 +82,7 @@ def decompresser(b: bytes) -> tuple[bytes | None, dict]:
         with os.fdopen(fd, "wb") as f:
             f.write(b2)
         try:
-            r = subprocess.run([upx, "-d", "-q", "-o", sortie, entree], capture_output=True, timeout=120,
+            r = subprocess.run([upx, "-d", "-q", "--no-owner", "--no-mode", "--no-time", "-o", sortie, entree], capture_output=True, timeout=120,
                                check=False, preexec_fn=_bornes)
         except (OSError, subprocess.TimeoutExpired) as x:
             return None, info | {"etat": "erreur", "raison": str(x)[:120]}
