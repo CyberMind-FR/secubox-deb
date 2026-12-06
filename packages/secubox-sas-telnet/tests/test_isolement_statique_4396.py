@@ -89,3 +89,9 @@ def test_collecteur_borne_4428():
 def test_bannis_rediriges_port_23_seulement_4428():
     r = next(x for x in _regles(NFT) if "dnat ip to" in x)
     assert "@bannis4" not in r and "tcp dport @actif" in r
+
+
+def test_tmpfiles_gestes_4399():
+    t = (RACINE / "systemd/secubox-sas-telnet.tmpfiles").read_text()
+    assert "d /run/secubox-sas-telnet-geste 1770 root secubox-sas-telnet -" in t
+    assert "d /run/secubox-sas-telnet-geste-r 0750 root secubox-sas-telnet -" in t
