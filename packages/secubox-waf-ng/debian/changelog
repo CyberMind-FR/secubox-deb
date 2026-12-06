@@ -1,3 +1,9 @@
+secubox-waf-ng (1.76.23-1~trixie1) trixie; urgency=medium
+
+  * Vue Captures : suivi des campagnes et chaîne de preuve (états 🔎 🧪 ✅ 🛡️ 💤 📦, famille, EVID, empreintes) ; 6 langues (ref #4463).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:28:55 +0100
+
 secubox-waf-ng (1.76.22-1~trixie1) trixie; urgency=medium
 
   * Vue Captures : sessions regroupées par signature (script type une fois, écarts, identifiants, décors, AS, mini-histogramme, sources en boucle), groupe sans script, filtres et recherche, pagination par 100 ; rejeu horodaté relatif, commandes cyan, sorties avec résultat et EVID, echo -ne décodés, boucles repliées ×N, copier le script, résumé par règles ; statut de famille et rapport SOC par échantillon ; mobile < 600 px ; 6 langues (ref #4473).

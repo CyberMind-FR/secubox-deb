@@ -17,7 +17,7 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import VERSION, bans, famille, local, rapport, reputation, zipae
+from . import VERSION, bans, campagnes, famille, local, rapport, reputation, zipae
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -239,7 +239,9 @@ def passage() -> int:
         rapport.ecrire(ANALYSE, sha, r, fiche, ECHANTILLONS)
     traiter_demandes(conf, cab)
     # Plan de ban sur malware livré (#4466) : appliqué par root (secubox-sas-telnetctl bannir-malware).
-    ecrire_json(ANALYSE / "bans.json", {"t": rfc(maintenant()), "bans": bans.calculer(ECHANTILLONS, ANALYSE, HOTE)})
+    plan = bans.calculer(ECHANTILLONS, ANALYSE, HOTE)
+    ecrire_json(ANALYSE / "bans.json", {"t": rfc(maintenant()), "bans": plan})
+    suivre_campagnes(plan)
     ecrire_json(ETAT / "quota.json", etat)
     ecrire_json(ANALYSE / "etat.json", {
         "t": rfc(maintenant()), "version": VERSION, "reputation": conf["reputation"],
@@ -253,6 +255,24 @@ def passage() -> int:
         "vt_jour": etat.get("vt", {}).get("n"), "vt_par_jour": conf["vt_par_jour"],
         "echantillons": len(shas)} | bilan)
     return 0
+
+
+def suivre_campagnes(plan: list) -> None:
+    """Chaîne de preuve (maillon 3 dans chaque <sha256>.json) et suivi des campagnes (campagnes.json), #4463."""
+    hote = lire_json(HOTE / "analyse.json", {}, 16 * 1024 * 1024) or {}
+    hist = campagnes.lignes_brutes(ECHANTILLONS / "historique.jsonl")
+    resultats = {}
+    for p in ANALYSE.glob("*.json"):
+        if SHA.fullmatch(p.stem):
+            r = lire_json(p, {}) or {}
+            resultats[p.stem] = r
+    for sha, pv in campagnes.preuves(hist, hote).items():
+        r = resultats.get(sha)
+        if r is not None and r.get("preuves") != pv:
+            r["preuves"] = pv
+            ecrire_json(ANALYSE / f"{sha}.json", r)
+    ecrire_json(ANALYSE / "campagnes.json", {"t": rfc(maintenant()),
+                                              "campagnes": campagnes.campagnes(hote, hist, resultats, plan)})
 
 
 def traiter_demandes(conf: dict, cab: str | None) -> None:

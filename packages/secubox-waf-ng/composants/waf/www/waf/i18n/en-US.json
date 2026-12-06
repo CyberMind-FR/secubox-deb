@@ -2049,5 +2049,14 @@
   "captures.rejeu.copie": "Script copied",
   "captures.rejeu.copier": "Copy script",
   "captures.res.collecte": "collected",
-  "captures.res.attente": "outbound attempted"
+  "captures.res.attente": "outbound attempted",
+  "captures.p.suivi": "Campaign tracking and chain of evidence",
+  "captures.suivi.note": "🔎 observed · 🧪 analysed · ✅ confirmed · 🛡️ protected (full ban) · 💤 dormant (30 d) · 📦 archived (90 d). Each EVID links session, outbound attempt, file and analysis; an incomplete chain is never repaired.",
+  "captures.col.campagne": "Campaign",
+  "captures.suivi.observee": "observed",
+  "captures.suivi.analysee": "analysed",
+  "captures.suivi.confirmee": "confirmed",
+  "captures.suivi.protegee": "protected",
+  "captures.suivi.dormante": "dormant",
+  "captures.suivi.archivee": "archived"
 }

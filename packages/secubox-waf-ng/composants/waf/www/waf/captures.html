@@ -119,6 +119,9 @@
     <section class="pan"><h2 data-i18n="captures.p.legende">Légende</h2><ul class="legende" id="legende"></ul></section>
   </div>
   <section class="pan"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.campagnes">Campagnes</span></h2><div id="campagnes"></div></section>
+  <section class="pan"><h2><span aria-hidden="true">🗂️</span> <span data-i18n="captures.p.suivi">Suivi des campagnes et chaîne de preuve</span></h2>
+    <p class="note" data-i18n="captures.suivi.note">🔎 observée · 🧪 analysée · ✅ confirmée · 🛡️ protégée (ban total) · 💤 dormante (30 j) · 📦 archivée (90 j). Chaque EVID relie session, sortie, fichier et analyse ; une chaîne incomplète n'est jamais réparée.</p>
+    <table><thead><tr><th data-i18n="captures.col.etat">État</th><th data-i18n="captures.col.campagne">Campagne</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.echantillons">Échantillons</th><th>EVID</th><th data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="suivi"></tbody></table></section>
 </div>
 
 <script src="/shared/i18n.js"></script>
@@ -446,7 +449,19 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     fetch('/api/v1/sas-analyse/rapport/'+sha,{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
       if(!b){erreur(T("captures.ana.rapport_absent","Rapport SOC absent (prochain passage d'analyse)."));return;}
       var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rapport-soc-'+sha.slice(0,12)+'.md';document.body.appendChild(a);a.click();a.remove();});}
-  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats')]).then(function(r){analyseTab(r[0],r[1]);});}
+  // Suivi des campagnes (#4463), servi par sbx-sas-analyse : états, famille, EVID ; empreintes avec leurs liens.
+  var ETATS_CAMP={observee:['🔎','captures.suivi.observee','observée'],analysee:['🧪','captures.suivi.analysee','analysée'],confirmee:['✅','captures.suivi.confirmee','confirmée'],
+    protegee:['🛡️','captures.suivi.protegee','protégée'],dormante:['💤','captures.suivi.dormante','dormante'],archivee:['📦','captures.suivi.archivee','archivée']};
+  function suivi(d){var tb=vide(el('suivi')),l=(d&&d.campagnes)||[];
+    l.slice(0,100).forEach(function(c){var e=ETATS_CAMP[c.etat]||ETATS_CAMP.observee,ic=cree('span','em',e[0]);ic.setAttribute('aria-hidden','true');
+      var ech=cree('td','mono');(c.sha256||[]).slice(0,5).forEach(function(x){add(ech,add(cree('div'),cree('span',null,x.slice(0,12)+'…'),liensEmpreinte(x)));});
+      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),cree('td','mono',c.id||'—'),
+        cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),
+        cree('td',null,nb(c.sessions)),cree('td',null,nb(c.sources)),ech,
+        cree('td','mono',(c.evids||[]).slice(0,3).join(', ')+((c.evids||[]).length>3?' +'+((c.evids||[]).length-3):'')||'—'),
+        cree('td',null,date(c.premiere)+' → '+date(c.derniere))));});
+    if(!l.length){var z=cree('td','vide',T("captures.camp.aucune","Aucune campagne."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
+  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes')]).then(function(r){analyseTab(r[0],r[1]);suivi(r[2]);});}
 
   function charger(){
     Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=2000'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors')]).then(function(r){
