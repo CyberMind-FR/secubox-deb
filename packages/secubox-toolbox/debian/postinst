@@ -338,6 +338,34 @@ done
       # #3411 : activation HORS du test systemd — dans le chroot d'une image il est faux et l'unite restait
       # desactivee sur la box flashee ; deb-systemd-helper travaille sur le systeme de fichiers. Le demarrage reste conditionne.
       # Motif debhelper : un disable manuel de l'operateur survit a la mise a jour.
+      # #4478 : remise en route, une seule fois (marqueur), de la synchro inerte sur certaines box : surcharge écrite à
+      # la main qui la fait dépendre d'un service retiré (dépendance obsolète), minuterie masquée. La surcharge n'est
+      # retirée que si le service qu'elle exige n'existe pas ; copie gardée en .avant-4478. Un arrêt posé ensuite par
+      # l'opérateur survit aux mises à jour (marqueur).
+      _bl_marque=/var/lib/secubox/toolbox/.blacklist-sync-4478
+      if [ ! -e "$_bl_marque" ]; then
+        _bl_fait=0
+        for _bl_dropin in /etc/systemd/system/secubox-blacklist-sync.service.d/*.conf; do
+          [ -f "$_bl_dropin" ] || continue
+          _bl_req=$(sed -n 's/^Requisite=\(.*\)$/\1/p' "$_bl_dropin" | head -1)
+          if [ -n "$_bl_req" ] && ! systemctl cat "$_bl_req" >/dev/null 2>&1; then
+            mv -f "$_bl_dropin" "$_bl_dropin.avant-4478"
+            _bl_fait=1
+          fi
+        done
+        if [ "$(systemctl is-enabled secubox-blacklist-sync.timer 2>/dev/null)" = "masked" ]; then
+          systemctl unmask secubox-blacklist-sync.timer >/dev/null 2>&1 || true
+          _bl_fait=1
+        fi
+        if [ "$_bl_fait" = 1 ]; then
+          systemctl daemon-reload >/dev/null 2>&1 || true
+          deb-systemd-helper enable secubox-blacklist-sync.timer >/dev/null 2>&1 || true
+          printf '{"ts":"%s","module":"toolbox","action":"blacklist_sync_remise_en_route","resultat":"applique","valeur":"dependance obsolete vers un service retire retiree, minuterie activee (#4478)"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /var/log/secubox/audit.log 2>/dev/null || true
+        fi
+        install -d -m 0755 /var/lib/secubox/toolbox 2>/dev/null || true
+        : > "$_bl_marque" 2>/dev/null || true
+      fi
       for _u in secubox-blacklist-sync.timer secubox-blacklist-attrib.timer secubox-escalate.timer secubox-toolbox-autolearn.timer secubox-toolbox-mesh-exclusion-publish.timer secubox-toolbox-mesh-exclusion-sync.timer; do
         if deb-systemd-helper --quiet was-enabled "$_u"; then
           deb-systemd-helper enable "$_u" >/dev/null || true

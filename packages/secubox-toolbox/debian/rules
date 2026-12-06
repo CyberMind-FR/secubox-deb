@@ -126,6 +126,9 @@ execute_after_dh_auto_install:
 	  debian/secubox-toolbox/usr/share/secubox/toolbox/nftables.d/
 	install -m 0755 sbin/secubox-blacklist-sync \
 	  debian/secubox-toolbox/usr/sbin/
+	# #4478 : filtre permanent (privé/réservé, préfixes, exclusions) et liste d'exclusion.
+	install -D -m 0644 lib/blacklist_filtre.py debian/secubox-toolbox/usr/lib/secubox/toolbox/blacklist_filtre.py
+	install -D -m 0644 conf/blacklist-sync.toml debian/secubox-toolbox/etc/secubox/blacklist-sync.toml
 	install -m 0644 systemd/secubox-blacklist-sync.service \
 	  debian/secubox-toolbox/lib/systemd/system/
 	install -m 0644 systemd/secubox-blacklist-sync.timer \

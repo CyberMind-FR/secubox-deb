@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# secubox-blacklist-sync (#4478) : plages JAMAIS bloquées, quoi que dise threat_intel. Les valeurs par défaut
+# (LAN, maillage, adresse publique du site) restent exclues même si cette liste est changée.
+exclure = ["192.168.1.0/24", "10.10.0.0/24", "192.168.42.0/24", "82.67.100.75/32"]
