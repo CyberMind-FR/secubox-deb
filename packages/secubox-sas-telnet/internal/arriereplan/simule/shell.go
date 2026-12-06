@@ -32,8 +32,23 @@ const (
 	MaxFichiers  = 256
 	MaxSortie    = 64 * 1024
 	MaxRecursion = 3
-	MaxEtapes    = 2000 // commandes simples par ligne, scripts compris
+	MaxEtapes    = 2000 // commandes simples par ligne, scripts compris (et 1 étape par 64 Kio traités)
+	MaxValeur    = 4096 // longueur d'une variable expansée
+	MaxVariables = 64
 )
+
+// poserVariable : plafonnée en nombre et en longueur.
+func (s *Shell) poserVariable(k, v string) {
+	if len(v) > MaxValeur {
+		v = v[:MaxValeur]
+	}
+	if _, ok := s.env[k]; !ok && len(s.env) >= MaxVariables {
+		return
+	}
+	if len(k) <= 64 {
+		s.env[k] = v
+	}
+}
 
 // Resultat d'une ligne.
 type Resultat struct {
@@ -150,7 +165,7 @@ func decouper(l string) []jeton {
 				i += j + 1
 			}
 		case c == '"':
-			enMot, cite = true, true
+			enMot = true
 			i++
 			for ; i < len(l) && l[i] != '"'; i++ {
 				if l[i] == '\\' && i+1 < len(l) && strings.IndexByte("\"\\$`", l[i+1]) >= 0 {
@@ -221,6 +236,9 @@ func (s *Shell) ligne(l string, prof int) string {
 			if lien == ";" || lien == "&" || (lien == "&&" && ok) || (lien == "||" && !ok) {
 				var o string
 				o, ok = s.tuyau(tuyau, prof)
+				if out.Len()+len(o) > MaxSortie {
+					o = o[:max(0, MaxSortie-out.Len())]
+				}
 				out.WriteString(o)
 			}
 		}
@@ -231,10 +249,13 @@ func (s *Shell) ligne(l string, prof int) string {
 		j := jetons[i]
 		switch j.op {
 		case "":
+			if s.etapes > MaxEtapes {
+				return out.String()
+			}
 			cur.args = append(cur.args, s.expanser(j.mot, j.cite))
 		case ">", ">>":
 			if i+1 < len(jetons) && jetons[i+1].op == "" {
-				cur.sortieVers, cur.ajout = jetons[i+1].mot, j.op == ">>"
+				cur.sortieVers, cur.ajout = s.expanser(jetons[i+1].mot, jetons[i+1].cite), j.op == ">>"
 				i++
 			}
 		case "<":
@@ -259,11 +280,11 @@ func (s *Shell) ligne(l string, prof int) string {
 
 // expanser : seules $VAR et ${VAR} des variables du shell simulé.
 func (s *Shell) expanser(m string, cite bool) string {
-	if !strings.Contains(m, "$") {
+	if cite || !strings.Contains(m, "$") {
 		return m
 	}
 	var b strings.Builder
-	for i := 0; i < len(m); i++ {
+	for i := 0; i < len(m) && b.Len() <= MaxValeur; i++ {
 		if m[i] != '$' || i+1 >= len(m) {
 			b.WriteByte(m[i])
 			continue
@@ -282,6 +303,9 @@ func (s *Shell) expanser(m string, cite bool) string {
 			continue
 		}
 		b.WriteString(s.env[m[j:k]])
+		if b.Len() > MaxValeur {
+			break
+		}
 		if accol && k < len(m) && m[k] == '}' {
 			k++
 		}
@@ -304,6 +328,9 @@ func (s *Shell) tuyau(cmds []simple, prof int) (string, bool) {
 		}
 		var o string
 		o, ok = s.commande(c.args, entree, prof)
+		if len(o) > MaxSortie {
+			o = o[:MaxSortie]
+		}
 		if c.sortieVers != "" {
 			s.ecrire(c.sortieVers, []byte(o), c.ajout)
 			o = ""
@@ -354,6 +381,7 @@ func (s *Shell) ecrire(p string, b []byte, ajout bool) bool {
 		f.fictif = false
 		f.taille = 0
 	}
+	s.etapes += len(b) / 65536
 	if s.octets+len(b) > MaxFS {
 		b = b[:max(0, MaxFS-s.octets)]
 	}
@@ -385,7 +413,7 @@ func (s *Shell) relever(genre, outil string, port int, valeur string) {
 		valeur = valeur + " sha256:" + hex.EncodeToString(h[:]) + " octets:" + strconv.Itoa(len(f.contenu))
 	}
 	if len(s.ioc) < 64 {
-		s.ioc = append(s.ioc, journal.IoC{Genre: genre, Valeur: valeur, Outil: outil, Port: port})
+		s.ioc = append(s.ioc, journal.IoC{Genre: genre, Valeur: journal.Assainir(valeur, 512), Outil: outil, Port: port})
 	}
 }
 
@@ -407,9 +435,12 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 	if len(args) == 0 {
 		return "", true
 	}
+	if s.etapes++; s.etapes > MaxEtapes {
+		return "", false
+	}
 	nom := args[0]
 	if i := strings.IndexByte(nom, '='); i > 0 && len(args) == 1 {
-		s.env[nom[:i]] = nom[i+1:]
+		s.poserVariable(nom[:i], nom[i+1:])
 		return "", true
 	}
 	base := path.Base(nom)
@@ -428,7 +459,7 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 		if base == "export" {
 			for _, a := range args[1:] {
 				if k, v, ok := strings.Cut(a, "="); ok {
-					s.env[k] = v
+					s.poserVariable(k, v)
 				}
 			}
 		}
@@ -469,7 +500,13 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 		var b strings.Builder
 		ok := true
 		for _, a := range args[1:] {
+			if b.Len() >= MaxSortie {
+				break
+			}
 			f := s.fs[s.abs(a)]
+			if f != nil {
+				s.etapes += len(f.contenu) / 65536
+			}
 			switch {
 			case f == nil:
 				b.WriteString("cat: can't open '" + a + "': No such file or directory\n")
@@ -489,7 +526,7 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 	case "mkdir":
 		for _, a := range args[1:] {
 			if !strings.HasPrefix(a, "-") && len(s.fs) < MaxFichiers {
-				if p := s.fs[path.Dir(s.abs(a))]; p != nil && p.dossier {
+				if p := s.fs[path.Dir(s.abs(a))]; p != nil && p.dossier && s.fs[s.abs(a)] == nil {
 					s.fs[s.abs(a)] = &fichier{dossier: true, mode: "drwxr-xr-x"}
 				}
 			}
@@ -660,7 +697,11 @@ func (s *Shell) lancerFichier(nom string, prof int) (string, bool) {
 		if s.fermer || s.etapes > MaxEtapes {
 			break
 		}
-		b.WriteString(s.ligne(l, prof+1))
+		if b.Len() < MaxSortie {
+			b.WriteString(s.ligne(l, prof+1))
+		} else {
+			s.ligne(l, prof+1)
+		}
 	}
 	return b.String(), true
 }
@@ -722,7 +763,7 @@ func (s *Shell) dd(args []string) string {
 		return "dd: can't open '" + src + "': No such file or directory\n"
 	}
 	b := f.contenu
-	if compte >= 0 && bs > 0 && compte*bs < len(b) {
+	if compte >= 0 && bs > 0 && compte <= len(b)/bs {
 		b = b[:compte*bs]
 	}
 	return string(b)

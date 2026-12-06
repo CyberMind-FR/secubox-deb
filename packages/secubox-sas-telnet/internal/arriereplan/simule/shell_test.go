@@ -129,3 +129,36 @@ func FuzzExecuter(f *testing.F) {
 		}
 	})
 }
+
+func TestRelectureBloquants(t *testing.T) {
+	s := Nouveau("armv7")
+	s.Executer("dd if=/bin/echo count=4611686018427387904 bs=4") // ne panique pas
+	l := "X=AAAAAAAAAAAAAAAA;" + strings.Repeat("X=$X$X$X$X$X$X$X$X;", 50)
+	s.Executer(l)
+	if len(s.env["X"]) > MaxValeur {
+		t.Fatalf("variable non bornée : %d", len(s.env["X"]))
+	}
+	for i := 0; i < 200; i++ {
+		s.Executer("export V" + strings.Repeat("a", i%60) + string(rune('A'+i%26)) + "=1")
+	}
+	if len(s.env) > MaxVariables {
+		t.Fatalf("variables : %d", len(s.env))
+	}
+	s.Executer("printf '%s' " + strings.Repeat("Z", 4000) + " > /tmp/g; cp /tmp/g /tmp/h")
+	r := s.Executer("cat" + strings.Repeat(" /tmp/g", 2000))
+	if len(r.Sortie) > 2*MaxSortie {
+		t.Fatalf("sortie : %d", len(r.Sortie))
+	}
+	r = s.Executer("echo -e 'wget http://x\\x1b[31m/\\x00a' > /tmp/s; sh /tmp/s")
+	r = s.Executer("sh /tmp/s")
+	for _, i := range r.IoC {
+		for _, c := range []byte(i.Valeur) {
+			if c < 0x20 {
+				t.Fatalf("IoC non assaini : %q", i.Valeur)
+			}
+		}
+	}
+	if o := s.Executer("X=1; echo '$X' \"$X\"").Sortie; !strings.Contains(o, "$X 1") {
+		t.Fatalf("guillemets simples : %q", o)
+	}
+}
