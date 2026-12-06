@@ -1,14 +1,17 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Montée de version : rien n'est arrêté (le postinst relance l'API), aucune redirection retirée.
 set -e
 case "$1" in
 remove|deconfigure)
     systemctl stop secubox-dmz-api.service secubox-dmz-domaines.timer secubox-dmz-appliquer.path >/dev/null 2>&1 || true
+    ;;
+esac
+if [ "$1" = "remove" ]; then
     systemctl disable secubox-dmz-api.service secubox-dmz-domaines.timer secubox-dmz-appliquer.path >/dev/null 2>&1 || true
     # Retrait des redirections ; la garde publique de HAProxy reste (vide) : l'administration ne se rouvre pas.
     /usr/sbin/secubox-dmzctl retirer >/dev/null 2>&1 || true
-    ;;
-esac
+fi
 #DEBHELPER#
 exit 0
