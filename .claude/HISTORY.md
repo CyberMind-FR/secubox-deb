@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — secubox-blacklist-sync remis en route avec garde-fous permanents (ref #4478)
+
+- **Constat** : synchro inerte sur gk2 (dépendance obsolète vers un service retiré, minuterie masquée, `blacklist_v4` à 1 élément) ; threat_intel contient des plages privées (LAN, maillage) et 12 plages publiques plus larges que /16.
+- **Livré** (PR #4479, #4480, secubox-toolbox 2.13.19) : filtre à la lecture (threat_intel intact) — privé/réservé écartés, IPv4 /16 et IPv6 /32 au plus large (y compris après fusion), exclusions `/etc/secubox/blacklist-sync.toml` (LAN, maillage, adresse publique par défaut) ; échec du filtre = ensembles inchangés ; mode à blanc `SECUBOX_BL_DRYRUN=1` ; postinst : surcharge obsolète écartée (copie `.avant-4478`), minuterie démasquée et activée, ligne d'audit. 5 tests.
+- **Passage à blanc gk2 avant activation** : 6581 v4 + 70 v6, 0 LAN/maillage/adresse publique, 0 privée, 0 trop large, chargeur Mozi couvert.
+- **Déployé gk2** : unité rc 0, `blacklist_v4` 6582 éléments dont le chargeur, ping Freebox et maillage OK, DNS OK, Hub/admin 200 (noms gk2), waf-ng/haproxy/nginx/unbound actifs, preuve d'isolement 15/15.
+
 ## 2026-12-06 — SAS : vue Captures par signature, collecteur, EVID et suivi des campagnes (ref #4473, ref #4475, ref #4463 ; épopée #4393)
 
 - **Publié et installé sur gk2** : secubox-waf-ng 1.76.23, secubox-sas-telnet 0.6.11, secubox-sas-analyse 0.1.8
