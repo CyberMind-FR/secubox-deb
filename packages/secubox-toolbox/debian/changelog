@@ -1,3 +1,10 @@
+secubox-toolbox (2.13.19-1~trixie1) trixie; urgency=medium
+
+  * secubox-blacklist-sync : la fusion des plages voisines ne produit plus rien de plus large que /16 (IPv4) ou
+    /32 (IPv6) ; redécoupage après fusion (ref #4478).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 14:02:14 +0100
+
 secubox-toolbox (2.13.18-1~trixie1) trixie; urgency=medium
 
   * secubox-blacklist-sync : garde-fous permanents à la lecture de threat_intel (plages privées et réservées

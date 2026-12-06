@@ -43,3 +43,8 @@ def test_exclusions_toml(tmp_path):
 def test_conf_absente_garde_les_defauts():
     excl = bf.exclusions("/inexistant")
     assert {str(e) for e in excl} >= {"192.168.1.0/24", "10.10.0.0/24", "192.168.42.0/24", "82.67.100.75/32"}
+
+
+def test_fusion_ne_depasse_pas_le_prefixe_minimal():
+    gardees, _ = _f(["77.2.0.0/16", "77.3.0.0/16"])
+    assert gardees == ["77.2.0.0/16", "77.3.0.0/16"]
