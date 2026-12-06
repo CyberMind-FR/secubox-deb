@@ -26,7 +26,7 @@ on = [
   "dns-guard", "dns-provider", "exposure", "haproxy", "hardening", "health-doctor",
   "hub", "ipblock", "led-trigger", "leds", "mesh",
   "network-ready", "p2p", "portal", "routes", "runtime", "system",
-  "users", "vhost", "vortex-firewall", "waf", "waf-ng", "waf-ratelimit",
+  "users", "vhost", "vortex-firewall", "dmz", "waf", "waf-ng", "waf-ratelimit",
   "watchdog", "wireguard",
   "console", "kiosk",
   "autoload-agent", "firstboot", "groupe-declares", "meshname", "net-fallback", "openpgp", "premier-pas", "waker",
