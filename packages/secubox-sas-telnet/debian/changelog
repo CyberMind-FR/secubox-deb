@@ -1,3 +1,12 @@
+secubox-sas-telnet (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Émulateur BusyBox simulé complet (ref #4397) : système de fichiers en mémoire neuf par session et
+    plafonné, enchaînements ; && || |, redirections, echo -e/printf, /bin/busybox X (applet not found),
+    en-tête ELF du décor, commandes de sortie relevées sans connexion (faux fichier plausible), scripts
+    déposés interprétés en simulation (récursion 3), binaires jamais exécutés (empreinte seule).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:00:00 +0100
+
 secubox-sas-telnet (0.1.0-1~trixie1) trixie; urgency=medium
 
   * Premier paquet (ref #4396, épopée #4393) : conteneur LXC sas sans sortie réseau, table nft du sas
