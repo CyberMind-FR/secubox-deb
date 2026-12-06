@@ -9,7 +9,7 @@
 # n'arrivait jamais et VisitorOrigin restait vide. Le recuperateur essaie
 # MaxMind, puis se replie sur l'ASN lite gratuit de DB-IP.
 [Unit]
-Description=SecuBox — refresh GeoLite2-ASN database (MaxMind or DB-IP fallback)
+Description=SecuBox — refresh GeoLite2 ASN + Country databases (MaxMind or DB-IP fallback)
 After=network-online.target unbound.service
 Wants=network-online.target
 

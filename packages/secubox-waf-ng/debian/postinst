@@ -5,6 +5,13 @@ set -e
 
 case "$1" in
   configure)
+    # #4501 : sbxwaf lit la base pays dans /var/lib/GeoIP (tenue à jour par secubox-geoipupdate) ;
+    # amorce depuis la copie figée de /usr/share/GeoIP si elle manque encore (box neuve).
+    if [ ! -s /var/lib/GeoIP/GeoLite2-Country.mmdb ] && [ -s /usr/share/GeoIP/GeoLite2-Country.mmdb ]; then
+        install -d -m 0755 /var/lib/GeoIP
+        install -m 0644 /usr/share/GeoIP/GeoLite2-Country.mmdb /var/lib/GeoIP/GeoLite2-Country.mmdb.new && \
+            mv -f /var/lib/GeoIP/GeoLite2-Country.mmdb.new /var/lib/GeoIP/GeoLite2-Country.mmdb || true
+    fi
 
     # ── 1. Dedicated unprivileged user + group (CSPN privilege separation) ──
     if ! getent passwd secubox-waf >/dev/null 2>&1; then
