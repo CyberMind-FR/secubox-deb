@@ -25,7 +25,7 @@ on = [
   "reporter", "roadmap", "routes", "rtty", "runtime",
   "saas-relay", "searxng", "streamforge", "streamlit", "streamlit-routes", "system",
   "threats", "tor", "traffic", "turn", "users", "vault",
-  "vhost", "vm", "vortex-dns", "vortex-firewall", "waf", "waf-ng",
+  "vhost", "vm", "vortex-dns", "vortex-firewall", "dmz", "waf", "waf-ng",
   "waf-ratelimit", "watchdog", "wireguard", "zigbee",
   "console", "kiosk",
 ]

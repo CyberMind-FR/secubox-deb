@@ -27,7 +27,7 @@ on = [
   "saas-relay", "searxng", "security-posture", "soc", "streamforge", "streamlit", "streamlit-routes",
   "system", "threatmesh", "threats", "toolbox", "toolbox-mitm",
   "tor", "traffic", "turn", "users", "vault", "vhost",
-  "vm", "vortex-dns", "vortex-firewall", "waf", "waf-ng", "waf-ratelimit",
+  "vm", "vortex-dns", "vortex-firewall", "dmz", "waf", "waf-ng", "waf-ratelimit",
   "watchdog", "wireguard", "zigbee",
   "console", "kiosk",
 ]
