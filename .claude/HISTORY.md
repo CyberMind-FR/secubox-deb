@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — GeoIP : repli des chemins pour l'API WAF et nac (ref #4499)
+
+- `/var/lib/secubox/geoip` n'existe que sur gk2 (rempli à la main) : sur gk1, pays/ASN absents dans l'API WAF et nac.
+  Correctif (PR #4500) : premier chemin lisible parmi `/var/lib/secubox/geoip`, `/var/lib/GeoIP`, `/usr/share/GeoIP`.
+  `secubox-waf-ng` 1.76.26 (arm64) et `secubox-nac` 3.10.6 publiés, installés gk1 : pays US / AS15169 lus pour 8.8.8.8
+  en utilisateur secubox, lgm.kerma.eu 302. gk2 : par la mise à jour automatique (dossier déjà présent).
+
 ## 2026-12-06 — DMZ : redirections par nom (vhost) sur ports source partagés, DNS et certificats par nom ; page traduite (ref #4495)
 
 - PR #4498 fusionnée ; secubox-dmz 0.3.0 publié sur apt.secubox.in. Type `nom` : noms DNS → cible http(s)://ip:port sur un
