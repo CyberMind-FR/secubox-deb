@@ -1,3 +1,11 @@
+secubox-metablogizer (1.11.11-1~trixie1) trixie; urgency=medium
+
+  * i18n F11 : le vhost du site vide sert i18n.js et son catalogue par `root`, seule directive
+    admise par secubox-publishctl (limit_except et alias refusés : republish-all en échec sur gk2).
+    Test : la configuration générée passe le validateur réel de publishctl (ref #4438).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:30:17 +0100
+
 secubox-metablogizer (1.11.10-1~trixie1) trixie; urgency=medium
 
   * i18n lot F10 : correctif de relecture sécurité (ref #4430).
