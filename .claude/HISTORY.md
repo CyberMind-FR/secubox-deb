@@ -9,6 +9,22 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — DMZ : redirections par nom (vhost) sur ports source partagés, DNS et certificats par nom ; page traduite (ref #4495)
+
+- PR #4498 fusionnée ; secubox-dmz 0.3.0 publié sur apt.secubox.in. Type `nom` : noms DNS → cible http(s)://ip:port sur un
+  port source (80/443 ou autre), tri Host/SNI, nom inconnu 403 / TLS refusé (strict-sni), SNI = Host (421) ; DNS A/AAAA
+  relevé avant tout certificat (enregistrement à créer affiché) ; Let's Encrypt par nom ; frontal HAProxy TLS 1.3 dédié
+  (cfg.d) et ouverture nft WAN limitée pour un port non standard, après certificat ; route sbxwaf par nom ; ports pris,
+  réservés, occupés (23, courrier, 8080) ou écoutés refusés ; nom déjà servi par la box refusé.
+- i18n bêta 3 : page /dmz/ (catalogues /dmz/i18n/, en-US, en-GB, de-DE, es-ES, it-IT) et erreurs de l'API (code + message).
+- Tests : 73 pytest secubox-dmz, i18n-completude 0 manque ; rendus nft/cfg.d du réglage existant identiques (comparaison).
+- gk1 : 0.3.0 installé ; réglage, secubox-dmz.nft, cfg.d, hotes-dmz, routes et amonts WAF, haproxy.cfg, `applique`, audits
+  IDENTIQUES avant/après ; `verifier` OK ; essai par nom sur TOML d'essai (racine substituée) OK, port 993 refusé ;
+  lgm.kerma.eu 302 et 25/465/993/995/4190 joignables depuis gk2 ; /dmz/ 200, catalogue 200, relevé 401 sans jeton.
+- gk2 : 0.3.0 installé, inerte (pas de réglage, pas de table, 0 audit dmz, haproxy.cfg identique) ; Hub/admin 200
+  avant/après ; agrégateur non relancé ; / à 76 %.
+- VALIDATION : NON TESTÉE avec une vraie redirection par nom (aucun nom fourni, aucun certificat demandé).
+
 ## 2026-12-06 — Module dmz dans les profils pare-feu ; Hub 1.13.25 sur gk2 (ref #4496, #4482)
 
 - `secubox-profiles` 0.29.16 (PR #4497) : `dmz` ajouté aux profils portant `vortex-firewall` (full, isp, lite,
