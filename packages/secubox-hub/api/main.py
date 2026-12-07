@@ -468,7 +468,11 @@ _cache = {
     "health_batch": None, # {modules: {...}, count: int} snapshot for sidebar LEDs
     "health_batch_ts": 0, # monotonic-ish wall time of last health_batch build
 }
-CACHE_TTL = 5  # seconds - cache valid for 5 seconds
+# Cadence de la boucle de fond (#1061) : la barre latérale ne relit que toutes les 15 s ;
+# un cycle de 5 s relançait systemctl trois fois plus souvent que quiconque ne lisait.
+CACHE_TTL = 15  # secondes
+# Versions des paquets : environ une fois par minute, quelle que soit la cadence.
+CYCLES_VERSIONS = max(1, 60 // CACHE_TTL)
 
 # Collapse a thundering herd of concurrent cold requests (the background loop is
 # starved >10s, e.g. under aggregator saturation) to a single refresh each.
@@ -917,7 +921,7 @@ def _refresh_system_stats():
 _version_refresh_counter = 0
 
 # LES BOUCLES NE TOURNENT QUE SI QUELQU'UN REGARDE (#1835). Toutes les 5 s, deux
-# list-units, psutil et un dpkg-query ; toutes les 30 s le menu — jour et nuit,
+# list-units (un seul, toutes les 15 s, depuis #1061), psutil et un dpkg-query ; toutes les 30 s le menu — jour et nuit,
 # dans l'agrégateur, qu'un écran soit ouvert ou non. Sans requête depuis
 # REPOS_S, elles s'endorment ; la requête suivante les réveille. Le marquage se
 # fait dans le middleware, qui tourne aussi quand le hub est monté.
@@ -957,9 +961,9 @@ async def _background_cache_refresh():
             await asyncio.to_thread(_refresh_system_stats)
             await asyncio.to_thread(_refresh_health_batch)
             _cache["last_refresh"] = time.time()
-            # Refresh package versions every 12 cycles (~60s)
+            # Versions des paquets : environ toutes les 60 s (#1061)
             _version_refresh_counter += 1
-            if _version_refresh_counter >= 12:
+            if _version_refresh_counter >= CYCLES_VERSIONS:
                 _version_refresh_counter = 0
                 await asyncio.to_thread(_refresh_package_versions)
         except Exception as e:
