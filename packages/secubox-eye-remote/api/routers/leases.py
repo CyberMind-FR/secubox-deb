@@ -20,14 +20,10 @@ from ..models.lease import LeaseEvent, LeaseRecord
 
 router = APIRouter(prefix="/eye-remote", tags=["eye-remote"])
 
-# JWT auth dependency - import from secubox_core
-try:
-    from secubox_core.auth import require_jwt
-except ImportError:
-    # Fallback for standalone eye-remote deployment on Pi Zero
-    def require_jwt():
-        """Fallback JWT auth when secubox_core not available."""
-        return None
+# Garde JWT : import DUR, sans repli (#1260). secubox-core est dans Depends: ;
+# s'il manque, le module refuse de se charger (le service ne démarre pas)
+# plutôt que de servir ses routes sans authentification.
+from secubox_core.auth import require_jwt
 
 
 _DEFAULT_LEASE_FILE = "/var/lib/misc/dnsmasq-eye-remote.leases"

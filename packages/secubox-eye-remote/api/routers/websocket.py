@@ -25,8 +25,8 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query, status, De
 from secubox_core.auth import require_jwt
 from pydantic import BaseModel, Field
 
-from ...core.device_registry import get_device_registry
-from ...core.token_manager import hash_token
+from core.device_registry import get_device_registry
+from core.token_manager import hash_token
 from secubox_core.auth import require_lecture
 
 log = logging.getLogger(__name__)

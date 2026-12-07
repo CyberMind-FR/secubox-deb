@@ -28,6 +28,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .routers.leases import router as leases_router
+from .routers.devices import router as devices_router
+from .routers.pairing import router as pairing_router
 from secubox_core.auth import require_lecture
 
 # Initialize
@@ -41,6 +43,19 @@ logger = logging.getLogger("secubox.eye-remote")
 
 # Routers
 app.include_router(leases_router, prefix="/api/v1")
+# #1259 : seuls les routeurs dont chaque route porte une garde vérifiée et qui
+# fonctionnent sous l'utilisateur `secubox` sont montés.
+#   devices : require_jwt partout (liste, détail, désappairage).
+#   pairing : /pair et /pair/qr require_jwt, /pair/discover require_lecture.
+# Laissés NON montés, volontairement :
+#   websocket  : /ws/webui/{id} accepte n'importe qui et relaie des commandes.
+#   serial     : le chemin du périphérique série vient du client (?device=).
+#   metrics    : /metrics entre en conflit avec /eye-remote/metrics ci-dessous
+#                et cumule require_lecture + jeton d'appareil, incohérent.
+#   boot_media : swap/rollback exigent mount et gadget-setup.sh (root, côté
+#                Pi Zero), impossibles sous `secubox` sur l'hôte.
+app.include_router(devices_router, prefix="/api/v1/eye-remote")
+app.include_router(pairing_router, prefix="/api/v1/eye-remote")
 
 # Constants
 INTERFACE_NAME = "usb0"
