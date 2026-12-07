@@ -21,7 +21,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from . import rapport, zipae
+from . import rapport, scripts, zipae
 
 SHA = re.compile(r"[0-9a-f]{64}")
 ARCH = re.compile(r"[a-z0-9_]{1,16}")
@@ -29,9 +29,35 @@ NOM = re.compile(r"(campagne|chargeur)-[0-9a-f]{16}")
 MAX_VARIANTES = 32
 
 
+# #4519 : architecture déduite du suffixe du fichier proposé (bins/x.arm7, mirai.mpsl, ...). Texte seulement.
+_ARCH_URL = re.compile(r"(?:^|[._-])(x86_64|amd64|aarch64|arm64|armv?[4-7]l?|arm|mipsel|mpsl|mips64|mips|m68k|"
+                       r"ppc64|ppc|powerpc|sh4|spc|sparc|i[3-6]86|x86|arc|riscv64)$", re.I)
+_ALIAS = {"amd64": "x86_64", "arm64": "aarch64", "mipsel": "mpsl", "powerpc": "ppc", "sparc": "spc",
+          "i386": "x86", "i486": "x86", "i586": "x86", "i686": "x86"}
+
+
+def arch_url(u: str) -> str:
+    nom = str(u or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+    m = _ARCH_URL.search(nom)
+    if not m:
+        return "inconnue"
+    a = m.group(1).lower().rstrip("l") if m.group(1).lower().startswith("armv") else m.group(1).lower()
+    a = a.replace("armv", "arm")
+    return _ALIAS.get(a, a)
+
+
 def _arch(v) -> str:
     a = str(v or "").strip().lower()
     return a if ARCH.fullmatch(a) else "inconnue"
+
+
+def arch_ligne(d: dict) -> str:
+    """Architecture RÉELLE d'une charge : le type ELF du collecteur (« elf-mips ») prime sur le champ arch, qui
+    porte le décor servi au robot (#4519 : sur gk2 un même binaire mips était rangé m68k, x86, armv7...)."""
+    t = str(d.get("type") or "")
+    if t.startswith("elf-") and ARCH.fullmatch(t[4:].lower()):
+        return t[4:].lower()
+    return _arch(d.get("arch"))
 
 
 def _verdict(r: dict) -> dict:
@@ -55,6 +81,12 @@ def groupes(historique: list[tuple[bytes, dict]], camps: list[dict]) -> dict[str
         if isinstance(cid, str) and re.fullmatch(r"[0-9a-f]{16}", cid):
             for s in c.get("sha256") or []:
                 rattache.setdefault(s, f"campagne-{cid}")
+            # #4519 : une charge servie par une URL que le script de la campagne propose lui est rattachée, même
+            # si la session de collecte n'est plus dans la fenêtre de l'hôte.
+            proposees = set(c.get("urls") or [])
+            for _, d in historique:
+                if d.get("url") in proposees and isinstance(d.get("sha256"), str) and SHA.fullmatch(d["sha256"]):
+                    rattache.setdefault(d["sha256"], f"campagne-{cid}")
     out: dict[str, list[dict]] = {}
     for s, d in premiere.items():
         nom = rattache.get(s)
@@ -69,8 +101,8 @@ def groupes(historique: list[tuple[bytes, dict]], camps: list[dict]) -> dict[str
 
 def manifeste(variantes: list[dict], resultats: dict[str, dict]) -> list[dict]:
     m = []
-    for d in sorted(variantes, key=lambda x: (_arch(x.get("arch")), x["sha256"]))[:MAX_VARIANTES]:
-        m.append({"arch": _arch(d.get("arch")), "sha256": d["sha256"],
+    for d in sorted(variantes, key=lambda x: (arch_ligne(x), x["sha256"]))[:MAX_VARIANTES]:
+        m.append({"arch": arch_ligne(d), "sha256": d["sha256"],
                   "taille": d.get("taille") if isinstance(d.get("taille"), int) else None,
                   "url": rapport.url_masquee(d["url"]) if isinstance(d.get("url"), str) else None,
                   "collecte": d.get("t"), "evid": d.get("evid") if isinstance(d.get("evid"), str) else None,
@@ -93,8 +125,11 @@ def ecrire_atomique(chemin: Path, donnees: bytes) -> None:
 
 
 def construire(dossier: Path, historique: list[tuple[bytes, dict]], camps: list[dict], resultats: dict[str, dict],
-               lire_clair: Callable[[str], bytes]) -> dict[str, dict]:
-    """Construit ou garde les regroupements. Rend {nom: {"archis": N, "variantes": n}} des zip présents."""
+               lire_clair: Callable[[str], bytes], rapports: dict[str, str] | None = None) -> dict[str, dict]:
+    """Construit ou garde les regroupements. Rend {nom: {"archis": N, "variantes": n}} des zip présents.
+    `rapports` (#4519) : RAPPORT.md du regroupement (clé = nom) et de chaque variante (clé = sha256), joints au zip ;
+    un rapport qui change reconstruit le zip."""
+    rapports = rapports or {}
     dossier.mkdir(mode=0o750, exist_ok=True)
     index: dict[str, dict] = {}
     vus = set()
@@ -104,7 +139,8 @@ def construire(dossier: Path, historique: list[tuple[bytes, dict]], camps: list[
         zp = dossier / f"{nom}.zip"
         if len(archis) < 2:
             continue
-        signature = hashlib.sha256(json.dumps(man, sort_keys=True).encode()).hexdigest()
+        mds = {k: rapports[k] for k in [nom] + [v["sha256"] for v in man] if k in rapports}
+        signature = hashlib.sha256(json.dumps([man, mds], sort_keys=True).encode()).hexdigest()
         sig_p = dossier / f"{nom}.sig"
         vus.add(nom)
         try:
@@ -119,14 +155,18 @@ def construire(dossier: Path, historique: list[tuple[bytes, dict]], camps: list[
                 except (OSError, zipae.ZipInvalide):
                     continue
                 entrees.append((f"{v['arch']}/{v['sha256']}", clair))
-            if len({e[0].split('/')[0] for e in entrees}) < 2:
+                if v["sha256"] in mds:
+                    entrees.append((f"{v['arch']}/{v['sha256']}.RAPPORT.md", mds[v["sha256"]].encode()))
+            if len({e[0].split('/')[0] for e in entrees if not e[0].endswith(".md")}) < 2:
                 vus.discard(nom)
                 continue
-            garde = {e[0].split("/", 1)[1] for e in entrees}
+            garde = {e[0].split("/", 1)[1] for e in entrees if not e[0].endswith(".md")}
             man = [v for v in man if v["sha256"] in garde]
             entrees.append(("MANIFESTE.json", json.dumps({"regroupement": nom, "mot_de_passe": "infected",
                                                            "variantes": man}, ensure_ascii=False,
                                                           indent=1).encode()))
+            if nom in mds:
+                entrees.append(("RAPPORT.md", mds[nom].encode()))
             ecrire_atomique(zp, zipae.ecrire(entrees))
             ecrire_atomique(sig_p, signature.encode())
         index[nom] = {"archis": len(archis), "variantes": len(man)}
@@ -135,3 +175,87 @@ def construire(dossier: Path, historique: list[tuple[bytes, dict]], camps: list[
             p.unlink(missing_ok=True)
             (dossier / f"{p.stem}.sig").unlink(missing_ok=True)
     return index
+
+
+def propositions(hote: dict, historique: list[tuple[bytes, dict]]) -> dict[str, list[str]]:
+    """{id de campagne: URL proposées} : script de la campagne, commandes et IoC de ses sessions, sorties tentées
+    (collectées ou non) de ses sessions. Les URL ne sont jamais suivies ici."""
+    par_session: dict[str, str] = {}
+    out: dict[str, list[str]] = {}
+
+    def ajouter(cid, u):
+        if isinstance(u, str) and 0 < len(u) < 2048 and u not in out.setdefault(cid, []) and len(out[cid]) < 256:
+            out[cid].append(u)
+    for c in hote.get("campagnes") or []:
+        if isinstance(c, dict) and isinstance(c.get("id"), str):
+            for cmd in c.get("script") or []:
+                for u in scripts.urls(cmd if isinstance(cmd, str) else ""):
+                    ajouter(c["id"], u)
+    for s in hote.get("sessions") or []:
+        if not isinstance(s, dict) or s.get("test") or not isinstance(s.get("campagne"), str):
+            continue
+        par_session[s.get("id")] = s["campagne"]
+        for cmd in (s.get("commandes") or [])[:scripts.COMMANDES_MAX]:
+            for u in scripts.urls(cmd if isinstance(cmd, str) else ""):
+                ajouter(s["campagne"], u)
+        for i in s.get("ioc") or []:
+            if isinstance(i, dict) and i.get("genre") == "url":
+                ajouter(s["campagne"], i.get("valeur"))
+    for _, d in historique:
+        cid = par_session.get(d.get("session"))
+        if cid:
+            ajouter(cid, d.get("url"))
+    return out
+
+
+def dossiers(dossier: Path, historique: list[tuple[bytes, dict]], camps: list[dict], resultats: dict[str, dict],
+             scripts_camp: dict[str, list[str]]) -> dict[str, dict]:
+    """Dossier `<nom>.json` par campagne (et par chargeur) : TOUTES les architectures proposées, binaires collectés
+    (lien vers l'échantillon et son rapport) et URL proposées non collectées (texte masqué, jamais suivies), plus
+    les scripts de la campagne. Écrit même sous deux architectures, contrairement au zip. Rend {nom: résumé} ; la clé
+    « corps » (contenu du dossier) sert au RAPPORT.md et est retirée par l'appelant."""
+    dossier.mkdir(mode=0o750, exist_ok=True)
+    grp = groupes(historique, camps)
+    collectees = {d.get("url") for _, d in historique if isinstance(d.get("sha256"), str)}
+    resumes: dict[str, dict] = {}
+    noms = set(grp) | {f"campagne-{c['id']}" for c in camps if isinstance(c.get("id"), str)
+                       and re.fullmatch(r"[0-9a-f]{16}", c["id"])}
+    par_nom = {f"campagne-{c['id']}": c for c in camps if isinstance(c.get("id"), str)}
+    for nom in sorted(noms):
+        c = par_nom.get(nom, {})
+        archis: dict[str, dict] = {}
+        for v in manifeste(grp.get(nom, []), resultats):
+            a = archis.setdefault(v["arch"], {"collectes": [], "non_collectees": []})
+            a["collectes"].append({"sha256": v["sha256"], "taille": v["taille"], "url": v["url"],
+                                   "collecte": v["collecte"], "evid": v["evid"], "verdict": v["verdict"],
+                                   "echantillon": f"{v['sha256']}.zip", "rapport": f"rapport/{v['sha256']}"})
+        vues = set()
+        for u in c.get("urls") or []:
+            if u in collectees:
+                continue
+            m = rapport.url_masquee(u)
+            if m in vues:
+                continue
+            vues.add(m)
+            archis.setdefault(arch_url(u), {"collectes": [], "non_collectees": []})["non_collectees"].append(
+                {"url": m, "statut": "non_collecte"})
+        scr = sorted(scripts_camp.get(nom.split("-", 1)[1], []))[:64] if nom.startswith("campagne-") else []
+        if not archis and not scr:
+            continue
+        corps = {"regroupement": nom, "campagne": c.get("id"), "archis": dict(sorted(archis.items())),
+                 "scripts": scr}
+        donnees = json.dumps(corps, ensure_ascii=False, indent=1, sort_keys=True).encode()
+        p = dossier / f"{nom}.json"
+        try:
+            ancien = p.read_bytes() if p.is_file() and not p.is_symlink() else None
+        except OSError:
+            ancien = None
+        if ancien != donnees:
+            ecrire_atomique(p, donnees)
+        resumes[nom] = {"corps": corps, "archis": sorted(archis), "collectees": sum(len(a["collectes"]) for a in archis.values()),
+                        "non_collectees": sum(len(a["non_collectees"]) for a in archis.values()),
+                        "scripts": len(scr)}
+    for p in dossier.glob("*.json"):  # dossier sans objet (campagne sortie de la fenêtre de l'hôte) : retiré
+        if NOM.fullmatch(p.stem) and p.stem not in resumes:
+            p.unlink(missing_ok=True)
+    return resumes

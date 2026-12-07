@@ -2061,6 +2061,8 @@
   "captures.suivi.archivee": "archivada",
   "captures.suivi.toutes_archi": "📦 todas las arqs ({n})",
   "captures.suivi.toutes_archi_t": "Zip cifrado AES (contraseña «infected»): una variante por arquitectura y MANIFESTE.json",
+  "captures.suivi.dossier": "🗂️ carpeta: {a} arq. · {c} recogido(s) · {n} no recogido(s) · {s} script(s)",
+  "captures.suivi.dossier_t": "Arquitecturas ofrecidas por la campaña: binarios recogidos (enlace a la muestra) y URL no recogidas (texto), scripts recibidos",
   "captures.suivi.chargeur": "cargador sin campaña vinculada",
   "captures.suivi.archi_absent": "Paquete ausente (próxima pasada de análisis).",
   "captures.site": "capturado en el sitio {s}",

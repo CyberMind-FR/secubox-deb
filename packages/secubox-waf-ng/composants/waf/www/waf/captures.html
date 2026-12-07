@@ -466,16 +466,24 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function boutonArchi(r){if(!r||!(r.archis>1))return null;var b=cree('button',null,T("captures.suivi.toutes_archi","📦 toutes les archi ({n})",{n:nb(r.archis)}));b.type='button';
     b.title=T("captures.suivi.toutes_archi_t","Zip chiffré AES (mot de passe « infected ») : une variante par architecture et MANIFESTE.json");
     b.addEventListener('click',function(){regroupementZip(r.nom);});return b;}
+  // Dossier de regroupement (#4519) : toutes les architectures proposées (collectées ou non) et les scripts, en JSON.
+  function boutonDossier(r){if(!r||!/^(campagne|chargeur)-[0-9a-f]{16}$/.test(r.nom||''))return null;
+    var b=cree('button',null,T("captures.suivi.dossier","🗂️ dossier : {a} archi · {c} collectée(s) · {n} non collectée(s) · {s} script(s)",{a:nb((r.archis||[]).length),c:nb(r.collectees),n:nb(r.non_collectees),s:nb(r.scripts)}));b.type='button';
+    b.title=T("captures.suivi.dossier_t","Architectures proposées par la campagne : binaires collectés (lien vers l'échantillon) et URL non collectées (texte), scripts reçus");
+    b.addEventListener('click',function(){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
+      fetch('/api/v1/sas-analyse/regroupements/'+r.nom+'.json',{headers:h,credentials:'same-origin'}).then(function(x){return x.ok?x.blob():null;}).then(function(bl){
+        if(!bl){erreur(T("captures.suivi.archi_absent","Regroupement absent (prochain passage d'analyse)."));return;}
+        var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=r.nom+'.json';document.body.appendChild(a);a.click();a.remove();});});return b;}
   function suivi(d){var tb=vide(el('suivi')),l=(d&&d.campagnes)||[];
     l.slice(0,100).forEach(function(c){var e=ETATS_CAMP[c.etat]||ETATS_CAMP.observee,ic=cree('span','em',e[0]);ic.setAttribute('aria-hidden','true');
       var ech=cree('td','mono');(c.sha256||[]).slice(0,5).forEach(function(x){add(ech,add(cree('div'),cree('span',null,x.slice(0,12)+'…'),liensEmpreinte(x)));});
-      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement)),
+      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement),boutonDossier(c.dossier)),
         cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),
         cree('td',null,nb(c.sessions)),cree('td',null,nb(c.sources)),ech,
         cree('td','mono',(c.evids||[]).slice(0,3).join(', ')+((c.evids||[]).length>3?' +'+((c.evids||[]).length-3):'')||'—'),
         cree('td',null,date(c.premiere)+' → '+date(c.derniere))));});
     ((d&&d.regroupements_chargeur)||[]).slice(0,50).forEach(function(r){var z=cree('td',null,T("captures.suivi.chargeur","chargeur sans campagne liée"));z.colSpan=6;
-      add(tb,add(cree('tr'),add(cree('td'),cree('span','em','📦')),add(cree('td','mono'),cree('div',null,r.nom),boutonArchi(r)),z));});
+      add(tb,add(cree('tr'),add(cree('td'),cree('span','em','📦')),add(cree('td','mono'),cree('div',null,r.nom),boutonArchi(r),boutonDossier(r.dossier)),z));});
     if(!l.length){var z=cree('td','vide',T("captures.camp.aucune","Aucune campagne."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
   function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes')]).then(function(r){analyseTab(r[0],r[1]);suivi(r[2]);});}
 

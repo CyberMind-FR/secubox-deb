@@ -63,6 +63,11 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   # #4481 : zip de regroupement multi-architectures (temporaire puis renommage)
   /data/secubox/sas/analyse/regroupements/ rw,
   /data/secubox/sas/analyse/regroupements/* rw,
+  # #4519 : scripts reçus par les leurres (zip AES + index.json, temporaire puis renommage)
+  /data/secubox/sas/analyse/scripts/ rw,
+  /data/secubox/sas/analyse/scripts/* rw,
+  /data/secubox/sas/analyse/archives/ rw,
+  /data/secubox/sas/analyse/archives/* rw,
   /var/lib/secubox-sas-analyse/ r,
   /var/lib/secubox-sas-analyse/* rw,
   /var/lib/secubox-sas-analyse/demandes/ r,

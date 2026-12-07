@@ -258,6 +258,8 @@
   "captures.suivi.archivee": "archived",
   "captures.suivi.toutes_archi": "📦 all archs ({n})",
   "captures.suivi.toutes_archi_t": "AES-encrypted zip (password “infected”): one variant per architecture and MANIFESTE.json",
+  "captures.suivi.dossier": "🗂️ folder: {a} arch · {c} collected · {n} not collected · {s} script(s)",
+  "captures.suivi.dossier_t": "Architectures offered by the campaign: collected binaries (link to the sample) and uncollected URLs (text), received scripts",
   "captures.suivi.chargeur": "loader without linked campaign",
   "captures.suivi.archi_absent": "Bundle missing (next analysis pass).",
   "captures.site": "captured on site {s}",

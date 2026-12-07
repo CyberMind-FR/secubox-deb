@@ -1,3 +1,18 @@
+secubox-sas-analyse (0.1.11-1~trixie1) trixie; urgency=medium
+
+  * scripts reçus par les leurres archivés comme les binaires (commandes, contenus écrits par echo/printf/heredoc,
+    script de campagne) : <analyse>/scripts/<sha256>.zip AES « infected » 0640, dédoublonnés par empreinte, bornés
+    (256 Kio, 5000 scripts), origine (site, session, protocole telnet/ssh, campagne, date), jamais exécutés (ref #4519).
+  * dossier de regroupement <nom>.json par campagne et chargeur : toutes les architectures proposées, binaires
+    collectés (lien vers l'échantillon) et URL non collectées (texte masqué), scripts liés ; écrit dès une seule
+    architecture. Cause du dossier vide sur gk2 : une seule charge par campagne et l'architecture prise du décor
+    servi au robot au lieu du type ELF (ref #4519).
+  * RAPPORT.md joint à chaque zip (script, regroupement, et <analyse>/archives/<sha256>.zip pour les binaires),
+    repris du rapport SOC, regénéré quand le rapport change (ref #4519).
+  * API : GET /regroupements/<nom>.json, /scripts, /scripts/<sha>.zip, /archives/<sha>.zip (require_jwt) (ref #4519).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 08:45:59 +0100
+
 secubox-sas-analyse (0.1.10-1~trixie1) trixie; urgency=medium
 
   * analyse aussi les charges remontées des sites (/data/secubox/sas/sites/<site>/echantillons, fiches echantillons.json) ; la charge locale prime ; profils AppArmor en lecture seule sur ces chemins (ref #4489).
