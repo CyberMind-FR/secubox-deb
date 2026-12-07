@@ -15,8 +15,10 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   `secubox-dmzctl modifier` ; certificat Let's Encrypt émis ; 200 depuis Internet. `htts2` (domo) reste coupée.
 - Défaut : « activer » écrit pendant la passe d'« ajouter » (verrou, unité encore active) : PathChanged ne relance
   pas, route non posée (403) jusqu'à une relance manuelle. secubox-dmz 0.3.1 (PR #4506) : appliquer repasse si le
-  réglage a changé pendant la passe (3 au plus). Publié, installé gk1 et gk2. VALIDATION : la séquence rapide de deux
-  gestes n'a pas été rejouée sur la box (tests unitaires seulement).
+  réglage a changé pendant la passe (3 au plus). Rejoué sur gk1 : insuffisant (relecture faite verrou tenu, le geste
+  en attente du verrou écrivait après). 0.3.2 (PR #4507) : relecture verrou relâché puis repris. Publié, installé gk1
+  et gk2 ; rejoué sur gk1 (activer puis couper htts2 à 3 s) : « réglage modifié pendant la passe 1 : nouvelle passe »,
+  état final juste, kforum 200. closes #4505
 
 ## 2026-12-07 — gk2 : security-posture 2.10.21 et lite 1.11.1 installés ; jitsi abandonné (ref #4486, #4369)
 
