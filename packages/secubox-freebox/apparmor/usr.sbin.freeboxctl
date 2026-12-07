@@ -38,6 +38,11 @@ profile secubox-freeboxctl /usr/sbin/freeboxctl flags=(enforce, attach_disconnec
   /etc/secubox/dns-lan.toml r,          # IPv6 stable de la box, DNS IPv6 attendu (#3769)
   /etc/secubox/sas-telnet.toml r,       # demande du sas telnet (redirection_wan, mode), sans secret (#4439)
 
+  # #4566 : interface wg-mesh et socket UDP d'écoute (lecture seule du noyau), pour ne viser que le vrai port d'écoute.
+  owner @{PROC}/@{pid}/net/dev r,
+  owner @{PROC}/@{pid}/net/udp r,
+  owner @{PROC}/@{pid}/net/udp6 r,
+
   /var/lib/secubox/freebox/ r,
   /var/lib/secubox/freebox/** rw,
   # #3861 : « w » et non « a » — le noyau revérifie chaque write() avec MAY_WRITE, « a » refusait toute ligne.

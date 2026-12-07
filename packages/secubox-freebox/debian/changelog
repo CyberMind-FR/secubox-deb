@@ -1,3 +1,14 @@
+secubox-freebox (0.12.0-1~trixie1) trixie; urgency=medium
+
+  * Maillage automatique : la redirection UDP du port d'écoute de wg-mesh (1024-65535, socket UDP réellement
+    à l'écoute) vers la box est posée sur la Freebox pilotée, sans DMZ vers elle. Demande lue dans p2p.toml
+    ([automesh] freebox_redirection, défaut true) ; commentaire « SecuBox : maillage auto (wg-mesh) », seule règle
+    touchée ; règle tierce sur le port = conflit signalé, jamais écrasée ; DMZ vers la box = « dmz : rien à faire »
+    et notre règle retirée ; wg-mesh absente ou réglage faux = retrait. API GET/POST /maillage-auto, verbes
+    freeboxctl maillage-auto-lire et maillage-auto-synchroniser (minuteur), audit (ref #4566, suite de #4562).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 14:00:00 +0100
+
 secubox-freebox (0.11.0-1~trixie1) trixie; urgency=medium
 
   * Sas en mode banzaï : redirections TCP 2323 et 23231 en plus du 23, lues dans ports_banzai du TOML
