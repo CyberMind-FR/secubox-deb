@@ -110,6 +110,10 @@
     <label id="lProto"><span data-i18n="dmz.f.proto">Protocole du port source</span><select id="aProto"><option value="https" data-i18n="dmz.f.proto.https">HTTPS (TLS 1.3, tri par SNI)</option><option value="http" data-i18n="dmz.f.proto.http">HTTP (tri par Host)</option></select></label>
     <label id="lPortSrc"><span data-i18n="dmz.f.port_source">Port source</span><input id="aPortSrc" placeholder="443" inputmode="numeric"></label>
     <label id="lCible"><span data-i18n="dmz.f.cible">Cible</span><input id="aCible" placeholder="https://10.0.0.10:443" autocapitalize="off" spellcheck="false"></label>
+    <fieldset id="lPortee" style="border:0;padding:0;margin:0"><legend data-i18n="dmz.f.portee">Portée du vhost</legend>
+      <label><input type="checkbox" id="aPWan" checked style="min-height:0"> <span data-i18n="dmz.portee.wan">WAN (Internet)</span></label>
+      <label><input type="checkbox" id="aPLan" style="min-height:0"> <span data-i18n="dmz.portee.lan">LAN (réseau du site)</span></label>
+      <label><input type="checkbox" id="aPMaillage" style="min-height:0"> <span data-i18n="dmz.portee.maillage">Maillage (service de ce nœud pour les pairs)</span></label></fieldset>
     <label id="lVerif"><span><input type="checkbox" id="aVerif" checked style="min-height:0"> <span data-i18n="dmz.f.verif">vérifier le certificat de la cible</span></span></label>
     <label id="lPorts"><span data-i18n="dmz.f.ports">Port(s) externe(s)</span><input id="aPorts" placeholder="2222, 25,465" inputmode="numeric"></label>
     <label id="lDest"><span data-i18n="dmz.f.dest">Destination (machine du site)</span><input id="aDest" placeholder="10.0.0.10" inputmode="decimal"></label>
@@ -290,6 +294,20 @@
       add(C,couche(T("dmz.c.tri","Tri par nom ({critere}, port {port})",{critere:r.protocole==='https'?'SNI':'Host',port:r.port}),T("dmz.c.tri.servis","{a} / {b} nom(s) servi(s)",{a:sv.length,b:hn.length}),sv.length===hn.length?'c-vert':'c-orange'),
         couche(T("dmz.c.dns","DNS A → IP publique"),T("dmz.c.dns.n","{a} / {b} conforme(s)",{a:dok.length,b:hn.length}),dok.length===hn.length?'c-vert':'c-orange'),
         couche(T("dmz.c.amont","Amont"),amontTxt(r),r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
+    if(r.type==='nom'){var pr=r.portee||['wan'],ouvertWan=pr.indexOf('wan')>=0;
+      add(C,couche(T("dmz.portee.titre","Portée"),porteeTxt(pr),ouvertWan?'c-orange':'c-vert'));
+      if(admin&&d.reglage_valide){var bx=h('div','couche'),cb={};
+        add(bx,h('span',null,T("dmz.portee.choisir","Portée du vhost")));var gb=h('span');
+        [['wan',T("dmz.portee.wan","WAN (Internet)")],['lan',T("dmz.portee.lan","LAN (réseau du site)")],['maillage',T("dmz.portee.maillage","Maillage (service de ce nœud pour les pairs)")]].forEach(function(o){
+          var l=h('label'),c=document.createElement('input');c.type='checkbox';c.checked=pr.indexOf(o[0])>=0;c.style.minHeight='0';cb[o[0]]=c;l.style.display='block';add(l,c,document.createTextNode(' '+o[1]));gb.appendChild(l);});
+        add(bx,gb);C.appendChild(bx);
+        var bp=h('button','prim',T("dmz.portee.appliquer","Appliquer la portée"));bp.type='button';
+        bp.addEventListener('click',function(){var np=['wan','lan','maillage'].filter(function(k){return cb[k].checked;});
+          if(!np.length){erreur(T("dmz.portee.aucune","Cochez au moins une portée (WAN, LAN ou maillage)."));return;}
+          confirmer(T("dmz.conf.portee","Portée de « {id} » : {liste} ? Sans WAN, le nom est refusé (403) depuis Internet. Le réglage est remplacé (version précédente gardée), le changement écrit dans audit.log, puis appliqué.",{id:r.id,liste:porteeTxt(np)}),{geste:'portee',id:r.id,portee:np});});
+        A.appendChild(bp);}
+      add(C,couche(T("dmz.portee.note.titre","Effet"),pr.indexOf('wan')>=0?T("dmz.portee.note.wan","Admis par la garde publique de HAProxy"):T("dmz.portee.note.sans_wan","Refusé depuis Internet, servi au LAN et au maillage"),pr.indexOf('wan')>=0?'c-orange':'c-vert'));
+      if(pr.indexOf('maillage')>=0)add(C,couche(T("dmz.portee.maillage.etat","Service du maillage"),T("dmz.portee.maillage.a_faire","Déclaré ; publication aux pairs à faire (#4551)"),'c-orange'));}
     if(r.type==='web'){var hs=hotesDe(r,d),ok=hs.filter(function(n){return ((d.domaines||{})[n]||{}).etat==='servi';});
       add(C,couche(T("dmz.c.tls","TLS 1.3 (HAProxy)"),ok.length?T("dmz.c.tls.n","{n} nom(s) servi(s)",{n:ok.length}):T("dmz.c.tls.aucun","aucun nom servi"),ok.length?'c-vert':'c-orange'),
         couche(T("dmz.c.amont","Amont"),amontTxt(r),r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
@@ -313,7 +331,7 @@
     k.forEach(function(port){var g=P[port],bloc=h('div');
       add(bloc,add(h('div','couche'),h('span','mono',port+' · '+(g.protocole==='https'?'HTTPS (SNI)':'HTTP (Host)')),h('span','c-cyan',T("dmz.ports.n","{n} nom(s)",{n:g.noms.length}))));
       g.noms.forEach(function(n){var x=(d.domaines||{})[n.nom]||{},dn=dnsTxt(x.dns),en=etatNom(x,n.actif);
-        add(bloc,add(h('div','couche'),add(h('span'),h('span','mono',n.nom),h('span','sous','→ '+n.cible+' · '+n.redirection+(n.actif?'':' ('+T("dmz.sonde.coupee","coupée")+')')),h('span','sous '+dn[1],dn[0])),
+        add(bloc,add(h('div','couche'),add(h('span'),h('span','mono',n.nom),h('span','sous','→ '+n.cible+' · '+n.redirection+' · '+porteeTxt(n.portee)+(n.actif?'':' ('+T("dmz.sonde.coupee","coupée")+')')),h('span','sous '+dn[1],dn[0])),
           h('span',en[1],en[0])));});
       L.appendChild(bloc);});
   }
@@ -350,10 +368,10 @@
     var L=vide(el('lEv')),E=[];
     (((d.menaces||{}).evenements)||[]).forEach(function(e){E.push({ts:e.ts,k:e.sorte,cls:e.action==='banned'||e.action==='block'?'c-rouge':'c-orange',
       t:(e.action||'')+' · '+(e.categorie||'')+(e.hote&&e.sorte==='WAF'?' · '+e.hote+(e.chemin?' '+e.methode+' '+e.chemin:''):(e.hote?' · '+e.hote:''))});});
-    var N={dmz_applique:T("dmz.ev.applique","Réglage appliqué"),dmz_retire:T("dmz.ev.retire","Redirections retirées"),dmz_refus:T("dmz.ev.refus","Geste refusé"),dmz_modifie:T("dmz.ev.modifie","Réglage modifié"),dmz_retour:T("dmz.ev.retour","Retour à la version précédente"),dmz_nom_candidat:T("dmz.ev.nom_candidat","Nom reçu (candidat)"),dmz_nom_servi:T("dmz.ev.nom_servi","Nom servi"),dmz_nom_refuse:T("dmz.ev.nom_refuse","Nom refusé"),dmz_frontal_rendu:T("dmz.ev.frontal_rendu","Frontal refusé, ancien rétabli")};
+    var N={dmz_applique:T("dmz.ev.applique","Réglage appliqué"),dmz_retire:T("dmz.ev.retire","Redirections retirées"),dmz_refus:T("dmz.ev.refus","Geste refusé"),dmz_modifie:T("dmz.ev.modifie","Réglage modifié"),dmz_portee_modifiee:T("dmz.ev.portee","Portée modifiée"),dmz_maillage_declare:T("dmz.ev.maillage","Services du maillage déclarés"),dmz_retour:T("dmz.ev.retour","Retour à la version précédente"),dmz_nom_candidat:T("dmz.ev.nom_candidat","Nom reçu (candidat)"),dmz_nom_servi:T("dmz.ev.nom_servi","Nom servi"),dmz_nom_refuse:T("dmz.ev.nom_refuse","Nom refusé"),dmz_frontal_rendu:T("dmz.ev.frontal_rendu","Frontal refusé, ancien rétabli")};
     ((d.audit)||[]).forEach(function(a){
       E.push({ts:a.ts,k:'DMZ',cls:a.evenement==='dmz_refus'||a.evenement==='dmz_nom_refuse'?'c-orange':'c-vert',
-        t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.acteur?T("dmz.ev.par","par {acteur}",{acteur:a.acteur}):null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});
+        t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.portee,a.acteur?T("dmz.ev.par","par {acteur}",{acteur:a.acteur}):null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});
     E.sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});
     if(!E.length)L.appendChild(h('div','vide',T("dmz.ev.aucun","Aucun événement.")));
     E.slice(0,30).forEach(function(e){add(L,add(h('div','ev'),h('span','mono c-doux',date(e.ts)),h('span',e.cls,e.k),h('span',null,e.t)));});
@@ -373,8 +391,11 @@
       .catch(function(){erreur(T("dmz.err.geste","API injoignable : geste non envoyé."));});});
   el('bAjouter').addEventListener('click',function(){el('fAjout').hidden=false;ETAT.saisie=true;el('aId').focus();hauteur();});
   el('aAnnuler').addEventListener('click',function(){el('fAjout').hidden=true;ETAT.saisie=false;hauteur();});
+  function porteeDe(w,l,m){var p=[];if(el(w).checked)p.push('wan');if(el(l).checked)p.push('lan');if(el(m).checked)p.push('maillage');return p;}
+  function porteeTxt(p){var N={wan:T("dmz.portee.wan.court","WAN"),lan:T("dmz.portee.lan.court","LAN"),maillage:T("dmz.portee.maillage.court","maillage")};
+    return (p&&p.length?p:['wan']).map(function(x){return N[x]||x;}).join(' + ');}
   function champs(){var t=el('aType').value,nom=t==='nom';
-    ['lNoms','lProto','lPortSrc','lCible','lVerif','nNom'].forEach(function(i){el(i).hidden=!nom;});
+    ['lNoms','lProto','lPortSrc','lCible','lVerif','nNom','lPortee'].forEach(function(i){el(i).hidden=!nom;});
     el('lPorts').hidden=nom;el('lDest').hidden=nom;el('lPortDest').hidden=t!=='http_port';
     el('aPortSrc').placeholder=el('aProto').value==='https'?'443':'80';
     el('lVerif').hidden=!nom||!/^https:/i.test(el('aCible').value.trim());hauteur();}
@@ -387,6 +408,7 @@
       var port=ps?Number(ps):(proto==='https'?443:80);if(!(port>=1&&port<=65535&&Math.floor(port)===port)){erreur(T("dmz.err.port_source","Port source invalide."));return;}
       var cn={geste:'ajouter',id:el('aId').value.trim(),type:'nom',noms:noms,protocole:proto,port:port,cible:cible,description:el('aDesc').value.trim()};
       if(/^https:/.test(cible))cn.verifier_certificat=el('aVerif').checked;
+      var pf=porteeDe('aPWan','aPLan','aPMaillage');if(!pf.length){erreur(T("dmz.portee.aucune","Cochez au moins une portée (WAN, LAN ou maillage)."));return;}cn.portee=pf;
       confirmer(T("dmz.conf.ajouter_nom","Ajouter « {id} » : {noms} sur le port {port} ({proto}) → {cible} ? Elle arrive coupée ; les certificats sont demandés après activation, si le DNS pointe ici.",{id:cn.id,noms:noms.join(', '),port:port,proto:proto.toUpperCase(),cible:cible}),cn);return;}
     var ports=el('aPorts').value.split(/[ ,;]+/).filter(Boolean).map(Number);
     if(!el('aDest').value.trim()){erreur(T("dmz.err.dest","Destination requise."));return;}
@@ -403,8 +425,8 @@
       releve:{ts:new Date().toISOString(),reglage_present:true,reglage_valide:true,actif:true,mode:'protection',applique:new Date().toISOString(),ip_publique:'203.0.113.10',emissions_7j:1,precedents:2,
         general:{passerelle:'192.0.2.1',debit_web_minute:600,debit_courrier_minute:30,duree_ban:3600},
         redirections:[{id:'web-site',type:'web',actif:true,destination:'192.0.2.41',port_destination:443,tls_amont:true,verifier_certificat:false,domaines:['site.example'],description:'site'},
-          {id:'atelier',type:'nom',actif:true,protocole:'https',port:8444,noms:['atelier.example','www.atelier.example'],cible:'https://192.0.2.50:443',destination:'192.0.2.50',port_destination:443,tls_amont:true,verifier_certificat:false},
-          {id:'boutique',type:'nom',actif:true,protocole:'https',port:8444,noms:['boutique.example'],cible:'http://192.0.2.51:8000',destination:'192.0.2.51',port_destination:8000,tls_amont:false,verifier_certificat:false},
+          {id:'atelier',type:'nom',actif:true,portee:['wan'],protocole:'https',port:8444,noms:['atelier.example','www.atelier.example'],cible:'https://192.0.2.50:443',destination:'192.0.2.50',port_destination:443,tls_amont:true,verifier_certificat:false},
+          {id:'boutique',type:'nom',actif:true,portee:['lan','maillage'],protocole:'https',port:8444,noms:['boutique.example'],cible:'http://192.0.2.51:8000',destination:'192.0.2.51',port_destination:8000,tls_amont:false,verifier_certificat:false},
           {id:'courrier',type:'dnat',actif:true,destination:'192.0.2.41',ports:[25,465,993],description:'mail'}],
         ports_source:{'443':{protocole:'https',noms:[{nom:'site.example',redirection:'web-site',actif:true,cible:'https://192.0.2.41:443'}]},
           '8444':{protocole:'https',noms:[{nom:'atelier.example',redirection:'atelier',actif:true,cible:'https://192.0.2.50:443'},{nom:'www.atelier.example',redirection:'atelier',actif:true,cible:'https://192.0.2.50:443'},{nom:'boutique.example',redirection:'boutique',actif:true,cible:'http://192.0.2.51:8000'}]}},

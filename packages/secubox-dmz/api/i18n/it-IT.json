@@ -5,6 +5,7 @@
  "dmz.acteur_invalide": "identità dell'amministratore non valida",
  "dmz.refus_ctl": "Rifiutato dal controller: {motif}",
  "dmz.id_requis": "id obbligatorio",
+ "dmz.portee_requise": "id e ambito obbligatori",
  "dmz.mode_requis": "mode obbligatorio",
  "dmz.nom_champs_requis": "id, noms e cible obbligatori",
  "dmz.champs_requis": "id, type e destination obbligatori",

@@ -5,6 +5,7 @@
  "dmz.acteur_invalide": "ungültige Administratoridentität",
  "dmz.refus_ctl": "Vom Controller abgelehnt: {motif}",
  "dmz.id_requis": "id erforderlich",
+ "dmz.portee_requise": "ID und Geltungsbereich erforderlich",
  "dmz.mode_requis": "mode erforderlich",
  "dmz.nom_champs_requis": "id, noms und cible erforderlich",
  "dmz.champs_requis": "id, type und destination erforderlich",

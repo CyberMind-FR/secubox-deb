@@ -1,3 +1,16 @@
+secubox-dmz (0.4.0-1~trixie1) trixie; urgency=medium
+
+  * Portée par vhost (redirection par nom) : `portee = ["wan", "lan", "maillage"]` (défaut ["wan"], comportement
+    inchangé). « wan » : admis par la garde publique (hotes-dmz.lst, et port dédié ouvert dans nftables) ; sans
+    « wan » : jamais dans la garde (403 depuis Internet), servi aux sources privées (LAN, maillage), y compris sur un
+    port dédié (frontal : refus hors sources privées et passerelle) ; « maillage » : déclaré dans
+    /var/lib/secubox-dmz/services-maillage.json (publication aux pairs par l'annuaire : à faire, #4551).
+    Validation stricte (liste non vide, valeurs connues, sans doublon, refusée hors type nom), geste `portee` de la
+    page (double tampon, retour arrière), audit dmz_portee_modifiee et dmz_maillage_declare, sélecteur dans la page,
+    catalogues en-US, de-DE, es-ES, it-IT (ref #4550).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 17:00:00 +0100
+
 secubox-dmz (0.3.5-1~trixie1) trixie; urgency=medium
 
   * [general] admin_direct (défaut true, voulu par le propriétaire) : admin.<[global] domain> servi en direct sur

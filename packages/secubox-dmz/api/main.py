@@ -7,7 +7,7 @@
   GET  /health
   GET  /releve     dernier relevé (cache, tâche de fond toutes les 60 s) + mini-séries 24 h (require_lecture ;
                    lecteur qui n'est pas un administrateur réel : agrégats seulement, ni adresse ni événement)
-  POST /modifier   geste sur le réglage : ajouter (nom, http_port, dnat ; arrive coupée), activer, couper, mode (require_jwt)
+  POST /modifier   geste sur le réglage : ajouter (nom, http_port, dnat ; arrive coupée), activer, couper, mode, portee (wan, lan, maillage d'un vhost par nom, #4550 ; require_jwt)
   POST /revenir    retour à la version précédente du réglage (require_jwt)
 
 Tout passe par `sudo -n /usr/sbin/secubox-dmzctl <verbe>` (sudoers à argv exact) : l'API ne lit ni n'écrit le réglage
@@ -210,7 +210,7 @@ def releve(user=Depends(require_lecture)):
 
 
 class Geste(BaseModel):
-    geste: Literal["ajouter", "activer", "couper", "mode"]
+    geste: Literal["ajouter", "activer", "couper", "mode", "portee"]
     id: str | None = Field(default=None, pattern=ID_RE)
     type: Literal["nom", "http_port", "dnat"] | None = None
     mode: Literal["observation", "protection"] | None = None
@@ -225,6 +225,8 @@ class Geste(BaseModel):
     protocole: Literal["http", "https"] | None = None
     cible: str | None = Field(default=None, pattern=CIBLE_RE)
     verifier_certificat: bool | None = None
+    # Portée d'un vhost (#4550) : où il est joignable ; liste validée en entier (et à nouveau) par le ctl.
+    portee: list[Literal["wan", "lan", "maillage"]] | None = Field(default=None, min_length=1, max_length=3)
 
 
 def _acteur(user: Any) -> str:
@@ -250,6 +252,8 @@ def modifier(geste: Geste, user=Depends(require_jwt)):
     acteur = _acteur(user)
     if geste.geste in ("activer", "couper") and not geste.id:
         raise ErreurApi(400, "dmz.id_requis", "id requis", catalogue=CAT)
+    if geste.geste == "portee" and not (geste.id and geste.portee):
+        raise ErreurApi(400, "dmz.portee_requise", "id et portee requis", catalogue=CAT)
     if geste.geste == "mode" and not geste.mode:
         raise ErreurApi(400, "dmz.mode_requis", "mode requis", catalogue=CAT)
     if geste.geste == "ajouter":
