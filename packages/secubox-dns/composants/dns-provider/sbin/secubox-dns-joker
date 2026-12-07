@@ -10,7 +10,7 @@
   secubox-dns-joker publier --nom <sous>.<nœud>.<zone> <ip1,…> <zone-autorisée>
 
 publier (HISPER, #4536) écrit les rrsets A « <nœud> » et « *.<nœud> » (ou le seul nom exact avec --nom) = la liste,
-TTL 300. Les IP du parc (seules adoptables) et les zones permises viennent de /etc/secubox/hisper.toml (root), jamais
+TTL 300. Les IP du parc (seules adoptables) et les zones permises viennent de /etc/secubox/hisper/hisper.toml (root), jamais
 de l'appelant : fichier absent ou douteux = aucune IP connue (seuls des noms neufs), zones = secubox.in.
 
 Appelé par secubox-relais-maillage (root) avant le certificat joker d'un pair ; la zone autorisée est sa zone
@@ -26,7 +26,7 @@ import sys
 INSTALLE = "/usr/lib/secubox/dns-provider"
 USAGE = ("usage : secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée> | "
          "publier [--nom] <domaine> <ip1,ip2,…> <zone-autorisée>")
-HISPER_TOML = "/etc/secubox/hisper.toml"
+HISPER_TOML = "/etc/secubox/hisper/hisper.toml"
 ZONES_DEFAUT = ["secubox.in"]
 
 
@@ -86,14 +86,16 @@ def _args_publier(args):
 
 def lire_parc(essai=False):
     """(ips_wan, zones) de [parc] dans hisper.toml. SECUBOX_HISPER_TOML n'est honoré qu'en essai (charger fourni) ; le
-    fichier système est ouvert sans suivre de lien, doit appartenir à root sans g+w/o+w, et /etc/secubox aussi ; sinon
+    fichier système est ouvert sans suivre de lien, doit appartenir à root sans g+w/o+w, et son dossier
+    /etc/secubox/hisper aussi (/etc/secubox appartient à secubox sur les box : jamais pris pour garde) ; sinon
     il est ignoré (aucune IP connue)."""
     import tomllib
     chemin = (os.environ.get("SECUBOX_HISPER_TOML") if essai else None) or HISPER_TOML
     try:
         if not essai:
-            sd = os.stat(os.path.dirname(chemin))
-            if sd.st_uid != 0 or sd.st_mode & 0o022:
+            import stat
+            sd = os.lstat(os.path.dirname(chemin))         # le dossier lui-même, jamais un lien vers ailleurs
+            if not stat.S_ISDIR(sd.st_mode) or sd.st_uid != 0 or sd.st_mode & 0o022:
                 return set(), list(ZONES_DEFAUT)
         fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW)
         with os.fdopen(fd, "rb") as f:

@@ -306,3 +306,23 @@ def test_variable_d_essai_ignoree_hors_essai(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "HISPER_TOML", str(tmp_path / "absent.toml"))
     assert mod.lire_parc(essai=False) == (set(), ["secubox.in"])
     assert mod.lire_parc(essai=True) == ({GK1}, ["exemple.org"])
+
+
+def test_chemin_systeme_et_garde_du_dossier(tmp_path, monkeypatch):
+    """Terrain gk2 : /etc/secubox appartient à secubox ; la garde porte sur /etc/secubox/hisper (root, sans g+w/o+w)."""
+    chargeur = importlib.machinery.SourceFileLoader("secubox_dns_joker", str(CLI))
+    spec = importlib.util.spec_from_loader("secubox_dns_joker", chargeur)
+    mod = importlib.util.module_from_spec(spec)
+    chargeur.exec_module(mod)
+    assert mod.HISPER_TOML == "/etc/secubox/hisper/hisper.toml"
+    dossier = tmp_path / "hisper"
+    dossier.mkdir(mode=0o755)
+    (dossier / "hisper.toml").write_text(f'[parc]\nips_wan = ["{GK1}"]\n')
+    monkeypatch.setattr(mod, "HISPER_TOML", str(dossier / "hisper.toml"))
+    assert mod.lire_parc() == (set(), ["secubox.in"])       # dossier d'un utilisateur, pas de root : ignoré
+
+
+def test_postinst_migre_une_fois():
+    texte = (COMP.parents[1] / "debian" / "postinst").read_text()
+    assert "install -d -o root -g root -m 0755 /etc/secubox/hisper" in texte
+    assert '[ ! -L "$_vieux" ]' in texte and ".migre" in texte and "audit.log" in texte

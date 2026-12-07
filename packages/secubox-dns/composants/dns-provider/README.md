@@ -62,7 +62,7 @@ entier). Avec `--nom`, seul le rrset A du nom exact est écrit (ex. `livekit.gk1
 seul libellé sous le nœud (jamais le nœud seul, `www`, `mail` ni plus profond), et `*.<nœud>` doit exister avec toutes
 ses valeurs dans le parc.
 
-**Parc** : `/etc/secubox/hisper.toml` (conffile, root, `[parc] ips_wan = […]`, `zones = ["secubox.in"]`), jamais
+**Parc** : `/etc/secubox/hisper/hisper.toml` (conffile, dossier `/etc/secubox/hisper/` root:root 0755 vérifié, root, `[parc] ips_wan = […]`, `zones = ["secubox.in"]`), jamais
 l'appelant ; absent, illisible ou inscriptible par un autre compte = aucune IP connue. **Adoption** : un rrset existant
 n'est remplacé que si toutes ses valeurs sont dans `ips_wan` (les IP publiées n'y comptent pas) ; sinon refus « jamais
 écrasé ». La zone passée doit figurer dans `zones`. Refuse aussi une liste vide, une IP non IPv4 publique, un nom

@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# HISPER (#4536) : parc lu par « secubox-dns-joker publier » (root). Fichier root:root, 0644 au plus ; un fichier
+# HISPER (#4536) : parc lu par « secubox-dns-joker publier » (root). Fichier root:root, 0644 au plus, dans /etc/secubox/hisper/ (root:root 0755) ; un fichier
 # inscriptible par un autre compte est ignoré.
 #
 # ips_wan : IP WAN publiques des box du parc. Seule une valeur DNS déjà en place ET listée ici peut être remplacée
