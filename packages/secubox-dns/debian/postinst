@@ -5,6 +5,20 @@ if [ "$1" = "configure" ]; then
     systemctl enable secubox-dns.service || true
     systemctl start secubox-dns.service || true
 fi
+# HISPER (#4536) : hisper.toml déménage dans /etc/secubox/hisper/ (root:root 0755) ; /etc/secubox appartient à
+# secubox sur les box et ne peut pas servir de garde. Une seule fois : l'ancien fichier, s'il est à root et pas un
+# lien, remplace le nouveau, puis est renommé en .migre ; une ligne dans audit.log.
+if [ "$1" = "configure" ]; then
+    install -d -o root -g root -m 0755 /etc/secubox/hisper
+    _vieux=/etc/secubox/hisper.toml
+    if [ -f "$_vieux" ] && [ ! -L "$_vieux" ] && [ "$(stat -c %u "$_vieux")" = 0 ]; then
+        install -o root -g root -m 0644 "$_vieux" /etc/secubox/hisper/hisper.toml
+        mv -f "$_vieux" "$_vieux.migre"
+        mkdir -p /var/log/secubox
+        echo "$(date -Is) secubox-dns hisper_toml_migre $_vieux -> /etc/secubox/hisper/hisper.toml (copie $_vieux.migre)" \
+            >> /var/log/secubox/audit.log || true
+    fi
+fi
 # Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
 for _s in /usr/lib/secubox/dns/maintscripts/*.postinst; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "dns : postinst de $(basename "$_s") en échec" >&2; }

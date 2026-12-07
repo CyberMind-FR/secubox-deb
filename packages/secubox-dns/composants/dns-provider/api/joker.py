@@ -128,7 +128,7 @@ async def publier(fournisseurs: list[tuple[str, Any]], domaine: str, ips: list[s
     <sous>.<nœud>.<zone> (un seul libellé sous le nœud, jamais le nœud seul ni plus profond) ; « *.<nœud> » doit exister
     et toutes ses valeurs être des IP du parc ; seul le rrset A de ce nom est écrit.
     ecrire(adaptateur, zone, nom, valeurs, ttl) remplace le rrset entier ; effacer(adaptateur, zone, nom) retire un rrset
-    A (retour arrière d'un nom qui n'existait pas). connues : IP WAN du parc (/etc/secubox/hisper.toml), jamais l'appelant.
+    A (retour arrière d'un nom qui n'existait pas). connues : IP WAN du parc (/etc/secubox/hisper/hisper.toml), jamais l'appelant.
 
     Adoption : un rrset existant n'est remplacé que si TOUTES ses valeurs sont dans connues (les IP publiées n'y
     comptent pas) ; sinon Refus « jamais écrasé ». Tout est vérifié avant la première écriture ; si une écriture échoue

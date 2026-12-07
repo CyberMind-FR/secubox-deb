@@ -18,7 +18,8 @@ override_dh_auto_install:
 	# Joker DNS des pairs du maillage, appelé en root par secubox-relais-maillage (#3206)
 	install -D -m 755 composants/dns-provider/sbin/secubox-dns-joker debian/secubox-dns/usr/sbin/secubox-dns-joker
 	# HISPER (#4536) : parc de « publier » (conffile, ips_wan vide par défaut)
-	install -D -m 644 composants/dns-provider/conf/hisper.toml debian/secubox-dns/etc/secubox/hisper.toml
+	install -d -m 755 debian/secubox-dns/etc/secubox/hisper
+	install -D -m 644 composants/dns-provider/conf/hisper.toml debian/secubox-dns/etc/secubox/hisper/hisper.toml
 	install -d debian/secubox-dns/usr/share/secubox/www/dns-provider
 	cp -r composants/dns-provider/www/dns-provider/. debian/secubox-dns/usr/share/secubox/www/dns-provider/
 	install -d debian/secubox-dns/usr/share/secubox/menu.d
