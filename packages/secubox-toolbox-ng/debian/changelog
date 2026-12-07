@@ -1,3 +1,13 @@
+secubox-toolbox-ng (0.23.2-1~trixie1) trixie; urgency=medium
+
+  * sbxmitm : suppression du délai global de 30 s (http.Client.Timeout) vers l'amont, qui coupait en 502 tout envoi
+    ou téléchargement de plus de 30 s par le tunnel. Délais par phase : connexion 10 s, poignée TLS 10 s, en-têtes de
+    réponse 30 s après l'envoi de la requête, et garde d'inactivité de 60 s (pas de durée totale) sur les corps dans
+    les deux sens. Garde d'échange de 60 s côté client (aucun octet de corps dans un sens ni dans l'autre → client
+    fermé, amont annulé) : un envoi au goutte-à-goutte ne tient plus une connexion (ref #854).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 08:17:29 +0100
+
 secubox-toolbox-ng (0.23.1-1~trixie1) trixie; urgency=medium
 
   * sbxwaf : relecture des routes ET des amonts TLS sur SIGHUP (toujours enregistré avec --routes) et sur changement du
