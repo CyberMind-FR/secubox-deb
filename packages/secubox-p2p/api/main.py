@@ -3456,7 +3456,7 @@ async def _rejoindre_maitre(master_addr: str, token: str) -> Dict:
         if result.get("status") == "approved":
             config = await asyncio.to_thread(get_ml_config)
             config["role"] = "peer"
-            config["upstream"] = master_addr
+            config["upstream"] = _upstream_jonction(master_addr, result, corps.get("distant", False))
             config["depth"] = result.get("depth", 1)
             await asyncio.to_thread(save_ml_config, config)
             if isinstance(result.get("wg"), dict) and corps.get("wg_public_key"):
@@ -3475,6 +3475,17 @@ async def _rejoindre_maitre(master_addr: str, token: str) -> Dict:
         raise HTTPException(status_code=502, detail="Invalid response from master")
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Master timeout")
+
+
+def _upstream_jonction(master_addr: str, result: dict, distant: bool) -> str:
+    """#4562 : un pair d'un autre site ne joint pas l'adresse LAN du maître ; son parent est l'IP maillage du maître
+    (master_mesh_ip de l'offre, validée). Même site ou offre absente/invalide : l'adresse jointe, comme avant."""
+    if distant and isinstance(result.get("wg"), dict):
+        try:
+            return str(ipaddress.ip_address(str(result["wg"].get("master_mesh_ip", ""))))
+        except ValueError:
+            pass
+    return master_addr
 
 
 @app.post("/master-link/join-with-token")
