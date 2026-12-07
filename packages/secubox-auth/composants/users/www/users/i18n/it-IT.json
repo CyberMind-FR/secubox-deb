@@ -232,5 +232,15 @@
   "ok.otp_lan": "OTP richiesto anche sulla LAN.",
   "ok.otp_fac": "OTP facoltativo sulla LAN (sempre richiesto dall’esterno).",
   "conf.otp_lan": "Richiedere l’OTP anche sulla rete locale? Dall’esterno è sempre richiesto. Un amministratore senza OTP registrato dovrà registrarlo al prossimo accesso.",
-  "b.exiger": "Richiedi l’OTP"
+  "b.exiger": "Richiedi l’OTP",
+  "f.doit_changer": "Cambiare la password al prossimo accesso",
+  "f.doit_changer.note": "Selezionato per impostazione predefinita: la persona sceglie la propria password al primo accesso, prima di qualsiasi altra pagina.",
+  "f.effacer": "Cancellare la password (l'account non potrà accedere finché non viene impostata una nuova password)",
+  "f.vide.note": "Una password vuota non apre mai una sessione: un account senza password resta chiuso finché un amministratore non ne imposta una, da cambiare all'accesso.",
+  "p.sans_mdp": "SENZA PASSWORD",
+  "p.sans_mdp.t": "Nessuna password: questo account non può accedere finché un amministratore non ne imposta una",
+  "p.a_changer": "DA CAMBIARE",
+  "p.a_changer.t": "Il prossimo accesso apre solo il cambio della password",
+  "conf.effacer": "Cancellare la password di «{nom}»? Le sessioni vengono chiuse e non potrà più accedere finché un amministratore non ne imposta una nuova.",
+  "b.effacer": "Cancella"
 }

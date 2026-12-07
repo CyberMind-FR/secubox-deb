@@ -1,3 +1,9 @@
+secubox-auth (1.8.32-1~trixie1) trixie; urgency=medium
+
+  * Utilisateurs (#4533) : option « changer le mot de passe à la prochaine connexion » (création : cochée par défaut ; modification : réglable, audité, sessions révoquées) et badges À CHANGER / SANS MOT DE PASSE ; mot de passe posé par un administrateur sur le compte d’un autre = à changer ; « effacer le mot de passe » devient un geste explicite confirmé (jamais son propre compte ni le dernier administrateur configuré), le champ vide reste « inchangé » ; un mot de passe vide n’ouvre jamais de session. Audit dans /var/log/secubox/audit.log. Catalogues en-US, en-GB, de-DE, es-ES, it-IT (ref #4533).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:55:08 +0100
+
 secubox-auth (1.8.31-1~trixie1) trixie; urgency=medium
 
   * i18n lot G2a : messages de l'API traduits (connexion, sessions, langue, 2FA, mot de passe) par secubox_core.i18n ; detail INCHANGÉ, code + message ajoutés (profil, X-SBX-Lang, Accept-Language, repli fr-FR). Depends secubox-core (>= 1.8.57~) (ref #4402).

@@ -232,5 +232,15 @@
   "ok.otp_lan": "OTP also required on the LAN.",
   "ok.otp_fac": "OTP optional on the LAN (always required from outside).",
   "conf.otp_lan": "Require OTP on the local network too? It is always required from outside. An administrator without an enrolled OTP will have to enrol at next sign-in.",
-  "b.exiger": "Require OTP"
+  "b.exiger": "Require OTP",
+  "f.doit_changer": "Change password at next sign-in",
+  "f.doit_changer.note": "Checked by default: the person chooses their own password at first sign-in, before any other page.",
+  "f.effacer": "Clear the password (the account can no longer sign in until a new password is set)",
+  "f.vide.note": "An empty password never opens a session: an account without a password stays closed until an administrator sets one, to be changed at sign-in.",
+  "p.sans_mdp": "NO PASSWORD",
+  "p.sans_mdp.t": "No password: this account cannot sign in until an administrator sets one",
+  "p.a_changer": "TO CHANGE",
+  "p.a_changer.t": "The next sign-in only opens the password change",
+  "conf.effacer": "Clear the password of “{nom}”? Their sessions are closed and they can no longer sign in until an administrator sets a new one.",
+  "b.effacer": "Clear"
 }

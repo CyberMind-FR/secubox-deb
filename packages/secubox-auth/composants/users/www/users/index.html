@@ -146,6 +146,8 @@
                     <label><span data-i18n="f.courriel">Courriel</span><input id="nMail" type="email" placeholder="jdupont@example.org" required></label>
                     <label><span data-i18n="f.mdp">Mot de passe</span><input id="nMdp" type="password" required autocomplete="new-password"></label>
                     <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="nRecup" type="email" placeholder="moi@ailleurs.example"></label>
+                    <div class="ligne-cases large"><label><input type="checkbox" id="nDoitChanger" checked> <span data-i18n="f.doit_changer">Changer le mot de passe à la prochaine connexion</span></label>
+                        <span class="note" data-i18n="f.doit_changer.note">Coché par défaut : la personne choisit son propre mot de passe à sa première connexion, avant toute autre page.</span></div>
                     <div class="champ large"><span data-i18n="f.provision">Provisionner dans les services</span><div class="cases" id="cases"></div>
                         <span class="note" data-i18n="f.provision.note">Aucun coché : création forcée dans les services par défaut.</span></div>
                     <div class="bout"><button class="btn prim" type="submit" data-i18n="b.creer_compte">Créer le compte</button><button class="btn" type="button" data-ferme="pAjout" data-i18n="b.annuler">Annuler</button></div>
@@ -156,6 +158,9 @@
                     <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="eRecup" type="email" placeholder="moi@ailleurs.example"></label>
                     <label><span data-i18n="f.etat">État</span><select id="eEtat"><option value="true" data-i18n="f.active">Activé</option><option value="false" data-i18n="f.desactive">Désactivé</option></select></label>
                     <label><span data-i18n="f.nouveau_mdp">Nouveau mot de passe (vide = inchangé)</span><input id="eMdp" type="password" autocomplete="new-password"></label>
+                    <div class="ligne-cases large"><label><input type="checkbox" id="eDoitChanger"> <span data-i18n="f.doit_changer">Changer le mot de passe à la prochaine connexion</span></label>
+                        <label><input type="checkbox" id="eEffacer"> <span data-i18n="f.effacer">Effacer le mot de passe (le compte ne se connecte plus jusqu’à un nouveau mot de passe)</span></label></div>
+                    <span class="note large" data-i18n="f.vide.note">Un mot de passe vide n’ouvre jamais de session : un compte sans mot de passe reste fermé jusqu’à ce qu’un administrateur lui en pose un, à changer à la connexion.</span>
                     <div class="bout"><button class="btn prim" type="submit" data-i18n="b.enregistrer">Enregistrer</button><button class="btn" type="button" data-ferme="pEdit" data-i18n="b.annuler">Annuler</button></div>
                 </form></div>
             <div class="pan" id="pImport" hidden><h3 data-i18n="p.import">Importer des comptes</h3>
@@ -360,7 +365,10 @@
             USERS.forEach(u => {
                 const tr = el('tr'); const actif = u.enabled !== false;
                 const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(u.username))); c1.appendChild(el('small', '', tiret(u.email))); tr.appendChild(c1);
-                const c2 = el('td'); c2.appendChild(pastille(actif ? 'ok' : '', actif ? T("p.actif", "ACTIF") : T("p.desactive", "DÉSACTIVÉ"))); tr.appendChild(c2);
+                const c2 = el('td'); c2.appendChild(pastille(actif ? 'ok' : '', actif ? T("p.actif", "ACTIF") : T("p.desactive", "DÉSACTIVÉ")));
+                if (u.mdp_defini === false) c2.appendChild(pastille('hors', T("p.sans_mdp", "SANS MOT DE PASSE"), T("p.sans_mdp.t", "Aucun mot de passe : ce compte ne se connecte pas tant qu’un administrateur ne lui en pose pas un")));
+                else if (u.must_change_password === true) c2.appendChild(pastille('att', T("p.a_changer", "À CHANGER"), T("p.a_changer.t", "La prochaine connexion n’ouvre que le changement du mot de passe")));
+                tr.appendChild(c2);
                 const mfa = u.totp_enabled === true || u.mfa_enabled === true;
                 const c3 = el('td'); c3.appendChild(pastille(mfa ? 'cy' : '', mfa ? T("p.mfa_oui", "ACTIVÉ") : T("p.mfa_non", "NON"), mfa ? T("p.mfa_oui.t", "Second facteur enrôlé") : T("p.mfa_non.t", "Aucun second facteur enrôlé"))); c3.appendChild(celluleOtp(u)); tr.appendChild(c3);
                 const c4 = el('td'); (u.services || []).forEach(s => c4.appendChild(pastille('cy', s))); if (!(u.services || []).length) c4.textContent = '—'; tr.appendChild(c4);
@@ -540,7 +548,7 @@
         $('fAjout').addEventListener('submit', async ev => {
             ev.preventDefault();
             const services = [...document.querySelectorAll('#cases input:checked')].map(i => i.value);
-            const r = await appel('POST', API, '/user', { username: $('nNom').value.trim(), email: $('nMail').value.trim(), password: $('nMdp').value, services, email_recuperation: $('nRecup').value.trim() || null });
+            const r = await appel('POST', API, '/user', { username: $('nNom').value.trim(), email: $('nMail').value.trim(), password: $('nMdp').value, services, email_recuperation: $('nRecup').value.trim() || null, doit_changer: $('nDoitChanger').checked });
             if (r.ok && r.data && r.data.success) { $('fAjout').reset(); $('pAjout').hidden = true; retour('rComptes', true, T("ok.cree", "Compte créé.")); charger(); }
             else retour('rComptes', false, T("ko.cree", "Création impossible : {detail}", { detail: detail(r) }));
         });
@@ -549,18 +557,27 @@
             if (!r.ok || !r.data) { retour('rComptes', false, T("ko.lecture", "Lecture impossible : {detail}", { detail: detail(r) })); return; }
             const u = r.data; $('eTitre').textContent = u.username; $('fEdit').dataset.nom = u.username;
             $('eMail').value = u.email || ''; $('eRecup').value = u.email_recuperation || ''; $('eEtat').value = u.enabled !== false ? 'true' : 'false'; $('eMdp').value = '';
+            $('eDoitChanger').checked = u.must_change_password === true; $('eEffacer').checked = false;
             ouvrePanneau('pEdit');
         }
-        $('fEdit').addEventListener('submit', async ev => {
-            ev.preventDefault(); const nom = ev.target.dataset.nom, mdp = $('eMdp').value;
-            const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom), { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim() });
+        $('fEdit').addEventListener('submit', ev => {
+            ev.preventDefault(); const nom = ev.target.dataset.nom;
+            // Effacer le mot de passe est un geste à part (#4533), jamais déduit du champ vide (= inchangé) : confirmé.
+            if ($('eEffacer').checked && !$('eMdp').value) demande(T("conf.effacer", "Effacer le mot de passe de « {nom} » ? Ses sessions sont fermées et il ne pourra plus se connecter tant qu’un administrateur ne lui en pose pas un nouveau.", { nom }), T("b.effacer", "Effacer"), () => enregistreEdition(nom));
+            else enregistreEdition(nom);
+        });
+        async function enregistreEdition(nom) {
+            const mdp = $('eMdp').value, effacer = $('eEffacer').checked, doit = $('eDoitChanger').checked;
+            const corps = { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim() };
+            if (effacer && !mdp) corps.effacer_mdp = true; else if (!mdp) corps.doit_changer = doit;
+            const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom), corps);
             if (mdp) {
-                const p = await appel('POST', API, '/user/' + encodeURIComponent(nom) + '/password', { password: mdp });
+                const p = await appel('POST', API, '/user/' + encodeURIComponent(nom) + '/password', { password: mdp, doit_changer: doit });
                 if (!p.ok) { retour('rComptes', false, T("ko.mdp", "Changement de mot de passe impossible : {detail}", { detail: detail(p) })); return; }
             }
             if (r.ok && r.data && r.data.success) { $('eMdp').value = ''; $('pEdit').hidden = true; retour('rComptes', true, T("ok.maj", "Compte mis à jour.")); charger(); }
             else retour('rComptes', false, T("ko.maj", "Mise à jour impossible : {detail}", { detail: detail(r) }));
-        });
+        }
         async function supprimer(nom) {
             const r = await appel('DELETE', API, '/user/' + encodeURIComponent(nom));
             if (r.ok && r.data && r.data.success) { retour('rComptes', true, T("ok.suppr", "Compte supprimé.")); charger(); } else retour('rComptes', false, T("ko.suppr", "Suppression impossible : {detail}", { detail: detail(r) }));

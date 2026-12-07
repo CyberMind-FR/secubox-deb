@@ -232,5 +232,15 @@
   "ok.otp_lan": "OTP auch im LAN erforderlich.",
   "ok.otp_fac": "OTP im LAN optional (von außen immer erforderlich).",
   "conf.otp_lan": "OTP auch im lokalen Netz verlangen? Von außen ist es immer erforderlich. Ein Administrator ohne eingerichtetes OTP muss es bei der nächsten Anmeldung einrichten.",
-  "b.exiger": "OTP verlangen"
+  "b.exiger": "OTP verlangen",
+  "f.doit_changer": "Passwort bei der nächsten Anmeldung ändern",
+  "f.doit_changer.note": "Standardmäßig aktiviert: Die Person wählt bei der ersten Anmeldung ihr eigenes Passwort, vor jeder anderen Seite.",
+  "f.effacer": "Passwort löschen (das Konto kann sich erst nach dem Setzen eines neuen Passworts wieder anmelden)",
+  "f.vide.note": "Ein leeres Passwort öffnet nie eine Sitzung: Ein Konto ohne Passwort bleibt gesperrt, bis ein Administrator eines setzt, das bei der Anmeldung zu ändern ist.",
+  "p.sans_mdp": "KEIN PASSWORT",
+  "p.sans_mdp.t": "Kein Passwort: Dieses Konto kann sich nicht anmelden, bis ein Administrator eines setzt",
+  "p.a_changer": "ZU ÄNDERN",
+  "p.a_changer.t": "Die nächste Anmeldung öffnet nur die Passwortänderung",
+  "conf.effacer": "Passwort von „{nom}“ löschen? Die Sitzungen werden geschlossen und eine Anmeldung ist erst wieder möglich, wenn ein Administrator ein neues Passwort setzt.",
+  "b.effacer": "Löschen"
 }
