@@ -88,10 +88,10 @@ input[type=checkbox]{width:auto;margin-right:7px}textarea{min-height:110px;resiz
 .rsev{padding:2px 4px;border-radius:6px;text-align:center;font-size:.72rem;white-space:nowrap}.rsev.high,.rsev.critical{background:rgba(255,77,94,.2);color:#ffb3bb}.rsev.medium{background:rgba(255,159,28,.2);color:#ffc98a}.rsev.low,.rsev.info{background:rgba(57,135,229,.2);color:#a9cbf5}
 .rpbloc{display:grid;gap:12px;container-type:inline-size;container-name:rp}.rpbloc .rpays{grid-template-columns:minmax(0,1fr)!important}@container rp (min-width:760px){.rpbloc .rpays{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}.rpoutils{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .rpchoix{display:flex;gap:6px;flex-wrap:wrap}.rpchoix button{font:inherit;font-size:.74rem;padding:3px 10px;border-radius:999px;border:1px solid rgba(86,150,255,.22);color:var(--doux);background:transparent;cursor:pointer;min-height:28px}.rpchoix button.on{border-color:#3b82f6;color:#dbe8ff;background:rgba(59,130,246,.15)}
-.rplegende{display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--faible)}.rplegende i{display:inline-block;width:22px;height:8px;border-radius:4px;background:var(--doux);margin-right:5px;vertical-align:middle}.rplegende .l7{opacity:.22;filter:blur(1px)}.rplegende .l1{opacity:.4;filter:blur(1px)}
+.rplegende{display:flex;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--faible)}.rplegende i{display:inline-block;width:22px;height:8px;border-radius:4px;background:var(--doux);margin-right:5px;vertical-align:middle}.rplegende .l7{opacity:.22}.rplegende .l1{opacity:.4}
 .rpcol h4{margin:0 0 6px;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faible);font-weight:500}.rpcol h4 span{float:right;text-transform:none;letter-spacing:0}
 .rpligne{display:grid;grid-template-columns:34px minmax(0,1fr) 92px 96px;gap:10px;align-items:center;padding:5px 0;font-size:.82rem}.rpligne b{font-size:.9rem}
-.rppiste{position:relative;height:16px}.rpfant,.rpjourb{position:absolute;left:0;top:2px;height:12px;border-radius:6px}.rpfant{filter:blur(1.5px)}.rpfant.j7{opacity:.28}.rpfant.j1{opacity:.5}
+.rppiste{position:relative;height:16px}.rpfant,.rpjourb{position:absolute;left:0;top:2px;height:12px;border-radius:6px}.rpfant.j7{opacity:.28}.rpfant.j1{opacity:.5}
 .alerte .rpfant,.alerte .rpjourb{background:#f5424f}.ban .rpfant,.ban .rpjourb{background:#3b82f6}
 .rpval{text-align:right;font-variant-numeric:tabular-nums;font-size:.88rem}.rpval small{display:block;white-space:nowrap;font-size:.7rem;color:var(--faible)}.rpval small.hausse{color:#ff8a95}.rpval small.baisse{color:#7ee2a8}
 .rpspark{width:96px;height:26px;display:block;overflow:visible}.rpspark .grille{stroke:rgba(86,150,255,.18);stroke-width:1}.rpspark polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -1089,7 +1089,7 @@ section[data-o=radar] .rsev.critical{background:rgba(239,68,68,.2);color:#fca5a5
     var aHier = co.alertes && co.alertes.hier_dispo, bHier = co.bans && co.bans.hier_dispo;
     if (!t) z.appendChild(el('p', 'rpnote', T("j.tendances_non_relevees_veille", "Tendances non relevées : la veille de cette box n'a pas encore d'échantillons lisibles.")));
     else if (!aHier && !bHier) z.appendChild(el('p', 'rpnote', 'Historique en cours de constitution' + (rNombre(t.depuis) ? ' (depuis le ' + new Date(t.depuis * 1000).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ' : la comparaison avec hier apparaîtra après 24 h d\'échantillons, J-7 après 7 jours.'));
-    else z.appendChild(el('p', 'rpnote', T("j.barres_floutees_hier_7", "Barres floutées : hier et J-7 à la même heure (cumul de 00 h à l'heure du relevé). Sous chaque colonne, la journée heure par heure. Valeurs absentes : rien d'affiché.")));
+    else z.appendChild(el('p', 'rpnote', T("j.barres_floutees_hier_7", "Barres pâles : hier et J-7 à la même heure (cumul de 00 h à l'heure du relevé). Sous chaque colonne, la journée heure par heure. Valeurs absentes : rien d'affiché.")));
   }
   function rSomme(obj, test) { var t = 0, vu = false; Object.keys(obj || {}).forEach(function (k) { if (test(k) && rNombre(obj[k])) { t += obj[k]; vu = true; } }); return vu ? t : null; }
   function rCartes(r) {

@@ -130,7 +130,7 @@
   "j.hier_hors_top_5": "ayer: fuera del top 5",
   "j.hier_meme_heure_hors": "ayer, a la misma hora: fuera del top 5 de gk2",
   "j.tendances_non_relevees_veille": "Tendencias no registradas: la vigilancia de esta box aún no tiene muestras legibles.",
-  "j.barres_floutees_hier_7": "Barras difuminadas: ayer y D-7 a la misma hora (acumulado de 00 h a la hora de la lectura). Bajo cada columna, el día hora a hora. Valores ausentes: no se muestra nada.",
+  "j.barres_floutees_hier_7": "Barras atenuadas: ayer y D-7 a la misma hora (acumulado de 00 h a la hora de la lectura). Bajo cada columna, el día hora a hora. Valores ausentes: no se muestra nada.",
   "j.adresses": " direcciones · ",
   "j.reseaux": " redes · ",
   "j.resume_cours": "resumen en curso",

@@ -1,3 +1,10 @@
+secubox-ai (2.3.5-1~trixie1) trixie; urgency=medium
+
+  * Webui : les barres fantômes (hier, J-7) ne sont plus floutées, seulement pâles ;
+    aucun flou de données hors panne d API (ref #4532).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:46:13 +0100
+
 secubox-ai (2.3.4-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

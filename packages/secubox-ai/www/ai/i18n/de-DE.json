@@ -130,7 +130,7 @@
   "j.hier_hors_top_5": "gestern: nicht in den Top 5",
   "j.hier_meme_heure_hors": "gestern zur gleichen Uhrzeit: nicht in den Top 5 von gk2",
   "j.tendances_non_relevees_veille": "Trends nicht erfasst: die Wache dieser Box hat noch keine lesbaren Stichproben.",
-  "j.barres_floutees_hier_7": "Unscharfe Balken: gestern und T-7 zur gleichen Uhrzeit (Summe von 00 Uhr bis zur Messzeit). Unter jeder Spalte der Tag Stunde für Stunde. Fehlende Werte: nichts angezeigt.",
+  "j.barres_floutees_hier_7": "Blasse Balken: gestern und T-7 zur gleichen Uhrzeit (Summe von 00 Uhr bis zur Messzeit). Unter jeder Spalte der Tag Stunde für Stunde. Fehlende Werte: nichts angezeigt.",
   "j.adresses": " Adressen · ",
   "j.reseaux": " Netze · ",
   "j.resume_cours": "Zusammenfassung läuft",
