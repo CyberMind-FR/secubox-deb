@@ -100,7 +100,7 @@
                     <div id="confTexte"></div>
                     <div class="bout"><button class="btn sm danger" id="confOui" type="button" data-i18n="conf.oui">Confirmer la révocation</button><button class="btn sm" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
                 </div>
-                <div class="tab"><table><thead><tr><th data-i18n="col.compte">Compte / origine</th><th data-i18n="col.type">Type</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.client">Client</th><th data-i18n="col.ouverte">Ouverte</th><th data-i18n="col.expire">Expire</th><th data-i18n="col.id">Identifiant</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSess"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.compte">Compte / origine</th><th data-i18n="col.type">Type</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.client">Appareil</th><th data-i18n="col.otp">2FA</th><th data-i18n="col.ouverte">Ouverte</th><th data-i18n="col.expire">Expire</th><th data-i18n="col.id">Identifiant</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSess"></tbody></table></div>
                 <p class="note" data-i18n="sess.note">Révoquer coupe la session immédiatement ; l’utilisateur devra se reconnecter. Les jetons et les codes de bons ne sont jamais affichés : l’identifiant de session et le code de bon sont tronqués.</p></div>
             <div class="pan"><h3><span data-i18n="fournisseurs">Fournisseurs OAuth</span> <i id="nFourn"></i></h3>
                 <div class="tab"><table><thead><tr><th data-i18n="col.fournisseur">Fournisseur</th><th data-i18n="col.configure">Configuré</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bFourn"></tbody></table></div>
@@ -165,9 +165,9 @@
             const n = Math.floor(Date.now() / 1000);
             STATUT = { sessions: { active: 3, total: 4 }, vouchers: { total: 12, unused: 9, used: 3 }, oauth_providers: ['github', 'google'], timestamp: new Date().toISOString() };
             SESSIONS = { count: 3, sessions: [
-                { id: 'a1b2c3d4e5f60718', type: 'jwt', username: 'admin', ip: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0', created: new Date(Date.now() - 2400000).toISOString().replace('Z', ''), expires: n + 78000, remaining_seconds: 78000 },
-                { id: '0f9e8d7c6b5a4938', type: 'jwt', username: 'maintenance', ip: '198.51.100.23', user_agent: 'curl/8.5.0', created: new Date(Date.now() - 600000).toISOString().replace('Z', ''), expires: n + 85000, remaining_seconds: 85000 },
-                { id: '1122334455667788', type: 'voucher', voucher_code: 'SBX-A1B2C3D4', client_ip: '203.0.113.77', created: n - 1500, expires: n + 7200, remaining_seconds: 7200, bandwidth_mb: 0 }] };
+                { ref: 'a1b2c3d4', appareil: 'Firefox 131 · Linux', otp: true, courante: true, type: 'jwt', username: 'admin', ip: '192.0.2.10', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/131.0', created: new Date(Date.now() - 2400000).toISOString().replace('Z', ''), expires: n + 78000, remaining_seconds: 78000 },
+                { ref: '0f9e8d7c', appareil: 'curl 8.5.0', otp: false, type: 'jwt', username: 'maintenance', ip: '198.51.100.23', user_agent: 'curl/8.5.0', created: new Date(Date.now() - 600000).toISOString().replace('Z', ''), expires: n + 85000, remaining_seconds: 85000 },
+                { ref: '11223344', type: 'voucher', voucher_code: 'SBX-••••', client_ip: '203.0.113.77', created: n - 1500, expires: n + 7200, remaining_seconds: 7200, bandwidth_mb: 0 }] };
             FOURN = { providers: [{ id: 'github', configured: true, enabled: true }, { id: 'google', configured: false, enabled: true }] };
         }
 
@@ -209,21 +209,25 @@
             const tb = $('bSess'); tb.replaceChildren();
             const liste = SESSIONS && Array.isArray(SESSIONS.sessions) ? SESSIONS.sessions : [];
             $('nSess').textContent = liste.length ? (liste.length > 1 ? T("n.sessions", "{n} sessions", {n: liste.length}) : T("n.session", "{n} session", {n: liste.length})) : '';
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && SESSIONS ? T("sess.vide", "Aucune session active") : '—'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && SESSIONS ? T("sess.vide", "Aucune session active") : '—'); td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(x => {
                 const tr = el('tr'); const bon = x.type === 'voucher';
                 const code = x.voucher_code ? String(x.voucher_code).split('-')[0] + '-••••' : null;
-                tr.appendChild(el('td', '', bon ? T("bon.code", "bon {code}", {code: tiret(code)}) : tiret(x.username)));
+                const cpt = el('td', '', bon ? T("bon.code", "bon {code}", {code: tiret(code)}) : tiret(x.username));
+                if (x.courante) cpt.appendChild(pastille('ok', T("sess.vous", "VOTRE SESSION")));
+                tr.appendChild(cpt);
                 const t = el('td'); t.appendChild(pastille(bon ? 'att' : 'cy', bon ? T("bon.pastille", "BON") : (x.type ? String(x.type).toUpperCase() : '—'))); tr.appendChild(t);
                 tr.appendChild(el('td', 'mono', tiret(x.ip || x.client_ip)));
-                const ua = el('td', 'ua', tiret(x.user_agent)); if (x.user_agent) ua.title = x.user_agent; tr.appendChild(ua);
+                const ua = el('td', 'ua', tiret(x.appareil || x.user_agent)); if (x.user_agent) ua.title = x.user_agent; tr.appendChild(ua);
+                const f = el('td'); f.appendChild(bon ? el('span', '', '—') : (x.otp === true ? pastille('ok', T("otp.oui", "OUI")) : x.otp === false ? pastille('att', T("otp.non", "NON")) : pastille('cy', '?', T("otp.inconnu", "Inconnu : session ouverte avant le suivi du second facteur")))); tr.appendChild(f);
                 tr.appendChild(el('td', '', quand(x.created)));
                 tr.appendChild(el('td', '', duree(x.remaining_seconds)));
-                tr.appendChild(el('td', 'mono', court(x.id, 8)));
+                tr.appendChild(el('td', 'mono', tiret(x.ref || (x.id ? String(x.id).slice(0, 8) : ''))));
                 const act = el('td', 'act'); const g = el('div', 'grp');
-                if (x.id) {
+                const refS = x.ref || (x.id ? String(x.id).slice(0, 8) : '');
+                if (refS) {
                     const b = el('button', 'btn sm danger', T("revoquer", "Révoquer")); b.type = 'button';
-                    b.addEventListener('click', () => { CONFIRM = { id: x.id, nom: bon ? T("bon.le", "le bon {code}", {code: tiret(code)}) : tiret(x.username) }; rendreConfirm(); });
+                    b.addEventListener('click', () => { CONFIRM = { id: refS, nom: bon ? T("bon.le", "le bon {code}", {code: tiret(code)}) : tiret(x.username) }; rendreConfirm(); });
                     g.appendChild(b);
                 }
                 act.appendChild(g); tr.appendChild(act); tb.appendChild(tr);
@@ -239,7 +243,7 @@
         $('confOui').addEventListener('click', async () => {
             if (!CONFIRM) return;
             const id = CONFIRM.id; CONFIRM = null; rendreConfirm();
-            const r = await ecrire('POST', '/revoke_session?session_id=' + encodeURIComponent(id));
+            const r = await ecrire('POST', '/sessions/' + encodeURIComponent(id) + '/revoquer');
             if (r.ok && !(r.data && r.data.success === false)) { retour(true, T("revoque.ok", "Session {id} révoquée.", {id: court(id, 8)})); charger(); }
             else retour(false, T("revoque.ko", "Révocation impossible : {d}", {d: detail(r)}));
         });

@@ -47,7 +47,7 @@
   "col.compte": "Cuenta / origen",
   "col.type": "Tipo",
   "col.adresse": "Dirección",
-  "col.client": "Cliente",
+  "col.client": "Dispositivo",
   "col.ouverte": "Abierta",
   "col.expire": "Caduca",
   "col.id": "Identificador",
@@ -63,5 +63,10 @@
   "tuile.actives.def": "Sesiones no caducadas registradas por el módulo (conexiones de administrador y bonos de acceso usados).",
   "tuile.total.def": "Todas las sesiones aún presentes en el registro, incluidas las caducadas aún no purgadas (purga cada 5 minutos).",
   "tuile.bons.def": "Bonos de acceso de invitado generados y aún sin usar.",
-  "tuile.fourn.def": "Proveedores OAuth declarados en la configuración del módulo."
+  "tuile.fourn.def": "Proveedores OAuth declarados en la configuración del módulo.",
+  "col.otp": "2FA",
+  "sess.vous": "SU SESIÓN",
+  "otp.oui": "SÍ",
+  "otp.non": "NO",
+  "otp.inconnu": "Desconocido: sesión abierta antes del seguimiento del segundo factor"
 }

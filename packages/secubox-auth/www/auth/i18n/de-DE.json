@@ -47,7 +47,7 @@
   "col.compte": "Konto / Herkunft",
   "col.type": "Typ",
   "col.adresse": "Adresse",
-  "col.client": "Client",
+  "col.client": "Gerät",
   "col.ouverte": "Geöffnet",
   "col.expire": "Läuft ab",
   "col.id": "Kennung",
@@ -63,5 +63,10 @@
   "tuile.actives.def": "Vom Modul erfasste, nicht abgelaufene Sitzungen (Administrator-Anmeldungen und benutzte Zugangsgutscheine).",
   "tuile.total.def": "Alle noch im Register vorhandenen Sitzungen, einschließlich abgelaufener, noch nicht bereinigter (Bereinigung alle 5 Minuten).",
   "tuile.bons.def": "Erstellte und noch nie benutzte Gast-Zugangsgutscheine.",
-  "tuile.fourn.def": "In der Modulkonfiguration deklarierte OAuth-Anbieter."
+  "tuile.fourn.def": "In der Modulkonfiguration deklarierte OAuth-Anbieter.",
+  "col.otp": "2FA",
+  "sess.vous": "IHRE SITZUNG",
+  "otp.oui": "JA",
+  "otp.non": "NEIN",
+  "otp.inconnu": "Unbekannt: Sitzung vor der Erfassung des zweiten Faktors geöffnet"
 }

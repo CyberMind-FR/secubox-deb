@@ -27,9 +27,9 @@ def test_page_autonome_sans_dialogue_natif_ni_secret():
 
 
 def test_routes_lues_et_ecriture_de_revocation_inchangee():
-    for r in ("'/status'", "'/sessions'", "'/oauth_providers'", "/revoke_session?session_id="):
+    for r in ("'/status'", "'/sessions'", "'/oauth_providers'", "/revoquer"):
         assert r in SRC
-    assert SRC.count("ecrire('") == 1 and "ecrire('POST', '/revoke_session" in SRC
+    assert SRC.count("ecrire('") == 1 and "ecrire('POST', '/sessions/'" in SRC  # #4547 : /sessions/<ref>/revoquer
     # routes et champs inexistants de l'ancienne page
     assert "'/providers'" not in SRC and "logins_today" not in SRC
 
@@ -48,11 +48,11 @@ def navigateur():
 NOW = int(time.time())
 STATUS = {"sessions": {"active": 2, "total": 3}, "vouchers": {"total": 12, "unused": 9, "used": 3}, "oauth_providers": ["github"], "timestamp": "2026-10-13T10:00:00"}
 SESSIONS = {"count": 2, "sessions": [
-    {"id": "aaaabbbbccccdddd", "type": "jwt", "username": "admin", "ip": "192.0.2.10", "user_agent": "Firefox", "created": "2026-10-13T09:00:00", "expires": NOW + 7200, "remaining_seconds": 7200},
-    {"id": "1122334455667788", "type": "voucher", "voucher_code": "SBX-SECRETCODE", "client_ip": "203.0.113.5", "created": NOW - 60, "expires": NOW + 3600, "remaining_seconds": 3600}]}
+    {"ref": "aaaabbbb", "appareil": "Firefox", "otp": True, "type": "jwt", "username": "admin", "ip": "192.0.2.10", "user_agent": "Firefox", "created": "2026-10-13T09:00:00", "expires": NOW + 7200, "remaining_seconds": 7200},
+    {"ref": "11223344", "type": "voucher", "voucher_code": "SBX-••••", "client_ip": "203.0.113.5", "created": NOW - 60, "expires": NOW + 3600, "remaining_seconds": 3600}]}
 PROVIDERS = {"providers": [{"id": "github", "configured": True, "enabled": True}, {"id": "google", "configured": False, "enabled": False}]}
 API = {"/status": (200, STATUS), "/sessions": (200, SESSIONS), "/oauth_providers": (200, PROVIDERS),
-       "/revoke_session": (200, {"success": True, "revoked": "aaaabbbbccccdddd"})}
+       "/sessions/aaaabbbb/revoquer": (200, {"success": True, "revoked": "aaaabbbb"})}
 
 
 def ouvre(navigateur, url, routes, taille=None):
@@ -88,7 +88,7 @@ def test_tuiles_et_tableaux_viennent_de_l_api(navigateur):
     assert p.inner_text("#etat") == "EN SERVICE"
     t = p.inner_text("#bSess")
     assert "admin" in t and "192.0.2.10" in t and "203.0.113.5" in t and "dans 2 h" in t
-    assert "1970" not in t and "aaaabbbb…" in t
+    assert "1970" not in t and "aaaabbbb" in t
     # jamais le code de bon complet ni l'identifiant entier
     assert "SECRETCODE" not in p.content() and "ccccdddd" not in t
     assert "github" in p.inner_text("#bFourn") and "DÉSACTIVÉ" in p.inner_text("#bFourn")
@@ -106,7 +106,7 @@ def test_revocation_demande_une_confirmation_dans_la_page(navigateur):
     p.locator("#bSess tr").first.get_by_text("Révoquer").click()
     p.click("#confOui")
     p.wait_for_function("document.getElementById('rSess').textContent.includes('révoquée')")
-    assert ("POST", "/revoke_session", "session_id=aaaabbbbccccdddd") in appels
+    assert ("POST", "/sessions/aaaabbbb/revoquer", "") in appels
     assert err == []
     ctx.close()
 

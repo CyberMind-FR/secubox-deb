@@ -47,7 +47,7 @@
   "col.compte": "Account / origin",
   "col.type": "Type",
   "col.adresse": "Address",
-  "col.client": "Client",
+  "col.client": "Device",
   "col.ouverte": "Opened",
   "col.expire": "Expires",
   "col.id": "Identifier",
@@ -63,5 +63,10 @@
   "tuile.actives.def": "Unexpired sessions recorded by the module (administrator sign-ins and used access vouchers).",
   "tuile.total.def": "All sessions still present in the registry, including expired ones not yet purged (purge every 5 minutes).",
   "tuile.bons.def": "Guest access vouchers generated and never used yet.",
-  "tuile.fourn.def": "OAuth providers declared in the module configuration."
+  "tuile.fourn.def": "OAuth providers declared in the module configuration.",
+  "col.otp": "2FA",
+  "sess.vous": "YOUR SESSION",
+  "otp.oui": "YES",
+  "otp.non": "NO",
+  "otp.inconnu": "Unknown: session opened before second-factor tracking"
 }

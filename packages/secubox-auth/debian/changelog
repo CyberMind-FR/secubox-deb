@@ -1,3 +1,9 @@
+secubox-auth (1.8.33-1~trixie1) trixie; urgency=medium
+
+  * Sessions d'administration (#4547) : GET /sessions rend pour chaque session compte, adresse, ouverture, expiration, second facteur (oui / non / inconnu), appareil abrégé et « votre session », sans jeton ni identifiant complet (référence de 8 caractères ; code de bon tronqué). Nouvelle POST /sessions/<réf>/revoquer (require_jwt) : écrivain verrouillé du registre, ligne « session_revoquee » dans /var/log/secubox/audit.log ; /revoke_session conservée et alignée. Le second facteur est enregistré à l'ouverture. Page Auth Guardian : colonnes Appareil et 2FA. Catalogues en-US, en-GB, de-DE, es-ES, it-IT. Dernière activité non suivie (aucune écriture par requête). Aucun changement de common/ (ref #4547).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 11:00:00 +0100
+
 secubox-auth (1.8.32-1~trixie1) trixie; urgency=medium
 
   * Utilisateurs (#4533) : option « changer le mot de passe à la prochaine connexion » (création : cochée par défaut ; modification : réglable, audité, sessions révoquées) et badges À CHANGER / SANS MOT DE PASSE ; mot de passe posé par un administrateur sur le compte d’un autre = à changer ; « effacer le mot de passe » devient un geste explicite confirmé (jamais son propre compte ni le dernier administrateur configuré), le champ vide reste « inchangé » ; un mot de passe vide n’ouvre jamais de session. Audit dans /var/log/secubox/audit.log. Catalogues en-US, en-GB, de-DE, es-ES, it-IT (ref #4533).

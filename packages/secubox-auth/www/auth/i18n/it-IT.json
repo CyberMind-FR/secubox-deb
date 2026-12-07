@@ -47,7 +47,7 @@
   "col.compte": "Account / origine",
   "col.type": "Tipo",
   "col.adresse": "Indirizzo",
-  "col.client": "Client",
+  "col.client": "Dispositivo",
   "col.ouverte": "Aperta",
   "col.expire": "Scade",
   "col.id": "Identificativo",
@@ -63,5 +63,10 @@
   "tuile.actives.def": "Sessioni non scadute registrate dal modulo (accessi amministratore e voucher di accesso usati).",
   "tuile.total.def": "Tutte le sessioni ancora presenti nel registro, comprese quelle scadute non ancora eliminate (pulizia ogni 5 minuti).",
   "tuile.bons.def": "Voucher di accesso ospite generati e mai usati.",
-  "tuile.fourn.def": "Provider OAuth dichiarati nella configurazione del modulo."
+  "tuile.fourn.def": "Provider OAuth dichiarati nella configurazione del modulo.",
+  "col.otp": "2FA",
+  "sess.vous": "LA TUA SESSIONE",
+  "otp.oui": "SÌ",
+  "otp.non": "NO",
+  "otp.inconnu": "Sconosciuto: sessione aperta prima del rilevamento del secondo fattore"
 }
