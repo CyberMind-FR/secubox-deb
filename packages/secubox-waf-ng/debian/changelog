@@ -1,3 +1,10 @@
+secubox-waf-ng (1.76.30-1~trixie1) trixie; urgency=medium
+
+  * Captures, suivi des campagnes : bouton « dossier » (architectures proposées collectées ou non, scripts) servi
+    par sas-analyse ; textes fr-FR, en-US, en-GB, de-DE, es-ES, it-IT (ref #4519).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 08:45:59 +0100
+
 secubox-waf-ng (1.76.29-1~trixie1) trixie; urgency=medium
 
   * Vue Captures : pastille « SSH » sur les sessions du faux SSH du sas, version du client SSH et demandes refusées dans le rejeu, empreinte de clé publique parmi les identifiants ; textes en-US, en-GB, de-DE, es-ES, it-IT (ref #4509).

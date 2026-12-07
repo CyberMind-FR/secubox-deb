@@ -17,7 +17,8 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import VERSION, bans, campagnes, famille, local, rapport, regroupement, reputation, zipae
+from . import VERSION, bans, campagnes, famille, local, rapport, regroupement, reputation, scripts, zipae
+from . import archives
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -26,6 +27,18 @@ ECHANTILLONS = Path(os.environ.get("SBX_SAS_ECHANTILLONS", "/data/secubox/sas/ec
 # et <SITES>/<site>/echantillons.json (fiches du site). Analysées ici comme les locales ; la locale prime.
 SITES = Path(os.environ.get("SBX_SAS_SITES", "/data/secubox/sas/sites"))
 ANALYSE = Path(os.environ.get("SBX_SAS_ANALYSE", "/data/secubox/sas/analyse"))
+# #4519 : scripts reçus par les leurres, zip AES <sha256>.zip + index.json (jamais exécutés)
+SCRIPTS: Path | None = Path(os.environ["SBX_SAS_SCRIPTS"]) if os.environ.get("SBX_SAS_SCRIPTS") else None
+# #4519 : archive de suivi par binaire : l'échantillon + RAPPORT.md (le zip du collecteur n'est jamais réécrit)
+ARCHIVES: Path | None = Path(os.environ["SBX_SAS_ARCHIVES"]) if os.environ.get("SBX_SAS_ARCHIVES") else None
+
+
+def _scripts() -> Path:
+    return SCRIPTS or ANALYSE / "scripts"
+
+
+def _archives() -> Path:
+    return ARCHIVES or ANALYSE / "archives"
 ETAT = Path(os.environ.get("SBX_SAS_ETAT", "/var/lib/secubox-sas-analyse"))
 HOTE = Path(os.environ.get("SBX_SAS_HOTE", "/var/lib/secubox-sas-telnet/hote"))
 CONF = Path(os.environ.get("SBX_SAS_ANALYSE_CONF", "/etc/secubox/sas-analyse.toml"))
@@ -326,18 +339,66 @@ def suivre_campagnes(plan: list) -> None:
             r["preuves"] = pv
             ecrire_json(ANALYSE / f"{sha}.json", r)
     camps = campagnes.campagnes(hote, hist, resultats, plan)
+    props = regroupement.propositions(hote, hist)
+    for c in camps:  # #4519 : URL proposées, pour rattacher les charges et lister les architectures non collectées
+        c["urls"] = props.get(c["id"], [])
+    try:  # #4519 : scripts reçus par les leurres, archivés comme les binaires
+        idx_scripts = scripts.archiver(_scripts(), hote, lire_json(_scripts() / "index.json", {}, 16 * 1024 * 1024) or {})
+        ecrire_json(_scripts() / "index.json", {"t": rfc(maintenant())} | idx_scripts)
+    except OSError as e:
+        log.warning("scripts non archivés : %s", e)
+        idx_scripts = lire_json(_scripts() / "index.json", {}, 16 * 1024 * 1024) or {}
+    scamp = scripts.par_campagne(idx_scripts)
+    try:  # #4519 : un dossier par campagne (et chargeur), toutes architectures proposées, même une seule
+        doss = regroupement.dossiers(ANALYSE / "regroupements", hist, camps, resultats, scamp)
+    except OSError as e:
+        log.warning("dossiers de regroupement non écrits : %s", e)
+        doss = {}
+    # #4519 : RAPPORT.md joint à chaque zip (binaire, regroupement), d'après le rapport SOC existant
+    par_sha: dict[str, list[dict]] = {}
+    for _, d in hist:
+        if isinstance(d.get("sha256"), str) and SHA.fullmatch(d["sha256"]):
+            par_sha.setdefault(d["sha256"], []).append(d)
+    par_id = {f"campagne-{c['id']}": c for c in camps}
+    rapports = {sha: archives.rapport_binaire(ANALYSE, sha, resultats.get(sha, {}), par_sha.get(sha, []), camps,
+                                              plan, scamp) for sha in resultats}
+    rapports |= {n: archives.rapport_dossier(d.pop("corps"), par_id.get(n, {})) for n, d in doss.items()}
     try:  # #4481 : variantes multi-architectures ; un échec ici ne prive pas du suivi des campagnes
-        regs = regroupement.construire(ANALYSE / "regroupements", hist, camps, resultats, lire_echantillon)
+        regs = regroupement.construire(ANALYSE / "regroupements", hist, camps, resultats, lire_echantillon, rapports)
     except OSError as e:
         log.warning("regroupements non construits : %s", e)
         regs = {}
+    archiver_binaires(rapports, resultats)
+    for n, d in doss.items():
+        d["zip"] = n in regs
     for c in camps:
-        r = regs.get(f"campagne-{c['id']}")
+        c.pop("urls", None)
+        nom = f"campagne-{c['id']}"
+        r = regs.get(nom)
         if r:
-            c["regroupement"] = {"nom": f"campagne-{c['id']}"} | r
-    chargeurs = [{"nom": n} | r for n, r in sorted(regs.items()) if n.startswith("chargeur-")]
+            c["regroupement"] = {"nom": nom} | r
+        if nom in doss:
+            c["dossier"] = {"nom": nom} | doss[nom]
+    chargeurs = [{"nom": n} | r | ({"dossier": {"nom": n} | doss[n]} if n in doss else {})
+                 for n, r in sorted(regs.items()) if n.startswith("chargeur-")]
+    chargeurs += [{"nom": n, "dossier": {"nom": n} | d} for n, d in sorted(doss.items())
+                  if n.startswith("chargeur-") and n not in regs]
     ecrire_json(ANALYSE / "campagnes.json", {"t": rfc(maintenant()), "campagnes": camps,
-                                              "regroupements_chargeur": chargeurs})
+                                              "regroupements_chargeur": chargeurs[:200]})
+
+
+def archiver_binaires(rapports: dict[str, str], resultats: dict[str, dict]) -> None:
+    """#4519 : <ARCHIVES>/<sha256>.zip = l'échantillon (relu, empreinte vérifiée, jamais extrait) + RAPPORT.md,
+    regénéré quand le rapport change. Le zip du collecteur reste la référence de la chaîne de preuve, intact."""
+    dossier = _archives()
+    dossier.mkdir(mode=0o750, exist_ok=True)
+    for sha in resultats:
+        if sha not in rapports:
+            continue
+        try:
+            archives.ecrire(dossier, sha, lambda s=sha: [(s, lire_echantillon(s))], rapports[sha])
+        except (OSError, zipae.ZipInvalide) as e:
+            log.warning("archive de %s non écrite : %s", sha[:12], e)
 
 
 def traiter_demandes(conf: dict, cab: str | None) -> None:

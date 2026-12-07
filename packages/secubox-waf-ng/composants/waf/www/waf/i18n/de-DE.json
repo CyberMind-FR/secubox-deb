@@ -2061,6 +2061,8 @@
   "captures.suivi.archivee": "archiviert",
   "captures.suivi.toutes_archi": "📦 alle Archs ({n})",
   "captures.suivi.toutes_archi_t": "AES-verschlüsseltes Zip (Passwort „infected“): eine Variante pro Architektur und MANIFESTE.json",
+  "captures.suivi.dossier": "🗂️ Ordner: {a} Arch. · {c} gesammelt · {n} nicht gesammelt · {s} Skript(e)",
+  "captures.suivi.dossier_t": "Von der Kampagne angebotene Architekturen: gesammelte Binärdateien (Link zur Probe) und nicht gesammelte URLs (Text), empfangene Skripte",
   "captures.suivi.chargeur": "Loader ohne verknüpfte Kampagne",
   "captures.suivi.archi_absent": "Bündel fehlt (nächster Analysedurchlauf).",
   "captures.site": "erfasst am Standort {s}",

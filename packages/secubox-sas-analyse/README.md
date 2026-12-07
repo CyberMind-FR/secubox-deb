@@ -62,6 +62,10 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 | `GET /campagnes` | `require_jwt` | suivi des campagnes (#4463) ; `regroupement` par campagne et `regroupements_chargeur` (#4481) |
 | `GET /rapport/<sha256>` | `require_jwt` | rapport SOC Markdown sans adresse IP (#4468) |
 | `GET /regroupements/<nom>.zip` | `require_jwt` | zip AES « infected » multi-architectures : `<arch>/<sha256>` + `MANIFESTE.json` (#4481) |
+| `GET /regroupements/<nom>.json` | `require_jwt` | dossier : toutes les architectures proposées (collectées / non collectées), scripts (#4519) |
+| `GET /scripts` | `require_jwt` | index des scripts reçus par les leurres (sans contenu ni adresse) (#4519) |
+| `GET /scripts/<sha256>.zip` | `require_jwt` | script + `RAPPORT.md`, zip AES « infected » (#4519) |
+| `GET /archives/<sha256>.zip` | `require_jwt` | binaire + `RAPPORT.md` (fiche de suivi), zip AES « infected » (#4519) |
 | `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
@@ -92,3 +96,16 @@ qu'aucune campagne n'est liée (`chargeur-<empreinte>.zip`, jamais l'adresse dan
 Reconstruit seulement quand l'ensemble des empreintes change, par écriture atomique ; aucun zip sous deux
 architectures. Les zip unitaires `<sha256>.zip` restent la référence (EVID, quarantaine) et ne sont relus qu'en
 mémoire.
+
+## Scripts, dossiers et fiches de suivi (#4519)
+
+- `analyse/scripts/<sha256>.zip` : script reçu (commandes d'une session, contenu écrit par echo/printf/heredoc, script
+  de campagne), zip AES « infected » 0640 avec `RAPPORT.md` ; `index.json` : genre, taille, dates, nombre, origines
+  (site, session, protocole, campagne). Jamais exécuté ; borné à 256 Kio et 5000 scripts.
+- `analyse/regroupements/<nom>.json` : par campagne (et chargeur), toutes les architectures proposées — binaires
+  collectés (lien vers l'échantillon et son rapport) et URL non collectées (`non_collecte`, texte masqué) — et les
+  scripts. Écrit dès une architecture ; le zip, lui, en exige deux. L'architecture d'un binaire vient de son type ELF,
+  jamais du décor servi au robot.
+- `analyse/archives/<sha256>.zip` : l'échantillon + `RAPPORT.md` (rapport SOC complété : origine, campagnes, EVID,
+  scripts liés, ban, versions). Le zip du collecteur n'est jamais réécrit. Tout `RAPPORT.md` est regénéré quand le
+  rapport change.
