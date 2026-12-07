@@ -41,3 +41,8 @@ master_endpoint = "82.67.100.75:51822"
 # ---------------------------------------------------------------------------
 [mesh]
 role = "replica"
+
+# Choix d'endpoint des liens directs (#4562) : même site -> LAN, autre site -> endpoint public prouvé, sinon rebond
+# par le maître. "observation" (défaut) rapporte sans rien changer ; "actif" applique.
+[automesh]
+mode = "observation"

@@ -13,7 +13,8 @@
 # gk2 n'avaient jamais échangé un paquet.
 #
 # CE QUI SORT EST PUBLIC : des clés PUBLIQUES et des horodatages. Aucune clé
-# privée, aucune adresse d'endpoint.
+# privée. Les endpoints vus (#4562 : preuve d'endpoint LAN/public des pairs)
+# vont dans un fichier à part, lisible du seul groupe secubox (0640).
 set -euo pipefail
 readonly OUT_DIR=/run/secubox/p2p
 readonly OUT="${OUT_DIR}/wg-mesh-handshakes.json"
@@ -32,3 +33,18 @@ json.dump({"written_at": int(time.time()), "handshakes": hs}, open(sys.argv[1], 
 ' "$tmp"
 chmod 0644 "$tmp"
 mv -f "$tmp" "$OUT"
+
+# #4562 : endpoints vus (adresse source réelle des paquets de chaque pair).
+readonly OUT_EP="${OUT_DIR}/wg-mesh-endpoints.json"
+tmp=$(mktemp "${OUT_DIR}/.ep.XXXXXX")
+{ wg show wg-mesh endpoints 2>/dev/null || true; } | python3 -c '
+import json, re, sys, time
+ep = {}
+for line in sys.stdin:
+    parts = line.split()
+    if len(parts) == 2 and re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,3}){3}:[0-9]{1,5}", parts[1]):
+        ep[parts[0]] = parts[1]
+json.dump({"written_at": int(time.time()), "endpoints": ep}, open(sys.argv[1], "w"))
+' "$tmp"
+if chgrp secubox "$tmp" 2>/dev/null; then chmod 0640 "$tmp"; else chmod 0600 "$tmp"; fi
+mv -f "$tmp" "$OUT_EP"

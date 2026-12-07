@@ -89,6 +89,8 @@ def env(tmp_path, monkeypatch):
                         ("CONFIG", e.conf)):
         monkeypatch.setenv("SBX_PAIRS_" + var, str(chemin))
     e.poignees.write_text(json.dumps({"written_at": time.time(), "handshakes": {}}))
+    # #4562 : jamais le rapport d'observation réel ; dossier absent = rapport non écrit, donc aucun audit d'observation
+    monkeypatch.setenv("SBX_PAIRS_OBSERVATION", str(tmp_path / "absent" / "automesh-observation.json"))
 
     def poignees(**par_cle):
         e.poignees.write_text(json.dumps({"written_at": time.time(), "handshakes": par_cle}))
