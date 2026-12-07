@@ -65,6 +65,7 @@ HOTES_DMZ = _p("/etc/haproxy/hotes-dmz.lst")
 PASSERELLES_DMZ = _p("/etc/haproxy/passerelles-dmz.lst")
 CFGD = _p("/etc/haproxy/cfg.d/40-secubox-dmz.cfg")
 ROUTES = _p("/etc/secubox/waf/haproxy-routes.json")
+SECUBOX_CONF = _p("/etc/secubox/secubox.conf")
 AMONTS_TLS = _p("/etc/secubox/waf/amonts-tls.json")
 HAPROXY_TOML = _p("/etc/secubox/haproxy.toml")
 CERTS_DIR = _p("/data/haproxy/certs")
@@ -209,6 +210,26 @@ def nom_valide(nom: str) -> bool:
     return bool(NOM_RE.fullmatch(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
 
 
+# Jamais servis en direct, même listés : administration, accès distants, identité, secrets (#4536). Gagne sur la liste.
+NOMS_PROPRES_INTERDITS = frozenset({"admin", "ssh", "auth", "sso", "login", "console", "terminal", "webssh", "ttyd",
+                                   "api", "waf", "identity", "pgp", "vault", "coffre"})
+LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+def _noms_propres_reglage(v) -> list[str]:
+    """`noms_propres` : liste de labels ; false/absent/vide = désactivé (true refusé : la liste est explicite)."""
+    if v is False:
+        return []
+    if not isinstance(v, list):
+        raise Erreur("general.noms_propres : liste de labels attendue (ex. [\"boutique\"]) ou false")
+    sortie = []
+    for x in v:
+        if not isinstance(x, str) or not LABEL_RE.match(x):
+            raise Erreur(f"general.noms_propres : label invalide « {x} »")
+        sortie.append(x)
+    return sortie
+
+
 def charger_reglage(chemin: Path = CONF) -> dict:
     """Lit et VALIDE tout le réglage ; la moindre erreur refuse l'ensemble (rien n'est appliqué à moitié)."""
     try:
@@ -244,6 +265,7 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         "debit_web_minute": _entier(g, "debit_web_minute", 600, "general", 1, 100000),
         "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
         "postfix_local": _bool(g, "postfix_local", True, "general"),
+        "noms_propres": _noms_propres_reglage(g.get("noms_propres", [])),
     }
     # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
     # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
@@ -834,11 +856,84 @@ def noms_servis(etat: dict) -> list[str]:
     return sorted(n for n, d in etat["domaines"].items() if d.get("etat") == "servi")
 
 
+_COMMON = "/usr/lib/secubox/common"
+
+
+def domaine_de_la_box() -> str:
+    """`[global] domain` de secubox.conf (≥ 3 labels, ex. gk1.secubox.in), lu par secubox_core.config ; aucun
+    repli (pas de sso_cookie_domain). Racine substituée (essai) : <racine>/etc/secubox/secubox.conf."""
+    try:
+        if R:
+            with open(SECUBOX_CONF, "rb") as f:
+                dom = (tomllib.load(f).get("global") or {}).get("domain", "")
+        else:
+            if _COMMON not in sys.path:
+                sys.path.insert(0, _COMMON)
+            from secubox_core.config import get_config  # noqa: PLC0415
+            dom = get_config("global").get("domain", "")
+    except Exception:  # noqa: BLE001 — domaine inconnu : aucun nom propre
+        return ""
+    if not isinstance(dom, str):
+        return ""
+    dom = dom.strip().lower()
+    if not NOM_RE.match(dom) or dom.count(".") < 2:
+        return ""
+    return dom
+
+
+def cible_locale(cible) -> bool:
+    """Cible servie par la box elle-même : boucle locale (127.0.0.0/8, nginx local, services de l'hôte). Jamais le
+    maillage (10.10.0.0/24), le LAN ni un autre hôte."""
+    if not isinstance(cible, (list, tuple)) or not cible:
+        return False
+    try:
+        return ipaddress.ip_address(str(cible[0])) in ipaddress.ip_network("127.0.0.0/8")
+    except ValueError:
+        return False
+
+
+def noms_propres(reglage: dict) -> list[str]:
+    """HISPER (#4536) : <label>.<domaine-de-la-box> pour chaque label de la liste explicite, non interdit, déjà
+    routé LOCALEMENT dans haproxy-routes.json. Rien d'autre."""
+    labels = reglage.get("noms_propres") or []
+    if not labels:
+        return []
+    dom = domaine_de_la_box()
+    if not dom:
+        log("noms_propres : domaine inconnu ([global] domain absent ou invalide), aucun nom ajouté")
+        return []
+    routes = lire_json(ROUTES, {})
+    if not isinstance(routes, dict):
+        return []
+    retenus = []
+    for label in labels:
+        if label.lower() in NOMS_PROPRES_INTERDITS:
+            log(f"noms_propres : « {label} » refusé (jamais exposé en direct)")
+            audit("dmz_nom_propre_refuse", label=label, motif="interdit")
+            continue
+        nom = f"{label}.{dom}"
+        # Clé exacte seulement : majuscules, point final, espaces, unicode ne correspondent jamais.
+        if nom in routes and NOM_RE.match(nom) and cible_locale(routes[nom]):
+            retenus.append(nom)
+    return sorted(set(retenus))
+
+
 def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
     # Seuls les noms servis sur 80/443 passent la garde des frontaux principaux ; un nom d'un port non standard
     # n'est servi QUE sur son port (le défi ACME passe toujours par 80).
     standard = sorted(n for n, r in servis_effectifs(reglage, etat).items() if r["type"] == "web" or r["port"] in (80, 443))
-    ecrire_atomique(HOTES_DMZ, "".join(n + "\n" for n in standard))
+    propres = [n for n in noms_propres(reglage) if n not in standard]
+    contenu = "".join(n + "\n" for n in sorted(standard + propres))
+    try:
+        avant = HOTES_DMZ.read_text(encoding="utf-8")
+    except OSError:
+        avant = None
+    ecrire_atomique(HOTES_DMZ, contenu)
+    if avant != contenu:
+        anciens = set((avant or "").split())
+        nouveaux = set(contenu.split())
+        audit("dmz_garde_modifiee", ajoutes=sorted(nouveaux - anciens), retires=sorted(anciens - nouveaux),
+              noms_propres=propres)
     ecrire_atomique(PASSERELLES_DMZ, (reglage["passerelle"] + "\n") if reglage["passerelle"] else "")
 
 

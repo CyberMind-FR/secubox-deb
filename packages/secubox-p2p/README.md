@@ -167,6 +167,7 @@ Un nœud sans accès Internet (ex. gk3) est servi par un nœud qui en a un (ex. 
 | `secubox-relais-maillage retirer <nom>` | relais | Retire le vhost et la route (certificat et DNS inchangés) |
 | `secubox-relais-maillage relayer --sans-sonde <nom> <ip-maillée> [port]` | relais | **Root, réservé au retour arrière** de `secubox-pilotage-vhost` (#3126) : mêmes contrôles et mêmes vhost/route, sans sonde du pair ni DNS — jamais pour exposer un nouveau nom |
 | `secubox-relais-maillage pair-de <box>` | relais | IP maillée du pair `<box>` (wg_mesh.json, présent une fois et connu de wg-mesh), lue sous le verrou commun |
+| `secubox-relais-maillage joker-local [--autre] [<domaine>]` | partout | Certificat joker `*.<domaine>` de la box elle-même (défaut : son domaine ; un autre domaine exige `--autre` et n'est jamais un nom de box réservé), DNS-01 Gandi par acme.sh, pem 0640 dans `/data/haproxy/certs`, puis `haproxyctl reload` ; audit `joker_local`. 0 si déjà en place, 2 si le domaine n'est pas `<box>.secubox.in`, 4 si aucune clé Gandi n'est enregistrée pour acme.sh (rien écrit) (HISPER #4536) |
 | `secubox-relais-maillage etat` | relais | Noms relayés vers le maillage |
 | `secubox-relais-maillage ouvrir <ip-relais> [port]` | pair | Port des vhosts ouvert au seul relais ; nginx croit l'adresse de visiteur qu'il transmet |
 | `secubox-relais-maillage synchroniser` | partout | Minuteur horaire `secubox-relais-maillage.timer` (voir ci-dessous) |

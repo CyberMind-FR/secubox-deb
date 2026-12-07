@@ -520,6 +520,12 @@ class GandiAdapter(DNSProviderAdapter):
         await self._request("DELETE", f"/domains/{domain}/records/{name}/{rtype}")
         return True
 
+    async def set_rrset(self, domain: str, name: str, rtype: str, values: List[str], ttl: int) -> Dict[str, Any]:
+        """Remplace le rrset entier (plusieurs valeurs, HISPER #4536) : PUT crée ou remplace chez Gandi LiveDNS."""
+        await self._request("PUT", f"/domains/{domain}/records/{name}/{rtype}",
+                            {"rrset_values": list(values), "rrset_ttl": int(ttl)})
+        return {"success": True}
+
     async def create_acme_challenge(self, domain: str, token: str, key_auth: str) -> bool:
         record = RecordCreate(
             type=RecordType.TXT,

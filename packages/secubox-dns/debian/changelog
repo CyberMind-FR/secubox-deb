@@ -1,3 +1,18 @@
+secubox-dns (1.6.9-1~trixie1) trixie; urgency=medium
+
+  * publier : IP du parc et zones lues dans /etc/secubox/hisper.toml (conffile, plus de --connues), les IP
+    publiées ne comptent pas pour l'adoption ; --nom limité à <sous>.<nœud>.<zone> sous un joker du parc ;
+    retour arrière si une écriture échoue ; TTL relu ; audit normalisé (ref #4536).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 14:00:00 +0100
+
+secubox-dns (1.6.8-1~trixie1) trixie; urgency=medium
+
+  * secubox-dns-joker publier : rrsets A à plusieurs valeurs (TTL 300), adoption des seules IP connues du parc,
+    nom exact avec --nom ; adaptateur Gandi set_rrset (HISPER phase 1, ref #4536).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 12:00:00 +0100
+
 secubox-dns (1.6.7-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E2 : pages traduites en en-US, en-GB, de-DE, es-ES, it-IT (ref #4368).

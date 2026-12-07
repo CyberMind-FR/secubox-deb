@@ -85,3 +85,19 @@ def test_suppression_sans_contenu_reste_un_succes(m):
     import httpx
     g = _gandi(m, lambda req: httpx.Response(204))
     assert asyncio.run(g._request("DELETE", "/domains/secubox.in/records/*.gk4/A")) == {"success": True}
+
+
+def test_set_rrset_remplace_plusieurs_valeurs(m):
+    """HISPER #4536 : un rrset A à deux valeurs, écrit d'un seul PUT (crée ou remplace)."""
+    import json as _json
+
+    import httpx
+    vus = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        vus.append((req.method, req.url.path, _json.loads(req.content)))
+        return httpx.Response(201, json={"message": "DNS Record Created"})
+
+    asyncio.run(_gandi(m, handler).set_rrset("secubox.in", "*.gk1", "A", ["88.170.1.2", "82.67.100.75"], 300))
+    assert vus == [("PUT", "/v5/livedns/domains/secubox.in/records/*.gk1/A",
+                    {"rrset_values": ["88.170.1.2", "82.67.100.75"], "rrset_ttl": 300})]

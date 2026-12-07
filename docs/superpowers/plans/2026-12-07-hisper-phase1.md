@@ -47,6 +47,12 @@ la box elle-même) ; `secubox-dmzctl` ajoute les noms propres de la box à sa ga
 
 ### Tâche 1 : nettoyage des relais `*.gk1` périmés sur gk2 (exploitation)
 
+> **Constat d'exécution (2026-12-07) : rien à retirer.** 10.10.0.11 = gk6 (endpoint 192.168.1.199), qui sert
+> `livekit`, `peertube`, `visio.gk1` depuis le transfert des services gk1 → gk6 (plan du 02/12) ; les trois
+> répondent 200. Conséquence pour la Tâche 4 et la Tâche 5 : ces trois noms ne sont PAS servis par gk1 ; en direct
+> sur l'IP de gk1 ils n'existent pas (garde : refusés) — ils restent servis par gk2 → gk6. Le refus horaire
+> « domaine déjà relayé vers un autre pair » est attendu (deux pairs portent des noms `*.gk1`).
+
 - [ ] **Étape 1 : relever** — `ssh root@192.168.1.200 'secubox-relais-maillage etat'` : noter chaque nom `*.gk1` dont la
   cible n'est pas `10.10.0.8` (constaté : `livekit.gk1`, `peertube.gk1` → `10.10.0.11`).
 - [ ] **Étape 2 : retirer** — pour chacun : `secubox-relais-maillage retirer <nom>`.
