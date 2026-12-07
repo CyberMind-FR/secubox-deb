@@ -46,6 +46,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	utls "github.com/refraction-networking/utls"
@@ -63,11 +64,21 @@ var chromeHello = utls.HelloChrome_Auto
 const (
 	upstreamDialTimeout      = 10 * time.Second
 	upstreamHandshakeTimeout = 10 * time.Second
+)
+
+// Body-phase bounds are vars (not consts) only so tests can shrink them.
+var (
 	// upstreamResponseTimeout bounds write-request + read-response-HEADERS on the
 	// HTTP/1.1 path (mirrors stdlib http.Transport.ResponseHeaderTimeout): without
 	// it, an origin that completes TLS then never replies pins a worker goroutine
 	// forever. Cleared before body streaming so large/slow downloads aren't cut.
 	upstreamResponseTimeout = 30 * time.Second
+	// upstreamIdleTimeout (#854) is the inactivity guard for the BODY phases
+	// (upload of the request body, streaming of the response body). It is NOT a
+	// total duration: every successful Read/Write on the upstream conn pushes the
+	// deadline forward, so a 700 MB upload at a few MB/s completes, while an
+	// origin that stops reading/sending for this long is still torn down.
+	upstreamIdleTimeout = 60 * time.Second
 )
 
 // uchromeTransport is an http.RoundTripper that, for every request, opens a
@@ -123,10 +134,14 @@ func dialUChrome(ctx context.Context, target, sni string, rootCAs *x509.CertPool
 // timeouts) is identical.
 func dialUChromeALPN(ctx context.Context, target, sni string, rootCAs *x509.CertPool, alpn []string) (*utls.UConn, string, error) {
 	d := &net.Dialer{Timeout: upstreamDialTimeout}
-	raw, err := d.DialContext(ctx, "tcp", target)
+	tcp, err := d.DialContext(ctx, "tcp", target)
 	if err != nil {
 		return nil, "", fmt.Errorf("dial %s: %w", target, err)
 	}
+	// #854 — wrap the TCP conn so RoundTrip can switch on an inactivity guard
+	// after the handshake. Inert (pure passthrough) until enableIdle: the
+	// WebSocket path, which also dials here, keeps its own deadline handling.
+	raw := &idleConn{Conn: tcp}
 
 	// InsecureSkipVerify is set ONLY to take uTLS's automatic verification out of
 	// the path; we run the exact stdlib verification ourselves below and reject
@@ -206,7 +221,12 @@ func (t *uchromeTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 		return nil, err
 	}
 
+	// #854 — no total deadline on the exchange: the body phases are bounded by
+	// inactivity only (h2 multiplexes reads/writes on one conn, so any frame in
+	// either direction proves the origin is alive).
+	ic := idleOf(uconn)
 	if proto == "h2" {
+		ic.enableIdle(upstreamIdleTimeout)
 		return t.roundTripH2(uconn, req)
 	}
 	return roundTripH1(uconn, req)
@@ -255,28 +275,42 @@ func (b *h2BodyCloser) Close() error {
 // request and reading the response with the stdlib. The response body is wrapped
 // so that closing it closes the conn — single-use, no pooling, no fd leak.
 func roundTripH1(uconn *utls.UConn, req *http.Request) (*http.Response, error) {
-	// Bound write-request + read-response-HEADERS: an origin that completes the
-	// TLS handshake then stalls would otherwise pin this goroutine forever
-	// (the http.Client.Timeout in the caller does NOT reach a custom
-	// RoundTripper's raw conn I/O). Honour the request context deadline if it is
-	// sooner; clear the deadline before returning so body STREAMING isn't capped.
-	deadline := time.Now().Add(upstreamResponseTimeout)
-	if d, ok := req.Context().Deadline(); ok && d.Before(deadline) {
-		deadline = d
+	// #854 — three phases, each bounded on its own, none capping a transfer that
+	// keeps moving:
+	//  1. request write (headers + streamed upload body): inactivity guard
+	//     upstreamIdleTimeout — a large upload is never cut while bytes flow;
+	//  2. response HEADERS: fixed upstreamResponseTimeout after the body is sent
+	//     (mirrors http.Transport.ResponseHeaderTimeout) — a hung origin that
+	//     never answers is still dropped;
+	//  3. response body streaming: inactivity guard again.
+	// A request context deadline, if sooner, still wins for phases 1-2.
+	ic := idleOf(uconn)
+	ctxDL, hasCtxDL := req.Context().Deadline()
+	if hasCtxDL {
+		_ = uconn.SetDeadline(ctxDL)
+	} else {
+		ic.enableIdle(upstreamIdleTimeout)
 	}
-	_ = uconn.SetDeadline(deadline)
 	// Write the request over the conn. req.Write emits a valid origin-form
 	// HTTP/1.1 request (RequestURI was cleared by the caller).
 	if err := req.Write(uconn); err != nil {
 		uconn.Close()
 		return nil, fmt.Errorf("utls h1 write: %w", err)
 	}
+	deadline := time.Now().Add(upstreamResponseTimeout)
+	if hasCtxDL && ctxDL.Before(deadline) {
+		deadline = ctxDL
+	}
+	ic.disableIdle()
+	_ = uconn.SetDeadline(deadline)
 	resp, err := http.ReadResponse(newReader(uconn), req)
 	if err != nil {
 		uconn.Close()
 		return nil, fmt.Errorf("utls h1 read: %w", err)
 	}
-	_ = uconn.SetDeadline(time.Time{}) // headers in: don't cap body streaming
+	// Headers in: don't cap body streaming, only guard inactivity.
+	_ = uconn.SetDeadline(time.Time{})
+	ic.enableIdle(upstreamIdleTimeout)
 	resp.Body = &h1BodyCloser{ReadCloser: resp.Body, conn: uconn}
 	return resp, nil
 }
@@ -303,4 +337,52 @@ func canonicalAddr(u *url.URL) string {
 		port = "443"
 	}
 	return net.JoinHostPort(host, port)
+}
+
+// idleConn (#854) wraps the upstream TCP conn. While idle > 0 every Read/Write
+// first pushes the conn deadline to now+idle, turning the deadline into an
+// inactivity guard rather than a total duration. SetDeadline on a pending op
+// applies to it, so progress in one direction (e.g. h2 upload writes) also
+// keeps a parked reader alive. idle == 0 → transparent passthrough.
+type idleConn struct {
+	net.Conn
+	idle atomic.Int64 // time.Duration; 0 = off
+}
+
+func (c *idleConn) enableIdle(d time.Duration) {
+	if c == nil {
+		return
+	}
+	c.idle.Store(int64(d))
+	_ = c.Conn.SetDeadline(time.Now().Add(d))
+}
+
+func (c *idleConn) disableIdle() {
+	if c == nil {
+		return
+	}
+	c.idle.Store(0)
+}
+
+func (c *idleConn) touch() {
+	if d := time.Duration(c.idle.Load()); d > 0 {
+		_ = c.Conn.SetDeadline(time.Now().Add(d))
+	}
+}
+
+func (c *idleConn) Read(p []byte) (int, error) {
+	c.touch()
+	return c.Conn.Read(p)
+}
+
+func (c *idleConn) Write(p []byte) (int, error) {
+	c.touch()
+	return c.Conn.Write(p)
+}
+
+// idleOf returns the idleConn under a uTLS conn dialled by dialUChromeALPN, or
+// nil (all idleConn methods are nil-safe) for a conn built elsewhere.
+func idleOf(u *utls.UConn) *idleConn {
+	ic, _ := u.NetConn().(*idleConn)
+	return ic
 }

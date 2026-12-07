@@ -522,8 +522,13 @@ func (px *Proxy) mitmPipeline(tconn *tls.Conn, rawClient net.Conn, host, verdict
 			cdnCapture = true
 		}
 	}
+	// #854 — no http.Client.Timeout: it bounded the WHOLE exchange (connect +
+	// upload body + response body), so any transfer longer than 30 s (700 MB
+	// upload through wg-toolbox) died with a 502. Bounds are now per phase in
+	// uchromeTransport: dial 10 s, TLS handshake 10 s, response headers 30 s
+	// after the request is sent, and a 60 s INACTIVITY guard on body streaming
+	// in both directions. Client-side server timeouts are unchanged.
 	up := &http.Client{
-		Timeout:       30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		Transport:     newUchromeTransport(dialHost, host),
 	}
@@ -565,11 +570,26 @@ func (px *Proxy) mitmPipeline(tconn *tls.Conn, rawClient net.Conn, host, verdict
 			}
 		}
 	}
+	// #854 — client-side guard replacing what the old 30 s Client.Timeout gave
+	// for free: if NEITHER body moves for upstreamIdleTimeout (client trickling
+	// or stalling its upload, client not reading the response, origin silent),
+	// tear the exchange down. No total duration: an active transfer runs as
+	// long as it needs. Only a real body is wrapped (wrapping http.NoBody would
+	// turn a GET into a chunked request).
+	xctx, xcancel := context.WithCancel(req.Context())
+	wd := newExchangeWatchdog(upstreamIdleTimeout, func() { xcancel(); tconn.Close() })
+	defer wd.stop()
+	defer xcancel()
+	req = req.WithContext(xctx)
+	if req.Body != nil && req.Body != http.NoBody {
+		req.Body = wd.wrap(req.Body)
+	}
 	resp, err := up.Do(req)
 	if err != nil {
 		writeRaw(tconn, 502, "Bad Gateway", nil, nil)
 		return
 	}
+	resp.Body = wd.wrap(resp.Body)
 	// defer binds a plain method-value expression AT THE DEFER STATEMENT, not at
 	// return time — `defer resp.Body.Close()` would capture the ORIGINAL upstream
 	// body here, before the #812 media-buffer tee below reassigns resp.Body to a
