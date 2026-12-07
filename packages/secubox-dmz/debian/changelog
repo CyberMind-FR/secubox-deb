@@ -1,3 +1,11 @@
+secubox-dmz (0.3.5-1~trixie1) trixie; urgency=medium
+
+  * [general] admin_direct (défaut true, voulu par le propriétaire) : admin.<[global] domain> servi en direct sur
+    le WAN de la box s'il est routé en boucle locale ; audité (dmz_admin_direct). ssh, auth, sso & co restent
+    interdits ; false pour couper (ref #4545).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 15:00:00 +0100
+
 secubox-dmz (0.3.4-1~trixie1) trixie; urgency=medium
 
   * noms_propres en liste explicite de labels (ref #4536) ; administration et accès sensibles toujours refusés

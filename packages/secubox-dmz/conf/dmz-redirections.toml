@@ -25,6 +25,8 @@ postfix_local = true         # postfix de l'hôte limité à la boucle locale (i
 noms_propres = false         # ou ["boutique", "hall"] : la garde publique admet <label>.<[global] domain> s'il est
                              # routé en boucle locale dans haproxy-routes.json (HISPER #4536). Jamais admin, ssh,
                              # auth, sso, login, console, terminal, webssh, ttyd, api, waf, identity, pgp, vault, coffre
+admin_direct = true          # #4545 (défaut voulu par le propriétaire) : sert admin.<[global] domain> en direct sur le WAN (s'il est routé en
+                             # boucle locale). Box FAI : son admin (OTP) toujours joignable ; false pour couper. Audité.
 # JAMAIS bannis ni limités, prioritaire sur toute protection (règle du propriétaire) : retour NAT de la Freebox,
 # routeur LGM, LAN du site, maillage, et l'IP publique du site (« ip_publique » = celle constatée).
 jamais_bannis = ["192.168.1.254", "10.6.2.1", "10.6.2.0/24", "10.10.0.0/24", "ip_publique"]
