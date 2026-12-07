@@ -682,7 +682,13 @@ async def status():
 
 @app.post(API + "/cookies")
 async def upload_cookies(request: Request):
-    """Store a Netscape cookies.txt to the vault, 0600. NEVER logged."""
+    """Store a Netscape cookies.txt to the vault, 0600. NEVER logged.
+
+    Geste d'ADMINISTRATION (#1048) : même garde que l'administration du Flux. nginx (vhost admin) exige un administrateur réel
+    (auth_request /auth/verify?exige=admin) puis pose X-Sbx-Garde-Admin ; le vhost public et le Hall ne le posent jamais. Sans
+    jeton valable : 401, AVANT toute lecture du corps. Pas de jeton installé = dépôt refusé (fermé par défaut)."""
+    if _admin_refuse(request):
+        return JSONResponse({"error": "administrateur requis"}, status_code=401)
     raw = await request.body()
     # Accept either a raw text body or a JSON {cookies|value: "..."} envelope.
     text = None
@@ -723,8 +729,11 @@ async def upload_cookies(request: Request):
 
 
 @app.get(API + "/cookies/status")
-async def cookies_status():
+async def cookies_status(request: Request):
+    """Présence du coffre pour tous ; date et péremption (état d'exploitation) pour la seule administration (#1048)."""
     present = engine._has_cookies()
+    if _admin_refuse(request):
+        return {"present": present}
     mtime = None
     stale = engine.cookies_stale
     if present:
