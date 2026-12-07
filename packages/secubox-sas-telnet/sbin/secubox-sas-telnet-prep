@@ -77,7 +77,9 @@ fi
 mountpoint -q "$MNT" || mount -o loop,noexec,nosuid,nodev "$IMG" "$MNT"
 gid=$(getent group secubox-sas-telnet | cut -d: -f3)
 chown "$UID_SAS:$gid" "$MNT"
-chmod 2750 "$MNT"
+# 2751 : le root du conteneur (1323000, « autres ») doit TRAVERSER capture pour monter .cle-ssh (0700),
+# sans pouvoir lister (#4522).
+chmod 2751 "$MNT"
 rmdir /var/lib/secubox-sas-telnet/capture/lost+found 2>/dev/null || true
 # Clés d'hôte du faux SSH (#4509) : dossier de l'uid mappé du sas, 0700 ; le binaire y génère SA clé au premier
 # démarrage. Dans l'image loop de taille fixe (jamais la racine de l'hôte). Jamais un lien : refus.
