@@ -8,6 +8,7 @@ SecuBox-Deb :: antirootkit dpkg backing resolver
 """
 
 import glob
+import os
 import subprocess
 from functools import lru_cache
 
@@ -103,21 +104,52 @@ def _load_dpkg_paths(info_glob: str = "/var/lib/dpkg/info/*.list") -> set[str]:
 class DpkgIndex:
     """In-memory index of dpkg-owned paths for O(1) is_backed() lookups.
 
-    Built once at daemon startup (a restart refreshes it after package
-    changes). Honours merged-usr aliasing the same way resolve_pkg does, so
-    an audit-reported /usr/bin/grep matches dpkg's recorded /bin/grep.
+    Built at daemon startup, then REFRESHED on a miss when the dpkg database changed (#4527): a package installed
+    after startup used to have its binaries flagged non-dpkg (and caged) until the daemon restarted. The refresh is
+    throttled (one stat of the info directory at most every `recheck_s` seconds, a reload only if its mtime moved),
+    so the 150 exec/s hot path stays O(1). Honours merged-usr aliasing the same way resolve_pkg does, so an
+    audit-reported /usr/bin/grep matches dpkg's recorded /bin/grep.
     """
 
-    def __init__(self, paths: set[str] | None = None):
-        self._paths = paths if paths is not None else _load_dpkg_paths()
+    INFO_DIR = "/var/lib/dpkg/info"
+
+    def __init__(self, paths: set[str] | None = None, info_dir: str | None = None, recheck_s: float = 30.0,
+                 clock=None):
+        import time
+        self._info_dir = info_dir or self.INFO_DIR
+        self._recheck_s = recheck_s
+        self._clock = clock or time.monotonic
+        self._auto = paths is None
+        self._mtime = self._stat_mtime()
+        self._paths = paths if paths is not None else _load_dpkg_paths(os.path.join(self._info_dir, "*.list"))
+        self._next_check = self._clock() + recheck_s
+
+    def _stat_mtime(self):
+        try:
+            return os.stat(self._info_dir).st_mtime_ns
+        except OSError:
+            return None
 
     def __len__(self) -> int:
         return len(self._paths)
 
-    def is_backed(self, path: str) -> bool:
-        if not path:
-            return False
+    def _lookup(self, path: str) -> bool:
         for candidate in _merged_usr_candidates(path):
             if candidate in self._paths:
                 return True
         return False
+
+    def is_backed(self, path: str) -> bool:
+        if not path:
+            return False
+        if self._lookup(path):
+            return True
+        if not self._auto or self._clock() < self._next_check:
+            return False
+        self._next_check = self._clock() + self._recheck_s
+        mtime = self._stat_mtime()
+        if mtime is None or mtime == self._mtime:
+            return False
+        self._mtime = mtime
+        self._paths = _load_dpkg_paths(os.path.join(self._info_dir, "*.list"))
+        return self._lookup(path)
