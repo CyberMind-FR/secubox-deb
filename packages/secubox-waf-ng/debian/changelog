@@ -1,3 +1,9 @@
+secubox-waf-ng (1.76.32-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf (#4529) : journal d'accès /var/log/secubox/waf/direct-access.log (format secubox-hosts.log) des requêtes relayées vers un amont qui n'est pas le nginx local (vhosts DMZ) ; écriture tamponnée non bloquante, lignes bornées, échecs comptés ; rotation logrotate.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:26:52 +0100
+
 secubox-waf-ng (1.76.31-1~trixie1) trixie; urgency=medium
 
   * Catalogue des modules du leurre (#4525) : GET /modules, geste POST /module/<nom> ; interrupteur SSH dans la vue Captures, extensible aux futurs leurres.

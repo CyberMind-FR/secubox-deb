@@ -264,6 +264,10 @@ type Server struct {
 	// the WAF API geo-maps for the dashboard Visits panel. Nil disables it.
 	visits *VisitStats
 
+	// accesDirect (#4529) : journal d'accès au format secubox-hosts.log des
+	// requêtes relayées vers un amont qui n'est pas le nginx local. Nil = coupé.
+	accesDirect *AccesDirect
+
 	// widgetHosts are the first-party host suffixes (gk2.secubox.in, …) into whose
 	// HTML responses the WAF injects the SecuBox health banner (#747). Empty
 	// disables injection. Set from --widget-hosts.
@@ -369,6 +373,21 @@ func (s *Server) handler() http.Handler {
 			}()
 		}
 
+		// #4529 : amont résolu plus bas ; la ligne n'est écrite que si la requête
+		// a bien été confiée au proxy (relaye) et que l'amont n'est pas nginx.
+		var amontIP string
+		var amontPort int
+		if s.accesDirect != nil {
+			ar := &accesRecorder{ResponseWriter: w}
+			w = ar
+			debut := time.Now()
+			defer func() {
+				if relaye && s.accesDirect.Direct(amontIP, amontPort) {
+					s.accesDirect.Noter(r.Host, clientIP(r), r, ar.statut, ar.octets, debut)
+				}
+			}()
+		}
+
 		// Hot-reload check: stat the routes file and swap the map if mtime changed.
 		// Cheap when nothing changed (throttle=0 means one stat per call, but stat
 		// is O(1) and not on the inner response path).
@@ -436,6 +455,7 @@ func (s *Server) handler() http.Handler {
 		s.surMarqueRevenue(r) // une marque du leurre rejouée vers un service réel : bannie (#2240)
 
 		ip, port, ok := s.routeLookup(host)
+		amontIP, amontPort = ip, port
 		if !ok {
 			// #896 scale-to-zero: a known on-demand vhost with no live route
 			// (the sleeper stopped it) is reverse-proxied to the waker splash
@@ -1552,6 +1572,11 @@ func main() {
 	// OS, vhost, status, top IPs) flushed to a JSON snapshot the WAF API geo-maps.
 	visitsStats := flag.String("visits-stats", "/var/log/secubox/waf/visits-stats.json",
 		"path for the non-attacker visit-stats JSON snapshot (client type/OS/vhost/geo); empty disables")
+	// #4529 : journal d'accès des amonts directs (vhosts DMZ hors nginx), lu par secubox-metrics.
+	accesDirectLog := flag.String("direct-access-log", "/var/log/secubox/waf/direct-access.log",
+		"journal d'accès (format secubox-hosts.log) des requêtes relayées vers un amont qui n'est pas le nginx local ; vide = coupé")
+	accesDirectNginx := flag.String("direct-access-nginx-ports", "80,9080",
+		"ports du nginx local (sur une adresse de bouclage) : ces amonts ne sont pas journalisés, nginx le fait déjà")
 	// #747: WAF-injected SecuBox health banner on FIRST-PARTY sites (HTML only).
 	widgetHosts := flag.String("widget-hosts", "gk2.secubox.in,secubox.in,gk2.net,cybermind.fr",
 		"comma-separated first-party host suffixes: bandeau santé + EXEMPTION de ban "+
@@ -1732,6 +1757,13 @@ func main() {
 		log.Printf("sbxwaf: visit-stats enabled → %s (flush %s)", *visitsStats, visitFlushInterval)
 	}
 
+	// #4529 : journal d'accès des amonts directs. Coupé quand --direct-access-log est vide.
+	var accesDirect *AccesDirect
+	if *accesDirectLog != "" {
+		accesDirect = NewAccesDirect(*accesDirectLog, *accesDirectNginx)
+		log.Printf("sbxwaf: direct-access log enabled → %s (nginx local : %s)", *accesDirectLog, *accesDirectNginx)
+	}
+
 	// #896 Task 15: per-vhost scale-to-zero signal emitter. Disabled when
 	// --vhost-signals is empty.
 	var vhostSignals *VhostSignals
@@ -1829,6 +1861,8 @@ func main() {
 		mediaCache: mediaCache,
 		// #747: non-attacker visit statistics.
 		visits: visits,
+		// #4529 : journal d'accès des amonts directs.
+		accesDirect: accesDirect,
 		// #896 Task 15: per-vhost scale-to-zero signal emitter.
 		vhostSignals: vhostSignals,
 		// #747: first-party host suffixes + Hub origin for the injected health banner.

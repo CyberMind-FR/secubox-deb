@@ -182,6 +182,12 @@ remplace jamais un rapport complet) et `entree-sortie-etat.json` (compteurs hora
 Aucune adresse, aucun agent, aucune empreinte n'y est écrit. L'auto-test du WAF est exclu.
 Page : section « Entrée / sortie » de `/metrics/vhosts.html`.
 
+## Vhosts relayés sans nginx (1.33.9, #4529)
+
+`vhost_stats.py` lit en plus `/var/log/secubox/waf/direct-access.log` (et la fin de `.1` après une rotation), écrit
+par sbxwaf au format de `secubox-hosts.log` pour les vhosts relayés directement vers leur amont (DMZ). Ces domaines
+apparaissent donc dans `/metrics/vhosts.html`. Lecture par le compte `secubox`, membre du groupe `secubox-waf`.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

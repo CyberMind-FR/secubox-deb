@@ -82,6 +82,13 @@ VUE_OUBLI = 3600
 # un unique fichier nomme d'apres le site, et rien ne les separe.
 JOURNAL_HOTES = REP_LOGS / "secubox-hosts.log"
 
+# #4529 — vhosts relayes par sbxwaf DIRECTEMENT vers leur amont (DMZ : kforum,
+# lgm…), sans passer par nginx : sbxwaf ecrit leurs requetes dans ce journal, au
+# meme format que JOURNAL_HOTES. Source « par hote » SUPPLEMENTAIRE, lue en plus
+# des journaux nginx : aucun vhost n'est dans les deux (sbxwaf n'y ecrit pas ce
+# qu'il confie au nginx local). Lisible par `secubox` (groupe secubox-waf).
+JOURNAL_DIRECT = Path("/var/log/secubox/waf/direct-access.log")
+
 # Meme format que « combined », precede du domaine.
 LIGNE_HOTE = re.compile(
     r'^(?P<hote>[A-Za-z0-9._:-]+) '
@@ -536,6 +543,49 @@ class VhostStatsAggregator:
         self._suivi[cle] = (st.st_ino, fin)
         return [l.decode("utf-8", "replace") for l in donnees.splitlines()]
 
+    def _reste_tourne(self, f: Path, budget: int) -> list[str]:
+        """Fin du journal tourne `<f>.1` lue depuis notre marque (#4529).
+
+        Appele AVANT `_queue` : si le fichier courant a change d'inode et que
+        `.1` porte l'ancien, les lignes ecrites entre notre dernier passage et
+        la rotation y sont encore ; sans cela elles seraient perdues.
+        """
+        cle = str(f)
+        if cle not in self._suivi or budget <= 0:
+            return []
+        inode, offset = self._suivi[cle]
+        try:
+            if f.stat().st_ino == inode:
+                return []
+        except OSError:
+            pass
+        tourne = f.with_name(f.name + ".1")
+        try:
+            st = tourne.stat()
+            if st.st_ino != inode or st.st_size <= offset:
+                return []
+            with tourne.open("rb") as fh:
+                fh.seek(offset)
+                donnees = fh.read(budget)
+        except OSError:
+            return []
+        coupe = donnees.rfind(b"\n")
+        donnees = donnees[:coupe + 1] if coupe >= 0 else b""
+        return [l.decode("utf-8", "replace") for l in donnees.splitlines()]
+
+    def _compter_par_hote(self, lignes: list[str]) -> None:
+        """Compte des lignes « hote + combined » (secubox-hosts.log, direct-access.log)."""
+        for ligne in lignes:
+            m = LIGNE_HOTE.match(ligne)
+            if not m:
+                continue
+            jour = _jour_de(m.group("date"))
+            if jour:
+                hote = m.group("hote").split(":")[0].lower()
+                if not _hote_reel(hote):
+                    continue        # la box qui se parle : pas une visite
+                _compter(self._seau(jour, hote), m)
+
     def collecter(self) -> None:
         if not self.actif:
             return
@@ -551,16 +601,9 @@ class VhostStatsAggregator:
             # Source unique : chaque ligne porte son domaine. On ne lit PAS en
             # plus les journaux par site, sans quoi tout serait compte deux
             # fois — une fois sous le domaine, une fois sous le nom du site.
-            for ligne in self._queue(JOURNAL_HOTES, budget):
-                m = LIGNE_HOTE.match(ligne)
-                if not m:
-                    continue
-                jour = _jour_de(m.group("date"))
-                if jour:
-                    hote = m.group("hote").split(":")[0].lower()
-                    if not _hote_reel(hote):
-                        continue        # la box qui se parle : pas une visite
-                    _compter(self._seau(jour, hote), m)
+            lignes = self._queue(JOURNAL_HOTES, budget)
+            budget -= sum(len(l) for l in lignes)
+            self._compter_par_hote(lignes)
         else:
             for f in self._journaux():
                 if budget <= 0:
@@ -577,17 +620,32 @@ class VhostStatsAggregator:
                     jour = _jour_de(m.group("date"))
                     if jour:
                         _compter(self._seau(jour, vhost), m)
+        # #4529 : vhosts servis par sbxwaf sans nginx (DMZ), toujours lus en plus.
+        if budget > 0 and (JOURNAL_DIRECT.exists() or str(JOURNAL_DIRECT) in self._suivi):
+            lignes = self._reste_tourne(JOURNAL_DIRECT, budget)
+            budget -= sum(len(l) for l in lignes)
+            lignes += self._queue(JOURNAL_DIRECT, budget)
+            self._compter_par_hote(lignes)
         self._tailler()
         self._elaguer()
         self._maj = datetime.now().astimezone().isoformat()
 
     # ── relecture complete d'un seul vhost ───────────────────────────────
+    @staticmethod
+    def _rotations(courant: Path) -> Iterable[Path]:
+        """Un journal et ses rotations (`.1`, `.2.gz`…)."""
+        base = courant.name
+        rep = courant.parent
+        if not rep.is_dir():
+            return
+        for f in sorted(rep.glob(f"{base}*")):
+            if f.name == base or re.fullmatch(rf"{re.escape(base)}\.\d+(\.gz)?", f.name):
+                yield f
+
     def _archives(self, vhost: str) -> Iterable[Path]:
         """Le journal courant et ses rotations, gzip compris."""
         base = JOURNAL_HOTES.name if JOURNAL_HOTES.exists() else f"{vhost}{SUFFIXE}"
-        for f in sorted(REP_LOGS.glob(f"{base}*")):
-            if f.name == base or re.fullmatch(rf"{re.escape(base)}\.\d+(\.gz)?", f.name):
-                yield f
+        yield from self._rotations(REP_LOGS / base)
 
     def rafraichir(self, vhost: str) -> dict:
         """Rebatit l'historique d'un vhost depuis ses journaux, tout compris.
@@ -597,17 +655,21 @@ class VhostStatsAggregator:
         """
         if not re.fullmatch(r"[A-Za-z0-9._-]+", vhost):
             raise ValueError("nom de vhost invalide")
-        fichiers = list(self._archives(vhost))
+        par_hote = JOURNAL_HOTES.exists()
+        # (fichier, journal commun « hote + combined » ?) ; le journal direct de
+        # sbxwaf (#4529) est toujours de ce format.
+        sources = [(f, par_hote) for f in self._archives(vhost)]
+        sources += [(f, True) for f in self._rotations(JOURNAL_DIRECT)]
+        fichiers = [f for f, _ in sources]
         if not fichiers:
             raise FileNotFoundError(f"aucun journal pour {vhost}")
 
         limite = (date.today() - timedelta(days=self.retention - 1)).isoformat()
-        par_hote = JOURNAL_HOTES.exists()
-        motif = LIGNE_HOTE if par_hote else LIGNE
         cible = vhost.lower()
         neuf: dict[str, dict] = defaultdict(_vierge)
         lues = 0
-        for f in fichiers:
+        for f, commun in sources:
+            motif = LIGNE_HOTE if commun else LIGNE
             ouvre = gzip.open if f.suffix == ".gz" else open
             try:
                 with ouvre(f, "rt", errors="replace") as fh:
@@ -615,7 +677,7 @@ class VhostStatsAggregator:
                         # Le journal commun contient TOUS les domaines : on
                         # ecarte les autres avant l'expression reguliere, qui
                         # coute bien plus cher qu'une comparaison de prefixe.
-                        if par_hote and not ligne.lower().startswith(cible + " "):
+                        if commun and not ligne.lower().startswith(cible + " "):
                             continue
                         m = motif.match(ligne)
                         if not m:
@@ -638,11 +700,12 @@ class VhostStatsAggregator:
             # Le journal courant a ete lu en entier : on recale la marque dessus,
             # sinon la boucle de fond recompterait toute la queue au tour suivant.
             courant = JOURNAL_HOTES if par_hote else REP_LOGS / f"{vhost}{SUFFIXE}"
-            try:
-                st = courant.stat()
-                self._suivi[str(courant)] = (st.st_ino, st.st_size)
-            except OSError:
-                pass
+            for c in (courant, JOURNAL_DIRECT):
+                try:
+                    st = c.stat()
+                    self._suivi[str(c)] = (st.st_ino, st.st_size)
+                except OSError:
+                    pass
 
             self._maj = datetime.now().astimezone().isoformat()
         self._persister()
@@ -878,7 +941,12 @@ class VhostStatsAggregator:
             # tout l'interet du journal commun.
             with self._verrou:
                 return sorted({h for vh in self._jours.values() for h in vh})
-        return sorted({f.name[:-len(SUFFIXE)] for f in self._journaux()})
+        noms = {f.name[:-len(SUFFIXE)] for f in self._journaux()}
+        if JOURNAL_DIRECT.exists():
+            # #4529 : les domaines DMZ n'ont pas de fichier nginx a leur nom.
+            with self._verrou:
+                noms |= {h for vh in self._jours.values() for h in vh}
+        return sorted(noms)
 
     # ── persistance ──────────────────────────────────────────────────────
     def _tailler(self) -> None:
