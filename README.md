@@ -33,7 +33,7 @@
 ---
 
 <p align="center">
-  <a href="#-current-release-v300-beta2"><img src="docs/assets/poster/secubox-beta2.jpg" alt="SecuBox 3.0 — Bêta 2 : installeur en 1 étape, Vigie SOC, administration fermée à Internet, plusieurs box et plusieurs sites, box plus légères, pages vivantes, essai VirtualBox en 1 commande" width="900"></a>
+  <a href="#-current-release-v300-beta2"><img src="docs/assets/poster/secubox-beta3.jpg" alt="SecuBox 3.0 — Bêta 3 : six langues, sas des robots, labo d'analyse, DMZ protégée, WAF plus clair, courbes complètes" width="900"></a>
 </p>
 <p align="center"><sub><b>SecuBox 3.0 — Bêta 2</b> · <a href="#-current-release-v300-beta2">What's new</a> · <a href="docs/assets/poster/secubox-beta1.jpg">affiche bêta 1</a></sub></p>
 
