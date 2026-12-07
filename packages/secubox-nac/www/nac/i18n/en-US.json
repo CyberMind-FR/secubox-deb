@@ -33,7 +33,6 @@
   "nv.titre": "New devices",
   "nv.i": "first seen in 24 h",
   "pol.titre": "Admission policy",
-  "lecture_seule": "read only",
   "histo.titre": "Recent history",
   "histo.i": "NAC events",
   "reels.titre": "Real clients",
@@ -189,7 +188,6 @@
   "pol.auto": "Automatic approval",
   "pol.delai": "Quarantine timeout",
   "pol.aucun": "none",
-  "pol.note": "The policy is shown read only.",
   "pol.indispo": "Policy unavailable.",
   "histo.indispo": "History unavailable.",
   "histo.aucun": "No recent event.",
@@ -232,5 +230,14 @@
   "pf.http": "HTTP (web interface, 80/tcp)",
   "pf.maintenant": " open now",
   "pf.distribuer": "Share",
-  "pf.service": "Service"
+  "pf.service": "Service",
+  "pol.i": "new devices · audited",
+  "pol.delai.h": "Quarantine timeout, in hours (0 = none)",
+  "pol.heures": "h",
+  "pol.aide": "Zone: where a device seen for the first time goes. Automatic approval: a new device that would go to quarantine goes straight to “{z}”. Timeout: a PENDING device (never placed) waiting longer is approved into “{z}”. Never a quarantine set by an administrator or by automatic quarantine, never an LXC container or a router.",
+  "pol.enregistrer": "Save policy",
+  "pol.ko.delai": "Invalid timeout: whole number from 0 to {m} hours.",
+  "pol.conf": "Apply the policy? New devices: zone “{z}”, automatic approval {a}, timeout {d}. Devices already placed do not move.",
+  "pol.ok": "Admission policy saved.",
+  "pol.ko": "Policy refused: {d}"
 }

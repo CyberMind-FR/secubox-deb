@@ -33,7 +33,6 @@
   "nv.titre": "Dispositivos nuevos",
   "nv.i": "vistos por primera vez en 24 h",
   "pol.titre": "Política de admisión",
-  "lecture_seule": "solo lectura",
   "histo.titre": "Historial reciente",
   "histo.i": "eventos NAC",
   "reels.titre": "Clientes reales",
@@ -189,7 +188,6 @@
   "pol.auto": "Aprobación automática",
   "pol.delai": "Plazo de cuarentena",
   "pol.aucun": "ninguno",
-  "pol.note": "La política se muestra en solo lectura.",
   "pol.indispo": "Política no disponible.",
   "histo.indispo": "Historial no disponible.",
   "histo.aucun": "Ningún evento reciente.",
@@ -232,5 +230,14 @@
   "pf.http": "HTTP (interfaz web, 80/tcp)",
   "pf.maintenant": " abrir ahora",
   "pf.distribuer": "Distribuir",
-  "pf.service": "Servicio"
+  "pf.service": "Servicio",
+  "pol.i": "dispositivos nuevos · auditada",
+  "pol.delai.h": "Plazo de cuarentena, en horas (0 = ninguno)",
+  "pol.heures": "h",
+  "pol.aide": "Zona: adónde va un dispositivo visto por primera vez. Aprobación automática: un dispositivo nuevo que iría a cuarentena va directamente a «{z}». Plazo: un dispositivo PENDIENTE (nunca asignado) que espere más tiempo se aprueba en «{z}». Nunca una cuarentena puesta por un administrador o por la cuarentena automática, nunca un contenedor LXC ni un router.",
+  "pol.enregistrer": "Guardar la política",
+  "pol.ko.delai": "Plazo no válido: número entero de 0 a {m} horas.",
+  "pol.conf": "¿Aplicar la política? Dispositivos nuevos: zona «{z}», aprobación automática {a}, plazo {d}. Los dispositivos ya asignados no cambian.",
+  "pol.ok": "Política de admisión guardada.",
+  "pol.ko": "Política rechazada: {d}"
 }
