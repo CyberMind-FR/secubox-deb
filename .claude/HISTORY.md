@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-07 — gk2 : security-posture 2.10.21 et lite 1.11.1 installés ; jitsi abandonné (ref #4486, #4369)
+
+- gk2 : secubox-security-posture 2.10.19 → 2.10.21, secubox-lite 1.8.1 → 1.11.1 (systemd-run, audit écrit) ; Hub et
+  admin 200. closes #4278. #4486 reste ouverte : observation des filtres IA sur gk1 avant `mode = "ban"`.
+- Jitsi abandonné (décision du propriétaire) : la partie jitsi (turn) du lot E3 #4369 n'est pas montée ; le reste du
+  lot attend sa validation.
+
 ## 2026-12-07 — Sites PHP : sonde HTTPS des origines TLS, contrôles forcés kerma.eu sur gk1 ; tri des issues (ref #4503)
 
 - secubox-waf-ng 1.76.28 (PR #4504) : la sonde d'en-têtes des sites PHP parle HTTPS (SNI = nom du site) aux origines
