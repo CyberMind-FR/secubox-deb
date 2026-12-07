@@ -44,7 +44,7 @@ except ImportError:
     async def require_jwt():
         return {"sub": "admin"}
 
-from . import mesh, registry, annuaire_client, dht, federation, masterlink, automesh, jetons, ancre, pairs_directs, pairs_enroles, oubli
+from . import mesh, registry, annuaire_client, dht, federation, masterlink, automesh, jetons, ancre, pairs_directs, pairs_enroles, oubli, sonde
 from secubox_core.auth import require_lecture, SESSION_COOKIE, _bearer
 from secubox_core.crypto.empreinte import ident
 
@@ -3195,7 +3195,80 @@ async def ml_pairs():
         raise HTTPException(status_code=503, detail="mesure des poignées indisponible")
     # #4562 : endpoints vus (mesure root, 120 s au plus) -> site et endpoints PROUVÉS ; sans mesure, champs absents.
     return {"version": 1, "pairs": pairs_directs.pairs_vivants(get_wg_mesh_config(), poignees,
-                                                              pairs_directs.charger_endpoints())}
+                                                              pairs_directs.charger_endpoints(),
+                                                              sonde.lire_json(_sondes_chemin()))}
+
+
+# --- #4562 : preuve ACTIVE d'endpoint public par sonde UDP (voir api/sonde.py) ---------------------------------------
+_SONDES_VERROU = threading.Lock()
+
+
+def _sondes_chemin() -> str:
+    return os.environ.get("SBX_SONDES") or sonde.SONDES_CHEMIN
+
+
+def garde_pair_maille(request: Request) -> str:
+    """Garde existante entre pairs (#3133) SANS repli lecture (route mutante) : en-tête X-SecuBox-Pair = jeton secret
+    posé par l'écouteur 7331 aux seules sources 10.10.0.0/24, et adresse source réelle (X-SecuBox-Enrol-IP, toujours
+    écrasée par nginx) dans le réseau maillé. WireGuard lie cette adresse à la clé du pair (AllowedIPs /32 chez le
+    maître). Rend l'adresse maillée de l'appelant."""
+    if not pairs_directs.en_tete_pair_valide(request.headers.get("X-SecuBox-Pair")):
+        raise HTTPException(status_code=403, detail="réservé aux pairs du maillage")
+    try:
+        ip = ipaddress.IPv4Address((request.headers.get("X-SecuBox-Enrol-IP") or "").strip())
+    except ValueError:
+        raise HTTPException(status_code=403, detail="adresse du pair inconnue")
+    if ip not in ipaddress.ip_network(pairs_directs.RESEAU_MAILLE):
+        raise HTTPException(status_code=403, detail="adresse hors maillage")
+    return str(ip)
+
+
+class SondeDeclaration(BaseModel):
+    candidat: Optional[str] = Field(default=None, max_length=21)
+    recus: List[str] = Field(default_factory=list, max_length=8)
+
+
+@app.post("/master-link/sonde")
+def ml_sonde(req: SondeDeclaration, mesh_ip: str = Depends(garde_pair_maille)):
+    """Déclaration d'une box du maillage : son endpoint public candidat et les jetons de sonde qu'elle a comptés.
+    Rend le jeton à compter (ou null : même site, candidat invalide, sondes désactivées). Aucun secret échangé :
+    le jeton n'est qu'un témoin de fraîcheur, l'identité vient du tunnel."""
+    etat_mesh = get_wg_mesh_config()
+    if etat_mesh.get("role") != "master":
+        raise HTTPException(status_code=409, detail="cette box n'est pas le maître")
+    pair = next((p for p in etat_mesh.get("peers") or [] if isinstance(p, dict) and p.get("mesh_ip") == mesh_ip
+                 and str(p.get("allowed_ips", "")).strip() == f"{mesh_ip}/32"
+                 and mesh.valid_wg_key(p.get("public_key"))), None)
+    if pair is None:
+        raise HTTPException(status_code=404, detail="pair inconnu")
+    if not _sondes_actives():
+        return {"version": 1, "jeton": None, "motif": "sondes désactivées"}
+    cle, nom = pair["public_key"], str(pair.get("name") or mesh_ip)
+    endpoints = pairs_directs.charger_endpoints() or {}
+    site = pairs_directs.preuve_site(endpoints.get(cle), 0).get("site")     # seul le site sert ici (port ignoré)
+    ip_locale = sonde.ip_constatee(sonde.lire_json(sonde.IP_PUBLIQUE_CHEMIN), time.time())
+    with _SONDES_VERROU:
+        chemin = _sondes_chemin()
+        etat, reponse, evenements = sonde.declarer(sonde.lire_json(chemin), cle, nom, req.candidat, req.recus,
+                                                  site, ip_locale, time.time())
+        try:
+            sonde.ecrire_json(chemin, etat)
+        except OSError as e:
+            log.warning("état des sondes non écrit: %s", e)
+            raise HTTPException(status_code=503, detail="état des sondes non écrit")
+    for ev in evenements:
+        _audit_jonction("automesh_preuve_endpoint", **ev)
+    return {"version": 1, **reponse}
+
+
+def _sondes_actives() -> bool:
+    """[automesh] sonde de p2p.toml : vrai par défaut (mesure seulement, le choix reste en observation)."""
+    try:
+        import tomllib
+        with open(os.environ.get("SBX_P2P_CONFIG", "/etc/secubox/p2p.toml"), "rb") as f:
+            return tomllib.load(f).get("automesh", {}).get("sonde", True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
 
 
 @app.get("/master-link/peers", dependencies=[Depends(require_lecture)])
