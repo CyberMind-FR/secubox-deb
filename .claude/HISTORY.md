@@ -9,6 +9,15 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-07 — DMZ : kforum.kerma.eu vers 10.6.2.30:8080 ; geste perdu pendant une application corrigé (ref #4505)
+
+- gk1 : entrée par nom `kforum-8080` (kforum.kerma.eu, 443 → http://10.6.2.30:8080) ajoutée puis activée par
+  `secubox-dmzctl modifier` ; certificat Let's Encrypt émis ; 200 depuis Internet. `htts2` (domo) reste coupée.
+- Défaut : « activer » écrit pendant la passe d'« ajouter » (verrou, unité encore active) : PathChanged ne relance
+  pas, route non posée (403) jusqu'à une relance manuelle. secubox-dmz 0.3.1 (PR #4506) : appliquer repasse si le
+  réglage a changé pendant la passe (3 au plus). Publié, installé gk1 et gk2. VALIDATION : la séquence rapide de deux
+  gestes n'a pas été rejouée sur la box (tests unitaires seulement).
+
 ## 2026-12-07 — gk2 : security-posture 2.10.21 et lite 1.11.1 installés ; jitsi abandonné (ref #4486, #4369)
 
 - gk2 : secubox-security-posture 2.10.19 → 2.10.21, secubox-lite 1.8.1 → 1.11.1 (systemd-run, audit écrit) ; Hub et
