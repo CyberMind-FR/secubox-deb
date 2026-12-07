@@ -6,6 +6,11 @@
 """secubox-dns-joker : assure « *.<nœud> A <ip> » chez le registraire, par les fournisseurs du module DNS (#3206).
 
   secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée>
+  secubox-dns-joker publier <domaine-du-nœud> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]
+  secubox-dns-joker publier --nom <fqdn> <ip1,…> <zone-autorisée> [--connues <ip,…>]
+
+publier (HISPER, #4536) écrit les rrsets A « <nœud> » et « *.<nœud> » (ou le seul <fqdn> avec --nom) = la liste, TTL
+300 ; une valeur déjà là n'est adoptée que si elle est connue du parc (--connues), sinon refus « jamais écrasé ».
 
 Appelé par secubox-relais-maillage (root) avant le certificat joker d'un pair ; la zone autorisée est sa zone
 parente (gk2.secubox.in → secubox.in) : un pair ne fait jamais écrire ailleurs. Seuls les fournisseurs Gandi activés
@@ -18,7 +23,8 @@ import os
 import sys
 
 INSTALLE = "/usr/lib/secubox/dns-provider"
-USAGE = "usage : secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée>"
+USAGE = ("usage : secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée> | "
+         "publier [--nom] <domaine> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]")
 
 
 def _repondre(donnees, code):
@@ -62,8 +68,72 @@ def charger_systeme():
     return fournisseurs, fabrique, auditer, (m.HTTPException,)
 
 
+def _liste(texte):
+    return [x.strip() for x in str(texte).split(",") if x.strip()]
+
+
+def _args_publier(args):
+    """(domaine, ips, zone, connues, exact) ou None si l'usage n'est pas respecté."""
+    exact, connues, pos = False, [], []
+    i = 0
+    while i < len(args):
+        if args[i] == "--nom" and not exact:
+            exact = True
+        elif args[i] == "--connues":
+            if i + 1 >= len(args):
+                return None
+            connues += _liste(args[i + 1])
+            i += 1
+        elif args[i].startswith("--"):
+            return None
+        else:
+            pos.append(args[i])
+        i += 1
+    if len(pos) != 3:
+        return None
+    return pos[0], _liste(pos[1]), pos[2], connues, exact
+
+
+async def _ecrire(adaptateur, zone, nom, valeurs, ttl):
+    return await adaptateur.set_rrset(zone, nom, "A", valeurs, ttl)
+
+
+def publier(args, charger):
+    lus = _args_publier(args)
+    if lus is None:
+        return _repondre({"erreur": USAGE}, 2)
+    if charger is None and os.geteuid() != 0:
+        return _repondre({"erreur": "secubox-dns-joker doit tourner en root (clés d'API en 0600)"}, 1)
+    domaine, ips, zone, connues, exact = lus
+    fournisseurs, _fabrique, auditer, erreurs = (charger or charger_systeme)()
+    racine = INSTALLE if os.path.isdir(INSTALLE) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if racine not in sys.path:
+        sys.path.insert(0, racine)
+    from api import joker
+    trace = {"domaine": domaine, "ips": ips, "exact": exact}
+    try:
+        r = asyncio.run(joker.publier(fournisseurs, domaine, ips, set(connues), _ecrire, [zone], exact=exact))
+    except joker.Refus as exc:
+        auditer("dns_publier_refuse", {**trace, "motif": str(exc)})
+        return _repondre({"erreur": str(exc)}, 3)
+    except (joker.Echec, *erreurs) as exc:
+        motif = getattr(exc, "detail", None) or str(exc)
+        auditer("dns_publier_echec", {**trace, "motif": motif})
+        return _repondre({"erreur": motif}, 1)
+    except Exception as exc:                                # imprévu : JSON et audit plutôt qu'une trace
+        motif = f"échec inattendu : {exc.__class__.__name__}"
+        auditer("dns_publier_echec", {**trace, "motif": motif})
+        return _repondre({"erreur": motif}, 1)
+    if r["etat"] != "inchange":
+        auditer("dns_publier", {"domain": r["zone"], "provider": r["fournisseur"], "type": "A", "names": r["noms"],
+                                "values": r["ips"], "etat": r["etat"], "motif": "HISPER multi-A (#4536)"})
+    return _repondre(r, 0)
+
+
 def main(argv=None, charger=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["publier"]:
+        return publier(args[1:], charger)
     if len(args) != 4 or args[0] != "assurer":
         return _repondre({"erreur": USAGE}, 2)
     if charger is None and os.geteuid() != 0:

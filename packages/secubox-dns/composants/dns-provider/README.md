@@ -50,6 +50,21 @@ zone parente), un libellé déjà utilisé dans la zone (sauf son `*.<nœud> A` 
 IP non publique ; n'écrase jamais ; relit après création ; sortie JSON, codes 0 (créé ou déjà juste), 2 (usage),
 3 (refus), 1 (échec du fournisseur). L'adaptateur Gandi rend désormais les refus de Gandi (502) au lieu d'un succès.
 
+## Publication multi-A HISPER (`secubox-dns-joker publier`, 1.6.8, #4536)
+
+```
+secubox-dns-joker publier <domaine-du-nœud> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]
+secubox-dns-joker publier --nom <fqdn> <ip1,…> <zone-autorisée> [--connues <ip,…>]
+```
+
+Écrit les rrsets A `<nœud>` et `*.<nœud>` = la liste (TTL 300), par l'adaptateur Gandi (`set_rrset`, PUT du rrset
+entier). Avec `--nom`, seul le rrset A du nom exact est écrit (ex. `livekit.gk1.secubox.in` → IP de gk2 seule) ; il
+peut vivre sous un joker qui est à nous. **Adoption** : un rrset existant n'est remplacé que si toutes ses valeurs
+sont des IP connues du parc (`--connues`, plus les IP publiées) ; sinon refus « jamais écrasé ». Refuse aussi une
+liste vide, une IP non IPv4 publique, une zone non autorisée, un nom étranger sous le libellé (autre type, A vers une
+IP inconnue). Tout est vérifié avant la première écriture, puis relu. Sortie JSON, codes 0 / 2 / 3 / 1 comme
+`assurer` ; audit `dns_publier` (`dns_publier_refuse`, `dns_publier_echec`), jamais de clé.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
