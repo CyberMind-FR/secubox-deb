@@ -1,3 +1,13 @@
+secubox-security-posture (2.10.23-1~trixie1) trixie; urgency=medium
+
+  * Veille CERT-FR, modèles Nuclei (ref #4542) : plus une URL devinée par CVE
+    (404 en série, unité tuée par systemd) ; l index public cves.json (une
+    requête conditionnelle, au plus toutes les 20 h) donne le chemin du modèle,
+    une CVE sans modèle est retenue 7 jours, et chaque passage est borné
+    (60 requêtes, 300 s) avec un journal « passage partiel ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 10:36:47 +0100
+
 secubox-security-posture (2.10.22-1~trixie1) trixie; urgency=medium
 
   * Antirootkit (#4527) : l index des fichiers dpkg se relit quand la base dpkg change (au plus toutes les 30 s) ; un paquet installé après le démarrage n est plus signalé non-dpkg ni mis en cage.
