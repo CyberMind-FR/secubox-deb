@@ -68,6 +68,7 @@ class Collector:
         presence_store: PresenceStore | None = None,
         dns_provider=None,
         quarantaine_auto=None,
+        admission=None,
     ):
         self.store = store
         self.oui_map = oui_map
@@ -77,6 +78,8 @@ class Collector:
         self.dns_provider = dns_provider
         # #2274 : quarantaine automatique d'un appareil du LAN sous mesure QUARANTINE d'actord ; un tour par cycle, jamais bloquant.
         self.quarantaine_auto = quarantaine_auto
+        # #4537 : politique d'admission (zone d'un nouvel appareil, approbation, délai de quarantaine) ; jamais bloquante.
+        self.admission = admission
         self._dns_cache: dict = {}
         self._dns_at = 0.0
         self._snapshot: list[dict] = []
@@ -248,10 +251,21 @@ class Collector:
             if is_new:
                 self.store.record_event(mac, "client_joined", hostname or "")
                 self._emit("client_joined", enriched)
+                if self.admission is not None:
+                    try:
+                        self.admission.nouveau(enriched)
+                    except Exception:  # noqa: BLE001 - la politique ne sabote jamais la découverte
+                        logger.warning("collector: admission.nouveau failed", exc_info=True)
 
             snapshot.append(enriched)
 
         self._snapshot = snapshot
+
+        if self.admission is not None:
+            try:
+                self.admission.tick()
+            except Exception:  # noqa: BLE001 - idem
+                logger.warning("collector: admission.tick failed", exc_info=True)
 
         if self.quarantaine_auto is not None:
             try:

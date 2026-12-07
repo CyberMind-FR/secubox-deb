@@ -1,3 +1,12 @@
+secubox-nac (3.11.0-1~trixie1) trixie; urgency=medium
+
+  * Politique d'admission configurable depuis la page NAC : zone d'un appareil neuf,
+    approbation automatique, délai de quarantaine. Persistée dans
+    /etc/secubox/nac-politique.toml (double tampon, audit.log), appliquée par le
+    collecteur ; défauts inchangés, jamais l'infrastructure (LXC, routeurs) (ref #4537).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 10:00:00 +0100
+
 secubox-nac (3.10.6-1~trixie1) trixie; urgency=medium
 
   * GeoIP : repli /var/lib/GeoIP puis /usr/share/GeoIP quand /var/lib/secubox/geoip manque (gk1) (ref #4499).

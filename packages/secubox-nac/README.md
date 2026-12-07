@@ -124,6 +124,20 @@ restent soumises à la liste de refus (secrets). Voir le README de secubox-core.
 
 `POST /api/v1/nac/sync_zones` (GET avant 3.9.6) réapplique les zones. `POST /api/v1/nac/send_test_alert` (GET avant 3.9.6) envoie une alerte de test.
 
+## Politique d'admission (#4537)
+
+`GET|POST /api/v1/nac/policy` (compat `get_policy`/`set_policy`, `require_jwt`). Écrite par l'API dans
+`/etc/secubox/nac-politique.toml` (double tampon : ombre relue et revalidée, `.prev`, bascule atomique), chaque
+changement et chaque refus dans `/var/log/secubox/audit.log`. Fichier absent : `[nac]` de `secubox.conf`, puis les
+défauts — `default_zone = "quarantine"`, `auto_approve = false`, `quarantine_timeout = 0` (comportement d'avant).
+
+- `default_zone` (zone NAC existante, hors `blocked`) : zone d'un appareil vu pour la première fois.
+- `auto_approve` : un appareil neuf qui irait en quarantaine est placé aussitôt en `lan` (la zone de `approve_client`).
+- `quarantine_timeout` (0 à 2 592 000 s) : un appareil EN ATTENTE (jamais placé, ni banni ni refusé) depuis plus
+  longtemps (`first_seen`) est placé en `lan`. Une quarantaine explicite (administrateur, quarantaine automatique
+  #2274) n'est jamais levée.
+- Jamais appliquée à un conteneur LXC, un routeur / OpenWrt, `192.168.1.254`, `10.6.2.0/24`, `10.10.0.0/24`.
+
 ## Partages et renvois vers le maillage (#4218, #4239)
 
 `/etc/secubox/nac-partages.toml`, appliqué par `secubox-nac-partages` (root, `.path`), tout fermé par défaut :

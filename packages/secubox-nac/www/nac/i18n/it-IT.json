@@ -33,7 +33,6 @@
   "nv.titre": "Nuovi dispositivi",
   "nv.i": "visti per la prima volta in 24 h",
   "pol.titre": "Politica di ammissione",
-  "lecture_seule": "sola lettura",
   "histo.titre": "Cronologia recente",
   "histo.i": "eventi NAC",
   "reels.titre": "Client reali",
@@ -189,7 +188,6 @@
   "pol.auto": "Approvazione automatica",
   "pol.delai": "Durata della quarantena",
   "pol.aucun": "nessuno",
-  "pol.note": "La politica è mostrata in sola lettura.",
   "pol.indispo": "Politica non disponibile.",
   "histo.indispo": "Cronologia non disponibile.",
   "histo.aucun": "Nessun evento recente.",
@@ -232,5 +230,14 @@
   "pf.http": "HTTP (interfaccia web, 80/tcp)",
   "pf.maintenant": " apri ora",
   "pf.distribuer": "Distribuisci",
-  "pf.service": "Servizio"
+  "pf.service": "Servizio",
+  "pol.i": "nuovi dispositivi · registrata",
+  "pol.delai.h": "Durata della quarantena, in ore (0 = nessuna)",
+  "pol.heures": "h",
+  "pol.aide": "Zona: dove va un dispositivo visto per la prima volta. Approvazione automatica: un nuovo dispositivo che andrebbe in quarantena va subito in «{z}». Durata: un dispositivo IN ATTESA (mai assegnato) da più tempo viene approvato in «{z}». Mai una quarantena impostata da un amministratore o dalla quarantena automatica, mai un container LXC o un router.",
+  "pol.enregistrer": "Salva la politica",
+  "pol.ko.delai": "Durata non valida: numero intero da 0 a {m} ore.",
+  "pol.conf": "Applicare la politica? Nuovi dispositivi: zona «{z}», approvazione automatica {a}, durata {d}. I dispositivi già assegnati non si spostano.",
+  "pol.ok": "Politica di ammissione salvata.",
+  "pol.ko": "Politica rifiutata: {d}"
 }

@@ -10,6 +10,7 @@
   DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/nac/status, /clients, /quarantine, /policy, /history (lues en session). L'API ne fournit pas de numéro de
   VLAN : la page montre la zone NAC (lan, iot, guest, lxc, quarantaine). Une mesure absente s'affiche « — », jamais 0.
   Actions conservées à l'identique de l'ancienne page : POST /quarantine {mac} et POST /unquarantine {mac}, avec confirmation intégrée.
+  Politique d'admission (#4537) : formulaire, confirmation intégrée, POST /policy (validée, double tampon, auditée).
   `?demo=1` : données de DÉMONSTRATION annoncées par un bandeau, actions inertes. `?embed=1` : une colonne, sans menu latéral.
 -->
 <html lang="fr">
@@ -168,7 +169,7 @@
       <div class="pan"><h3><span data-i18n="etat.titre">Répartition par état</span> <i data-i18n="appareils.min">appareils</i></h3><div id="parEtat"></div></div>
       <div class="pan"><h3><span data-i18n="zones.titre">Zones</span> <i data-i18n="zones.i">VLAN / zone NAC</i></h3><div id="parZone"></div><div class="note" data-i18n="zones.note">L’API fournit la zone NAC, pas de numéro de VLAN.</div></div>
       <div class="pan"><h3><span data-i18n="nv.titre">Nouveaux appareils</span> <i data-i18n="nv.i">premiers vus sur 24 h</i></h3><div id="nouveaux"></div></div>
-      <div class="pan"><h3><span data-i18n="pol.titre">Politique d’admission</span> <i data-i18n="lecture_seule">lecture seule</i></h3><div id="politique"></div></div>
+      <div class="pan"><h3><span data-i18n="pol.titre">Politique d’admission</span> <i data-i18n="pol.i">appareils neufs · auditée</i></h3><div id="politique"></div></div>
       <div class="pan"><h3><span data-i18n="histo.titre">Historique récent</span> <i data-i18n="histo.i">événements NAC</i></h3><div id="histo"></div></div>
     </div>
   </div>
@@ -483,7 +484,7 @@ function nacDemarrer(){
     el('nouveaux').innerHTML=!ok?'<div class="vide">'+esc(T("session","Session requise."))+'</div>':nv.length?nv.map(function(r){return '<div class="evt"><span title="'+esc(r.nom||r.ip)+'">'+(TYPE_ICON[r.type]||'🔌')+' '+esc(r.nom||T("sans_nom.court","Sans nom"))+' <code>'+esc(r.ip)+'</code></span><small title="'+esc(plein(r.a))+'">'+esc(rel(r.a))+'</small></div>';}).join(''):'<div class="vide">'+esc(T("nv.aucun","Aucun nouvel appareil sur les dernières 24 h."))+'</div>';
     // politique
     var p=ok?d.data.policy:null;
-    el('politique').innerHTML=p?'<div class="pol"><div>'+esc(T("pol.zone","Zone par défaut d’un appareil neuf"))+'</div><div><b>'+esc((ZONES[p.default_zone]||[p.default_zone||'—'])[0])+'</b></div><div>'+esc(T("pol.auto","Approbation automatique"))+'</div><div><b>'+esc(p.auto_approve===true?T("oui","Oui"):p.auto_approve===false?T("non","Non"):'—')+'</b></div><div>'+esc(T("pol.delai","Délai de quarantaine"))+'</div><div><b>'+(has(p.quarantine_timeout)&&num(p.quarantine_timeout)>0?fmt(p.quarantine_timeout)+' s':esc(T("pol.aucun","aucun")))+'</b></div></div><div class="note">'+esc(T("pol.note","La politique est affichée en lecture seule."))+'</div>':'<div class="vide">'+esc(ok?T("pol.indispo","Politique indisponible."):T("session","Session requise."))+'</div>';
+    polRendre(p,ok);
     // historique
     var ev=ok&&d.data.history&&Array.isArray(d.data.history.events)?d.data.history.events.slice(-8).reverse():null;
     el('histo').innerHTML=!ok?'<div class="vide">'+esc(T("session","Session requise."))+'</div>':!ev?'<div class="vide">'+esc(T("histo.indispo","Historique indisponible."))+'</div>':!ev.length?'<div class="vide">'+esc(T("histo.aucun","Aucun événement récent."))+'</div>':ev.map(function(e){var t=ts(e.timestamp),m=e.details&&e.details.mac?macCourt(e.details.mac):'';return '<div class="evt"><span title="'+esc(e.event)+'">'+esc(EVT[e.event]||e.event||'—')+(m?' <code>'+esc(m)+'</code>':'')+'</span><small title="'+esc(plein(t))+'">'+esc(rel(t))+'</small></div>';}).join('');
@@ -600,6 +601,47 @@ function nacDemarrer(){
     if(b.hasAttribute('data-ok')){var r=TOUS[Number(b.getAttribute('data-ok'))],v=ETAT.conf&&ETAT.conf.v;ETAT.conf=null;liste();if(r&&v) agir(v,r);}
   });
 
+  // ---- Politique d'admission (#4537) : formulaire, confirmation intégrée, POST /policy ; DOM par createElement
+  function polRendre(p,ok){
+    var box=el('politique');
+    if(ETAT.pol) return;                                  // saisie ou confirmation en cours : jamais écrasée par l'actualisation
+    box.textContent='';
+    if(!p){box.appendChild(mk('div',ok?T("pol.indispo","Politique indisponible."):T("session","Session requise."),'vide'));return;}
+    var g=mk('div',null,'pol'),zs=Array.isArray(p.zones)&&p.zones.length?p.zones:Object.keys(ZONES).filter(function(k){return k!=='blocked';});
+    var sz=document.createElement('select');sz.setAttribute('aria-label',T("pol.zone","Zone par défaut d’un appareil neuf"));
+    zs.forEach(function(z){var o=mk('option',(ZONES[z]||[z])[0]);o.value=z;sz.appendChild(o);});sz.value=p.default_zone||'quarantine';
+    var ca=document.createElement('input');ca.type='checkbox';ca.checked=p.auto_approve===true;ca.setAttribute('aria-label',T("pol.auto","Approbation automatique"));
+    var max=Math.floor(num(p.timeout_max||2592000)/3600),dh=document.createElement('input');dh.type='number';dh.min='0';dh.max=String(max);dh.step='1';
+    dh.value=String(Math.round(num(p.quarantine_timeout||0)/3600));dh.setAttribute('aria-label',T("pol.delai.h","Délai de quarantaine, en heures (0 = aucun)"));dh.style.width='6em';
+    var la=mk('label');la.appendChild(ca);
+    var ld=mk('label');ld.appendChild(dh);ld.appendChild(document.createTextNode(' '+T("pol.heures","h")));
+    [[T("pol.zone","Zone par défaut d’un appareil neuf"),sz],[T("pol.auto","Approbation automatique"),la],[T("pol.delai","Délai de quarantaine"),ld]].forEach(function(c){g.appendChild(mk('div',c[0]));var d=mk('div');d.appendChild(c[1]);g.appendChild(d);});
+    box.appendChild(g);
+    var zap=(ZONES[p.approve_zone||'lan']||[p.approve_zone||'lan'])[0];
+    box.appendChild(mk('div',T("pol.aide","Zone : où va un appareil vu pour la première fois. Approbation automatique : un appareil neuf qui irait en quarantaine va aussitôt en « {z} ». Délai : un appareil EN ATTENTE (jamais placé) depuis plus longtemps est approuvé en « {z} ». Jamais une quarantaine posée par un administrateur ou par la quarantaine automatique, jamais un conteneur LXC ni un routeur.",{z:zap}),'note'));
+    var zc=mk('div');box.appendChild(zc);
+    function sale(){ETAT.pol=true;}
+    [sz,ca,dh].forEach(function(n){n.addEventListener('change',sale);n.addEventListener('input',sale);});
+    var b=mk('button',T("pol.enregistrer","Enregistrer la politique"),'btn');b.type='button';zc.appendChild(b);
+    b.addEventListener('click',function(){
+      var h=Number(dh.value);
+      if(!(h>=0&&h<=max&&Math.floor(h)===h)){msg(T("pol.ko.delai","Délai invalide : entier de 0 à {m} heures.",{m:max}),true);return;}
+      ETAT.pol=true;zc.textContent='';
+      var nz=(ZONES[sz.value]||[sz.value])[0],c=mk('div',null,'conf');c.setAttribute('role','alertdialog');c.setAttribute('aria-label',T("confirmation","Confirmation"));
+      c.appendChild(mk('span',T("pol.conf","Appliquer la politique ? Appareils neufs : zone « {z} », approbation automatique {a}, délai {d}. Les appareils déjà placés ne bougent pas.",{z:nz,a:ca.checked?T("oui","Oui"):T("non","Non"),d:h>0?h+' h':T("pol.aucun","aucun")})));
+      var bo=mk('button',T("confirmer","Confirmer"),'btn ok');bo.type='button';var bk=mk('button',T("annuler","Annuler"),'btn');bk.type='button';
+      c.appendChild(bo);c.appendChild(bk);zc.appendChild(c);hauteur();
+      bk.addEventListener('click',function(){ETAT.pol=false;charge();});
+      bo.addEventListener('click',function(){
+        if(DEMOMODE){msg(T("demo.inerte","Démonstration : action inerte."),false);ETAT.pol=false;return;}
+        api('/policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({default_zone:sz.value,auto_approve:ca.checked,quarantine_timeout:h*3600})}).then(function(x){
+          if(x.ok){msg(T("pol.ok","Politique d’admission enregistrée."),false);ETAT.pol=false;charge();}
+          else{x.json().then(function(j){msg(T("pol.ko","Politique refusée : {d}",{d:(j&&j.detail)||('HTTP '+x.status)}),true);}).catch(function(){msg(T("pol.ko","Politique refusée : {d}",{d:'HTTP '+x.status}),true);});ETAT.pol=false;charge();}
+        }).catch(function(){msg(T("ko.service","Action impossible : le service ne répond pas."),true);ETAT.pol=false;});
+      });
+    });
+  }
+
   // ---- Distribuer au maillage (#4218) : DOM construit par createElement, aucune donnée en HTML
   function mk(tag,txt,cls){var n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;}
   function partagePoser(p){
@@ -655,7 +697,7 @@ function nacDemarrer(){
   charge();
   // actualisation toutes les 15 s : visible seulement, jamais pendant une saisie ou une confirmation ouverte
   function saisie(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'));}
-  setInterval(function(){if(document.visibilityState==='visible'&&!ETAT.conf&&!saisie()) charge();},15000);
+  setInterval(function(){if(document.visibilityState==='visible'&&!ETAT.conf&&!ETAT.pol&&!saisie()) charge();},15000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!ETAT.conf&&!saisie()) charge();});
 }
 Promise.resolve(window.sbxI18n&&window.sbxI18n.charger("nac")).catch(function(){}).then(nacDemarrer);

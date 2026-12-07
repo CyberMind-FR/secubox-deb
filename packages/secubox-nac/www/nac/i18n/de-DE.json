@@ -33,7 +33,6 @@
   "nv.titre": "Neue Geräte",
   "nv.i": "erstmals in 24 h gesehen",
   "pol.titre": "Zulassungsrichtlinie",
-  "lecture_seule": "nur lesend",
   "histo.titre": "Letzter Verlauf",
   "histo.i": "NAC-Ereignisse",
   "reels.titre": "Echte Clients",
@@ -189,7 +188,6 @@
   "pol.auto": "Automatische Freigabe",
   "pol.delai": "Quarantänefrist",
   "pol.aucun": "keine",
-  "pol.note": "Die Richtlinie wird nur lesend angezeigt.",
   "pol.indispo": "Richtlinie nicht verfügbar.",
   "histo.indispo": "Verlauf nicht verfügbar.",
   "histo.aucun": "Kein aktuelles Ereignis.",
@@ -232,5 +230,14 @@
   "pf.http": "HTTP (Weboberfläche, 80/tcp)",
   "pf.maintenant": " jetzt öffnen",
   "pf.distribuer": "Verteilen",
-  "pf.service": "Dienst"
+  "pf.service": "Dienst",
+  "pol.i": "neue Geräte · protokolliert",
+  "pol.delai.h": "Quarantänefrist in Stunden (0 = keine)",
+  "pol.heures": "Std.",
+  "pol.aide": "Zone: wohin ein erstmals gesehenes Gerät kommt. Automatische Freigabe: ein neues Gerät, das in Quarantäne käme, geht sofort nach „{z}“. Frist: ein WARTENDES Gerät (nie zugeordnet), das länger wartet, wird nach „{z}“ freigegeben. Nie eine von einem Administrator oder der automatischen Quarantäne gesetzte Quarantäne, nie ein LXC-Container oder Router.",
+  "pol.enregistrer": "Richtlinie speichern",
+  "pol.ko.delai": "Ungültige Frist: ganze Zahl von 0 bis {m} Stunden.",
+  "pol.conf": "Richtlinie anwenden? Neue Geräte: Zone „{z}“, automatische Freigabe {a}, Frist {d}. Bereits zugeordnete Geräte bleiben unverändert.",
+  "pol.ok": "Zulassungsrichtlinie gespeichert.",
+  "pol.ko": "Richtlinie abgelehnt: {d}"
 }

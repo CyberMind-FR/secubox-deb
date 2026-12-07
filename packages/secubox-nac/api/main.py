@@ -180,7 +180,7 @@ class UpdateZoneRequest(BaseModel):
 
 
 class PolicyRequest(BaseModel):
-    default_zone: str = "quarantine"
+    default_zone: str = Field("quarantine", max_length=32)
     auto_approve: bool = False
     quarantine_timeout: int = 0
 
@@ -690,12 +690,76 @@ def _do_init() -> None:
     quarantaine_auto = QuarantaineAuto(_mode_quarantaine_auto, isoler=_isoler_auto, zone_de=lambda mac: _get_client_zone(mac, (store.get(mac) or {}).get("interface", "")),
                                        trouver=_appareils_par_ip, protegees=_macs_protegees)
     collector = Collector(store, oui_map, interval=COLLECTOR_INTERVAL, presence_store=presence_store, dns_provider=domaines_par_adresse,
-                          quarantaine_auto=quarantaine_auto)
+                          quarantaine_auto=quarantaine_auto, admission=_AdmissionNAC())
     collector._emit = _fire_collector_webhook
     _etat_quarantaine_auto["q"] = quarantaine_auto
 
     _initialized = True
     log.info("NAC init: device store at %s, %d device(s) known", DEVICES_DB_PATH, store.count())
+
+
+# ── Politique d'admission (#4537) ───────────────────────────────────────────────────────────────────────────────
+_spec_pol = _ilu.spec_from_file_location("secubox_nac_politique", Path(__file__).with_name("politique.py"))
+_politique_mod = _ilu.module_from_spec(_spec_pol)
+_spec_pol.loader.exec_module(_politique_mod)
+AUDIT_LOG = Path(os.environ.get("NAC_AUDIT_LOG", "/var/log/secubox/audit.log"))
+
+
+def _politique() -> dict:
+    try:
+        repli = get_config("nac") or {}
+    except Exception:  # noqa: BLE001
+        repli = {}
+    return _politique_mod.lire(ZONES, repli)
+
+
+def _auditer_politique(evenement: str, **champs) -> None:
+    """Une ligne JSON en ajout seul dans audit.log ; un échec est journalisé, jamais fatal."""
+    ligne = json.dumps({"ts": datetime.now().astimezone().isoformat(), "module": "nac", "evenement": evenement, **champs},
+                       ensure_ascii=True)
+    try:
+        fd = os.open(AUDIT_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+        try:
+            os.write(fd, (ligne + "\n").encode())
+        finally:
+            os.close(fd)
+    except OSError as e:
+        log.warning("audit.log non écrit (%s) : %s", e.__class__.__name__, ligne)
+
+
+def _placer_admission(mac: str, zone: str, raison: str) -> None:
+    _set_client_zone(mac, zone)
+    log.info("Admission %s : %s → %s", raison, mac, zone)
+    if store:
+        store.record_event(mac, "admission_" + raison, zone)
+    _record_event("client_admitted", {"mac": mac, "zone": zone, "raison": raison, "by": "politique"})
+    _auditer_politique("nac_admission", mac=mac, zone=zone, raison=raison)
+    stats_cache.clear()
+
+
+class _AdmissionNAC:
+    """Adaptateur collecteur → `politique.Admission` : une carte des affectations par appel (jamais par appareil)."""
+
+    def _admission(self, p: dict) -> Any:
+        zmap = _zone_map()
+        bannies = {m.lower() for m in _nft_list_set("blocked")}
+        return _politique_mod.Admission(
+            politique=lambda: p, affectation=lambda mac: zmap.get(mac.lower()),
+            bannie=lambda mac: mac.lower() in bannies,
+            zone_interface=lambda iface: _interface_zones().get(iface),
+            est_lxc=est_conteneur_lxc, placer=_placer_admission)
+
+    def nouveau(self, dev: dict):
+        p = _politique()
+        if p["default_zone"] == "quarantine" and not p["auto_approve"]:
+            return None                          # défaut : rien à faire, pas même une lecture
+        return self._admission(p).nouveau(dev)
+
+    def tick(self):
+        p = _politique()
+        if p["quarantine_timeout"] <= 0 or not store:
+            return []
+        return self._admission(p).tick(store.list(limit=5000))
 
 
 # ── Quarantaine AUTOMATIQUE (#2274) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1276,22 +1340,30 @@ def zone_behaviors(user=Depends(require_jwt)):
 
 
 @router.get("/policy")
-async def get_policy(user=Depends(require_jwt)):
-    """Get NAC policy."""
-    cfg = get_config("nac")
-    return {
-        "default_zone": cfg.get("default_zone", "quarantine") if cfg else "quarantine",
-        "auto_approve": cfg.get("auto_approve", False) if cfg else False,
-        "quarantine_timeout": cfg.get("quarantine_timeout", 0) if cfg else 0,
-    }
+def get_policy(user=Depends(require_jwt)):
+    """Politique d'admission en vigueur (#4537) : /etc/secubox/nac-politique.toml, sinon [nac] de secubox.conf, sinon défauts."""
+    p = _politique()
+    return {**p, "zones": list(ZONES), "approve_zone": _politique_mod.ZONE_APPROBATION,
+            "timeout_max": _politique_mod.TIMEOUT_MAX}
 
 
 @router.post("/policy")
-async def set_policy(req: PolicyRequest, user=Depends(require_jwt)):
-    """Set NAC policy."""
-    log.info("set_policy: default_zone=%s auto_approve=%s", req.default_zone, req.auto_approve)
-    _record_event("policy_changed", {"policy": req.model_dump(), "by": user.get("sub", "unknown")})
-    return {"success": True, "policy": req.model_dump()}
+def set_policy(req: PolicyRequest, user=Depends(require_jwt)):
+    """Enregistre la politique d'admission (#4537) : validée, double tampon, auditée. Refus = 400, rien ne change."""
+    qui = user.get("sub", "unknown")
+    avant = _politique()
+    try:
+        p = _politique_mod.ecrire(req.model_dump(), ZONES)
+    except ValueError as e:
+        _auditer_politique("nac_politique_refusee", par=qui, raison=str(e))
+        raise HTTPException(400, str(e))
+    except OSError as e:
+        log.warning("set_policy: écriture impossible : %s", e)
+        raise HTTPException(500, "politique non enregistrée (écriture impossible)")
+    log.info("set_policy: %s (par %s)", p, qui)
+    _auditer_politique("nac_politique_modifiee", par=qui, avant=avant, apres=p)
+    _record_event("policy_changed", {"policy": p, "by": qui})
+    return {"success": True, "policy": p}
 
 
 # History
@@ -1477,13 +1549,13 @@ async def get_client_compat(mac: str, user=Depends(require_jwt)):
 
 
 @router.get("/get_policy")
-async def get_policy_compat(user=Depends(require_jwt)):
-    return await get_policy(user)
+def get_policy_compat(user=Depends(require_jwt)):
+    return get_policy(user)
 
 
 @router.post("/set_policy")
-async def set_policy_compat(req: PolicyRequest, user=Depends(require_jwt)):
-    return await set_policy(req, user)
+def set_policy_compat(req: PolicyRequest, user=Depends(require_jwt)):
+    return set_policy(req, user)
 
 
 @router.post("/set_parental_rule")
