@@ -258,6 +258,8 @@ sys.exit(1)
 
 # Save success config
 save_config() {
+    # #4562 : $1 = parent à retenir (IP maillage du maître pour un nœud distant), sinon l'adresse jointe.
+    local parent="${1:-$MASTER_IP}"
     case "$SYSTEM" in
         openwrt)
             mkdir -p /etc/secubox
@@ -268,7 +270,7 @@ save_config() {
         *)
             mkdir -p "$P2P_DIR"
             cat > "$P2P_DIR/mesh.json" << CONF
-{"upstream":"$MASTER_IP","role":"peer","master_type":"$MASTER_TYPE"}
+{"upstream":"$parent","role":"peer","master_type":"$MASTER_TYPE"}
 CONF
             ;;
     esac
@@ -498,6 +500,10 @@ print(wg["master_mesh_ip"])
             fi
         }
         chown secubox:secubox "$WG_STATE" 2>/dev/null || true
+        # #4562 : nœud distant -> parent = IP maillage du maître (son LAN est injoignable depuis notre site).
+        if [ "$DISTANT" = true ] && [ -n "$MESH_IP" ] && [ "$SYSTEM" != openwrt ]; then
+            save_config "$MESH_IP"
+        fi
         if [ -n "$MESH_IP" ] && command -v sbx-mesh-up >/dev/null 2>&1; then
             echo "  Mesh address: $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["address"])' "$WG_STATE")"
             sbx-mesh-up >/dev/null 2>&1 || echo "  ! sbx-mesh-up failed (run it as root to see why)"

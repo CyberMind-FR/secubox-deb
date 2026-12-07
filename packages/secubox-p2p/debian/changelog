@@ -1,3 +1,11 @@
+secubox-p2p (1.30.1-1~trixie1) trixie; urgency=medium
+
+  * #4562 : parent d'un pair d'un autre site (mesh.json upstream) = IP maillage du maître
+    (master_mesh_ip de l'offre), plus son adresse LAN injoignable ; sbx-mesh-join et
+    /master-link/join ; même site inchangé (constat gk1 du 07/12).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 16:10:00 +0100
+
 secubox-p2p (1.30.0-1~trixie1) trixie; urgency=medium
 
   * Automesh #4562 : endpoint du maître chez un pair et garde du mode actif (incident gk1 du
