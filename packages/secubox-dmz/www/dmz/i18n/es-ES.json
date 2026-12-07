@@ -217,5 +217,9 @@
  "dmz.portee.maillage.etat": "Servicio de la malla",
  "dmz.portee.maillage.a_faire": "Declarado; publicación a los pares pendiente (#4551)",
  "dmz.ev.portee": "Alcance modificado",
- "dmz.ev.maillage": "Servicios de la malla declarados"
+ "dmz.ev.maillage": "Servicios de la malla declarados",
+ "dmz.b.reexaminer": "Reexaminar",
+ "dmz.conf.reexaminer": "¿Reexaminar «{nom}» ahora? Motivo del rechazo: {motif}. El nombre vuelve a candidato y se reintentan enseguida el control DNS y el certificado; el gesto se escribe en audit.log.",
+ "dmz.reex.prochaine": "próximo intento automático: {date}",
+ "dmz.ev.reexamen": "Nombre reexaminado"
 }

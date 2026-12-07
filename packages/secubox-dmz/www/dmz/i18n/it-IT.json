@@ -217,5 +217,9 @@
  "dmz.portee.maillage.etat": "Servizio mesh",
  "dmz.portee.maillage.a_faire": "Dichiarato; pubblicazione ai pari ancora da fare (#4551)",
  "dmz.ev.portee": "Ambito modificato",
- "dmz.ev.maillage": "Servizi mesh dichiarati"
+ "dmz.ev.maillage": "Servizi mesh dichiarati",
+ "dmz.b.reexaminer": "Riesaminare",
+ "dmz.conf.reexaminer": "Riesaminare «{nom}» ora? Motivo del rifiuto: {motif}. Il nome torna candidato e il controllo DNS e il certificato vengono ritentati subito; il gesto è scritto in audit.log.",
+ "dmz.reex.prochaine": "prossimo tentativo automatico: {date}",
+ "dmz.ev.reexamen": "Nome riesaminato"
 }

@@ -11,5 +11,6 @@
  "dmz.champs_requis": "id, type and destination required",
  "dmz.port_requis": "port required",
  "dmz.ports_requis": "ports required",
- "dmz.note_applique": "settings replaced; applied by secubox-dmz-appliquer (a few seconds)"
+ "dmz.note_applique": "settings replaced; applied by secubox-dmz-appliquer (a few seconds)",
+ "dmz.note_reexamen": "name set back to candidate; examination started (a few seconds)"
 }

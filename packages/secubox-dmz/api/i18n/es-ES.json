@@ -11,5 +11,6 @@
  "dmz.champs_requis": "id, type y destination obligatorios",
  "dmz.port_requis": "port obligatorio",
  "dmz.ports_requis": "ports obligatorio",
- "dmz.note_applique": "configuración sustituida; aplicada por secubox-dmz-appliquer (unos segundos)"
+ "dmz.note_applique": "configuración sustituida; aplicada por secubox-dmz-appliquer (unos segundos)",
+ "dmz.note_reexamen": "nombre devuelto a candidato; examen iniciado (unos segundos)"
 }

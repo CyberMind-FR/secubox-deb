@@ -8,6 +8,7 @@
   GET  /releve     dernier relevé (cache, tâche de fond toutes les 60 s) + mini-séries 24 h (require_lecture ;
                    lecteur qui n'est pas un administrateur réel : agrégats seulement, ni adresse ni événement)
   POST /modifier   geste sur le réglage : ajouter (nom, http_port, dnat ; arrive coupée), activer, couper, mode, portee (wan, lan, maillage d'un vhost par nom, #4550 ; require_jwt)
+  POST /reexaminer {"nom": ...}  remet un nom refusé en candidat et lance l'examen tout de suite (#4558 ; require_jwt)
   POST /revenir    retour à la version précédente du réglage (require_jwt)
 
 Tout passe par `sudo -n /usr/sbin/secubox-dmzctl <verbe>` (sudoers à argv exact) : l'API ne lit ni n'écrit le réglage
@@ -274,3 +275,18 @@ def modifier(geste: Geste, user=Depends(require_jwt)):
 @app.post("/revenir")
 def revenir(user=Depends(require_jwt)):
     return _geste_ctl("revenir", _acteur(user))
+
+
+class Reexamen(BaseModel):
+    nom: str = Field(pattern=NOM_RE, min_length=4, max_length=253)
+
+
+@app.post("/reexaminer")
+def reexaminer(corps: Reexamen, user=Depends(require_jwt)):
+    r = _ctl("reexaminer", _acteur(user), corps.nom, delai=60)
+    if r.returncode != 0:
+        msg = (r.stderr or "").strip().splitlines()
+        motif = (msg[-1] if msg else "réexamen refusé par le contrôleur").replace("[dmz] ERREUR : ", "")
+        raise ErreurApi(409, "dmz.refus_ctl", "{motif}", catalogue=CAT, motif=motif)
+    _reveil.set()
+    return {"ok": True, "note": T("dmz.note_reexamen", "nom remis en candidat ; examen lancé (quelques secondes)")}

@@ -217,5 +217,9 @@
  "dmz.portee.maillage.etat": "Mesh-Dienst",
  "dmz.portee.maillage.a_faire": "Deklariert; Veröffentlichung an die Peers steht noch aus (#4551)",
  "dmz.ev.portee": "Geltungsbereich geändert",
- "dmz.ev.maillage": "Mesh-Dienste deklariert"
+ "dmz.ev.maillage": "Mesh-Dienste deklariert",
+ "dmz.b.reexaminer": "Erneut prüfen",
+ "dmz.conf.reexaminer": "„{nom}“ jetzt erneut prüfen? Ablehnungsgrund: {motif}. Der Name wird wieder Kandidat, DNS-Prüfung und Zertifikat werden sofort erneut versucht; die Aktion wird in audit.log protokolliert.",
+ "dmz.reex.prochaine": "nächster automatischer Versuch: {date}",
+ "dmz.ev.reexamen": "Name erneut geprüft"
 }

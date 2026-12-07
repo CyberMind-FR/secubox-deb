@@ -8,7 +8,7 @@
   SecuBox — DMZ : redirections reprises du routeur, protégées (#4482, maquette approuvée en principe le 2026-12-06).
   DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/dmz/releve (require_lecture), relevé du ctl toutes les 60 s (compteurs
   nftables, sondes TCP des destinations, certificats, journal des menaces du WAF et d'AuthWatch, audit.log).
-  Gestes (administrateur réel, require_jwt, confirmés dans la page) : POST /api/v1/dmz/modifier
+  Gestes (administrateur réel, require_jwt, confirmés dans la page) : POST /api/v1/dmz/modifier, POST /api/v1/dmz/reexaminer
   {geste: ajouter|activer|couper|mode} (ajouter : nom, http_port ou dnat ; redirection PAR NOM #4495 : noms DNS →
   cible sur un port source partagé, état DNS et certificat par nom) et POST /api/v1/dmz/revenir. Le ctl modifie le réglage par double tampon et
   audite ; secubox-dmz-appliquer applique. Aucune adresse de client affichée. Mesure absente = « — », jamais 0.
@@ -272,7 +272,7 @@
       function choisir(){ETAT.sel=r.id;rendre();}
       tr.addEventListener('click',choisir);tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
       tb.appendChild(tr);});
-    selection(d,admin);portsSource(d);certificats(d);gardes(d,admin);evenements(d);hauteur();
+    selection(d,admin);portsSource(d);certificats(d,admin);gardes(d,admin);evenements(d);hauteur();
   }
   function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return T("dmz.aucun","aucun");
     var N={banned:T("dmz.act.banned","bannis"),detect:T("dmz.act.detect","détectés"),warning:T("dmz.act.warning","avertis"),block:T("dmz.act.block","bloqués"),ia:T("dmz.act.ia","robots IA")};
@@ -335,7 +335,7 @@
           h('span',en[1],en[0])));});
       L.appendChild(bloc);});
   }
-  function certificats(d){
+  function certificats(d,admin){
     var L=vide(el('lCerts')),dom=d.domaines||{},k=Object.keys(dom),cr=d.certificats_reglage||{};
     el('mCerts').textContent=T("dmz.certs.connus","{n} nom(s) connu(s)",{n:k.length});
     if(!k.length)L.appendChild(h('div','vide',T("dmz.certs.aucun","Aucun nom servi ni reçu.")));
@@ -343,7 +343,13 @@
       if(ok&&x.fin){j=Math.round((new Date(x.fin)-Date.now())/86400000);}
       var dn=x.dns?dnsTxt(x.dns):null,en=etatNom(x);
       var sous=ok?(x.protocole==='http'?T("dmz.certs.http","HTTP : sans certificat"):x.fin?T("dmz.certs.expire","expire le {date} ({j} j)",{date:date(x.fin),j:j}):T("dmz.certs.illisible","expiration illisible")):(x.motif||x.etat||'');
-      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',sous),dn?h('span','sous '+dn[1],dn[0]):null),
+      var rx=null;
+      if(x.etat==='refuse'){var ret=x.retente_s||21600,
+          px=x.examine?new Date((x.examine+ret)*1000):null;
+        sous=(x.motif||x.etat)+(px?' · '+T("dmz.reex.prochaine","prochaine tentative automatique : {date}",{date:date(px.toISOString())}):'');
+        if(admin){rx=h('button',null,T("dmz.b.reexaminer","Réexaminer"));rx.type='button';
+          rx.addEventListener('click',function(){confirmer(T("dmz.conf.reexaminer","Réexaminer « {nom} » maintenant ? Motif du refus : {motif}. Le nom repasse en candidat et le contrôle DNS puis le certificat sont retentés tout de suite ; le geste est écrit dans audit.log.",{nom:n,motif:x.motif||'—'}),{nom:n},'reexaminer');});}}
+      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',sous),dn?h('span','sous '+dn[1],dn[0]):null,rx),
         h('span',ok?(j!=null&&j<15?'c-orange':'c-vert'):en[1],en[0]));
       L.appendChild(c);});
     el('nCerts').textContent=cr.a_la_demande===undefined?'':(cr.a_la_demande?T("dmz.certs.demande","Nom inconnu reçu : certificat demandé seulement si son DNS public pointe vers l'IP publique de la box · plafond {j} / jour, {s} / semaine",{j:cr.emissions_max_jour,s:cr.emissions_max_semaine}):T("dmz.certs.declares","Certificats à la demande désactivés : seuls les noms déclarés."));
@@ -368,7 +374,7 @@
     var L=vide(el('lEv')),E=[];
     (((d.menaces||{}).evenements)||[]).forEach(function(e){E.push({ts:e.ts,k:e.sorte,cls:e.action==='banned'||e.action==='block'?'c-rouge':'c-orange',
       t:(e.action||'')+' · '+(e.categorie||'')+(e.hote&&e.sorte==='WAF'?' · '+e.hote+(e.chemin?' '+e.methode+' '+e.chemin:''):(e.hote?' · '+e.hote:''))});});
-    var N={dmz_applique:T("dmz.ev.applique","Réglage appliqué"),dmz_retire:T("dmz.ev.retire","Redirections retirées"),dmz_refus:T("dmz.ev.refus","Geste refusé"),dmz_modifie:T("dmz.ev.modifie","Réglage modifié"),dmz_portee_modifiee:T("dmz.ev.portee","Portée modifiée"),dmz_maillage_declare:T("dmz.ev.maillage","Services du maillage déclarés"),dmz_retour:T("dmz.ev.retour","Retour à la version précédente"),dmz_nom_candidat:T("dmz.ev.nom_candidat","Nom reçu (candidat)"),dmz_nom_servi:T("dmz.ev.nom_servi","Nom servi"),dmz_nom_refuse:T("dmz.ev.nom_refuse","Nom refusé"),dmz_frontal_rendu:T("dmz.ev.frontal_rendu","Frontal refusé, ancien rétabli")};
+    var N={dmz_applique:T("dmz.ev.applique","Réglage appliqué"),dmz_retire:T("dmz.ev.retire","Redirections retirées"),dmz_refus:T("dmz.ev.refus","Geste refusé"),dmz_modifie:T("dmz.ev.modifie","Réglage modifié"),dmz_portee_modifiee:T("dmz.ev.portee","Portée modifiée"),dmz_maillage_declare:T("dmz.ev.maillage","Services du maillage déclarés"),dmz_reexamen:T("dmz.ev.reexamen","Nom réexaminé"),dmz_retour:T("dmz.ev.retour","Retour à la version précédente"),dmz_nom_candidat:T("dmz.ev.nom_candidat","Nom reçu (candidat)"),dmz_nom_servi:T("dmz.ev.nom_servi","Nom servi"),dmz_nom_refuse:T("dmz.ev.nom_refuse","Nom refusé"),dmz_frontal_rendu:T("dmz.ev.frontal_rendu","Frontal refusé, ancien rétabli")};
     ((d.audit)||[]).forEach(function(a){
       E.push({ts:a.ts,k:'DMZ',cls:a.evenement==='dmz_refus'||a.evenement==='dmz_nom_refuse'?'c-orange':'c-vert',
         t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.portee,a.acteur?T("dmz.ev.par","par {acteur}",{acteur:a.acteur}):null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});

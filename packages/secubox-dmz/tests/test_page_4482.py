@@ -252,7 +252,8 @@ def test_sudoers_argv_exacts():
     s = (PKG / "sudoers.d" / "secubox-dmz").read_text()
     regle = [ligne for ligne in s.splitlines() if ligne and not ligne.startswith("#")]
     assert regle == ["secubox-dmz ALL=(root) NOPASSWD: /usr/sbin/secubox-dmzctl releve, "
-                     "/usr/sbin/secubox-dmzctl modifier *, /usr/sbin/secubox-dmzctl revenir *"]
+                     "/usr/sbin/secubox-dmzctl modifier *, /usr/sbin/secubox-dmzctl revenir *, "
+                     "/usr/sbin/secubox-dmzctl reexaminer * *"]
 
 
 def test_unite_api_dediee_et_exception_documentee():

@@ -82,6 +82,7 @@ actif = true
 | `releve` | relevé LECTURE SEULE pour la page : compteurs et ensembles nftables, sondes TCP des destinations, certificats, journal des menaces (WAF, AuthWatch, 24 h, sans adresse de client), audit de la DMZ |
 | `modifier <acteur>` | geste JSON sur l'entrée standard : `ajouter` (`nom`/`http_port`/`dnat`, arrive coupée), `activer`, `couper`, `mode` ; double tampon (ombre, validation entière, copie dans `/var/lib/secubox-dmz/precedents/`, remplacement atomique), audité |
 | `revenir <acteur>` | remet la dernière version gardée, auditée |
+| `reexaminer <acteur> <nom>` | nom refusé remis en candidat (sans attendre 6 h), audit `dmz_reexamen`, examen lancé (#4558) |
 
 ## Page et API
 
@@ -94,8 +95,9 @@ actif = true
 | `GET /releve` | `require_lecture` | dernier relevé (cache, tâche de fond 60 s) et mini-séries 24 h ; lecteur non administrateur : agrégats seulement |
 | `POST /modifier` | `require_jwt` | `{"geste": "ajouter"\|"activer"\|"couper"\|"mode", ...}` ; `ajouter` : `type` `nom` (`noms`, `protocole`, `port`, `cible`, `verifier_certificat`), `http_port` ou `dnat` |
 | `POST /revenir` | `require_jwt` | retour à la version précédente |
+| `POST /reexaminer` `{"nom": ...}` | `require_jwt` | réexamen immédiat d'un nom refusé (#4558) |
 
-Sudoers `/etc/sudoers.d/secubox-dmz` : `releve`, `modifier *`, `revenir *` seulement.
+Sudoers `/etc/sudoers.d/secubox-dmz` : `releve`, `modifier *`, `revenir *`, `reexaminer * *` seulement.
 
 Non repris de la maquette : modifier la destination d'une redirection (dans le fichier), « passer le WAF en blocage »
 (réglage du WAF), liste noire partagée, AuthWatch par redirection (le courrier s'authentifie sur la destination).
