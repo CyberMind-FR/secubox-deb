@@ -50,8 +50,11 @@ def _module(racine):
     return m
 
 
-def _hotes(tmp_path, noms_propres=None, domaine="gk1.secubox.in"):
+def _hotes(tmp_path, noms_propres=None, domaine="gk1.secubox.in", admin_direct=None):
     conf = MODELE.read_text(encoding="utf-8").replace("\nactif = false", "\nactif = true", 1)
+    if admin_direct is not None:
+        assert "\nadmin_direct = true" in conf
+        conf = conf.replace("\nadmin_direct = true", "\nadmin_direct = " + ("true" if admin_direct else "false"), 1)
     assert "\nnoms_propres = false" in conf
     if noms_propres is not None:
         conf = conf.replace("\nnoms_propres = false", "\nnoms_propres = " + json.dumps(noms_propres), 1)
@@ -74,52 +77,52 @@ def _audit(tmp_path):
     return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
 
 
-def test_desactive_par_defaut_rien_ajoute(tmp_path):
+def test_desactive_par_defaut_seul_admin(tmp_path):
     _, reglage, hotes = _hotes(tmp_path)
-    assert reglage["noms_propres"] == [] and hotes == []
+    assert reglage["noms_propres"] == [] and hotes == ["admin.gk1.secubox.in"]
 
 
 def test_false_et_liste_vide_rien_ajoute(tmp_path):
-    assert _hotes(tmp_path / "f", False)[2] == []
-    assert _hotes(tmp_path / "v", [])[2] == []
+    assert _hotes(tmp_path / "f", False, admin_direct=False)[2] == []
+    assert _hotes(tmp_path / "v", [], admin_direct=False)[2] == []
 
 
 def test_ajoute_les_seuls_noms_routes_localement(tmp_path):
-    _, _, hotes = _hotes(tmp_path, ["boutique", "couture"])
+    _, _, hotes = _hotes(tmp_path, ["boutique", "couture"], admin_direct=False)
     assert hotes == ["boutique.gk1.secubox.in", "couture.gk1.secubox.in"]
     assert any(a["evenement"] == "dmz_garde_modifiee" for a in _audit(tmp_path))
 
 
 def test_seuls_les_labels_listes(tmp_path):
-    _, _, hotes = _hotes(tmp_path, ["boutique"])
+    _, _, hotes = _hotes(tmp_path, ["boutique"], admin_direct=False)
     assert hotes == ["boutique.gk1.secubox.in"]
 
 
 def test_admin_et_ssh_exclus_meme_listes(tmp_path):
-    _, _, hotes = _hotes(tmp_path, ["admin", "ssh", "boutique"])
+    _, _, hotes = _hotes(tmp_path, ["admin", "ssh", "boutique"], admin_direct=False)
     assert hotes == ["boutique.gk1.secubox.in"]
     refus = {a["label"] for a in _audit(tmp_path) if a["evenement"] == "dmz_nom_propre_refuse"}
     assert refus == {"admin", "ssh"}
 
 
 def test_n_ajoute_pas_un_nom_d_un_autre_noeud(tmp_path):
-    _, _, hotes = _hotes(tmp_path, TOUS)
+    _, _, hotes = _hotes(tmp_path, TOUS, admin_direct=False)
     assert not any("gk2" in h for h in hotes)
 
 
 def test_n_ajoute_pas_une_route_vers_le_maillage(tmp_path):
-    _, _, hotes = _hotes(tmp_path, TOUS)
+    _, _, hotes = _hotes(tmp_path, TOUS, admin_direct=False)
     for n in ("livekit", "peertube", "visio", "lan"):
         assert f"{n}.gk1.secubox.in" not in hotes
 
 
 def test_n_ajoute_pas_un_nom_a_deux_niveaux(tmp_path):
-    _, _, hotes = _hotes(tmp_path, TOUS)
+    _, _, hotes = _hotes(tmp_path, TOUS, admin_direct=False)
     assert "a.b.gk1.secubox.in" not in hotes and "gk1.secubox.in" not in hotes
 
 
 def test_cles_malformees_refusees(tmp_path):
-    _, _, hotes = _hotes(tmp_path, TOUS)
+    _, _, hotes = _hotes(tmp_path, TOUS, admin_direct=False)
     assert hotes == ["boutique.gk1.secubox.in", "couture.gk1.secubox.in"]
 
 
@@ -134,3 +137,26 @@ def test_domaine_inconnu_rien_ajoute(tmp_path):
     assert _hotes(tmp_path / "n", ["boutique"], domaine=None)[2] == []   # pas de repli sso_cookie_domain
     assert _hotes(tmp_path / "v", ["boutique"], domaine="")[2] == []
     assert _hotes(tmp_path / "c", ["boutique"], domaine="secubox.in")[2] == []
+
+
+
+def test_admin_direct_actif_par_defaut_et_audite(tmp_path):
+    _, reglage, hotes = _hotes(tmp_path, ["boutique"])
+    assert reglage["admin_direct"] is True
+    assert hotes == ["admin.gk1.secubox.in", "boutique.gk1.secubox.in"]
+    assert any(a["evenement"] == "dmz_admin_direct" and a["etat"] == "admis" for a in _audit(tmp_path))
+
+
+def test_admin_direct_coupe_retire_admin(tmp_path):
+    _, _, hotes = _hotes(tmp_path, ["admin", "boutique"], admin_direct=False)
+    assert hotes == ["boutique.gk1.secubox.in"]
+
+
+def test_admin_direct_ne_leve_pas_ssh(tmp_path):
+    _, _, hotes = _hotes(tmp_path, ["ssh", "auth", "boutique"])
+    assert hotes == ["admin.gk1.secubox.in", "boutique.gk1.secubox.in"]
+
+
+def test_admin_direct_jamais_un_autre_noeud(tmp_path):
+    _, _, hotes = _hotes(tmp_path, [], domaine="gk2.secubox.in")
+    assert hotes == []   # admin.gk2 non routé dans ROUTES : rien

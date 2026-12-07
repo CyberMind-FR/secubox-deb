@@ -266,6 +266,9 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
         "postfix_local": _bool(g, "postfix_local", True, "general"),
         "noms_propres": _noms_propres_reglage(g.get("noms_propres", [])),
+        # #4545 : administration (OTP) servie en direct sur le WAN de la box, comme gk2. Défaut voulu par le
+        # propriétaire (« une box FAI a son propre admin ») ; false pour couper. Seul « admin » : ssh & co interdits.
+        "admin_direct": _bool(g, "admin_direct", True, "general"),
     }
     # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
     # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
@@ -893,10 +896,10 @@ def cible_locale(cible) -> bool:
 
 
 def noms_propres(reglage: dict) -> list[str]:
-    """HISPER (#4536) : <label>.<domaine-de-la-box> pour chaque label de la liste explicite, non interdit, déjà
+    """HISPER (#4536, admin_direct #4545) : <label>.<domaine-de-la-box> pour chaque label de la liste explicite, non interdit, déjà
     routé LOCALEMENT dans haproxy-routes.json. Rien d'autre."""
     labels = reglage.get("noms_propres") or []
-    if not labels:
+    if not labels and not reglage.get("admin_direct"):
         return []
     dom = domaine_de_la_box()
     if not dom:
@@ -906,7 +909,17 @@ def noms_propres(reglage: dict) -> list[str]:
     if not isinstance(routes, dict):
         return []
     retenus = []
+    if reglage.get("admin_direct"):
+        nom = f"admin.{dom}"
+        if nom in routes and NOM_RE.match(nom) and cible_locale(routes[nom]):
+            retenus.append(nom)
+            audit("dmz_admin_direct", nom=nom, etat="admis")
+        else:
+            log(f"admin_direct : {nom} non routé localement, rien ajouté")
+            audit("dmz_admin_direct", nom=nom, etat="non_route")
     for label in labels:
+        if label.lower() == "admin" and reglage.get("admin_direct"):
+            continue
         if label.lower() in NOMS_PROPRES_INTERDITS:
             log(f"noms_propres : « {label} » refusé (jamais exposé en direct)")
             audit("dmz_nom_propre_refuse", label=label, motif="interdit")
