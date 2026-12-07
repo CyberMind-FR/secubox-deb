@@ -452,6 +452,55 @@ class Engine:
         self._save(doc)
         self._audit("password_cleared", username, {})
 
+    def _garde_dernier_admin(self, doc: Dict[str, Any], u: Dict[str, Any]) -> None:
+        """Ni « à changer » ni effacé : le DERNIER administrateur configuré (#4533). Sinon la box redevient « jamais
+        configurée » aux yeux de la première configuration (#3708) et plus personne n'administre sans passer par elle."""
+        if u.get("role") == "admin" and u.get("enabled") and not _comptes_admin().admin_configure(doc, sauf=u["username"]):
+            raise EngineError("dernier administrateur configuré : configurez d'abord un autre administrateur")
+
+    @_ecrit
+    def regler_doit_changer(self, username: str, valeur: bool, par: Optional[str] = None) -> bool:
+        """« Doit changer le mot de passe à la prochaine connexion » (#4533). La connexion suivante n'ouvre alors que le
+        changement (jeton à portée « set-password »), jamais une session. Un compte SANS mot de passe le garde toujours.
+        Rend vrai si l'état a changé : audit de sécurité AVANT l'écriture (pas d'audit, pas de changement), sessions
+        révoquées quand le drapeau se lève (la session en cours ne contourne pas le changement imposé)."""
+        valeur = bool(valeur)
+        doc = self._load()
+        u = self._find(doc, username)
+        if not u:
+            raise EngineError(f"utilisateur inconnu : {username}")
+        if not valeur and not u.get("password_hash"):
+            raise EngineError("compte sans mot de passe : il doit en définir un, le drapeau reste levé")
+        if bool(u.get("must_change_password")) == valeur:
+            return False
+        if valeur:
+            self._garde_dernier_admin(doc, u)
+        self._auditer_securite("mot_de_passe_a_changer_regle", compte=username, valeur=valeur, par=par)
+        u["must_change_password"] = valeur
+        self._save(doc)
+        if valeur:
+            self.revoke_sessions(username)
+        return True
+
+    @_ecrit
+    def effacer_mot_de_passe(self, username: str, par: Optional[str] = None) -> None:
+        """Geste EXPLICITE d'administration (#4533) : plus de mot de passe, compte « à définir ». Un mot de passe vide
+        n'ouvre JAMAIS une session : sur une box configurée, ce compte ne se connecte plus du tout jusqu'à ce qu'un
+        administrateur lui pose un mot de passe (provisoire, à changer). Jamais son propre compte, jamais le dernier
+        administrateur configuré ; audité avant l'écriture ; sessions révoquées."""
+        doc = self._load()
+        u = self._find(doc, username)
+        if not u:
+            raise EngineError(f"utilisateur inconnu : {username}")
+        if par and par == username:
+            raise EngineError("on n'efface pas son propre mot de passe")
+        self._garde_dernier_admin(doc, u)
+        self._auditer_securite("mot_de_passe_efface", compte=username, par=par)
+        u["password_hash"] = None
+        u["must_change_password"] = True
+        self._save(doc)
+        self.revoke_sessions(username)
+
     def verify_password_for_user(self, username: str, plaintext: str) -> bool:
         from argon2 import PasswordHasher
         from argon2.exceptions import InvalidHash, VerifyMismatchError

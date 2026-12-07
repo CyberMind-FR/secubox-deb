@@ -48,4 +48,6 @@ def redact_user(user: dict) -> dict:
     if isinstance(totp, dict):
         out["totp"] = {k: v for k, v in totp.items() if k not in TOTP_SECRET_KEYS}
     out["totp_enabled"] = bool(isinstance(totp, dict) and totp.get("enabled"))
+    # Un booléen, jamais l'empreinte (#4533) : la page dit « mot de passe à définir » (compte qui ne se connecte pas).
+    out["mdp_defini"] = bool(user.get("password_hash"))
     return out

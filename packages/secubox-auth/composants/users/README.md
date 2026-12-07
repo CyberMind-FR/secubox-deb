@@ -41,6 +41,20 @@ Configuration file: `/etc/secubox/users.toml`
 - `GET /api/v1/users/status` - Module status
 - `GET /api/v1/users/health` - Health check
 
+## Mot de passe à changer, mot de passe effacé (#4533)
+
+- `POST /user` : `doit_changer` (booléen, **vrai par défaut**) ; toujours vrai sans mot de passe.
+- `PUT /user/{u}` : `doit_changer` (lever/baisser « changer le mot de passe à la prochaine connexion » ; refusé
+  sans mot de passe, et pour lever celui du dernier administrateur configuré) ; `effacer_mdp: true` (geste explicite :
+  empreinte retirée, compte « à définir » ; jamais son propre compte ni le dernier administrateur configuré).
+  Chaque changement est audité dans `/var/log/secubox/audit.log` avant l'écriture ; les sessions du compte sont révoquées.
+- `POST /user/{u}/password` : posé par un administrateur sur le compte d'un autre, il est à changer (sauf
+  `doit_changer: false`) ; pour son propre compte, jamais. Mot de passe vide : 400.
+- Réponses : `must_change_password` et `mdp_defini` (booléen, jamais l'empreinte).
+- Connexion (secubox-auth) : un compte « à changer » n'obtient que le jeton à portée `set-password` (changement,
+  depuis le LAN/kiosque/maillage) ; un compte sans mot de passe n'ouvre jamais de session sur une box configurée
+  (même 401 qu'un compte inconnu).
+
 ## `usersctl` et comptes sans mot de passe (#3708)
 
 `usersctl semer [--machine NOM]`, `usersctl desactiver-admins-sans-mot-de-passe`,

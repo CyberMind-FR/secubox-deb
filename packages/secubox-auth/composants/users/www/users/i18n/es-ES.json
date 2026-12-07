@@ -232,5 +232,15 @@
   "ok.otp_lan": "OTP exigido también en la LAN.",
   "ok.otp_fac": "OTP opcional en la LAN (siempre exigido desde el exterior).",
   "conf.otp_lan": "¿Exigir el OTP también en la red local? Desde el exterior siempre se exige. Un administrador sin OTP registrado deberá registrarlo en su próxima conexión.",
-  "b.exiger": "Exigir el OTP"
+  "b.exiger": "Exigir el OTP",
+  "f.doit_changer": "Cambiar la contraseña en el próximo inicio de sesión",
+  "f.doit_changer.note": "Marcado por defecto: la persona elige su propia contraseña en el primer inicio de sesión, antes de cualquier otra página.",
+  "f.effacer": "Borrar la contraseña (la cuenta no podrá iniciar sesión hasta tener una nueva contraseña)",
+  "f.vide.note": "Una contraseña vacía nunca abre una sesión: una cuenta sin contraseña permanece cerrada hasta que un administrador le asigne una, que deberá cambiarse al iniciar sesión.",
+  "p.sans_mdp": "SIN CONTRASEÑA",
+  "p.sans_mdp.t": "Sin contraseña: esta cuenta no puede iniciar sesión hasta que un administrador le asigne una",
+  "p.a_changer": "POR CAMBIAR",
+  "p.a_changer.t": "El próximo inicio de sesión solo abre el cambio de contraseña",
+  "conf.effacer": "¿Borrar la contraseña de «{nom}»? Sus sesiones se cierran y no podrá iniciar sesión hasta que un administrador le asigne una nueva.",
+  "b.effacer": "Borrar"
 }

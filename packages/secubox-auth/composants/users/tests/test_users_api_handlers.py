@@ -283,4 +283,5 @@ def test_password_endpoint_writes_hash_and_returns_propagation_results(
     u = next(x for x in doc["users"] if x["username"] == "bob")
     assert u["password_hash"] is not None
     assert u["password_hash"].startswith("$argon2id$")
-    assert u["must_change_password"] is False
+    # #4533 : posé par un administrateur sur le compte d'un autre, il est à changer à la prochaine connexion.
+    assert u["must_change_password"] is True

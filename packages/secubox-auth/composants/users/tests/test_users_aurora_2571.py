@@ -29,7 +29,7 @@ def test_page_autonome_sans_dialogue_natif_ni_secret():
 
 def test_routes_d_ecriture_a_l_identique():
     attendues = [
-        "appel('POST', API, '/user',", "appel('PUT', API, '/user/' + encodeURIComponent(nom),", "'/password', { password: mdp }",
+        "appel('POST', API, '/user',", "appel('PUT', API, '/user/' + encodeURIComponent(nom),", "'/password', { password: mdp, doit_changer: doit }",
         "appel('DELETE', API, '/user/' + encodeURIComponent(nom))", "/totp/disable", "'/services/tout'", "'/password/reinitialiser'",
         "'/services/' + encodeURIComponent(svc) + '/' + encodeURIComponent(act)", "appel('POST', API, '/import', fd, true)",
         "appel('DELETE', API, '/session/' + encodeURIComponent(id))", "appel('POST', API, '/sessions/revoke-all')",
@@ -153,7 +153,7 @@ def test_ajouter_un_compte_envoie_le_meme_corps(navigateur):
     p.click("#fAjout button[type=submit]")
     p.wait_for_function("document.getElementById('rComptes').textContent.includes('créé')")
     post = [a for a in appels if a[0] == "POST" and a[1] == "/api/v1/users/user"][0]
-    assert json.loads(post[2]) == {"username": "zorro", "email": "zorro@example.org", "password": "Un-Mot-De-Passe-Long-42", "services": ["nextcloud"], "email_recuperation": None}
+    assert json.loads(post[2]) == {"username": "zorro", "email": "zorro@example.org", "password": "Un-Mot-De-Passe-Long-42", "services": ["nextcloud"], "email_recuperation": None, "doit_changer": True}
     # le mot de passe saisi n'est affiché nulle part
     assert "Un-Mot-De-Passe" not in p.inner_text("body")
     ctx.close()
@@ -171,7 +171,7 @@ def test_modifier_envoie_put_et_mot_de_passe(navigateur):
     put = [a for a in appels if a[0] == "PUT"][0]
     assert put[1] == "/api/v1/users/user/jdupont" and json.loads(put[2]) == {"email": "jdupont@example.org", "enabled": True, "email_recuperation": ""}
     pw = [a for a in appels if a[1].endswith("/jdupont/password")][0]
-    assert json.loads(pw[2]) == {"password": "Nouveau-Mdp-Solide-77"}
+    assert json.loads(pw[2]) == {"password": "Nouveau-Mdp-Solide-77", "doit_changer": False}   # #4533 : état de la case
     ctx.close()
 
 

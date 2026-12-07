@@ -8,6 +8,7 @@
 SecuBox Users API v1.3.0 — Unified Identity Management with RBAC
 Roles, Permissions, Access Control Lists, and Active Sessions
 """
+import logging
 import subprocess
 import json
 import os
@@ -168,6 +169,9 @@ class UserCreate(BaseModel):
     forcer: bool = True
     #: Adresse EXTERNE, facultative, où envoyer un mot de passe réinitialisé.
     email_recuperation: Optional[str] = None
+    #: « Doit changer le mot de passe à la prochaine connexion » (#4533). Levé par défaut : le mot de passe vient d'un
+    #: administrateur, la personne choisit le sien. Toujours levé si aucun mot de passe n'est donné.
+    doit_changer: bool = True
 
     @validator('username')
     def validate_username(cls, v):
@@ -183,9 +187,17 @@ class UserUpdate(BaseModel):
     enabled: Optional[bool] = None
     services: Optional[List[str]] = None
     email_recuperation: Optional[str] = None
+    #: Lever ou baisser « doit changer le mot de passe à la prochaine connexion » (#4533). None : inchangé.
+    doit_changer: Optional[bool] = None
+    #: Geste EXPLICITE (#4533), distinct du champ « nouveau mot de passe » vide (= inchangé) : retirer le mot de passe.
+    #: Le compte ne se connecte plus jusqu'à ce qu'un administrateur lui en pose un. Booléen strict.
+    effacer_mdp: bool = False
 
 class PasswordChange(BaseModel):
     password: str
+    #: Posé par un administrateur sur le compte d'un autre : « à changer » par défaut (#4533). Ignoré pour son propre
+    #: compte (on vient de le choisir).
+    doit_changer: Optional[bool] = None
 
 class GroupCreate(BaseModel):
     name: str
@@ -579,7 +591,7 @@ def create_user(user: UserCreate):
             # Le mot de passe saisi vaut pour SecuBox (#3708) : sans empreinte, le compte ne s'ouvrait que par la première
             # configuration, fermée dès qu'un administrateur est configuré. À changer à la première connexion.
             password=user.password or None,
-            must_change=True,
+            must_change=user.doit_changer,
         )
     except ValueError as exc:                       # EngineError, PolicyError
         raise _refus_moteur(exc, 400) from None
@@ -611,13 +623,39 @@ def create_user(user: UserCreate):
                 break
         _engine._save(doc)
     new_user = _engine.get_user(user.username) or new_user
+    _auditer_compte("compte_cree", user.username, doit_changer=bool(new_user.get("must_change_password")))
 
     # Expurgé : l'enregistrement brut porte l'empreinte et le secret TOTP (#1753).
     return {"success": True, "user": redact_user(new_user), "provision_results": provision_results}
 
+def _sujet(creds) -> Optional[str]:
+    return creds.get("sub") if isinstance(creds, dict) else None
+
+
+def _auditer_compte(evenement: str, compte: str, **champs) -> None:
+    """Une ligne dans /var/log/secubox/audit.log (#4533) pour un geste déjà fait : un journal indisponible ne défait
+    pas le geste, il est signalé au journal du service."""
+    try:
+        _engine_mod._comptes_admin().auditer(evenement, compte=compte, **champs)
+    except OSError as exc:
+        logging.getLogger("secubox.users").warning("audit.log non écrit (%s) : %s %s", exc.__class__.__name__,
+                                                   evenement, compte)
+
+
 @app.put("/user/{username}", dependencies=[Depends(require_permission("users.edit"))])
-def update_user(username: str, update: UserUpdate):
+def update_user(username: str, update: UserUpdate, creds=Depends(require_session)):
     """Update user."""
+    par = _sujet(creds)
+    if update.effacer_mdp is True:
+        try:
+            _engine.effacer_mot_de_passe(username, par=par)
+        except _engine_mod.EngineError as exc:
+            raise _refus_moteur(exc, 400) from None
+    elif update.doit_changer is not None:
+        try:
+            _engine.regler_doit_changer(username, update.doit_changer, par=par)
+        except _engine_mod.EngineError as exc:
+            raise _refus_moteur(exc, 400) from None
     # For the enabled flag, delegate to engine to get session revocation + audit
     if update.enabled is not None:
         try:
@@ -715,18 +753,29 @@ async def sync_user(username: str):
     raise HTTPException(status_code=404, detail="User not found")
 
 @app.post("/user/{username}/password", dependencies=[Depends(require_permission("users.password", allow_self_for_param="username"))])
-def change_password(username: str, pwd: PasswordChange):
+def change_password(username: str, pwd: PasswordChange, creds=Depends(require_session)):
     """Change user password (admin path — caller holds users.password permission).
-    Sets the internal password hash via engine and propagates to external services."""
+    Sets the internal password hash via engine and propagates to external services.
+    #4533 : posé par un administrateur sur le compte d'un AUTRE, il est « à changer » à la prochaine connexion (sauf
+    `doit_changer: false` explicite) ; choisi par la personne pour elle-même, jamais."""
     user_record = _engine.get_user(username)
     if not user_record:
         raise HTTPException(status_code=404, detail="User not found")
+    par = _sujet(creds)
+    soi = bool(par) and par == username
+    a_changer = False if soi else pwd.doit_changer is not False
+    if not pwd.password:
+        raise HTTPException(status_code=400, detail="Mot de passe vide : jamais un mot de passe. Pour retirer le mot de "
+                                                    "passe d'un compte, le geste « effacer le mot de passe ».")
 
     # Delegate hash storage to engine
     try:
-        _engine.set_password(username, pwd.password)
+        _engine.set_password(username, pwd.password, must_change=a_changer)
     except _engine_mod.EngineError as exc:
         raise _refus_moteur(exc, 400) from None
+    _auditer_compte("mot_de_passe_pose", username, par=par, doit_changer=a_changer)
+    if a_changer:
+        _engine.revoke_sessions(username)
 
     # Même mot de passe dans ses services (#1375), par le helper root.
     results = {}

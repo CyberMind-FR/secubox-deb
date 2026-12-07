@@ -1,1 +1,4 @@
-{}
+{
+  "f.doit_changer.note": "Ticked by default: the person chooses their own password at first sign-in, before any other page.",
+  "conf.effacer": "Clear the password of ‘{nom}’? Their sessions are closed and they can no longer sign in until an administrator sets a new one."
+}
