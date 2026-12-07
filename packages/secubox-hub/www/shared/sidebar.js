@@ -133,7 +133,7 @@
         var b = boutonActualiser();
         if (typeof W.sbxRafraichir === 'function') { retirerNote(); W.sbxRafraichir(); }
         else if (b) { retirerNote(); b.click(); }
-        else note(T("releve.frais", "Données fraîches disponibles"), true);
+        // sans bouton connu : rien (#4557, bandeau retiré à la demande du propriétaire)
     }
     function ancienne(k, v, motif) {
         if (!anciennes[k]) { anciennes[k] = true; nbAnciennes++; }
