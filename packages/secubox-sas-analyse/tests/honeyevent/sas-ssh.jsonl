@@ -1,0 +1,6 @@
+{"t":"2026-12-07T08:01:00Z","session":"20261207T080100Z-ffeeddccbbaa","type":"debut","src":"2001:db8::17","src_port":40022,"decor":"debian-x86","protocole":"ssh"}
+{"t":"2026-12-07T08:01:01Z","session":"20261207T080100Z-ffeeddccbbaa","type":"login","utilisateur":"admin","methode":"publickey","cle":"ssh-ed25519 SHA256:AAAAexempleexempleexempleexempleexemple0000","client":"SSH-2.0-Go"}
+{"t":"2026-12-07T08:01:02Z","session":"20261207T080100Z-ffeeddccbbaa","type":"login","utilisateur":"admin","mot_de_passe":"admin","accepte":true,"methode":"password","client":"SSH-2.0-Go"}
+{"t":"2026-12-07T08:01:03Z","session":"20261207T080100Z-ffeeddccbbaa","type":"refus","motif":"direct-tcpip","commande":"192.0.2.80:25"}
+{"t":"2026-12-07T08:01:04Z","session":"20261207T080100Z-ffeeddccbbaa","type":"commande","commande":"uname -a","reponse":"Linux srv 6.1.0 x86_64"}
+{"t":"2026-12-07T08:01:05Z","session":"20261207T080100Z-ffeeddccbbaa","type":"tronque"}

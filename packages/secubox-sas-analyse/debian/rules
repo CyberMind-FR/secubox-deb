@@ -15,6 +15,7 @@ override_dh_auto_install:
 	install -d $(R)/usr/lib/secubox/sas-analyse/sas_analyse $(R)/usr/lib/secubox/sas-analyse/api
 	install -m 0644 sas_analyse/*.py $(R)/usr/lib/secubox/sas-analyse/sas_analyse/
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-analyse/api/
+	install -D -m 0644 schema/honeyevent-1.schema.json $(R)/usr/share/secubox/sas-analyse/honeyevent-1.schema.json
 	install -D -m 0640 conf/sas-analyse.toml $(R)/etc/secubox/sas-analyse.toml
 	install -d -m 0755 $(R)/etc/secubox/sas-telnet/yara
 	install -m 0644 yara/*.yar $(R)/etc/secubox/sas-telnet/yara/
