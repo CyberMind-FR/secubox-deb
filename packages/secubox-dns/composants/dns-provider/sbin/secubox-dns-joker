@@ -6,11 +6,12 @@
 """secubox-dns-joker : assure « *.<nœud> A <ip> » chez le registraire, par les fournisseurs du module DNS (#3206).
 
   secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée>
-  secubox-dns-joker publier <domaine-du-nœud> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]
-  secubox-dns-joker publier --nom <fqdn> <ip1,…> <zone-autorisée> [--connues <ip,…>]
+  secubox-dns-joker publier <domaine-du-nœud> <ip1,ip2,…> <zone-autorisée>
+  secubox-dns-joker publier --nom <sous>.<nœud>.<zone> <ip1,…> <zone-autorisée>
 
-publier (HISPER, #4536) écrit les rrsets A « <nœud> » et « *.<nœud> » (ou le seul <fqdn> avec --nom) = la liste, TTL
-300 ; une valeur déjà là n'est adoptée que si elle est connue du parc (--connues), sinon refus « jamais écrasé ».
+publier (HISPER, #4536) écrit les rrsets A « <nœud> » et « *.<nœud> » (ou le seul nom exact avec --nom) = la liste,
+TTL 300. Les IP du parc (seules adoptables) et les zones permises viennent de /etc/secubox/hisper.toml (root), jamais
+de l'appelant : fichier absent ou douteux = aucune IP connue (seuls des noms neufs), zones = secubox.in.
 
 Appelé par secubox-relais-maillage (root) avant le certificat joker d'un pair ; la zone autorisée est sa zone
 parente (gk2.secubox.in → secubox.in) : un pair ne fait jamais écrire ailleurs. Seuls les fournisseurs Gandi activés
@@ -24,7 +25,9 @@ import sys
 
 INSTALLE = "/usr/lib/secubox/dns-provider"
 USAGE = ("usage : secubox-dns-joker assurer <domaine-du-pair> <ipv4-publique> <zone-autorisée> | "
-         "publier [--nom] <domaine> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]")
+         "publier [--nom] <domaine> <ip1,ip2,…> <zone-autorisée>")
+HISPER_TOML = "/etc/secubox/hisper.toml"
+ZONES_DEFAUT = ["secubox.in"]
 
 
 def _repondre(donnees, code):
@@ -73,29 +76,56 @@ def _liste(texte):
 
 
 def _args_publier(args):
-    """(domaine, ips, zone, connues, exact) ou None si l'usage n'est pas respecté."""
-    exact, connues, pos = False, [], []
-    i = 0
-    while i < len(args):
-        if args[i] == "--nom" and not exact:
-            exact = True
-        elif args[i] == "--connues":
-            if i + 1 >= len(args):
-                return None
-            connues += _liste(args[i + 1])
-            i += 1
-        elif args[i].startswith("--"):
-            return None
-        else:
-            pos.append(args[i])
-        i += 1
-    if len(pos) != 3:
+    """(domaine, ips, zone, exact) ou None si l'usage n'est pas respecté."""
+    exact = args[:1] == ["--nom"]
+    pos = args[1:] if exact else args
+    if len(pos) != 3 or any(a.startswith("-") for a in pos):
         return None
-    return pos[0], _liste(pos[1]), pos[2], connues, exact
+    return pos[0], _liste(pos[1]), pos[2], exact
+
+
+def lire_parc():
+    """(ips_wan, zones) de [parc] dans hisper.toml. SECUBOX_HISPER_TOML ne sert qu'aux tests ; le fichier système doit
+    appartenir à root et n'être inscriptible par personne d'autre, sinon il est ignoré (aucune IP connue)."""
+    import tomllib
+    chemin = os.environ.get("SECUBOX_HISPER_TOML") or HISPER_TOML
+    try:
+        with open(chemin, "rb") as f:
+            if chemin == HISPER_TOML:
+                st = os.fstat(f.fileno())
+                if st.st_uid != 0 or st.st_mode & 0o022:
+                    return set(), list(ZONES_DEFAUT)
+            parc = tomllib.load(f).get("parc", {})
+    except (OSError, ValueError):
+        return set(), list(ZONES_DEFAUT)
+    if not isinstance(parc, dict):
+        return set(), list(ZONES_DEFAUT)
+    ips = parc.get("ips_wan", [])
+    zones = parc.get("zones", ZONES_DEFAUT)
+    ips = {str(x).strip() for x in ips if isinstance(x, str)} if isinstance(ips, list) else set()
+    zones = [str(z).strip().lower().rstrip(".") for z in zones if isinstance(z, str)] if isinstance(zones, list) \
+        else list(ZONES_DEFAUT)
+    return ips, zones
+
+
+def _normalisees(ips):
+    """Pour l'audit : adresses normalisées, au plus 8, jamais le texte brut de l'appelant."""
+    import ipaddress
+    sortie = []
+    for ip in ips[:8]:
+        try:
+            sortie.append(str(ipaddress.ip_address(ip)))
+        except ValueError:
+            sortie.append("invalide")
+    return sortie
 
 
 async def _ecrire(adaptateur, zone, nom, valeurs, ttl):
     return await adaptateur.set_rrset(zone, nom, "A", valeurs, ttl)
+
+
+async def _effacer(adaptateur, zone, nom):
+    return await adaptateur.delete_record(zone, f"{nom}_A")
 
 
 def publier(args, charger):
@@ -104,15 +134,20 @@ def publier(args, charger):
         return _repondre({"erreur": USAGE}, 2)
     if charger is None and os.geteuid() != 0:
         return _repondre({"erreur": "secubox-dns-joker doit tourner en root (clés d'API en 0600)"}, 1)
-    domaine, ips, zone, connues, exact = lus
+    domaine, ips, zone, exact = lus
+    connues, zones = lire_parc()
     fournisseurs, _fabrique, auditer, erreurs = (charger or charger_systeme)()
     racine = INSTALLE if os.path.isdir(INSTALLE) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if racine not in sys.path:
         sys.path.insert(0, racine)
     from api import joker
-    trace = {"domaine": domaine, "ips": ips, "exact": exact}
+    trace = {"domaine": domaine[:253], "ips": _normalisees(ips), "exact": exact}
+    zone = zone.strip().lower().rstrip(".")
     try:
-        r = asyncio.run(joker.publier(fournisseurs, domaine, ips, set(connues), _ecrire, [zone], exact=exact))
+        if zone not in zones:
+            raise joker.Refus(f"zone {zone[:253]} hors de hisper.toml (permises : {', '.join(zones) or 'aucune'})")
+        r = asyncio.run(joker.publier(fournisseurs, domaine, ips, connues, _ecrire, [zone], exact=exact,
+                                      effacer=_effacer))
     except joker.Refus as exc:
         auditer("dns_publier_refuse", {**trace, "motif": str(exc)})
         return _repondre({"erreur": str(exc)}, 3)

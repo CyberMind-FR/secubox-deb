@@ -50,20 +50,26 @@ zone parente), un libellé déjà utilisé dans la zone (sauf son `*.<nœud> A` 
 IP non publique ; n'écrase jamais ; relit après création ; sortie JSON, codes 0 (créé ou déjà juste), 2 (usage),
 3 (refus), 1 (échec du fournisseur). L'adaptateur Gandi rend désormais les refus de Gandi (502) au lieu d'un succès.
 
-## Publication multi-A HISPER (`secubox-dns-joker publier`, 1.6.8, #4536)
+## Publication multi-A HISPER (`secubox-dns-joker publier`, 1.6.9, #4536)
 
 ```
-secubox-dns-joker publier <domaine-du-nœud> <ip1,ip2,…> <zone-autorisée> [--connues <ip,…>]
-secubox-dns-joker publier --nom <fqdn> <ip1,…> <zone-autorisée> [--connues <ip,…>]
+secubox-dns-joker publier <nœud>.<zone> <ip1,ip2,…> <zone-autorisée>
+secubox-dns-joker publier --nom <sous>.<nœud>.<zone> <ip1,…> <zone-autorisée>
 ```
 
 Écrit les rrsets A `<nœud>` et `*.<nœud>` = la liste (TTL 300), par l'adaptateur Gandi (`set_rrset`, PUT du rrset
-entier). Avec `--nom`, seul le rrset A du nom exact est écrit (ex. `livekit.gk1.secubox.in` → IP de gk2 seule) ; il
-peut vivre sous un joker qui est à nous. **Adoption** : un rrset existant n'est remplacé que si toutes ses valeurs
-sont des IP connues du parc (`--connues`, plus les IP publiées) ; sinon refus « jamais écrasé ». Refuse aussi une
-liste vide, une IP non IPv4 publique, une zone non autorisée, un nom étranger sous le libellé (autre type, A vers une
-IP inconnue). Tout est vérifié avant la première écriture, puis relu. Sortie JSON, codes 0 / 2 / 3 / 1 comme
-`assurer` ; audit `dns_publier` (`dns_publier_refuse`, `dns_publier_echec`), jamais de clé.
+entier). Avec `--nom`, seul le rrset A du nom exact est écrit (ex. `livekit.gk1.secubox.in` → IP de gk2 seule) : un
+seul libellé sous le nœud (jamais le nœud seul, `www`, `mail` ni plus profond), et `*.<nœud>` doit exister avec toutes
+ses valeurs dans le parc.
+
+**Parc** : `/etc/secubox/hisper.toml` (conffile, root, `[parc] ips_wan = […]`, `zones = ["secubox.in"]`), jamais
+l'appelant ; absent, illisible ou inscriptible par un autre compte = aucune IP connue. **Adoption** : un rrset existant
+n'est remplacé que si toutes ses valeurs sont dans `ips_wan` (les IP publiées n'y comptent pas) ; sinon refus « jamais
+écrasé ». La zone passée doit figurer dans `zones`. Refuse aussi une liste vide, une IP non IPv4 publique, un nom
+étranger sous le libellé. Tout est vérifié avant la première écriture ; une écriture en échec ou une relecture fausse
+(valeurs, TTL) rétablit les rrsets lus avant (ou efface les neufs) puis rend un échec. Course connue : lecture puis
+PUT sans verrou chez Gandi. Sortie JSON, codes 0 / 2 / 3 / 1 comme `assurer` ; audit `dns_publier`
+(`dns_publier_refuse`, `dns_publier_echec`) aux valeurs normalisées, jamais de clé.
 
 ## License
 

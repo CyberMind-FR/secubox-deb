@@ -24,11 +24,14 @@ GK1, GK2 = "88.170.1.2", "82.67.100.75"
 class Faux:
     """Adaptateur simulé : rrsets par zone, écritures notées (nom, valeurs, ttl)."""
 
-    def __init__(self, domaines, enregistrements=None, muet=False):
+    def __init__(self, domaines, enregistrements=None, muet=False, casse_a=None, ttl_relu=None):
         self.domaines = domaines
         self.enregistrements = enregistrements or {}
         self.ecrits = []
+        self.effaces = []
         self.muet = muet
+        self.casse_a = casse_a                              # n° d'écriture (1, 2…) qui lève
+        self.ttl_relu = ttl_relu
 
     async def list_domains(self):
         return [{"name": d, "id": d, "status": "active"} for d in self.domaines]
@@ -38,15 +41,29 @@ class Faux:
 
     async def set_rrset(self, zone, nom, rtype, valeurs, ttl):
         self.ecrits.append((zone, nom, rtype, sorted(valeurs), ttl))
+        if self.casse_a == len(self.ecrits):
+            raise RuntimeError("Gandi API 500 : panne")
+        ttl = self.ttl_relu or ttl
         if self.muet:
             return {"success": True}
         reste = [r for r in self.enregistrements.get(zone, []) if not (r["name"] == nom and r["type"] == rtype)]
         self.enregistrements[zone] = reste + [{"name": nom, "type": rtype, "value": v, "ttl": ttl} for v in valeurs]
         return {"success": True}
 
+    async def delete_record(self, zone, record_id):
+        nom, rtype = record_id.rsplit("_", 1)
+        self.effaces.append((zone, nom))
+        self.enregistrements[zone] = [r for r in self.enregistrements.get(zone, [])
+                                      if not (r["name"] == nom and r["type"] == rtype)]
+        return True
+
 
 async def ecrire(adaptateur, zone, nom, valeurs, ttl):
     return await adaptateur.set_rrset(zone, nom, "A", valeurs, ttl)
+
+
+async def effacer(adaptateur, zone, nom):
+    return await adaptateur.delete_record(zone, f"{nom}_A")
 
 
 def a(nom, ip):
@@ -54,7 +71,8 @@ def a(nom, ip):
 
 
 def publier(g, domaine="gk1.secubox.in", ips=(GK1, GK2), connues=(GK1, GK2), zones=("secubox.in",), exact=False):
-    return asyncio.run(joker.publier([("df97", g)], domaine, list(ips), set(connues), ecrire, zones, exact=exact))
+    return asyncio.run(joker.publier([("df97", g)], domaine, list(ips), set(connues), ecrire, zones, exact=exact,
+                                     effacer=effacer))
 
 
 def test_adopte_l_existant_connu():
@@ -122,24 +140,67 @@ def test_nom_exact_sous_joker():
 
 
 def test_nom_exact_refuse_valeur_inconnue():
-    g = Faux(["secubox.in"], {"secubox.in": [a("livekit.gk1", "203.0.113.9")]})
+    g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", GK2), a("livekit.gk1", "203.0.113.9")]})
     with pytest.raises(joker.Refus, match="jamais écrasé"):
         publier(g, domaine="livekit.gk1.secubox.in", ips=[GK2], exact=True)
     assert g.ecrits == []
 
 
-@pytest.mark.parametrize("domaine", ["secubox.in", "*.gk1.secubox.in", "autre.fr"])
+@pytest.mark.parametrize("domaine", ["secubox.in", "*.gk1.secubox.in", "autre.fr", "www.secubox.in",
+                                     "mail.secubox.in", "gk2.secubox.in", "a.livekit.gk1.secubox.in"])
 def test_nom_exact_hors_forme(domaine):
-    g = Faux(["secubox.in"], {"secubox.in": []})
+    g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", GK2), a("*.gk2", GK2), a("*", GK2)]})
     with pytest.raises(joker.Refus):
         publier(g, domaine=domaine, ips=[GK2], exact=True)
     assert g.ecrits == []
 
 
 def test_nom_exact_d_un_autre_type_refuse():
-    g = Faux(["secubox.in"], {"secubox.in": [{"name": "livekit.gk1", "type": "CNAME", "value": "x.example."}]})
+    g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", GK2),
+                                             {"name": "livekit.gk1", "type": "CNAME", "value": "x.example."}]})
     with pytest.raises(joker.Refus, match="déjà utilisé"):
         publier(g, domaine="livekit.gk1.secubox.in", ips=[GK2], exact=True)
+
+
+@pytest.mark.parametrize("joker_", [[], [a("*.gk1", "203.0.113.9")], [a("*.gk1", GK2), a("*.gk1", "203.0.113.9")]])
+def test_nom_exact_exige_un_joker_du_parc(joker_):
+    g = Faux(["secubox.in"], {"secubox.in": list(joker_)})
+    with pytest.raises(joker.Refus, match="pas à nous"):
+        publier(g, domaine="livekit.gk1.secubox.in", ips=[GK2], exact=True)
+    assert g.ecrits == []
+
+
+def test_les_ip_publiees_ne_comptent_pas_comme_connues():
+    """Revue : publier [X] avec X déjà en place hors parc ne doit pas « adopter » X en l'ajoutant à la liste."""
+    g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", "93.184.216.34")]})
+    with pytest.raises(joker.Refus, match="jamais écrasé"):
+        publier(g, ips=[GK2, "93.184.216.34"], connues=())
+    assert g.ecrits == []
+
+
+def test_sans_ip_connue_seuls_des_noms_neufs():
+    assert publier(Faux(["secubox.in"], {"secubox.in": []}), connues=())["etat"] == "cree"
+    g = Faux(["secubox.in"], {"secubox.in": [a("gk1", GK2)]})
+    with pytest.raises(joker.Refus):
+        publier(g, connues=())
+    assert g.ecrits == []
+
+
+def test_retour_arriere_si_la_seconde_ecriture_echoue():
+    """1re écriture « gk1 » (existait vers gk2) faite, 2e « *.gk1 » (neuf) en panne : gk1 rétabli, *.gk1 effacé."""
+    g = Faux(["secubox.in"], {"secubox.in": [a("gk1", GK2)]}, casse_a=2)
+    with pytest.raises(joker.Echec, match="rétabli"):
+        publier(g)
+    assert g.ecrits[2] == ("secubox.in", "gk1", "A", [GK2], 300)
+    assert ("secubox.in", "*.gk1") in g.effaces
+    assert joker._a(g.enregistrements["secubox.in"], "gk1") == {GK2}
+    assert joker._a(g.enregistrements["secubox.in"], "*.gk1") == set()
+
+
+def test_ttl_relu_different_echoue():
+    g = Faux(["secubox.in"], {"secubox.in": []}, ttl_relu=3600)
+    with pytest.raises(joker.Echec):
+        publier(g)
 
 
 # --- verbe CLI -------------------------------------------------------------------------------------------------------
@@ -147,7 +208,12 @@ def test_nom_exact_d_un_autre_type_refuse():
 CLI = COMP / "sbin" / "secubox-dns-joker"
 
 
-def _lancer(capsys, argv, faux):
+def _lancer(capsys, argv, faux, tmp_path=None, monkeypatch=None, toml=None):
+    if monkeypatch is not None:
+        f = tmp_path / "hisper.toml"
+        if toml is not None:
+            f.write_text(toml)
+        monkeypatch.setenv("SECUBOX_HISPER_TOML", str(f))
     chargeur = importlib.machinery.SourceFileLoader("secubox_dns_joker", str(CLI))
     spec = importlib.util.spec_from_loader("secubox_dns_joker", chargeur)
     mod = importlib.util.module_from_spec(spec)
@@ -162,29 +228,50 @@ def _lancer(capsys, argv, faux):
     return code, json.loads(capsys.readouterr().out), audits
 
 
-def test_cli_publier_et_audit(capsys):
+PARC = f'[parc]\nips_wan = ["{GK1}", "{GK2}"]\nzones = ["secubox.in"]\n'
+
+
+def test_cli_publier_et_audit(capsys, tmp_path, monkeypatch):
     g = Faux(["secubox.in"], {"secubox.in": [a("gk1", GK2), a("*.gk1", GK2)]})
-    code, sortie, audits = _lancer(capsys, ["publier", "gk1.secubox.in", f"{GK1},{GK2}", "secubox.in",
-                                            "--connues", f"{GK2}"], g)
+    code, sortie, audits = _lancer(capsys, ["publier", "gk1.secubox.in", f"{GK1},{GK2}", "secubox.in"], g,
+                                   tmp_path, monkeypatch, PARC)
     assert code == 0 and sortie["etat"] == "modifie"
     assert audits[0][0] == "dns_publier" and "api_key" not in json.dumps(audits)
 
 
-def test_cli_nom_exact(capsys):
-    g = Faux(["secubox.in"], {"secubox.in": []})
-    code, sortie, _ = _lancer(capsys, ["publier", "--nom", "livekit.gk1.secubox.in", GK2, "secubox.in",
-                                       "--connues", GK2], g)
+def test_cli_nom_exact(capsys, tmp_path, monkeypatch):
+    g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", GK1)]})
+    code, sortie, _ = _lancer(capsys, ["publier", "--nom", "livekit.gk1.secubox.in", GK2, "secubox.in"], g,
+                              tmp_path, monkeypatch, PARC)
     assert code == 0 and sortie["noms"] == ["livekit.gk1"] and len(g.ecrits) == 1
 
 
-def test_cli_refus_code_3(capsys):
+def test_cli_refus_code_3(capsys, tmp_path, monkeypatch):
     g = Faux(["secubox.in"], {"secubox.in": [a("*.gk1", "203.0.113.9")]})
-    code, _, audits = _lancer(capsys, ["publier", "gk1.secubox.in", GK2, "secubox.in", "--connues", GK2], g)
+    code, _, audits = _lancer(capsys, ["publier", "gk1.secubox.in", GK2, "secubox.in"], g, tmp_path, monkeypatch, PARC)
     assert code == 3 and g.ecrits == [] and audits[0][0] == "dns_publier_refuse"
 
 
+def test_cli_toml_absent_aucune_ip_connue(capsys, tmp_path, monkeypatch):
+    g = Faux(["secubox.in"], {"secubox.in": [a("gk1", GK2)]})
+    code, _, _ = _lancer(capsys, ["publier", "gk1.secubox.in", GK1, "secubox.in"], g, tmp_path, monkeypatch)
+    assert code == 3 and g.ecrits == []
+
+
+def test_cli_zone_hors_toml_refusee(capsys, tmp_path, monkeypatch):
+    g = Faux(["secubox.in", "maegia.tv"], {"maegia.tv": []})
+    code, sortie, _ = _lancer(capsys, ["publier", "gk1.maegia.tv", GK2, "maegia.tv"], g, tmp_path, monkeypatch, PARC)
+    assert code == 3 and "hisper.toml" in sortie["erreur"] and g.ecrits == []
+
+
+def test_cli_audit_normalise(capsys, tmp_path, monkeypatch):
+    code, _, audits = _lancer(capsys, ["publier", "gk1.secubox.in", "x" * 500 + "," + GK2, "secubox.in"],
+                              Faux(["secubox.in"], {"secubox.in": []}), tmp_path, monkeypatch, PARC)
+    assert code == 3 and audits[0][1]["ips"] == ["invalide", GK2]
+
+
 @pytest.mark.parametrize("argv", [["publier", "gk1.secubox.in", GK2], ["publier", "gk1.secubox.in", GK2, "secubox.in",
-                                                                         "--connues"],
+                                                                         "--connues", GK2],
                                   ["publier", "--nom", "gk1.secubox.in", GK2, "secubox.in", "--x", GK2]])
 def test_cli_usage(capsys, argv):
     code, sortie, _ = _lancer(capsys, argv, Faux(["secubox.in"]))
