@@ -1,3 +1,10 @@
+secubox-waf-ng (1.76.28-1~trixie1) trixie; urgency=medium
+
+  * Sites PHP (#4503) : la sonde d'en-têtes parle HTTPS (SNI = nom du site, certificat non vérifié) aux
+    origines en TLS (443, 8443) ; avant, elle échouait sans bruit (kforum/lgm.kerma.eu sur gk1).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 10:00:00 +0100
+
 secubox-waf-ng (1.76.27-1~trixie1) trixie; urgency=medium
 
   * GeoIP (#4501) : base pays tenue à jour dans /var/lib/GeoIP (DB-IP country lite ou MaxMind), lue par sbxwaf.
