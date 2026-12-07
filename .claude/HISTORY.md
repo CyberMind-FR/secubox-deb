@@ -9,6 +9,32 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-07 — Tri des issues ouvertes jusqu'à #4034 : livrées et déployées fermées
+
+- 437 issues classées par quatre agents (lecture seule ; PR fusionnées, versions installées sur gk2, HISTORY, code).
+  Fermées (livrées et déployées) :
+  closes #731, closes #863, closes #914, closes #1049, closes #1052, closes #1070, closes #1114, closes #1194,
+  closes #1221, closes #1225, closes #1227, closes #1268, closes #1288, closes #1290, closes #1293,
+  closes #1294, closes #1297, closes #1298, closes #1594, closes #1607, closes #1608, closes #1611,
+  closes #1616, closes #1766, closes #1802, closes #1829, closes #1836, closes #1875, closes #1895,
+  closes #1903, closes #1978, closes #1991, closes #1997, closes #2030, closes #2189, closes #2190,
+  closes #2191, closes #2212, closes #2251, closes #2253, closes #2371, closes #2725, closes #2728,
+  closes #2731, closes #2755, closes #2834, closes #2874, closes #2877, closes #2881, closes #2909,
+  closes #2915, closes #2923, closes #2940, closes #2962, closes #2996, closes #3093, closes #3100,
+  closes #3133, closes #3136, closes #3154, closes #3155, closes #3160, closes #3178, closes #3243,
+  closes #3253, closes #3254, closes #3256, closes #3259, closes #3279, closes #3295, closes #3320,
+  closes #3324, closes #3355, closes #3374, closes #3381, closes #3411, closes #3412, closes #3426,
+  closes #3428, closes #3431, closes #3467, closes #3470, closes #3509, closes #3535, closes #3548,
+  closes #3571, closes #3581, closes #3583, closes #3636, closes #3649, closes #3661, closes #3683,
+  closes #3688, closes #3691, closes #3692, closes #3720, closes #3721, closes #3725, closes #3732,
+  closes #3742, closes #3755, closes #3760, closes #3762, closes #3795, closes #3821, closes #3839,
+  closes #3862, closes #3890, closes #3896, closes #3901, closes #3907, closes #3916, closes #3922,
+  closes #3946, closes #3970.
+- Gardées ouvertes malgré une livraison : #3193 et #2845 (essai téléphone), #3079 et #3233 (flash complet non validé),
+  #3807 (activation limitée), #3741 (toolbox-ng 0.22.4 sur gk2, dépôt 0.23.1), #1196, #1308, #1315, #2192 (preuve
+  faible), #3986, #3990, #3992, #3995, #3999 (gk0 seulement, sans paquet). Obsolètes proposées au propriétaire : #1337,
+  #1338, #1339, #1340, #2954, #3378, #3462. Tableaux : tri-00..03.md (scratchpad de session).
+
 ## 2026-12-07 — DMZ : kforum.kerma.eu vers 10.6.2.30:8080 ; geste perdu pendant une application corrigé (ref #4505)
 
 - gk1 : entrée par nom `kforum-8080` (kforum.kerma.eu, 443 → http://10.6.2.30:8080) ajoutée puis activée par
