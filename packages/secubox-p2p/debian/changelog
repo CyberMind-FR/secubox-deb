@@ -1,3 +1,20 @@
+secubox-p2p (1.28.0-1~trixie1) trixie; urgency=medium
+
+  * Automesh #4562 (étapes 1 et 5), en OBSERVATION par défaut :
+    - sbx-mesh-liveness écrit aussi /run/secubox/p2p/wg-mesh-endpoints.json (endpoints vus
+      par wg-mesh, 0640 root:secubox) ;
+    - le maître ajoute à chaque pair de /master-link/pairs ce qui est PROUVÉ : site
+      (« maitre » si l'adresse vue est privée, sinon l'IP WAN vue), endpoint_lan (adresse
+      privée vue), endpoint_public (seulement si le port vu est le port d'écoute du pair) ;
+    - secubox-maillage-pairs choisit l'endpoint par pair : même site -> LAN, autre site ->
+      public prouvé, sinon aucun lien direct (rebond par le maître) ;
+    - [automesh] mode = "observation" (défaut) : comportement #3133 inchangé, rapport dans
+      le journal, /var/lib/secubox/p2p/automesh-observation.json et audit
+      automesh_observation au changement ; "actif" : applique, audits automesh_pair_ajoute /
+      automesh_pair_retire. Pair maître jamais touché, aucune interface montée/descendue.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 20:00:00 +0100
+
 secubox-p2p (1.27.0-1~trixie1) trixie; urgency=medium
 
   * secubox-relais-maillage joker-pousser [<domaine>] : recopie des jokers émis ici

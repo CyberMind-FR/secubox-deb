@@ -37,8 +37,14 @@ def _ipv4(valeur: Any) -> Optional[ipaddress.IPv4Address]:
         return None
 
 
-def valider_pair(p: Any, reseau: str = RESEAU_MAILLE) -> Optional[Dict[str, str]]:
-    """Pair normalisé {nom, mesh_ip, cle_publique, endpoint}, ou None si une seule valeur est douteuse."""
+def _ip_publique(ip: ipaddress.IPv4Address) -> bool:
+    """Adresse joignable sur Internet : globale (ni privée, ni partagée CGNAT, ni réservée, ni multidiffusion)."""
+    return ip.is_global and not ip.is_multicast and not any(ip in r for r in _PRIVES)
+
+
+def valider_pair(p: Any, reseau: str = RESEAU_MAILLE, accepte_public: bool = False) -> Optional[Dict[str, str]]:
+    """Pair normalisé {nom, mesh_ip, cle_publique, endpoint}, ou None si une seule valeur est douteuse.
+    Endpoint privé (LAN) seulement ; accepte_public=True admet aussi une IPv4 publique (#4562, endpoint prouvé)."""
     if not isinstance(p, dict):
         return None
     try:
@@ -63,7 +69,9 @@ def valider_pair(p: Any, reseau: str = RESEAU_MAILLE) -> Optional[Dict[str, str]
     hote, port = _ipv4(m.group(1)), int(m.group(2))
     if hote is None or not 1 <= port <= 65535:
         return None
-    if hote in net or not any(hote in r for r in _PRIVES):
+    if hote in net:
+        return None
+    if not any(hote in r for r in _PRIVES) and not (accepte_public and _ip_publique(hote)):
         return None
     return {"nom": nom, "mesh_ip": str(ip), "cle_publique": cle, "endpoint": f"{hote}:{port}"}
 
@@ -74,9 +82,11 @@ def _horodatage(valeur: Any) -> Optional[float]:
     return float(valeur)
 
 
-def liste_publiable(etat: dict, poignees: dict, maintenant: float, age_max_s: int = AGE_MAX_S) -> List[Dict[str, str]]:
+def liste_publiable(etat: dict, poignees: dict, maintenant: float, age_max_s: int = AGE_MAX_S,
+                    endpoints: Optional[dict] = None) -> List[Dict[str, str]]:
     """Les pairs vivants (poignée de main de moins de age_max_s), dédoublonnés par clé (la dernière entrée gagne),
-    triés par IP, au plus 32. Rôle pair : allowed_ips égal exactement à <mesh_ip>/32."""
+    triés par IP, au plus 32. Rôle pair : allowed_ips égal exactement à <mesh_ip>/32.
+    Avec endpoints (mesure `wg show endpoints`, #4562) : chaque pair porte en plus ce qui est PROUVÉ (preuve_site)."""
     if not isinstance(etat, dict) or not isinstance(poignees, dict):
         return []
     pairs = etat.get("peers")
@@ -95,14 +105,137 @@ def liste_publiable(etat: dict, poignees: dict, maintenant: float, age_max_s: in
         ts = _horodatage(poignees.get(p["cle_publique"]))
         if ts is None or not 0 <= maintenant - ts < age_max_s:
             continue
+        if isinstance(endpoints, dict):
+            p.update(preuve_site(endpoints.get(p["cle_publique"]), int(p["endpoint"].rsplit(":", 1)[1])))
         retenus[p["cle_publique"]] = p     # doublon de clé : la DERNIÈRE entrée (enrôlement le plus récent)
     liste = sorted(retenus.values(), key=lambda q: int(ipaddress.IPv4Address(q["mesh_ip"])))
     return liste[:MAX_PAIRS]
 
 
-def pairs_vivants(etat: dict, poignees: Optional[dict]) -> List[Dict[str, str]]:
+def pairs_vivants(etat: dict, poignees: Optional[dict], endpoints: Optional[dict] = None) -> List[Dict[str, str]]:
     """Enveloppe pour la route (horloge réelle). La route répond 503 sans mesure ; None reste sûr ici : personne."""
-    return liste_publiable(etat, poignees or {}, time.time())
+    return liste_publiable(etat, poignees or {}, time.time(), endpoints=endpoints)
+
+
+# --- #4562 : endpoint public constaté, site, choix d'endpoint par pair -----------------------------------------------
+# Le maître voit, pour chaque pair, l'adresse source de ses paquets (`wg show wg-mesh endpoints`, écrit par le minuteur
+# root sbx-mesh-liveness). C'est la seule preuve retenue :
+#   - adresse vue PRIVÉE  -> le pair est sur le réseau local du maître : site « maitre », endpoint LAN = l'adresse vue ;
+#   - adresse vue PUBLIQUE -> autre site, identifié par cette IP WAN ; l'endpoint public n'est PROUVÉ que si le port vu
+#     est le port d'écoute wg-mesh du pair (sinon le routeur a traduit le port : rien ne garantit l'entrée sur ce port).
+ENDPOINTS_CHEMIN = "/run/secubox/p2p/wg-mesh-endpoints.json"
+ENDPOINTS_AGE_MAX_S = 120
+SITE_MAITRE = "maitre"
+MODE_OBSERVATION, MODE_ACTIF = "observation", "actif"
+VOIE_LAN, VOIE_PUBLIC = "lan", "public"
+
+
+def _endpoint_v4(valeur: Any) -> Optional[tuple]:
+    """(IPv4Address, port) d'une chaîne « a.b.c.d:port » stricte, sinon None."""
+    if not isinstance(valeur, str):
+        return None
+    m = _ENDPOINT.fullmatch(valeur)
+    if not m:
+        return None
+    hote, port = _ipv4(m.group(1)), int(m.group(2))
+    if hote is None or not 1 <= port <= 65535:
+        return None
+    return hote, port
+
+
+def charger_endpoints(chemin: Any = None, maintenant: Optional[float] = None) -> Optional[Dict[str, str]]:
+    """Endpoints vus par wg-mesh {clé publique: "ip:port"}, ou None si la mesure manque ou date de plus de 120 s.
+    Toute entrée mal typée (clé, adresse IPv6, « (none) »…) est écartée en silence."""
+    import json
+    maintenant = time.time() if maintenant is None else maintenant
+    try:
+        doc = json.loads(Path(chemin or ENDPOINTS_CHEMIN).read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    ecrit = _horodatage(doc.get("written_at"))
+    if ecrit is None or not 0 <= maintenant - ecrit <= ENDPOINTS_AGE_MAX_S:
+        return None
+    brut = doc.get("endpoints")
+    if not isinstance(brut, dict):
+        return None
+    return {k: v for k, v in brut.items() if mesh.valid_wg_key(k) and _endpoint_v4(v) is not None}
+
+
+def preuve_site(vu: Any, port_ecoute: int) -> Dict[str, str]:
+    """Ce que l'endpoint vu prouve : {} (rien), {site: maitre, endpoint_lan}, {site: <ip wan>} ou
+    {site: <ip wan>, endpoint_public}."""
+    ep = _endpoint_v4(vu)
+    if ep is None:
+        return {}
+    hote, port = ep
+    if hote in ipaddress.ip_network(RESEAU_MAILLE):
+        return {}
+    if any(hote in r for r in _PRIVES):
+        return {"site": SITE_MAITRE, "endpoint_lan": f"{hote}:{port}"}
+    if not _ip_publique(hote):
+        return {}
+    preuve = {"site": str(hote)}
+    if port == port_ecoute:
+        preuve["endpoint_public"] = f"{hote}:{port}"
+    return preuve
+
+
+def _site(valeur: Any) -> Optional[str]:
+    if valeur == SITE_MAITRE:
+        return SITE_MAITRE
+    ip = _ipv4(valeur)
+    return str(ip) if ip is not None and _ip_publique(ip) else None
+
+
+def choisir_endpoints(liste: Any, moi: Any) -> Dict[str, Any]:
+    """Choix d'endpoint par pair, d'après la liste du maître (entrées brutes au format de l'état : name, public_key,
+    mesh_ip, site, endpoint_lan, endpoint_public).
+
+    - même site que moi -> endpoint LAN prouvé ; autre site -> endpoint public prouvé ;
+    - sinon (site inconnu, pas de preuve) -> écarté : aucun lien direct, le trafic reste au rebond par le maître.
+    Rend {"mon_site": str|None, "choix": [{nom, mesh_ip, cle_publique, endpoint, voie}], "ecartes": [{nom, motif}]}.
+    Mon site est celui de MA propre entrée dans la liste ; inconnu -> rien n'est choisi."""
+    res: Dict[str, Any] = {"mon_site": None, "choix": [], "ecartes": []}
+    if not isinstance(liste, list) or not isinstance(moi, str):
+        return res
+    for brut in liste:
+        if isinstance(brut, dict) and brut.get("public_key") == moi:
+            res["mon_site"] = _site(brut.get("site"))
+    vus = set()
+    for brut in liste:
+        if not isinstance(brut, dict):
+            continue
+        nom, cle = brut.get("name"), brut.get("public_key")
+        if cle == moi or not isinstance(nom, str) or not _NOM.fullmatch(nom) or not mesh.valid_wg_key(cle) or cle in vus:
+            continue
+        vus.add(cle)
+        site = _site(brut.get("site"))
+        if res["mon_site"] is None or site is None:
+            res["ecartes"].append({"nom": nom, "motif": "site inconnu"})
+            continue
+        voie, champ = (VOIE_LAN, "endpoint_lan") if site == res["mon_site"] else (VOIE_PUBLIC, "endpoint_public")
+        p = valider_pair({"name": nom, "public_key": cle, "mesh_ip": brut.get("mesh_ip"),
+                          "endpoint": brut.get(champ)}, accepte_public=(voie == VOIE_PUBLIC))
+        if p is None or (voie == VOIE_PUBLIC and any(_endpoint_v4(p["endpoint"])[0] in r for r in _PRIVES)):
+            res["ecartes"].append({"nom": nom, "motif": "même site sans endpoint LAN prouvé" if voie == VOIE_LAN
+                                   else "autre site sans endpoint public prouvé : rebond par le maître"})
+            continue
+        p["voie"] = voie
+        res["choix"].append(p)
+    return res
+
+
+def endpoints_perimes(etat: Any, choix: Any) -> List[str]:
+    """Clés des entrées directes dont l'endpoint diffère du choix (passage LAN <-> public) : retirées, puis réajoutées
+    au cycle suivant avec le bon endpoint."""
+    if not isinstance(etat, dict) or not isinstance(choix, list):
+        return []
+    voulu = {c.get("cle_publique"): c.get("endpoint") for c in choix if isinstance(c, dict)}
+    return [e["public_key"] for e in etat.get("peers") or []
+            if isinstance(e, dict) and e.get("direct") is True and isinstance(e.get("public_key"), str)
+            and e["public_key"] in voulu and e.get("endpoint") != voulu[e["public_key"]]]
 
 
 # --- côté pair : calcul des liens directs (logique pure : ni fichier, ni réseau, ni horloge) ------------------------
@@ -129,7 +262,8 @@ def etat_direct(e: Any) -> str:
     return ACTIF if isinstance(e, dict) and e.get("direct_etat") == ACTIF else SONDE
 
 
-def calculer(etat: Any, liste: Any, poignees: Any, maintenant: float, delai_poignee_s: int = 180) -> Dict[str, Any]:
+def calculer(etat: Any, liste: Any, poignees: Any, maintenant: float, delai_poignee_s: int = 180,
+             accepte_public: bool = False) -> Dict[str, Any]:
     """Décide des liens directs : « sonde puis promotion ».
 
     - ajouts : pair listé par le maître et inconnu ici -> nouvelle SONDE (clé + endpoint, sans AllowedIPs : elle ne
@@ -168,7 +302,7 @@ def calculer(etat: Any, liste: Any, poignees: Any, maintenant: float, delai_poig
             ips_prises.add(e["mesh_ip"])
     valides: Dict[str, Dict[str, str]] = {}
     for brut in liste if isinstance(liste, list) else []:
-        p = valider_pair(brut)
+        p = valider_pair(brut, accepte_public=accepte_public)
         if p is None or p["cle_publique"] == moi or p["cle_publique"] in cles_fixes:
             continue
         ai = brut.get("allowed_ips")
@@ -254,7 +388,7 @@ def appliquer(etat: Any, calcul: Any, maintenant: float) -> dict:
         if not isinstance(a, dict):
             continue
         p = valider_pair({"name": a.get("nom"), "public_key": a.get("cle_publique"),
-                          "mesh_ip": a.get("mesh_ip"), "endpoint": a.get("endpoint")})
+                          "mesh_ip": a.get("mesh_ip"), "endpoint": a.get("endpoint")}, accepte_public=True)
         if p is None or p["cle_publique"] in cles or p["mesh_ip"] in ips:
             continue
         cles.add(p["cle_publique"])

@@ -283,6 +283,24 @@ puis toutes les minutes, ±10 s ; charge sur le maître : au plus 32 requêtes p
 - Variables `SBX_PAIRS_*` (dont `SBX_PAIRS_MAITRE_URL`) : réservées aux tests ; ne jamais les poser en production,
   `SBX_PAIRS_MAITRE_URL` remplaçant l'adresse du maître.
 
+### Choix d'endpoint par pair, automesh (#4562, étapes 1 et 5)
+
+- Preuve (maître) : `sbx-mesh-liveness` (root) dépose `wg show wg-mesh endpoints` dans
+  `/run/secubox/p2p/wg-mesh-endpoints.json` (0640 root:secubox, mesure de 120 s au plus). La route
+  `/master-link/pairs` ajoute alors à chaque pair, champs absents sans mesure : `site` (`"maitre"` si l'adresse vue
+  est privée, sinon l'IP WAN vue), `endpoint_lan` (l'adresse privée vue), `endpoint_public` (l'adresse publique vue,
+  **seulement si le port vu est le port d'écoute wg-mesh du pair** : un port traduit par le routeur ne prouve rien).
+- Choix (pair, `pairs_directs.choisir_endpoints`) : mon site = celui de ma propre entrée dans la liste ; même site →
+  `endpoint_lan` ; autre site → `endpoint_public` ; sinon **aucun lien direct** (le trafic reste au rebond par le
+  maître). Validation stricte (`re.fullmatch`), entrée mal typée écartée.
+- Réglage `/etc/secubox/p2p.toml`, `[automesh] mode` : `"observation"` (défaut, toute autre valeur comprise) laisse le
+  comportement #3133 inchangé et rapporte ce que le choix ajouterait/retirerait : journal, fichier
+  `/var/lib/secubox/p2p/automesh-observation.json`, audit `automesh_observation` quand le rapport change ;
+  `"actif"` applique le choix (un lien dont l'endpoint change est retiré puis réajouté au cycle suivant), audits
+  `automesh_pair_ajoute` / `automesh_pair_retire`. Site local inconnu (maître ancien, sans mesure) : rétrogradations
+  seulement. `etat` montre `automesh_mode` et le dernier rapport.
+- Jamais : clé privée échangée, pair maître touché, interface montée/descendue, MTU.
+
 ## Nœud distant, hors du LAN (#3742)
 
 Un nœud placé dans une autre maison (derrière une autre box) joint le maître par Internet (`sbx-mesh-join admin.gk2.secubox.in

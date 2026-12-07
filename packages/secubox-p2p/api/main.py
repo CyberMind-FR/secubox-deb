@@ -3193,7 +3193,9 @@ async def ml_pairs():
     poignees = mesh.load_handshakes()
     if poignees is None:
         raise HTTPException(status_code=503, detail="mesure des poignées indisponible")
-    return {"version": 1, "pairs": pairs_directs.pairs_vivants(get_wg_mesh_config(), poignees)}
+    # #4562 : endpoints vus (mesure root, 120 s au plus) -> site et endpoints PROUVÉS ; sans mesure, champs absents.
+    return {"version": 1, "pairs": pairs_directs.pairs_vivants(get_wg_mesh_config(), poignees,
+                                                              pairs_directs.charger_endpoints())}
 
 
 @app.get("/master-link/peers", dependencies=[Depends(require_lecture)])
