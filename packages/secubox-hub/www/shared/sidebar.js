@@ -922,6 +922,14 @@
             document.head.appendChild(link);
         });
 
+        // 1a. Favicon = le dé qui tourne (#4561), une seule fois ; le Hall public garde le sien (favicon-de.js l'exclut).
+        if (!document.querySelector('script[src="/shared/favicon-de.js"]')) {
+            var scFav = document.createElement('script');
+            scFav.src = '/shared/favicon-de.js';
+            scFav.async = true;
+            document.head.appendChild(scFav);
+        }
+
         // 1b. PAGES AURORA (#2733) : le cadre (barre latérale, menu du haut, barre du bas) prend le profil Aurora. La feuille vient EN DERNIER (après hybrid-skin.css
         // et ses !important) et remplace les styles en ligne ci-dessous (4 et 5), qu'aucune feuille ne peut battre. Les anciennes pages « hybrid-dark » gardent tout.
         marquerAurora();
