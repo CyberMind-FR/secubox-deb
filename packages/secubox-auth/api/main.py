@@ -28,6 +28,7 @@ from api import ntp_health
 from api import console as _console
 from api import delegation as _deleg
 from api import coffre_connexion as _coffre
+from api import sessions_admin as _sessions_admin
 
 app = FastAPI(title="secubox-auth", version="2.0.0", root_path="/api/v1/auth")
 
@@ -224,6 +225,8 @@ def _on_session_event(event: str, username: str, details: dict) -> None:
             "expires": int(time.time()) + details.get("expires_in", 86400),
             "type": "jwt",
         }
+        if details.get("otp"):
+            ligne["otp"] = str(details["otp"])[:40]   # second facteur à l'ouverture (#4547)
         _muter_sessions(lambda rows: rows + [ligne])
 
 
@@ -856,7 +859,7 @@ def _login_mfa(req: _MfaIn, request: _Request, response: _Response):
     _set_session_cookie(response, tok, request=request)  # SSO-lite (#400, #1723)
     ip, ua = _client_meta(request)
     _on_session_event("login_success", username, {"jti": jti, "expires_in": 86400,
-                                                  "ip": ip, "user_agent": ua})
+                                                  "ip": ip, "user_agent": ua, "otp": "exigé"})
     _users_engine.touch_last_login(username)
     return {"access_token": tok, "token_type": "bearer", "expires_in": 86400}
 
@@ -1320,22 +1323,36 @@ async def status(user=Depends(require_jwt)):
 
 @router.get("/sessions")
 async def sessions(user=Depends(require_jwt)):
-    """Get active sessions."""
-    now = int(time.time())
-    all_sessions = _load(_SESSIONS_FILE, [])
-    active = []
+    """Sessions ouvertes, sans jeton ni identifiant complet (#4547)."""
+    actives = _sessions_admin.vue(_load(_SESSIONS_FILE, []), user.get("jti"))
+    for s in actives:
+        s["remaining_human"] = str(timedelta(seconds=s["remaining_seconds"]))
+    return {"sessions": actives, "count": len(actives)}
 
-    for s in all_sessions:
-        if s.get("expires", 0) > now:
-            session = s.copy()
-            session["remaining_seconds"] = s.get("expires", 0) - now
-            session["remaining_human"] = str(timedelta(seconds=session["remaining_seconds"]))
-            active.append(session)
 
-    return {
-        "sessions": active,
-        "count": len(active)
-    }
+@router.post("/sessions/{ref}/revoquer")
+async def revoquer_session(ref: str, user=Depends(require_jwt)):
+    """Révoque UNE session par son identifiant tronqué ; audité dans /var/log/secubox/audit.log (#4547)."""
+    trouvees = _sessions_admin.trouver(_read_sessions(), ref)
+    if not trouvees:
+        raise HTTPException(status_code=404, detail="Session introuvable")
+    if len(trouvees) > 1:
+        raise HTTPException(status_code=409, detail="Identifiant ambigu")
+    cible = trouvees[0]
+    sid = cible["id"]
+    _muter_sessions(lambda rows: [r for r in rows if r.get("id") != sid])
+    champs = {"acteur": user.get("sub"), "session": _sessions_admin.ref(sid), "compte": cible.get("username"),
+              "ip": cible.get("ip"), "propre_session": sid == user.get("jti")}
+    audite = True
+    try:
+        _comptes_admin.auditer("session_revoquee", **champs)
+    except OSError as exc:
+        # Une révocation ne se bloque pas faute de journal : elle reste au journal d'authentification.
+        audite = False
+        logging.getLogger("secubox.auth").warning("audit.log non écrit (%s)", type(exc).__name__)
+    _append_audit("session_revoquee", str(user.get("sub", "")), champs)
+    stats_cache.clear()
+    return {"success": True, "revoked": _sessions_admin.ref(sid), "audit": audite}
 
 
 @router.get("/sessions/stats")
@@ -1555,24 +1572,15 @@ async def delete_voucher(code: str, user=Depends(require_jwt)):
 
 @router.post("/revoke_session")
 async def revoke_session(session_id: str, user=Depends(require_jwt)):
-    """Revoke a session."""
-    sessions = _load(_SESSIONS_FILE, [])
-    original_count = len(sessions)
-    revoked_session = next((s for s in sessions if s.get("id") == session_id), None)
-    sessions = [s for s in sessions if s.get("id") != session_id]
-
-    if len(sessions) < original_count:
-        _save(_SESSIONS_FILE, sessions)
-        _record_event("session_revoked", {
-            "session_id": session_id,
-            "by": user.get("sub"),
-            "session_type": revoked_session.get("type") if revoked_session else "unknown"
-        })
-        await _notify_webhooks("session_revoked", {"session_id": session_id})
-        stats_cache.clear()
-        return {"success": True, "revoked": session_id}
-
-    return {"success": False, "error": "Session not found"}
+    """Ancienne route (identifiant complet), conservée ; passe par l'écrivain verrouillé et l'audit (#4547)."""
+    cible = next((s for s in _read_sessions() if s.get("id") == session_id), None)
+    if not cible:
+        return {"success": False, "error": "Session not found"}
+    resultat = await revoquer_session(_sessions_admin.ref(session_id), user)
+    _record_event("session_revoked", {"session_id": _sessions_admin.ref(session_id), "by": user.get("sub"),
+                                      "session_type": cible.get("type", "unknown")})
+    await _notify_webhooks("session_revoked", {"session_id": _sessions_admin.ref(session_id)})
+    return {"success": True, "revoked": resultat["revoked"]}
 
 
 @router.post("/set_provider")

@@ -27,9 +27,9 @@ def test_page_autonome_sans_dialogue_natif_ni_secret():
 
 
 def test_routes_lues_et_ecriture_de_revocation_inchangee():
-    for r in ("'/status'", "'/sessions'", "'/oauth_providers'", "/revoke_session?session_id="):
+    for r in ("'/status'", "'/sessions'", "'/oauth_providers'", "/revoquer"):
         assert r in SRC
-    assert SRC.count("ecrire('") == 1 and "ecrire('POST', '/revoke_session" in SRC
+    assert SRC.count("ecrire('") == 1 and "ecrire('POST', '/sessions/'" in SRC  # #4547 : /sessions/<ref>/revoquer
     # routes et champs inexistants de l'ancienne page
     assert "'/providers'" not in SRC and "logins_today" not in SRC
 

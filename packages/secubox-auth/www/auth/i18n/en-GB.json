@@ -1,1 +1,8 @@
-{}
+{
+  "col.client": "Device",
+  "col.otp": "2FA",
+  "sess.vous": "YOUR SESSION",
+  "otp.oui": "YES",
+  "otp.non": "NO",
+  "otp.inconnu": "Unknown: session opened before second-factor tracking"
+}
