@@ -109,3 +109,11 @@ mémoire.
 - `analyse/archives/<sha256>.zip` : l'échantillon + `RAPPORT.md` (rapport SOC complété : origine, campagnes, EVID,
   scripts liés, ban, versions). Le zip du collecteur n'est jamais réécrit. Tout `RAPPORT.md` est regénéré quand le
   rapport change.
+
+## HoneyEvent v1 (#4570, HG-01)
+
+Contrat d'événement commun à tous les leurres : `docs/sas/HONEYEVENT.md`. Bibliothèque `sas_analyse/honeyevent.py`
+(validation, forme canonique, empreinte chaînée sur le modèle de la chaîne EVID, adaptateurs en lecture de l'ancien
+JSONL du sas, des lignes `sbx-authwatch` et de `preuve.json`) ; schéma `/usr/share/secubox/sas-analyse/honeyevent-1.schema.json`.
+Jumeau Go : `secubox-sas-telnet/honeyevent`. Aucune API ni aucun fichier écrit ne change dans ce lot.
+`python3 -I -m sas_analyse.honeyevent {sas|authwatch|preuve|valider} <fichier> [site]` (lecture seule).

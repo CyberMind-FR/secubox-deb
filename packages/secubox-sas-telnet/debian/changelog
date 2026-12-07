@@ -1,3 +1,12 @@
+secubox-sas-telnet (0.8.3-1~trixie1) trixie; urgency=medium
+
+  * HoneyEvent v1 (#4570, HG-01 de #4569) : paquet Go honeyevent/ (validation, forme canonique, empreinte
+    chaînée, adaptateurs de l'ancien JSONL du sas, de sbx-authwatch et de preuve.json), mêmes octets que le jumeau
+    Python de secubox-sas-analyse (vecteurs partagés). Bibliothèque seulement : aucun binaire ni format d'écriture
+    changé (ref #4570).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 13:49:09 +0100
+
 secubox-sas-telnet (0.8.2-1~trixie1) trixie; urgency=medium
 
   * Catalogue des modules du leurre (#4525) : GET /modules, geste POST /module/<nom> ; interrupteur SSH dans la vue Captures, extensible aux futurs leurres.

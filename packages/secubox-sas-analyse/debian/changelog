@@ -1,3 +1,13 @@
+secubox-sas-analyse (0.1.12-1~trixie1) trixie; urgency=medium
+
+  * HoneyEvent v1 (#4570, HG-01 de #4569) : contrat d'événement commun à tous les leurres. Bibliothèque
+    sas_analyse/honeyevent.py (validation, forme canonique, empreinte chaînée réutilisant la chaîne EVID #4463,
+    adaptateurs en lecture de l'ancien JSONL du sas telnet/SSH, des lignes sbx-authwatch du journal de menaces et
+    de preuve.json) ; schéma installé dans /usr/share/secubox/sas-analyse/honeyevent-1.schema.json. Aucun
+    changement de ce qu'écrivent les capteurs ni des API (ref #4570).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 13:49:09 +0100
+
 secubox-sas-analyse (0.1.11-1~trixie1) trixie; urgency=medium
 
   * scripts reçus par les leurres archivés comme les binaires (commandes, contenus écrits par echo/printf/heredoc,
