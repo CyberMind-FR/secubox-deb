@@ -1,3 +1,15 @@
+secubox-dmz (0.4.1-1~trixie1) trixie; urgency=medium
+
+  * Verbe `secubox-dmzctl reexaminer <acteur> <nom>` : un nom refusé (DNS corrigé depuis) repasse en candidat sans
+    attendre RETENTE_REFUS_S (6 h) ni éditer etat.json ; nom validé (NOM_RE), présent dans l'état ; "examine" et
+    "dns" retirés, état écrit atomiquement, audit dmz_reexamen (nom, ancien état, motif précédent), examen lancé
+    (secubox-dmz-domaines.service, sans attendre). Route POST /api/v1/dmz/reexaminer (require_jwt), nouvelle ligne
+    sudoers à argv `reexaminer * *` (acteur et nom revalidés par le ctl). Page : bouton « Réexaminer » avec
+    confirmation sur chaque nom refusé, motif et heure de la prochaine tentative automatique ; catalogues en-US,
+    de-DE, es-ES, it-IT (ref #4558).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 18:00:00 +0100
+
 secubox-dmz (0.4.0-1~trixie1) trixie; urgency=medium
 
   * Portée par vhost (redirection par nom) : `portee = ["wan", "lan", "maillage"]` (défaut ["wan"], comportement

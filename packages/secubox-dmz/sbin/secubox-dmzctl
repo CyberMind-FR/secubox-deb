@@ -24,7 +24,8 @@ future page de suivi, #4482). Trois sortes :
 Garde publique : HAProxy refuse (403), depuis une source non privée ou depuis la passerelle, tout nom qui n'est pas
 un nom DMZ servi (hotes-dmz.lst, lu par haproxyctl generate). Administration et SSH ne sont jamais ouverts côté WAN.
 
-Verbes : verifier | appliquer | domaines | etat | retirer | releve | modifier <acteur> | revenir <acteur>.
+Verbes : verifier | appliquer | domaines | etat | retirer | releve | modifier <acteur> | revenir <acteur>
+| reexaminer <acteur> <nom> (nom refusé remis candidat, examen lancé tout de suite, #4558).
 Chaque geste est écrit dans /var/log/secubox/audit.log. `releve` (lecture seule) et `modifier`/`revenir` (double tampon
 du réglage) servent la page de suivi (#4482), appelés par sudo depuis l'API secubox-dmz.
 """
@@ -1542,7 +1543,8 @@ def cmd_releve() -> int:
         r = redirection_du_nom(reglage, nom) if reglage else None
         dns = d.get("dns") if isinstance(d.get("dns"), dict) else None
         certs[nom] = {"etat": d.get("etat"), "source": d.get("source"), "motif": str(d.get("motif", ""))[:300],
-                      "depuis": d.get("depuis"), "fin": certificat_fin(nom) if d.get("etat") == "servi" else None,
+                      "examine": d.get("examine") if isinstance(d.get("examine"), (int, float)) else None,
+                      "retente_s": RETENTE_REFUS_S, "depuis": d.get("depuis"), "fin": certificat_fin(nom) if d.get("etat") == "servi" else None,
                       "redirection": r["id"] if r else None, "port": port_source(r) if r else None,
                       "protocole": ("https" if est_https(r) else "http") if r else None,
                       "dns": {k: dns.get(k) for k in ("a", "aaaa", "attendu", "ok", "motif", "verifie", "a_creer")}
@@ -1764,6 +1766,31 @@ def cmd_revenir(argv: list[str]) -> int:
     return 0
 
 
+def cmd_reexaminer(argv: list[str]) -> int:
+    """Remet un nom refusé en candidat (sans attendre RETENTE_REFUS_S) et lance l'examen (#4558)."""
+    if len(argv) != 4:
+        raise Erreur("usage : reexaminer <acteur> <nom>")
+    acteur, nom = argv[2], argv[3]
+    if not ACTEUR_RE.fullmatch(acteur):
+        raise Erreur("acteur invalide")
+    if not NOM_RE.fullmatch(nom) or not nom_valide(nom):
+        raise Erreur("nom invalide")
+    etat = etat_lire()
+    d = etat["domaines"].get(nom)
+    if not isinstance(d, dict):
+        raise Erreur(f"nom inconnu : {nom} n'est pas dans l'état DMZ")
+    ancien, motif = d.get("etat"), str(d.get("motif", ""))[:300]
+    d["etat"] = "candidat"
+    d.pop("examine", None)
+    d.pop("dns", None)
+    etat_ecrire(etat)
+    audit("dmz_reexamen", acteur=acteur, nom=nom, ancien_etat=ancien, motif_precedent=motif)
+    lancer(["systemctl", "start", "--no-block", "secubox-dmz-domaines.service"], timeout=30, check=False)
+    log(f"{nom} : remis en candidat par {acteur}, examen lancé")
+    print(json.dumps({"ok": True, "nom": nom}))
+    return 0
+
+
 PASSES_MAX = 3
 
 
@@ -1799,7 +1826,8 @@ def main(argv: list[str]) -> int:
     verbe = argv[1] if len(argv) > 1 else ""
     verbes = {"verifier": cmd_verifier, "appliquer": cmd_appliquer, "domaines": cmd_domaines,
               "etat": cmd_etat, "retirer": cmd_retirer, "releve": cmd_releve,
-              "modifier": lambda: cmd_modifier(argv), "revenir": lambda: cmd_revenir(argv)}
+              "modifier": lambda: cmd_modifier(argv), "revenir": lambda: cmd_revenir(argv),
+              "reexaminer": lambda: cmd_reexaminer(argv)}
     if verbe not in verbes:
         print(__doc__)
         return 2
