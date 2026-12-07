@@ -91,6 +91,11 @@ def env(tmp_path, monkeypatch):
     e.poignees.write_text(json.dumps({"written_at": time.time(), "handshakes": {}}))
     # #4562 : jamais le rapport d'observation réel ; dossier absent = rapport non écrit, donc aucun audit d'observation
     monkeypatch.setenv("SBX_PAIRS_OBSERVATION", str(tmp_path / "absent" / "automesh-observation.json"))
+    # #4562 : jamais les fichiers réels de la box ; garde du mode actif neutralisée (ses tests la réactivent)
+    monkeypatch.setenv("SBX_PAIRS_ENDPOINTS", str(tmp_path / "endpoints-absent.json"))
+    monkeypatch.setenv("SBX_PAIRS_ROUTES", str(tmp_path / "routes-absent"))
+    monkeypatch.setenv("SBX_PAIRS_RETOUR", str(tmp_path / "automesh-retour.json"))
+    monkeypatch.setenv("SBX_PAIRS_GARDE", "hors")
 
     def poignees(**par_cle):
         e.poignees.write_text(json.dumps({"written_at": time.time(), "handshakes": par_cle}))
@@ -531,7 +536,7 @@ def test_rendu_wg_conf_sonde_puis_actif(env):
 def test_conditionnement():
     svc = (RACINE / "systemd" / "secubox-maillage-pairs.service").read_text()
     assert "Type=oneshot" in svc and "ExecStart=/usr/sbin/secubox-maillage-pairs synchroniser" in svc
-    assert "After=wg-quick@wg-mesh.service" in svc and "TimeoutStartSec=2min" in svc
+    assert "After=wg-quick@wg-mesh.service" in svc and "TimeoutStartSec=4min" in svc
     for d in ("User=secubox", "Group=secubox", "NoNewPrivileges=yes", "ProtectSystem=strict",
               "ReadWritePaths=/var/lib/secubox/p2p /var/log/secubox", "ProtectHome=yes", "PrivateTmp=yes",
               "RestrictAddressFamilies=AF_INET AF_UNIX", "IPAddressDeny=any", "IPAddressAllow=10.10.0.0/24 localhost"):

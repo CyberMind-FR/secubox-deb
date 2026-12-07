@@ -371,12 +371,16 @@ def preparer_pair(etat: dict, genkey, pubkey) -> tuple:
     return etat, etat["public_key"]
 
 
-def appliquer_offre(etat: dict, offre: dict, adresse_maitre: str) -> dict:
+def appliquer_offre(etat: dict, offre: dict, adresse_maitre: str, reseaux=None) -> dict:
     """Monte le cote pair du tunnel d'apres l'offre du maitre (#2885).
 
     Tout ce qui finit dans le fichier wg-quick est valide d'abord : cle, port,
     adresse et reseau. Un maitre fautif ne doit pas pouvoir y injecter de ligne.
-    ValueError sinon."""
+    ValueError sinon.
+
+    #4562 : `reseaux` (réseaux directement reliés du pair, endpoint_maitre.reseaux_locaux) donné -> l'endpoint du
+    maître vient de endpoint_maitre.endpoint_pour_jonction : LAN seulement sur le même site, sinon son annonce
+    publique. None : comportement d'avant (adresse jointe), gardé pour les appelants qui ne savent pas."""
     import ipaddress
     if not valid_wg_key(offre.get("master_public_key")):
         raise ValueError("cle publique du maitre invalide")
@@ -386,14 +390,22 @@ def appliquer_offre(etat: dict, offre: dict, adresse_maitre: str) -> dict:
     adresse = str(ipaddress.ip_interface(str(offre.get("address", ""))))
     reseau = str(ipaddress.ip_network(str(offre.get("network", "")), strict=False))
     hote_maitre = str(ipaddress.ip_address(str(offre.get("master_mesh_ip", ""))))
-    hote = f"[{adresse_maitre}]" if ":" in adresse_maitre else adresse_maitre
+    if reseaux is not None:
+        from . import endpoint_maitre
+        endpoint = endpoint_maitre.endpoint_pour_jonction(offre, adresse_maitre, reseaux)
+    else:
+        hote = f"[{adresse_maitre}]" if ":" in adresse_maitre else adresse_maitre
+        endpoint = f"{hote}:{port}"
     etat = dict(etat)
     etat.update({
         "address": adresse, "network": reseau, "role": "peer", "enabled": True,
         "peers": [{"public_key": offre["master_public_key"],
-                   "endpoint": f"{hote}:{port}", "allowed_ips": reseau,
+                   "endpoint": endpoint, "allowed_ips": reseau,
                    "mesh_ip": hote_maitre, "name": "master"}],
     })
+    if reseaux is not None:
+        # #4259/#4562 : l'annonce publique reste connue (repli de sbx-mesh-reresolve), LAN compris
+        completer_annonce(etat, offre.get("master_endpoint_public") or offre.get("master_endpoint"))
     return etat
 
 

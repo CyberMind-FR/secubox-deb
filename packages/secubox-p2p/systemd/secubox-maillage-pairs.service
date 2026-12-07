@@ -9,7 +9,8 @@ After=wg-quick@wg-mesh.service
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/secubox-maillage-pairs synchroniser
-TimeoutStartSec=2min
+# #4562 : la garde du mode actif attend jusqu'à 90 s le retour du maître.
+TimeoutStartSec=4min
 # Sans privilège : l'application passe par sbx-mesh-up (root), déclenché par secubox-p2p-mesh.path.
 User=secubox
 Group=secubox

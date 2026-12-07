@@ -44,7 +44,7 @@ except ImportError:
     async def require_jwt():
         return {"sub": "admin"}
 
-from . import mesh, registry, annuaire_client, dht, federation, masterlink, automesh, jetons, ancre, pairs_directs, pairs_enroles, oubli, sonde
+from . import mesh, registry, annuaire_client, dht, federation, masterlink, automesh, jetons, ancre, pairs_directs, pairs_enroles, oubli, sonde, endpoint_maitre
 from secubox_core.auth import require_lecture, SESSION_COOKIE, _bearer
 from secubox_core.crypto.empreinte import ident
 
@@ -3415,6 +3415,10 @@ async def _rejoindre_maitre(master_addr: str, token: str) -> Dict:
     url = _url_jonction(master_addr)
     # #2885 : la cle du pair part avec la demande, sinon le maitre l'inscrit sans tunnel.
     corps = {"token": token, "fingerprint": my_fp, "hostname": my_hostname, "address": my_addr}
+    # #4562 : maître hors de nos réseaux directement reliés = autre site -> le maître remet son annonce publique
+    reseaux = await asyncio.to_thread(endpoint_maitre.reseaux_locaux)
+    if not endpoint_maitre.meme_site(master_addr, reseaux):
+        corps["distant"] = True
     try:
         # #3362 passe 6 : clés calculées HORS du verrou, d'après l'état lu ; sous le verrou, seules les valeurs
         # précalculées servent (un sous-processus n'y tourne que si l'état a changé de clé entre-temps).
@@ -3458,7 +3462,7 @@ async def _rejoindre_maitre(master_addr: str, token: str) -> Dict:
             if isinstance(result.get("wg"), dict) and corps.get("wg_public_key"):
                 try:
                     await asyncio.to_thread(_transformer_etat_wg,
-                                            lambda etat: (mesh.appliquer_offre(etat, result["wg"], master_addr), None))
+                                            lambda etat: (mesh.appliquer_offre(etat, result["wg"], master_addr, reseaux), None))
                 except (OSError, ValueError) as e:
                     log.warning("offre de tunnel du maitre refusee : %s", e)
                 except HTTPException as e:            # #3362 : état illisible — dit et audité, l'approbation reste
