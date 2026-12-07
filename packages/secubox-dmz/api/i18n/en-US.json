@@ -5,6 +5,7 @@
  "dmz.acteur_invalide": "invalid administrator identity",
  "dmz.refus_ctl": "Refused by the controller: {motif}",
  "dmz.id_requis": "id required",
+ "dmz.portee_requise": "id and scope required",
  "dmz.mode_requis": "mode required",
  "dmz.nom_champs_requis": "id, noms and cible required",
  "dmz.champs_requis": "id, type and destination required",

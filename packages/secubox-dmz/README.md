@@ -18,6 +18,22 @@ passerelle, débits, durée de ban, `jamais_bannis`), `[certificats]`, une entr�
 `/usr/share/secubox-dmz/dmz-redirections.toml`. Sans lui, la box est inerte (aucune règle, aucun certificat). Toute
 modification du fichier déclenche `secubox-dmz-appliquer` (unité `.path`) ; l'installation ne réapplique rien.
 
+## Portée d'un vhost (#4550)
+
+Chaque redirection par nom porte `portee`, liste non vide parmi `wan`, `lan`, `maillage` (défaut `["wan"]`, donc
+aucune migration) ; refusée sur un autre type, refusée si valeur inconnue, vide ou en double.
+
+| Portée | Effet |
+|---|---|
+| `wan` | nom admis par la garde publique (`/etc/haproxy/hotes-dmz.lst`) ; sur un port dédié, port ouvert côté WAN dans nftables |
+| sans `wan` | nom absent de la garde : 403 depuis Internet et depuis la passerelle du routeur, servi aux sources privées (LAN du site, maillage 10.10.0.0/24). Sur un port dédié, le frontal refuse hors sources privées ; le port n'est ouvert côté WAN que si un autre nom du port a `wan` |
+| `maillage` | nom déclaré dans `/var/lib/secubox-dmz/services-maillage.json` (`publication: a_faire`) |
+
+Limites connues : le garde de HAProxy ne distingue pas le LAN du maillage (un nom `maillage` sans `lan` reste joignable
+depuis le LAN) ; un nom https sans `wan` demande toujours son certificat par le chemin existant (DNS public) ; la
+publication effective aux pairs par l'annuaire est à faire (#4551). Changement de portée : geste `portee` de la page
+(double tampon, retour arrière), `dmz_portee_modifiee` dans `audit.log`.
+
 ## Redirections par nom (#4495)
 
 Une entrée `type = "nom"` envoie un ou plusieurs noms DNS (vhost) vers une cible, sur un port source choisi :

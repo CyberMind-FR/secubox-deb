@@ -55,6 +55,8 @@ sonde_publique = true        # vérifier que le défi HTTP-01 revient bien ici a
 # port = 8444                    # port source ; 443 par défaut en https, 80 en http
 # cible = "https://10.6.2.50:443"
 # verifier_certificat = false    # amont auto-signé (cible https seulement)
+# portee = ["wan"]               # #4550 : wan (Internet, défaut), lan (sources privées seulement, 403 depuis le WAN),
+#                                # maillage (service de ce nœud déclaré aux pairs) ; ex. ["lan", "maillage"]
 # (ajoutée par la page : arrive coupée, actif = false)
 
 [[redirection]]

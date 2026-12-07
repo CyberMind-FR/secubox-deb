@@ -85,6 +85,7 @@ DUREE_RE = re.compile(r"^([1-9][0-9]{0,4})([smhd])$")
 PORTS_RESERVES = {22, 53, 7331, 8085, 8404, 8443, 8798, 8799, 8880, 9080, 51820, 51821, 51822, 51825}
 PRIVES = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10")
 PRECEDENTS = _p("/var/lib/secubox-dmz/precedents")
+MAILLAGE_SERVICES = _p("/var/lib/secubox-dmz/services-maillage.json")
 OMBRE = _p("/var/lib/secubox-dmz/ombre.toml")
 JOURNAL_MENACES = _p("/var/log/secubox/waf/waf-threats.log")
 ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
@@ -230,6 +231,33 @@ def _noms_propres_reglage(v) -> list[str]:
     return sortie
 
 
+# Portée d'un vhost (redirection par nom, #4550) : où il est joignable. « wan » : admis par la garde publique
+# (hotes-dmz.lst, comportement d'origine) ; « lan » : servi aux seules sources privées (LAN du site, maillage), 403
+# depuis le WAN ; « maillage » : déclaré comme service de ce nœud pour les pairs (services-maillage.json).
+PORTEES = ("wan", "lan", "maillage")
+PORTEE_DEFAUT = ["wan"]
+
+
+def _portee(v, ou: str) -> list[str]:
+    """Liste non vide, valeurs parmi PORTEES, sans doublon ; rendue dans l'ordre canonique."""
+    if not isinstance(v, list) or not v:
+        raise Erreur(f"{ou}.portee : liste non vide parmi {', '.join(PORTEES)}")
+    for x in v:
+        if not isinstance(x, str) or x not in PORTEES:
+            raise Erreur(f"{ou}.portee : valeur invalide « {x} » (wan, lan ou maillage)")
+    if len(set(v)) != len(v):
+        raise Erreur(f"{ou}.portee : valeur en double")
+    return [x for x in PORTEES if x in v]
+
+
+def portee_de(r: dict) -> list[str]:
+    return r.get("portee") or PORTEE_DEFAUT
+
+
+def est_wan(r: dict) -> bool:
+    return "wan" in portee_de(r)
+
+
 def charger_reglage(chemin: Path = CONF) -> dict:
     """Lit et VALIDE tout le réglage ; la moindre erreur refuse l'ensemble (rien n'est appliqué à moitié)."""
     try:
@@ -323,6 +351,8 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         r = {"id": rid, "type": sorte, "actif": _bool(e, "actif", True, ou),
              "destination": _ipv4(e.get("destination", ""), f"{ou}.destination"),
              "description": str(e.get("description", ""))[:200]}
+        if sorte != "nom" and "portee" in e:
+            raise Erreur(f"{ou}.portee : réservée aux redirections par nom")
         if ipaddress.IPv4Address(r["destination"]).is_global:
             raise Erreur(f"{ou}.destination : machine du site attendue (adresse privée)")
         if sorte == "web":
@@ -359,6 +389,7 @@ def charger_reglage(chemin: Path = CONF) -> dict:
                 raise Erreur(f"{ou} : le port 80 est en http, le port 443 en https")
             if r["port"] in PORTS_OCCUPES_NOM:
                 raise Erreur(f"{ou} : port {r['port']} occupé par un autre service de la box")
+            r["portee"] = _portee(e.get("portee", PORTEE_DEFAUT), ou)
             r["tls_amont"] = cible[0] == "https"
             r["port_destination"] = cible[2]
             r["cible"] = f"{cible[0]}://{cible[1]}:{cible[2]}"
@@ -464,8 +495,16 @@ def ports_noms_effectifs(reglage: dict, etat: dict) -> dict[int, dict]:
             continue
         if r["protocole"] == "https" and not certificat_present(nom):
             continue
-        out.setdefault(r["port"], {"protocole": r["protocole"], "noms": []})["noms"].append(nom)
+        g = out.setdefault(r["port"], {"protocole": r["protocole"], "noms": [], "noms_wan": []})
+        g["noms"].append(nom)
+        if est_wan(r):
+            g["noms_wan"].append(nom)
     return out
+
+
+def ports_ouverts_wan(reglage: dict, etat: dict) -> list[int]:
+    """Ports non standard ouverts côté WAN dans nftables : ceux qui portent au moins un nom de portée « wan »."""
+    return sorted(p for p, g in ports_noms_effectifs(reglage, etat).items() if g["noms_wan"])
 
 
 # ───────────────────────────────── nftables ─────────────────────────────────
@@ -705,6 +744,19 @@ def rendu_cfgd(reglage: dict, etat: dict | None = None) -> str:
             "    http-request capture req.hdr(host),lower len 96",
             "    http-request deny deny_status 403 unless dmz_nom_port",
         ]
+        # Portée (#4550) : un nom sans « wan » n'est servi qu'aux sources privées (jamais depuis le WAN ni depuis la
+        # passerelle du routeur, qui masquerait Internet).
+        if len(g["noms_wan"]) < len(g["noms"]):
+            L.append("    acl dmz_src_privee src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 fe80::/10")
+            if g["noms_wan"]:
+                L.append(f"    acl dmz_nom_wan var(txn.dmz_hote) -m str {' '.join(g['noms_wan'])}")
+                cond = "!dmz_nom_wan"
+            else:
+                cond = ""
+            if reglage["passerelle"]:
+                L.append(f"    acl dmz_passerelle src {reglage['passerelle']}")
+                L.append(f"    http-request deny deny_status 403 if {cond + ' ' if cond else ''}dmz_passerelle")
+            L.append(f"    http-request deny deny_status 403 if {cond + ' ' if cond else ''}!dmz_src_privee")
         if https:
             # Nom TLS (SNI) et nom HTTP (Host) identiques : pas de « domain fronting » d'un nom vers un autre.
             L.append("    http-request deny deny_status 421 unless { ssl_fc_sni,lower,strcmp(txn.dmz_hote) eq 0 }")
@@ -934,8 +986,11 @@ def noms_propres(reglage: dict) -> list[str]:
 def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
     # Seuls les noms servis sur 80/443 passent la garde des frontaux principaux ; un nom d'un port non standard
     # n'est servi QUE sur son port (le défi ACME passe toujours par 80).
-    standard = sorted(n for n, r in servis_effectifs(reglage, etat).items() if r["type"] == "web" or r["port"] in (80, 443))
-    propres = [n for n in noms_propres(reglage) if n not in standard]
+    standard = sorted(n for n, r in servis_effectifs(reglage, etat).items()
+                      if (r["type"] == "web" or r["port"] in (80, 443)) and est_wan(r))
+    # Un nom déclaré sans « wan » n'entre jamais dans la garde publique, même s'il est aussi un nom propre (#4550).
+    sans_wan = {n for r in reglage["redirections"] if r["type"] == "nom" and not est_wan(r) for n in r["noms"]}
+    propres = [n for n in noms_propres(reglage) if n not in standard and n not in sans_wan]
     contenu = "".join(n + "\n" for n in sorted(standard + propres))
     try:
         avant = HOTES_DMZ.read_text(encoding="utf-8")
@@ -1022,8 +1077,10 @@ def cmd_appliquer() -> int:
     if cfgd_ancien != cfgd:
         ecrire_atomique(CFGD, cfgd)
         change = True
-    ports_noms = sorted(ports_noms_effectifs(reglage, etat))
+    ports_noms = ports_ouverts_wan(reglage, etat)
     nft_appliquer(reglage, ports_noms)
+    audit_portees(reglage, etat)
+    ecrire_services_maillage(reglage)
     purger_exclus(exclusions_resolues(reglage, etat))
     if reglage["postfix_local"]:
         postfix_local(etat)
@@ -1053,6 +1110,39 @@ def cmd_appliquer() -> int:
     return 0
 
 
+def audit_portees(reglage: dict, etat: dict) -> None:
+    """Chaque changement de portée est une décision de sécurité : audité (audit.log), quelle que soit l'origine (page
+    ou fichier édité). Première passe sans mémoire : seules les portées autres que le défaut sont notées."""
+    nouvelles = {r["id"]: portee_de(r) for r in reglage["redirections"] if r["type"] == "nom"}
+    avant = etat.get("portees")
+    for rid, p in sorted(nouvelles.items()):
+        ancien = avant.get(rid, PORTEE_DEFAUT) if isinstance(avant, dict) else PORTEE_DEFAUT
+        if ancien != p:
+            audit("dmz_portee_modifiee", id=rid, avant=ancien, apres=p)
+    if isinstance(avant, dict):
+        for rid in sorted(avant.keys() - nouvelles.keys()):
+            audit("dmz_portee_modifiee", id=rid, avant=avant[rid], apres=None)
+    etat["portees"] = nouvelles   # écrit avec l'état à la fin de la passe
+
+
+def ecrire_services_maillage(reglage: dict) -> None:
+    """Déclaration des vhosts de portée « maillage » (redirections actives) : noms seulement, jamais l'adresse de la
+    cible. Fichier lu plus tard par l'annuaire pour publier l'offre aux pairs (#4551) : la publication elle-même
+    n'est PAS faite ici."""
+    services = [{"redirection": r["id"], "nom": n, "protocole": r["protocole"]}
+                for r in reglage["redirections"] if r["type"] == "nom" and r["actif"] and "maillage" in portee_de(r)
+                for n in r["noms"]]
+    contenu = json.dumps({"version": 1, "publication": "a_faire", "services": services}, indent=2, sort_keys=True,
+                         ensure_ascii=False) + "\n"
+    try:
+        avant = MAILLAGE_SERVICES.read_text(encoding="utf-8")
+    except OSError:
+        avant = None
+    if avant != contenu and (avant is not None or services):
+        ecrire_atomique(MAILLAGE_SERVICES, contenu, 0o644)
+        audit("dmz_maillage_declare", services=[x["nom"] for x in services])
+
+
 def cmd_retirer(reglage: dict | None = None, etat: dict | None = None) -> int:
     etat = etat if etat is not None else etat_lire()
     nft_retirer()
@@ -1063,6 +1153,10 @@ def cmd_retirer(reglage: dict | None = None, etat: dict | None = None) -> int:
     if HOTES_DMZ.exists():
         ecrire_atomique(HOTES_DMZ, "")
     postfix_rendre(etat)
+    if MAILLAGE_SERVICES.exists():
+        MAILLAGE_SERVICES.unlink()   # plus aucun service déclaré aux pairs une fois la DMZ retirée
+        audit("dmz_maillage_declare", services=[])
+    etat["portees"] = {}
     etat["applique"] = None
     etat_ecrire(etat)
     haproxy_regenerer()
@@ -1417,8 +1511,11 @@ def audit_dmz(maxi: int = 2 * 1024 * 1024) -> list[dict]:
         except ValueError:
             continue
         if isinstance(d, dict) and d.get("module") == MODULE:
-            out.append({k: d[k] for k in ("ts", "evenement", "nom", "motif", "mode", "geste", "acteur", "verbe", "id")
-                        if k in d and isinstance(d[k], (str, int, bool))})
+            ligne_p = {k: d[k] for k in ("ts", "evenement", "nom", "motif", "mode", "geste", "acteur", "verbe", "id")
+                       if k in d and isinstance(d[k], (str, int, bool))}
+            if isinstance(d.get("apres"), list) and all(isinstance(x, str) for x in d["apres"]):
+                ligne_p["portee"] = ",".join(d["apres"])   # portée (#4550) : lisible dans la page
+            out.append(ligne_p)
     return out[-30:]
 
 
@@ -1459,7 +1556,7 @@ def cmd_releve() -> int:
         g = ports_source.setdefault(str(port_source(r)), {"protocole": "https" if est_https(r) else "http",
                                                           "noms": []})
         for n in noms:
-            g["noms"].append({"nom": n, "redirection": r["id"], "actif": r["actif"],
+            g["noms"].append({"nom": n, "redirection": r["id"], "actif": r["actif"], "portee": portee_de(r),
                               "cible": r.get("cible") or f"{'https' if r['tls_amont'] else 'http'}://"
                                                           f"{r['destination']}:{r['port_destination']}"})
     ip_pub = (etat.get("ip_publique") or {}).get("ip") if isinstance(etat.get("ip_publique"), dict) else None
@@ -1543,6 +1640,16 @@ def appliquer_geste(texte: str, geste: dict) -> str:
         if bloc is None:
             raise Erreur("[general] absent du réglage")
         _poser_cle(lignes, bloc[0], bloc[1], "mode", _toml_chaine(mode))
+    elif nature == "portee":
+        rid = str(geste.get("id", ""))
+        if not ID_RE.fullmatch(rid):
+            raise Erreur("id de redirection invalide")
+        portee = _portee(geste.get("portee"), "geste")
+        d, f = _bloc_redirection(lignes, rid)
+        i = _cle_dans(lignes, d, f, "type")
+        if i is None or not re.match(r'^\s*type\s*=\s*"nom"\s*(#.*)?$', lignes[i]):
+            raise Erreur("la portée ne se règle que sur une redirection par nom")
+        _poser_cle(lignes, d, f, "portee", "[" + ", ".join(_toml_chaine(x) for x in portee) + "]")
     elif nature == "ajouter":
         rid, sorte = str(geste.get("id", "")), geste.get("type")
         if not ID_RE.fullmatch(rid):
@@ -1564,6 +1671,8 @@ def appliquer_geste(texte: str, geste: dict) -> str:
                 raise Erreur("protocole : http ou https")
             sch, ip, pd = _cible(geste.get("cible", ""), "cible")
             port = _port(geste.get("port", 443 if proto == "https" else 80), "port")
+            if "portee" in geste:
+                bloc.append("portee = [" + ", ".join(_toml_chaine(x) for x in _portee(geste["portee"], "geste")) + "]")
             bloc += ["noms = [" + ", ".join(_toml_chaine(n.lower()) for n in noms) + "]",
                      f"protocole = {_toml_chaine(proto)}", f"port = {port}",
                      f"cible = {_toml_chaine(f'{sch}://{ip}:{pd}')}"]
@@ -1584,7 +1693,7 @@ def appliquer_geste(texte: str, geste: dict) -> str:
         bloc.append("actif = false")
         lignes += bloc
     else:
-        raise Erreur("geste inconnu : ajouter, activer, couper ou mode")
+        raise Erreur("geste inconnu : ajouter, activer, couper, mode ou portee")
     return "\n".join(lignes) + "\n"
 
 
@@ -1632,7 +1741,8 @@ def cmd_modifier(argv: list[str]) -> int:
         raise Erreur("geste : objet attendu")
     nouveau = appliquer_geste(CONF.read_text(encoding="utf-8"), geste)
     _remplacer_reglage(nouveau, acteur, "dmz_modifie", geste=str(geste.get("geste")),
-                       id=str(geste.get("id", ""))[:40], mode=str(geste.get("mode", ""))[:12])
+                       id=str(geste.get("id", ""))[:40], mode=str(geste.get("mode", ""))[:12],
+                       portee=geste["portee"] if geste.get("geste") == "portee" else None)
     log(f"réglage modifié ({geste.get('geste')}) par {acteur} ; application par secubox-dmz-appliquer.path")
     print(json.dumps({"ok": True}))
     return 0

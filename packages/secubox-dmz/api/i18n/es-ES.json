@@ -5,6 +5,7 @@
  "dmz.acteur_invalide": "identidad de administrador no válida",
  "dmz.refus_ctl": "Rechazado por el controlador: {motif}",
  "dmz.id_requis": "id obligatorio",
+ "dmz.portee_requise": "id y alcance obligatorios",
  "dmz.mode_requis": "mode obligatorio",
  "dmz.nom_champs_requis": "id, noms y cible obligatorios",
  "dmz.champs_requis": "id, type y destination obligatorios",
