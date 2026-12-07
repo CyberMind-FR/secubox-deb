@@ -13,6 +13,8 @@ doit rester testable sans privilèges — d'où ce fichier, importable seul.
 """
 from __future__ import annotations
 
+from . import notifications as _notifications
+
 # Jamais renvoyés à un client. `password_hash` est une primitive d'attaque
 # hors-ligne ; `provision_results` peut contenir des retours de service bruts.
 SECRET_KEYS = ("password_hash", "provision_results")
@@ -50,4 +52,5 @@ def redact_user(user: dict) -> dict:
     out["totp_enabled"] = bool(isinstance(totp, dict) and totp.get("enabled"))
     # Un booléen, jamais l'empreinte (#4533) : la page dit « mot de passe à définir » (compte qui ne se connecte pas).
     out["mdp_defini"] = bool(user.get("password_hash"))
+    out.update(_notifications.lire(user))          # alertes_mail, alertes_categories, avis_connexion (#4548) : défauts si absents
     return out

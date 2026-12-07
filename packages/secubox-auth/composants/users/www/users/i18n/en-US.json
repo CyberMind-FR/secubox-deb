@@ -242,5 +242,14 @@
   "p.a_changer": "TO CHANGE",
   "p.a_changer.t": "The next sign-in only opens the password change",
   "conf.effacer": "Clear the password of “{nom}”? Their sessions are closed and they can no longer sign in until an administrator sets a new one.",
-  "b.effacer": "Clear"
+  "b.effacer": "Clear",
+  "f.notifs": "Notifications",
+  "f.alertes_mail": "Receives alerts by email",
+  "f.alertes.note": "All alert categories (the choice of categories will be defined later).",
+  "f.avis": "Notify at each sign-in:",
+  "f.avis.mail": "email",
+  "f.avis.sms": "SMS",
+  "f.avis.ntfy": "ntfy",
+  "f.avis.bientot": "soon",
+  "f.avis.note": "Only email is sent for now; SMS and ntfy are remembered for later. Without an email address, the email options are greyed out."
 }

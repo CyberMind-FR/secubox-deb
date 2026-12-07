@@ -86,6 +86,10 @@
         form.saisie input:focus,form.saisie select:focus{outline:none;border-color:var(--cyan)}
         form.saisie .bout{display:flex;gap:6px;flex-wrap:wrap}
         form.saisie .large{grid-column:1/-1}
+        .notifs{border:1px solid var(--bord,#334);border-radius:6px;padding:6px 10px;margin:0}
+        .notifs legend{font-size:.78rem;padding:0 4px}
+        .notifs em{font-style:normal}
+        .notifs input:disabled+span{opacity:.5}
         .cases{display:flex;flex-wrap:wrap;gap:6px 14px}
         .cases label{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--texte)}
         .svc{display:grid;gap:6px;grid-template-columns:1fr;padding:8px 0;border-top:1px solid rgba(86,150,255,.12)}
@@ -148,6 +152,16 @@
                     <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="nRecup" type="email" placeholder="moi@ailleurs.example"></label>
                     <div class="ligne-cases large"><label><input type="checkbox" id="nDoitChanger" checked> <span data-i18n="f.doit_changer">Changer le mot de passe à la prochaine connexion</span></label>
                         <span class="note" data-i18n="f.doit_changer.note">Coché par défaut : la personne choisit son propre mot de passe à sa première connexion, avant toute autre page.</span></div>
+                    <fieldset class="large notifs" id="nNotifs"><legend data-i18n="f.notifs">Notifications</legend>
+                        <div class="ligne-cases"><label><input type="checkbox" id="nAlertesMail"> <span data-i18n="f.alertes_mail">Reçoit les alertes par courriel</span></label>
+                            <span class="note" id="nAlertesNote" data-i18n="f.alertes.note">Toutes les catégories d’alerte (le choix des catégories sera précisé plus tard).</span></div>
+                        <div class="cases" id="nCats" hidden></div>
+                        <div class="ligne-cases"><span data-i18n="f.avis">Prévenir à chaque connexion :</span>
+                            <label><input type="checkbox" id="nAvisMail" value="mail"> <span data-i18n="f.avis.mail">courriel</span></label>
+                            <label><input type="checkbox" id="nAvisSms" value="sms"> <span data-i18n="f.avis.sms">SMS</span> <em class="note" data-i18n="f.avis.bientot">bientôt</em></label>
+                            <label><input type="checkbox" id="nAvisNtfy" value="ntfy"> <span data-i18n="f.avis.ntfy">ntfy</span> <em class="note" data-i18n="f.avis.bientot">bientôt</em></label></div>
+                        <span class="note" id="nAvisNote" data-i18n="f.avis.note">Seul le courriel est envoyé pour l’instant ; SMS et ntfy sont mémorisés pour plus tard. Sans adresse courriel, les options par courriel sont grisées.</span>
+                    </fieldset>
                     <div class="champ large"><span data-i18n="f.provision">Provisionner dans les services</span><div class="cases" id="cases"></div>
                         <span class="note" data-i18n="f.provision.note">Aucun coché : création forcée dans les services par défaut.</span></div>
                     <div class="bout"><button class="btn prim" type="submit" data-i18n="b.creer_compte">Créer le compte</button><button class="btn" type="button" data-ferme="pAjout" data-i18n="b.annuler">Annuler</button></div>
@@ -160,6 +174,16 @@
                     <label><span data-i18n="f.nouveau_mdp">Nouveau mot de passe (vide = inchangé)</span><input id="eMdp" type="password" autocomplete="new-password"></label>
                     <div class="ligne-cases large"><label><input type="checkbox" id="eDoitChanger"> <span data-i18n="f.doit_changer">Changer le mot de passe à la prochaine connexion</span></label>
                         <label><input type="checkbox" id="eEffacer"> <span data-i18n="f.effacer">Effacer le mot de passe (le compte ne se connecte plus jusqu’à un nouveau mot de passe)</span></label></div>
+                    <fieldset class="large notifs" id="eNotifs"><legend data-i18n="f.notifs">Notifications</legend>
+                        <div class="ligne-cases"><label><input type="checkbox" id="eAlertesMail"> <span data-i18n="f.alertes_mail">Reçoit les alertes par courriel</span></label>
+                            <span class="note" id="eAlertesNote" data-i18n="f.alertes.note">Toutes les catégories d’alerte (le choix des catégories sera précisé plus tard).</span></div>
+                        <div class="cases" id="eCats" hidden></div>
+                        <div class="ligne-cases"><span data-i18n="f.avis">Prévenir à chaque connexion :</span>
+                            <label><input type="checkbox" id="eAvisMail" value="mail"> <span data-i18n="f.avis.mail">courriel</span></label>
+                            <label><input type="checkbox" id="eAvisSms" value="sms"> <span data-i18n="f.avis.sms">SMS</span> <em class="note" data-i18n="f.avis.bientot">bientôt</em></label>
+                            <label><input type="checkbox" id="eAvisNtfy" value="ntfy"> <span data-i18n="f.avis.ntfy">ntfy</span> <em class="note" data-i18n="f.avis.bientot">bientôt</em></label></div>
+                        <span class="note" id="eAvisNote" data-i18n="f.avis.note">Seul le courriel est envoyé pour l’instant ; SMS et ntfy sont mémorisés pour plus tard. Sans adresse courriel, les options par courriel sont grisées.</span>
+                    </fieldset>
                     <span class="note large" data-i18n="f.vide.note">Un mot de passe vide n’ouvre jamais de session : un compte sans mot de passe reste fermé jusqu’à ce qu’un administrateur lui en pose un, à changer à la connexion.</span>
                     <div class="bout"><button class="btn prim" type="submit" data-i18n="b.enregistrer">Enregistrer</button><button class="btn" type="button" data-ferme="pEdit" data-i18n="b.annuler">Annuler</button></div>
                 </form></div>
@@ -539,25 +563,52 @@
         }
 
         // ----- Actions : mêmes routes, méthodes et corps que l'ancienne page -----
+        // Notifications (#4548) : alertes par courriel + avis de connexion. Courriel grisé sans adresse.
+        let CAT_NOTIF = [];
+        async function chargeCatalogueNotifs() {
+            const r = await lire('/notifications/catalogue');
+            if (r.ok && r.data && Array.isArray(r.data.categories)) CAT_NOTIF = r.data.categories;
+        }
+        function griseNotifs(x) {
+            const a = ($(x === 'n' ? 'nMail' : 'eMail').value || '').trim().includes('@');
+            ['AlertesMail', 'AvisMail'].forEach(k => { $(x + k).disabled = !a; if (!a) $(x + k).checked = false; });
+        }
+        function rendreNotifs(x, u) {
+            u = u || {};
+            $(x + 'AlertesMail').checked = u.alertes_mail === true;
+            const av = u.avis_connexion || [];
+            $(x + 'AvisMail').checked = av.includes('mail'); $(x + 'AvisSms').checked = av.includes('sms'); $(x + 'AvisNtfy').checked = av.includes('ntfy');
+            const bc = $(x + 'Cats'); bc.replaceChildren(); bc.hidden = !CAT_NOTIF.length;
+            const sel = u.alertes_categories || [];
+            CAT_NOTIF.forEach(c => { const l = el('label'), i = el('input'); i.type = 'checkbox'; i.value = c.id; i.checked = sel.includes(c.id); l.appendChild(i); l.appendChild(document.createTextNode(' ' + (c.libelle || c.id))); bc.appendChild(l); });
+            $(x + 'AlertesNote').hidden = CAT_NOTIF.length > 0;
+            griseNotifs(x);
+        }
+        function lisNotifs(x) {
+            return { alertes_mail: $(x + 'AlertesMail').checked, alertes_categories: [...$(x + 'Cats').querySelectorAll('input:checked')].map(i => i.value),
+                     avis_connexion: ['Mail', 'Sms', 'Ntfy'].filter(k => $(x + 'Avis' + k).checked).map(k => $(x + 'Avis' + k).value) };
+        }
+        $('nMail').addEventListener('input', () => griseNotifs('n')); $('eMail').addEventListener('input', () => griseNotifs('e'));
         function ouvrePanneau(id) { ['pAjout', 'pEdit', 'pImport'].forEach(p => { if (p !== id) $(p).hidden = true; }); $(id).hidden = false; $(id).scrollIntoView({ block: 'nearest' }); annoncer(); }
         function basculeOnglet(nom) { if (ONGLET !== nom) onglet(nom); }
-        $('addUser').addEventListener('click', () => { basculeOnglet('comptes'); ouvrePanneau('pAjout'); });
+        $('addUser').addEventListener('click', async () => { basculeOnglet('comptes'); await chargeCatalogueNotifs(); rendreNotifs('n'); ouvrePanneau('pAjout'); });
         $('impUser').addEventListener('click', () => { basculeOnglet('comptes'); ouvrePanneau('pImport'); });
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; if (b.dataset.ferme === 'pSvc') { SVC_USER = null; SVC_ETAT = null; } annoncer(); }));
 
         $('fAjout').addEventListener('submit', async ev => {
             ev.preventDefault();
             const services = [...document.querySelectorAll('#cases input:checked')].map(i => i.value);
-            const r = await appel('POST', API, '/user', { username: $('nNom').value.trim(), email: $('nMail').value.trim(), password: $('nMdp').value, services, email_recuperation: $('nRecup').value.trim() || null, doit_changer: $('nDoitChanger').checked });
-            if (r.ok && r.data && r.data.success) { $('fAjout').reset(); $('pAjout').hidden = true; retour('rComptes', true, T("ok.cree", "Compte créé.")); charger(); }
+            const r = await appel('POST', API, '/user', { username: $('nNom').value.trim(), email: $('nMail').value.trim(), password: $('nMdp').value, services, email_recuperation: $('nRecup').value.trim() || null, doit_changer: $('nDoitChanger').checked, ...lisNotifs('n') });
+            if (r.ok && r.data && r.data.success) { $('fAjout').reset(); rendreNotifs('n'); $('pAjout').hidden = true; retour('rComptes', true, T("ok.cree", "Compte créé.")); charger(); }
             else retour('rComptes', false, T("ko.cree", "Création impossible : {detail}", { detail: detail(r) }));
         });
         async function ouvreEdition(nom) {
             const r = await lire('/user/' + encodeURIComponent(nom));
             if (!r.ok || !r.data) { retour('rComptes', false, T("ko.lecture", "Lecture impossible : {detail}", { detail: detail(r) })); return; }
+            await chargeCatalogueNotifs();
             const u = r.data; $('eTitre').textContent = u.username; $('fEdit').dataset.nom = u.username;
             $('eMail').value = u.email || ''; $('eRecup').value = u.email_recuperation || ''; $('eEtat').value = u.enabled !== false ? 'true' : 'false'; $('eMdp').value = '';
-            $('eDoitChanger').checked = u.must_change_password === true; $('eEffacer').checked = false;
+            $('eDoitChanger').checked = u.must_change_password === true; $('eEffacer').checked = false; rendreNotifs('e', u);
             ouvrePanneau('pEdit');
         }
         $('fEdit').addEventListener('submit', ev => {
@@ -568,7 +619,7 @@
         });
         async function enregistreEdition(nom) {
             const mdp = $('eMdp').value, effacer = $('eEffacer').checked, doit = $('eDoitChanger').checked;
-            const corps = { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim() };
+            const corps = { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim(), ...lisNotifs('e') };
             if (effacer && !mdp) corps.effacer_mdp = true; else if (!mdp) corps.doit_changer = doit;
             const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom), corps);
             if (mdp) {

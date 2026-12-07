@@ -242,5 +242,14 @@
   "p.a_changer": "POR CAMBIAR",
   "p.a_changer.t": "El próximo inicio de sesión solo abre el cambio de contraseña",
   "conf.effacer": "¿Borrar la contraseña de «{nom}»? Sus sesiones se cierran y no podrá iniciar sesión hasta que un administrador le asigne una nueva.",
-  "b.effacer": "Borrar"
+  "b.effacer": "Borrar",
+  "f.notifs": "Notificaciones",
+  "f.alertes_mail": "Recibe las alertas por correo",
+  "f.alertes.note": "Todas las categorías de alerta (la elección de categorías se definirá más adelante).",
+  "f.avis": "Avisar en cada inicio de sesión:",
+  "f.avis.mail": "correo",
+  "f.avis.sms": "SMS",
+  "f.avis.ntfy": "ntfy",
+  "f.avis.bientot": "próximamente",
+  "f.avis.note": "Por ahora solo se envía el correo; SMS y ntfy se guardan para más adelante. Sin dirección de correo, las opciones de correo aparecen atenuadas."
 }

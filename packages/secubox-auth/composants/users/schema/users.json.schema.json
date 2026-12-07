@@ -37,7 +37,10 @@
         "last_login": {"type": ["string", "null"], "format": "date-time"},
         "provision_results": {"type": "object"},
         "origine": {"enum": ["service"]},
-        "desactive_motif": {"type": "string"}
+        "desactive_motif": {"type": "string"},
+        "alertes_mail": {"type": "boolean"},
+        "alertes_categories": {"type": "array", "items": {"type": "string"}},
+        "avis_connexion": {"type": "array", "items": {"enum": ["mail", "sms", "ntfy"]}}
       }
     },
     "totp": {

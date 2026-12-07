@@ -55,6 +55,21 @@ Configuration file: `/etc/secubox/users.toml`
   depuis le LAN/kiosque/maillage) ; un compte sans mot de passe n'ouvre jamais de session sur une box configurée
   (même 401 qu'un compte inconnu).
 
+## Notifications par utilisateur (#4548)
+
+Trois clés plates de l'enregistrement `users.json`, absentes = défauts (aucune migration, aucune réécriture) :
+`alertes_mail` (bool, défaut faux), `alertes_categories` (liste, vide = toutes), `avis_connexion` (canaux parmi
+`mail`, `sms`, `ntfy`, défaut vide). Acceptées par `POST /user` et `PUT /user/{u}` (`users.edit`), renvoyées par toutes
+les routes utilisateur ; `GET /notifications/catalogue` donne catégories et canaux (`disponible`). Un canal inconnu ou
+« courriel » sans adresse : 400, rien n'est écrit ; chaque changement est audité (`notifications_reglees`, avant/après,
+jamais l'adresse). Point d'extension : `api/notifications.py` (`CATEGORIES_ALERTE`, `CANAUX_AVIS`).
+
+Avis de connexion (secubox-auth, `api/avis_connexion.py`) : après l'émission du jeton, un fil d'arrière-plan envoie
+un courriel (utilisateur, date UTC, adresse source, navigateur abrégé, second facteur oui/non) par le relais de la
+box (`secubox_core.courriel`, réglage `[rapport]` de `/etc/secubox/metrics.toml`). Jamais bloquant ni fautif ; au plus
+4 envois simultanés et 10 avis par compte et par heure ; ni console du kiosque ni délégation. `sms` et `ntfy` sont
+mémorisés mais RIEN n'est envoyé (« bientôt »). Audit : `avis_connexion_envoye|echec|limite|abandonne|sans_adresse`.
+
 ## `usersctl` et comptes sans mot de passe (#3708)
 
 `usersctl semer [--machine NOM]`, `usersctl desactiver-admins-sans-mot-de-passe`,

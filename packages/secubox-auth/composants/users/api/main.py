@@ -36,6 +36,7 @@ except ImportError:
 
 from . import engine as _engine_mod
 from . import comptes_services as _cs
+from . import notifications as _notif
 from .redact import redact_user
 
 app = FastAPI(
@@ -172,6 +173,10 @@ class UserCreate(BaseModel):
     #: « Doit changer le mot de passe à la prochaine connexion » (#4533). Levé par défaut : le mot de passe vient d'un
     #: administrateur, la personne choisit le sien. Toujours levé si aucun mot de passe n'est donné.
     doit_changer: bool = True
+    #: Notifications (#4548), voir `notifications.py` : défauts sûrs, rien n'est envoyé sans choix explicite.
+    alertes_mail: bool = False
+    alertes_categories: List[str] = []
+    avis_connexion: List[str] = []
 
     @validator('username')
     def validate_username(cls, v):
@@ -192,6 +197,10 @@ class UserUpdate(BaseModel):
     #: Geste EXPLICITE (#4533), distinct du champ « nouveau mot de passe » vide (= inchangé) : retirer le mot de passe.
     #: Le compte ne se connecte plus jusqu'à ce qu'un administrateur lui en pose un. Booléen strict.
     effacer_mdp: bool = False
+    #: Notifications (#4548) ; None = inchangé. `alertes_categories` vide = toutes les catégories.
+    alertes_mail: Optional[bool] = None
+    alertes_categories: Optional[List[str]] = None
+    avis_connexion: Optional[List[str]] = None
 
 class PasswordChange(BaseModel):
     password: str
@@ -583,6 +592,11 @@ def create_user(user: UserCreate):
     # Delegate identity creation to engine.
     # The legacy API role "user" maps to engine role "viewer" (least privilege).
     engine_role = "viewer"
+    try:    # refus AVANT toute création : un canal inconnu ou sans adresse ne laisse pas un compte à moitié réglé
+        _notif.appliquer({"email": user.email}, alertes_mail=user.alertes_mail,
+                         alertes_categories=user.alertes_categories, avis_connexion=user.avis_connexion)
+    except _notif.NotificationsError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
     try:
         new_user = _engine.create_user(
             user.username,
@@ -620,6 +634,8 @@ def create_user(user: UserCreate):
                 u["provision_results"] = provision_results
                 if user.email_recuperation:
                     u["email_recuperation"] = user.email_recuperation.strip()
+                _notif.appliquer(u, alertes_mail=user.alertes_mail, alertes_categories=user.alertes_categories,
+                                 avis_connexion=user.avis_connexion)
                 break
         _engine._save(doc)
     new_user = _engine.get_user(user.username) or new_user
@@ -642,10 +658,43 @@ def _auditer_compte(evenement: str, compte: str, **champs) -> None:
                                                    evenement, compte)
 
 
+def _regler_notifications(username: str, update: "UserUpdate", par: Optional[str]) -> None:
+    """Alertes par courriel et avis de connexion (#4548) : l'adresse prise en compte est celle de la demande si elle en
+    donne une, sinon celle du compte. Audité (avant/après, jamais l'adresse) une fois écrit."""
+    with _engine.verrou():
+        doc = _engine._load()
+        u = _engine._find(doc, username)
+        if not u:
+            raise HTTPException(status_code=404, detail="User not found")
+        vu = dict(u, email=update.email if update.email is not None else u.get("email"))
+        try:
+            modif = _notif.appliquer(vu, alertes_mail=update.alertes_mail, alertes_categories=update.alertes_categories,
+                                     avis_connexion=update.avis_connexion)
+        except _notif.NotificationsError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+        for k in modif:
+            u[k] = vu[k]
+        if modif:
+            _engine._save(doc)
+    if modif:
+        _auditer_compte("notifications_reglees", username, par=par,
+                        modifications={k: {"avant": a, "apres": b} for k, (a, b) in modif.items()})
+
+
+@app.get("/notifications/catalogue", dependencies=[Depends(require_lecture)])
+def catalogue_notifications():
+    """Catégories d'alerte (vide = « toutes ») et canaux d'avis de connexion, avec ce qui est réellement émis."""
+    return _notif.catalogue()
+
+
 @app.put("/user/{username}", dependencies=[Depends(require_permission("users.edit"))])
 def update_user(username: str, update: UserUpdate, creds=Depends(require_session)):
     """Update user."""
     par = _sujet(creds)
+    notifs = (update.alertes_mail, update.alertes_categories, update.avis_connexion)
+    if any(v is not None for v in notifs):
+        # Validé et écrit AVANT le reste : un refus ne laisse aucun autre changement à moitié appliqué.
+        _regler_notifications(username, update, par)
     if update.effacer_mdp is True:
         try:
             _engine.effacer_mot_de_passe(username, par=par)

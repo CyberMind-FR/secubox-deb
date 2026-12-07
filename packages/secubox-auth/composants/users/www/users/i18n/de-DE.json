@@ -242,5 +242,14 @@
   "p.a_changer": "ZU ÄNDERN",
   "p.a_changer.t": "Die nächste Anmeldung öffnet nur die Passwortänderung",
   "conf.effacer": "Passwort von „{nom}“ löschen? Die Sitzungen werden geschlossen und eine Anmeldung ist erst wieder möglich, wenn ein Administrator ein neues Passwort setzt.",
-  "b.effacer": "Löschen"
+  "b.effacer": "Löschen",
+  "f.notifs": "Benachrichtigungen",
+  "f.alertes_mail": "Erhält Warnungen per E-Mail",
+  "f.alertes.note": "Alle Warnkategorien (die Auswahl der Kategorien wird später festgelegt).",
+  "f.avis": "Bei jeder Anmeldung benachrichtigen:",
+  "f.avis.mail": "E-Mail",
+  "f.avis.sms": "SMS",
+  "f.avis.ntfy": "ntfy",
+  "f.avis.bientot": "bald",
+  "f.avis.note": "Vorerst wird nur E-Mail gesendet; SMS und ntfy werden für später gespeichert. Ohne E-Mail-Adresse sind die E-Mail-Optionen ausgegraut."
 }
