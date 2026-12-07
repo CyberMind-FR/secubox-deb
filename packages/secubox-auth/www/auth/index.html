@@ -212,7 +212,7 @@
             if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && SESSIONS ? T("sess.vide", "Aucune session active") : '—'); td.colSpan = 9; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(x => {
                 const tr = el('tr'); const bon = x.type === 'voucher';
-                const code = x.voucher_code || null;
+                const code = x.voucher_code ? String(x.voucher_code).split('-')[0] + '-••••' : null;
                 const cpt = el('td', '', bon ? T("bon.code", "bon {code}", {code: tiret(code)}) : tiret(x.username));
                 if (x.courante) cpt.appendChild(pastille('ok', T("sess.vous", "VOTRE SESSION")));
                 tr.appendChild(cpt);
@@ -222,11 +222,12 @@
                 const f = el('td'); f.appendChild(bon ? el('span', '', '—') : (x.otp === true ? pastille('ok', T("otp.oui", "OUI")) : x.otp === false ? pastille('att', T("otp.non", "NON")) : pastille('cy', '?', T("otp.inconnu", "Inconnu : session ouverte avant le suivi du second facteur")))); tr.appendChild(f);
                 tr.appendChild(el('td', '', quand(x.created)));
                 tr.appendChild(el('td', '', duree(x.remaining_seconds)));
-                tr.appendChild(el('td', 'mono', tiret(x.ref)));
+                tr.appendChild(el('td', 'mono', tiret(x.ref || (x.id ? String(x.id).slice(0, 8) : ''))));
                 const act = el('td', 'act'); const g = el('div', 'grp');
-                if (x.ref) {
+                const refS = x.ref || (x.id ? String(x.id).slice(0, 8) : '');
+                if (refS) {
                     const b = el('button', 'btn sm danger', T("revoquer", "Révoquer")); b.type = 'button';
-                    b.addEventListener('click', () => { CONFIRM = { id: x.ref, nom: bon ? T("bon.le", "le bon {code}", {code: tiret(code)}) : tiret(x.username) }; rendreConfirm(); });
+                    b.addEventListener('click', () => { CONFIRM = { id: refS, nom: bon ? T("bon.le", "le bon {code}", {code: tiret(code)}) : tiret(x.username) }; rendreConfirm(); });
                     g.appendChild(b);
                 }
                 act.appendChild(g); tr.appendChild(act); tb.appendChild(tr);
