@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.22-1~trixie1) trixie; urgency=medium
+
+  * Antirootkit (#4527) : l index des fichiers dpkg se relit quand la base dpkg change (au plus toutes les 30 s) ; un paquet installé après le démarrage n est plus signalé non-dpkg ni mis en cage.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:17:02 +0100
+
 secubox-security-posture (2.10.21-1~trixie1) trixie; urgency=medium
 
   * Validation des règles (ref #4486) : une catégorie à mode fixé que
