@@ -1,3 +1,12 @@
+secubox-hub (1.13.29-1~trixie1) trixie; urgency=medium
+
+  * Favicon de l'admin = le vrai dé SecuBox qui tourne : bande PNG 16 images 32x32, GIF animé de secours,
+    favicon fixe (générés par outils/generer-favicon-de.py depuis les images Plymouth) ; favicon-de.js
+    anime via canvas (~12 i/s, pause onglet caché, fixe sous prefers-reduced-motion), injecté par
+    sidebar.js, sans effet sur le Hall (ref #4561).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 12:45:00 +0100
+
 secubox-hub (1.13.28-1~trixie1) trixie; urgency=medium
 
   * Plus de bandeau « Données fraîches disponibles / Actualiser » : sans fonction ni bouton d'actualisation
