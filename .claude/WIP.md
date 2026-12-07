@@ -9,15 +9,15 @@
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
-- ⬜ **Next Up (2026-12-06, #4495)** : secubox-dmz 0.3.0 (redirections par nom, page traduite) installé gk1/gk2 ; attendre un nom réel du propriétaire (DNS A → IP publique de gk1), l'ajouter par la page (arrive coupé), activer, vérifier certificat + port source, puis `closes #4495`.
-- ⬜ **Next Up (2026-12-06, #4482)** : page /dmz/ 0.2.1 installée gk1 et gk2 ; le propriétaire regarde admin.gk1 /dmz/ en session (vraies données, mini-séries qui se remplissent en ~1 h), essaie un geste réversible (couper/activer une redirection test, revenir), puis `closes #4482` ; secubox-hub 1.13.25 à installer au prochain redémarrage groupé de l'agrégateur.
-- ⬜ **Next Up (2026-12-06, #4489)** : sas multi-sites déployé (gk1 collecte, remontée vers gk2 validée sur une session) : vérifier quelques jours les sessions réelles de gk1 dans la vue Captures de gk2 (pastille 📍 gk1) et la première charge remontée + analysée, puis `closes #4489`.
+- ⬜ **Next Up (2026-12-06, #4495)** : secubox-dmz 0.3.0 (redirections par nom, page traduite) installé gk1/gk2 ; attendre un nom réel du propriétaire (DNS A → IP publique de gk1), l'ajouter par la page (arrive coupé), activer, vérifier certificat + port source, puis la fermeture de #4495.
+- ⬜ **Next Up (2026-12-06, #4482)** : page /dmz/ 0.2.1 installée gk1 et gk2 ; le propriétaire regarde admin.gk1 /dmz/ en session (vraies données, mini-séries qui se remplissent en ~1 h), essaie un geste réversible (couper/activer une redirection test, revenir), puis la fermeture de #4482 ; secubox-hub 1.13.25 à installer au prochain redémarrage groupé de l'agrégateur.
+- ⬜ **Next Up (2026-12-06, #4489)** : sas multi-sites déployé (gk1 collecte, remontée vers gk2 validée sur une session) : vérifier quelques jours les sessions réelles de gk1 dans la vue Captures de gk2 (pastille 📍 gk1) et la première charge remontée + analysée, puis la fermeture de #4489.
 - ⬜ **Next Up (2026-12-06, #4486)** : filtres IA sur gk1 en observation (581, `detect`) : mesurer les touches `ia_filtres_*` de gk1 (waf-threats.log, action detect) quelques jours, puis décider `mode = "ban"` sur gk1 ; porter les cibles dans le paquet secubox-ai ; /boot de gk1 plein à traiter.
-- ⬜ **Next Up (2026-12-06, #4484)** : gk1 en DMZ : valider depuis Internet (lgm.kerma.eu, courrier, 8080), puis passer `mode = "protection"` dans dmz-redirections.toml ; ensuite `closes #4484`.
-- ⬜ **Next Up (2026-12-06, #4427)** : WAF 1.76.13 installé sur gk2 ; le propriétaire vérifie /waf/ › Campaigns en en-US (tuiles, bas de page, cartes, « 🕒 Premières tentatives »), puis `closes #4427`.
+- ⬜ **Next Up (2026-12-06, #4484)** : gk1 en DMZ : valider depuis Internet (lgm.kerma.eu, courrier, 8080), puis passer `mode = "protection"` dans dmz-redirections.toml ; ensuite la fermeture de #4484.
+- ⬜ **Next Up (2026-12-06, #4427)** : WAF 1.76.13 installé sur gk2 ; le propriétaire vérifie /waf/ › Campaigns en en-US (tuiles, bas de page, cartes, « 🕒 Premières tentatives »), puis la fermeture de #4427.
 - ⬜ **Next Up (2026-12-06, i18n lot F)** : tout est installé sur gk2, et sur gk6 pour MetaBlogizer et le hub ; il reste la validation visuelle du propriétaire en de-DE (connexion, pages d'erreur, nœud, boutique, live, BBS, Billets, site vide), puis `closes` #4374-#4378, #4390, #4411-#4415, #4430, #4438 (voir HISTORY 06/12).
 - ⬜ **Next Up (2026-12-05, bêta 3 #4332)** : i18n 6 langues installé sur gk2 (lots A-D, barre, profil) ; lot E (Éphéméride, composants restants, vue WAF) en cours ; validation visuelle du propriétaire (« Deutsch » dans la barre, Hall, pages) puis `closes` #4335-#4361 ; relecture native ; textes renvoyés par l'API. Ensuite : charge gk2 (tâches périodiques Python, swap 5 Go).
-- ⬜ **Next Up (2026-12-05, #4355)** : WAF 1.76.5 installé sur gk2, archive amorcée (7 jours) ; regarder le second graphique de /waf/#vue en session, vérifier qu'un 8e jour (05/12) s'écrit après minuit, puis `closes #4355`.
+- ⬜ **Next Up (2026-12-05, #4355)** : WAF 1.76.5 installé sur gk2, archive amorcée (7 jours) ; regarder le second graphique de /waf/#vue en session, vérifier qu'un 8e jour (05/12) s'écrit après minuit, puis la fermeture de #4355.
 - ⬜ **Next Up (2026-12-04)** : bêta 2 publiée (installeur VirtualBox validé, lanceur `secubox-vbox.sh/.ps1`, README/wiki à jour) ; profils 0.29.13 + Premier Pas 0.9.22 déployés gk2/gk3/gk6. Reste : `/choix` par le chemin public ; gk1 à mettre à niveau et vérifier (maillage, 8 routes `*.gk1`) une fois branché chez le client ; DMZ client #4214 sur accord seulement ; purger `sbx-4268-streamlit-precopie` en échec sur gk2 ; disque gk6 87 %.
 - ⬜ **Next Up (2026-12-03, #4279)** : secubox-soc 1.26.0 (priorités par le risque) fusionné, à déployer sur gk2 puis vérifier `GET /api/v1/soc/priorites` sur les vrais relevés ; phase 2 : succès, cible/dates dans campaigns.json, lien CVE.
 - ⬜ **Next Up (2026-11-28, #4058)** : atelier des émissions prêt (branche `feature/4058-…`, vague 4) : après fusion, `installer-emissions.sh` sur gk0, jeton `lecture-gk2` à poser, relance du relais, premier brouillon réel (voix CPU) ; captures Playwright non essayées sous l'unité.
@@ -25,19 +25,19 @@ travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur d
   bêta 1 : clore la série corrective (vérifier puis marqueur), traiter #3516 #3527 #3528 #3489 #3532, image contrôlée + VM x64
   + RPi4 LCD, notes de version. SBX Trust #3468 en parallèle (audit seul ; cahier des charges du 04/11 introuvable dans le dépôt).
   gk2 : ad-guard 1.33.4 + freebox 0.8.5 (agrégateur et groupe g1 redémarrés 23/11). gk7 : system 1.13.2 (#3876).
-- ⬜ **Next Up (2026-11-22, Salle)** : secubox-ai 2.2.0 déployé gk3 (onglet Salle, #3867) : regard du propriétaire, puis `closes #3867` ; panneaux suivants de la maquette (graphe d'acteur dans Dossier, chronologie verticale) sur accord.
-- ⬜ **Next Up (2026-11-22)** : V2 en service, gk3 seul décideur (HISTORY 22/11). Tour Nuclei allumé sur gk3 (2.1.1, 522 adoptés) : surveiller touches et rejets une journée. File de l'analyste pleine (moteur distant gk0 en délai). À trancher : levée de la suspension `ai-ban`, classe RGPD `ip-indices`. #3861 (`chattr +a`, profils en `a`). `closes #3722-#3725 #3858 #3862` après une journée sans anomalie. Défaut mineur : `depuis` de `sade-mode.json`.
+- ⬜ **Next Up (2026-11-22, Salle)** : secubox-ai 2.2.0 déployé gk3 (onglet Salle, #3867) : regard du propriétaire, puis la fermeture de #3867 ; panneaux suivants de la maquette (graphe d'acteur dans Dossier, chronologie verticale) sur accord.
+- ⬜ **Next Up (2026-11-22)** : V2 en service, gk3 seul décideur (HISTORY 22/11). Tour Nuclei allumé sur gk3 (2.1.1, 522 adoptés) : surveiller touches et rejets une journée. File de l'analyste pleine (moteur distant gk0 en délai). À trancher : levée de la suspension `ai-ban`, classe RGPD `ip-indices`. #3861 (`chattr +a`, profils en `a`). `la fermeture de #3722-#3725 #3858 #3862` après une journée sans anomalie. Défaut mineur : `depuis` de `sade-mode.json`.
 - ⬜ **Next Up (2026-11-20)** : SADE ACTIVE v1 (1.10.1) : banc gk1, liste blanche foyer posée gk1+gk2 ; ACTIVE sur gk1 par sa page puis relevé 24 h, puis gk2 sur accord ; profil AppArmor #3847 ; SADE #3839 à vérifier par le propriétaire puis `closes` ; #3850 : recompilations et coupures DNS corrigées (déployé gk1+gk2) ; reste tampon nDPIsrvd et drop-ins journald de gk2. **DataScope V0.1 déployé sur gk2** (0.1.1, #3853) : vérification du propriétaire puis `closes` ; V0.2 = Cytoscape/Sigma + connecteur acteurs ; OSINT ensuite (intégration profonde / outils SBX).
 - ⬜ **Next Up (2026-11-19)** : rapatriement IMAP gk2 suspendu (limite mémoire du conteneur mail ou lots plus petits) ; bump toolbox-ng (sbx-actord modifié sans bump) ; projet maillage IA (gk0 annonce son moteur) ; V2 phases 4-7.
 - ⬜ **Next Up (2026-11-18, soir)** : pseudo-routeur 0.3.1 + relais IPv6 #3807 installés, inactifs sur gk2. Relais IPv6 fonctionne (3 appareils via gk2) mais le Player ne passe ni en IPv6 (repli IPv4) ni en IPv4 (option 121 non demandée, passerelle DHCP ignorée) : coupe réseau Netflix sans issue sur Freebox Ultra, reste le DNS.
 - ⬜ **Next Up (2026-11-18, après-midi)** : V2 phases 1-3 en service (gk3 veille 12/12 sources) ; fusionner #3583 ; plan phases 4-7 (#3722-#3725) avec tout automatique ; posture 2.10.7 à livrer au prochain lot gk2.
-- ⬜ **Next Up (2026-11-18)** : `secubox-garde` (#3794) en ligne sur gk2 : régler courriel + SMS dans Réglages et « Envoyer un test » ; brancher `isole.html` (route déclarative) ; essai quarantaine/évasion sur un appareil de test puis ban/débannir ; `closes #3794` après une journée sans anomalie ; ensuite IA propositions #3795.
+- ⬜ **Next Up (2026-11-18)** : `secubox-garde` (#3794) en ligne sur gk2 : régler courriel + SMS dans Réglages et « Envoyer un test » ; brancher `isole.html` (route déclarative) ; essai quarantaine/évasion sur un appareil de test puis ban/débannir ; la fermeture de #3794 après une journée sans anomalie ; ensuite IA propositions #3795.
 - ⬜ **Next Up (2026-11-17)** : `closes` #3769/#3771/#3774/#3780 après une journée sans anomalie ; bêta 1 en relais seul : annoncer la limite pubs Netflix.
 - ⬜ **Next Up (2026-11-16)** : #3741/#3748/#3751/#3745/#3747 déployés sur gk2 ; **23/11 : basculer les catégories PHP** (page Modes) ; lot suivant #3732 : avis sans preuve de concept (CERT-FR) ; gk7 à rejoindre (`sbx-mesh-join`) ; gk6 hors ligne (initrd `MODULES=dep`, reprise sur place par netboot). `wg-quick@wg-mesh` : faux échec du 30/10, wg-mesh monté par secubox-p2p-mesh (vu le 16/11).
 - ⬜ **Next Up (2026-11-15, soir)** : #3732 lot 1 déployé sur gk2 (clé `ai-filtres` et automatique du relais à poser sur accord) ; #3742 maillage distant déployé sur gk2 (p2p 1.23.2, freebox 0.7.3) : gk7 à rejoindre par `sbx-mesh-join admin.gk2.secubox.in <jeton>`, puis vérifier la détection TV (adresse maillée multi-identités du 11/11) ; #3741 bascule des modes (adapter la validation `product_absent_probes`) ; gk6 : libérer `/boot` puis finir `initramfs-tools`.
 - ⬜ **Next Up (2026-11-15, midi)** : #3734 lot 1 et #3735 fusionnés et déployés sur gk2 ; suite #3734 (règles de ban, /24, groupes, SYN sans état, comparer aux comptes) ; issues à ouvrir : fuite mémoire secubox-metrics, mot de passe IMAP dans la ligne de commande de doveadm (secubox-mail) ; ne plus enchaîner les installations de waf-ng (relance sbx-actord).
 - ⬜ **Next Up (2026-11-15)** : leurres de service ouverts + identifiants captés (#3728, PR #3733) déployés sur gk2, `closes` après une journée sans anomalie ; **suite demandée : mémorisation des honeypots (attaquants, couples, rejeux, SYN sans état côté nft) et intervention sur les bans — maquette Aurora d'abord** ; #3732 à concevoir. V2 phase 0 (#3718) livrée (branche #3583), Q2 à trancher avec #3726.
-- ⬜ **Next Up (2026-11-14)** : conseils de l'IA applicables (#3716) déployés sur gk2, automatique relancé par le propriétaire ; correctif 1.35.3 du 14/11 (journal fermé au groupe, PR #3731) déployé ; `closes #3716` après une journée sans anomalie (à compter du 14/11 16 h). Console de pilotage (#3702) déployée sur gk2 (0.7.1), `closes` après usage sans anomalie.
+- ⬜ **Next Up (2026-11-14)** : conseils de l'IA applicables (#3716) déployés sur gk2, automatique relancé par le propriétaire ; correctif 1.35.3 du 14/11 (journal fermé au groupe, PR #3731) déployé ; la fermeture de #3716 après une journée sans anomalie (à compter du 14/11 16 h). Console de pilotage (#3702) déployée sur gk2 (0.7.1), `closes` après usage sans anomalie.
 - ⬜ **Next Up (2026-11-09)** : bouton « Réparer » livré (#3628) et relance groupée de l'agrégateur par majauto (#3630), pilotage `synchroniser` corrigé (#3632), autojoin par appairage + relais automatique (#3638/#3639) ; **MirrorNet v1 : phases 0-3 + interface web `/mirrornet/` + phases 4a (#3653) et 4b (#3659) déployées ; **4c (#3661) déployée gk2, gk6, gk12 (annuaire 0.21.x, mirrornet 0.5.1), banc à finir au retour de gk12 (hors ligne depuis 09:11 le 11/11) : preuve de possession réussie + transfert depuis la réplique ; puis retirer sur gk12 l'offre « Espace banc 3661 » et la session `banc3661`** (gk6/gk2 déjà nettoyés) ; premier vrai jeu FAIT : indices TV Privacy partagés entre box (#3666, déployé gk2+gk6, livraison vérifiée) — agrégateur de gk2 relancé le 11/11 (page en ligne) ; encart « Pubs bloquées récemment » livré (#3676, 1.25.3, gk2/gk7/gk6 ; agrégateur gk7/gk6 à relancer) ; à voir : relais public admin.gk6 → 404 sur /mirrornet/** ; leurres CERT-FR livrés et fermés (#3584 : étape B 2.6.0 en ligne sur gk2 ; suite : id unique par leurre et verrou partagé, #3682) ; **MirrorNet : adresse maillée revendiquée par plusieurs identités (réinstallation) → gk7 sans indices de gk2, départager par clé WireGuard** ; reste : Status Live jalon 3 (section « Appliances » de live.secubox.in, en attente de l'accord du propriétaire), #3554 (tutoriel). Ensuite : WAF 1.34 (accord donné, confirmation avant gk2) ; `secubox-ai` en paquets pour gk3 (#3583) ; compte de service ZIA (#3579) ; SearXNG (#3581).
 
 ## ✅ Fusionné et nettoyé le 2026-10-02 et 03
@@ -87,7 +87,7 @@ apt protégée au niveau 0 #1366. Détail : `HISTORY.md` (octobre).
   (marque rangée, message à leur origine exacte).
 - **Fait (webos 1.19.20, ephemeride 0.1.1, ipv6guard 0.2.2 ; 2026-10-22)** : fiches `registre.d` des modules API seule.
 - **Fait (webos 1.19.21, streamlit 1.6.2 ; 2026-10-22)** : rubrique « Applications » (vignettes Streamlit sous session).
-- ✅ mochabinleds déployé gk2/gk1/gk6 (closes #3361, voir HISTORY 2026-11-01).
+- ✅ mochabinleds déployé gk2/gk1/gk6 (la fermeture de #3361, voir HISTORY 2026-11-01).
 - ⬜ **Next Up** : page Planification (secubox-system, lecture seule : minuteries, cron gitea, envois de mails) + secubox-gitea-nuit (miroirs + gc à 3 h) ; gk6 profil léger ; #3364.
 - ⬜ **Next Up** : phase 4, reste — **GO du propriétaire** sur la fusion des flux (retirer ou masquer les cartes MetaNews / Flux
   YouTube / Billets de l'accueil v2 — ne se fait pas sur un « next ») ; à trancher : reprise du relevé système dans les courbes
@@ -95,21 +95,21 @@ apt protégée au niveau 0 #1366. Détail : `HISTORY.md` (octobre).
 
 ## ✅ Fusionné et déployé le 2026-10-21 (PR #2997, #2999, #3001, #3004, #3006 fusionnées en squash)
 
-- **Podcaster par podcast** — closes #2998 (PR #2999, `secubox-podcaster` 1.6.2 sur gk2 + apt trixie ; mosaïque visible en
+- **Podcaster par podcast** — la fermeture de #2998 (PR #2999, `secubox-podcaster` 1.6.2 sur gk2 + apt trixie ; mosaïque visible en
   cadre dans le Hall) : flux RSS par podcast `/share/feed/{fid}.xml`, liste `podcasts` dans `/public/library`, portail en
   mosaïque ; origine des flux corrigée (root_path doublé).
-- **Partages SMB** — closes #3000 (PR #3001, `secubox-media` 1.9.3 sur gk2 + apt trixie) : panneau `/media/smb.html`,
+- **Partages SMB** — la fermeture de #3000 (PR #3001, `secubox-media` 1.9.3 sur gk2 + apt trixie) : panneau `/media/smb.html`,
   routes `/smb/*` en JWT, `smbctl` share-add/share-del/user-del + audit, sudoers, cifs-utils recommandé et installé.
   Idée posée par le propriétaire, non chiffrée : gestionnaire de fichiers dans le navigateur montant temporairement un support
   USB local et des partages SMB distants (cifs) — à cadrer dans une issue si retenu.
-- **Mises à jour apt depuis les pages système et admin** — closes #3002 (PR #3004, `secubox-system` 1.11.2 sur gk2 + apt
+- **Mises à jour apt depuis les pages système et admin** — la fermeture de #3002 (PR #3004, `secubox-system` 1.11.2 sur gk2 + apt
   trixie) : spool `/run/secubox/system/maj` + unité root `secubox-maj.path`, `secubox-majctl`, `/maj_status`, `/update/status`.
   À trancher : #3003 (routage `/api/v1/system/` vers `system.sock` pour les actions root polkit).
 - **Webfilter / Chaturbate** (#3005 reste ouverte, PR #3006 fusionnée, `secubox-core` 1.7.12 + `secubox-webfilter` 0.4.3 sur
   gk2 + apt trixie) : budget checkconf 600 s, unité 20 min ; 192.168.1.3 de retour dans la vue visiteurs. Reste :
   ré-application sur changement d'adresses d'un appareil assigné (le cœur de #3005) ; fermeture par marqueur à ce moment-là.
-- **Services alphabétiques** — closes #3007 (PR #3009, `secubox-webos` 1.19.9 sur gk2 + apt trixie) : rubrique Services triée par libellé.
-- **SSO PeerTube administrateur** — closes #3008 (PR #3010, `secubox-peertube` 1.6.2 sur gk2 + apt trixie) : `peertubectl
+- **Services alphabétiques** — la fermeture de #3007 (PR #3009, `secubox-webos` 1.19.9 sur gk2 + apt trixie) : rubrique Services triée par libellé.
+- **SSO PeerTube administrateur** — la fermeture de #3008 (PR #3010, `secubox-peertube` 1.6.2 sur gk2 + apt trixie) : `peertubectl
   sso-rattache gk2 --administrateur` fait et audité ; `gk2` entre par la session SecuBox, plus par mot de passe (`root` : mot de passe).
 - **Hall vue maître** (#2996 reste ouverte, PR #2997 fusionnée : phases 1 à 4 premier pas, webos 1.19.8 sur gk2) ; la suite
   est dans le chantier ci-dessus. CI : les échecs `gabarit` (4 écarts), `pytest · secubox-core` (sshd), `appstore-catalogue`,
@@ -117,62 +117,62 @@ apt protégée au niveau 0 #1366. Détail : `HISTORY.md` (octobre).
 
 ## ✅ Fusionné et déployé le 2026-10-23
 
-- **Webmail d'office rétabli** — closes #3059 (PR #3061, `secubox-mail` 2.16.6 sur gk2 + apt trixie) : le cookie d'arrêt
+- **Webmail d'office rétabli** — la fermeture de #3059 (PR #3061, `secubox-mail` 2.16.6 sur gk2 + apt trixie) : le cookie d'arrêt
   posé à la déconnexion de Roundcube ne vaut que pour le jeton du Hall fermé (empreinte SHA-256, 12 h) ; l'ancien « 1 »
   restauré par le navigateur est retiré. Vérifié en boîte noire depuis l'hôte (trois scénarios).
 - Opérations gk2 sans source : `auditd` relancé (aucune écriture dans `audit.log` depuis le 16 octobre, descripteur perdu) ;
   `secubox-exposure.service` réactivée (retrouvée `disabled`, cause non établie — à surveiller).
-- **TURN réparé et activé** — closes #3060 (PR #3062, `secubox-jitsi` 2.4.1 sur gk2 + apt trixie) : `secubox-turnctl` root
+- **TURN réparé et activé** — la fermeture de #3060 (PR #3062, `secubox-jitsi` 2.4.1 sur gk2 + apt trixie) : `secubox-turnctl` root
   (verbes exacts, sudoers), configuration SecuBox de coturn générée en double tampon (realm `turn.gk2.secubox.in`, secret
   dans `secrets/turn/`), API déléguée, panneau en lecture seule. Sans certificat du realm : pas de TURNS.
-- **Anti-rootkit** — closes #3058 (PR #3063, `secubox-security-posture` 2.4.2 sur gk2 + apt trixie) : point de contrôle
+- **Anti-rootkit** — la fermeture de #3058 (PR #3063, `secubox-security-posture` 2.4.2 sur gk2 + apt trixie) : point de contrôle
   réamorcé, conteneurs comptés et non signalés, uid corrigé, pouls du démon, profils AppArmor enforce.
-- **DNS : OVH sans bibliothèque, vhosts et domaines gérés/gérables** — closes #3070 (PR #3071, `secubox-dns` 1.6.0 sur gk2 + apt
+- **DNS : OVH sans bibliothèque, vhosts et domaines gérés/gérables** — la fermeture de #3070 (PR #3071, `secubox-dns` 1.6.0 sur gk2 + apt
   trixie). À faire par le propriétaire : clés d'application OVH (gk2.net), compte Gandi de cybermind.fr. Journal d'audit par
   compte : fait (#3072).
-- **Dé du Hall sous mouvement réduit** — closes #3068 (PR #3069, `secubox-webos` 1.19.23). Cause à confirmer sur le poste du propriétaire.
-- **Sauvegardes créées par root** — closes #3064 (PR #3067, `secubox-backup` 2.4.1 sur gk2 + apt trixie) : `backupctl archiver`,
+- **Dé du Hall sous mouvement réduit** — la fermeture de #3068 (PR #3069, `secubox-webos` 1.19.23). Cause à confirmer sur le poste du propriétaire.
+- **Sauvegardes créées par root** — la fermeture de #3064 (PR #3067, `secubox-backup` 2.4.1 sur gk2 + apt trixie) : `backupctl archiver`,
   sudoers exact, garde d'espace disque.
-- **Sauvegardes sur /data, restauration par root, audit DNS par compte** — closes #3072 (PR #3073, `secubox-backup` 2.5.0 +
+- **Sauvegardes sur /data, restauration par root, audit DNS par compte** — la fermeture de #3072 (PR #3073, `secubox-backup` 2.5.0 +
   `secubox-dns` 1.6.1, gk2 + apt trixie). Racine gk2 91 % → 74 %. Reste au propriétaire : 16 archives en clair (déplacées).
-- **ZIA « Activez la radio »** — closes #3074 (PR #3075, zia 0.3.1, radio 0.2.3 (#3076), webos 1.19.24). À confirmer dans le navigateur.
-- **Agrégateur : six modules root relayés** — closes #3077 (PR #3078, aggregator 0.4.8). Reste : sockets 0666, vm lxc-create.
+- **ZIA « Activez la radio »** — la fermeture de #3074 (PR #3075, zia 0.3.1, radio 0.2.3 (#3076), webos 1.19.24). À confirmer dans le navigateur.
+- **Agrégateur : six modules root relayés** — la fermeture de #3077 (PR #3078, aggregator 0.4.8). Reste : sockets 0666, vm lxc-create.
 - **Netboot live MOCHAbin + flash** — ref #3079 (netboot 0.6.8 sur gk2 + apt). Au banc le 2026-10-24 : live TFTP OK,
   flash isp OK, démarrage eMMC OK (#3091 adresses). Noyau stock + switch dans l'initrd (#3093) : WAN tenu.
   **gk2 sur noyau Debian 6.12.113 par défaut** (entrée 3, initrd fait main : à porter dans un paquet).
   Reste : spi-orion (DKMS) pour fw_printenv ; /boot 256 Mo trop petit pour régénérer l'initrd sur DUT. Reste : squashfs du live à reconstruire (nouveau sbx-netflash, go
   propriétaire), clé live USB par la CI, noyau stock sur gk2 à vérifier avec lan0..3. #3088 ouvert (192.168.1.200 statique).
-- **nettweak, traffic, qos relayés à leur service root** — closes #3065 (PR #3066, `secubox-aggregator` 0.4.7 sur gk2 + apt
+- **nettweak, traffic, qos relayés à leur service root** — la fermeture de #3065 (PR #3066, `secubox-aggregator` 0.4.7 sur gk2 + apt
   trixie). Examinés : #3077.
 - Ouvert : profil de
   services : `secubox-matrix.service` coupé en boucle (34 s, échec `disable`), 737 lignes d'audit en une nuit — à traiter.
 
 ## ✅ Fusionné et déployé le 2026-10-22 (PR #3014, #3015, #3016 fusionnées en squash)
 
-- **Double tampon réel des caches** — closes #3011 (`secubox-metrics` 1.29.4, `secubox-hub` 1.12.21, `secubox-webos`
+- **Double tampon réel des caches** — la fermeture de #3011 (`secubox-metrics` 1.29.4, `secubox-hub` 1.12.21, `secubox-webos`
   1.19.10 sur gk2 + apt trixie) : vues vhost de metrics servies depuis un tampon rebâti par la collecte (verrou
   lectures/collecte, plus de 500 ni de recalcul sur la requête) ; lot de santé et menu du hub jamais remplacés par une passe
   dégradée ; registre du Hall avec sondes « injoignable ≠ vide » ; pages et sidebar n'appliquent qu'un cache rempli.
-- **Suppression de certificat HAProxy** — closes #3012 (`secubox-haproxy` 1.12.3) : `haproxyctl cert delete` sous sudoers.
-- **Exposition par vhost** — closes #3013 (`secubox-aggregator` 0.4.4) : `exposure` à socket dédiée, jamais monté dans
+- **Suppression de certificat HAProxy** — la fermeture de #3012 (`secubox-haproxy` 1.12.3) : `haproxyctl cert delete` sous sudoers.
+- **Exposition par vhost** — la fermeture de #3013 (`secubox-aggregator` 0.4.4) : `exposure` à socket dédiée, jamais monté dans
   l'agrégateur (`DEDICATED_MODULES`). Même famille que #3003 (`system`), à trancher.
-- **Retrait de `secubox-reality` et du composant `ai-insights`** — closes #3017 (PR #3018 ; threats 1.6.1, aggregator 0.4.5,
+- **Retrait de `secubox-reality` et du composant `ai-insights`** — la fermeture de #3017 (PR #3018 ; threats 1.6.1, aggregator 0.4.5,
   system 1.11.3, core 1.7.13, profiles 0.23.12, hub 1.12.22, ai-gateway 1.5.1 sur gk2 + apt trixie ; les deux paquets purgés
   de gk2 et retirés du dépôt trixie et bookworm). Façades sans données : décision du propriétaire du 2026-10-22. Non
   redéployés : métapaquets (`secubox-meta` ne se construit pas sur master, `gen-meta` : assist, courbes, zkp hors arbre),
   isp/profils (non installés sur gk2). Reste `hub`/`espaces.json` : `media-smb` à classer (test préexistant).
-- **Retrait de `secubox-zkp`** — closes #3019 (PR #3024 ; aggregator 0.4.6, hub 1.12.23 sur gk2 + apt ; paquet purgé et retiré du dépôt).
-- **Coffre en Aurora** — closes #3020 (PR #3022, `secubox-vault` 2.1.10 sur gk2 + apt) : actions identiques, confirmations dans la page.
-- **Annuaire : offres réelles** — closes #3021 (PR #3023, `secubox-annuaire` 0.14.8 sur gk2 + apt) : curation du Hall + onions +
+- **Retrait de `secubox-zkp`** — la fermeture de #3019 (PR #3024 ; aggregator 0.4.6, hub 1.12.23 sur gk2 + apt ; paquet purgé et retiré du dépôt).
+- **Coffre en Aurora** — la fermeture de #3020 (PR #3022, `secubox-vault` 2.1.10 sur gk2 + apt) : actions identiques, confirmations dans la page.
+- **Annuaire : offres réelles** — la fermeture de #3021 (PR #3023, `secubox-annuaire` 0.14.8 sur gk2 + apt) : curation du Hall + onions +
   dépôt apt, synchronisation quotidienne ; reste l'offre étrangère « Suricata IDS feed » (did:plc:077c48…, à révoquer depuis ce nœud).
-- **Mood et Radio en Aurora** — closes #3026 (PR #3027, `sbxos-audio-mood` 0.10.8), closes #3029 (PR #3031, `secubox-radio`
+- **Mood et Radio en Aurora** — la fermeture de #3026 (PR #3027, `sbxos-audio-mood` 0.10.8), la fermeture de #3029 (PR #3031, `secubox-radio`
   0.2.1) ; coque du menu latéral rétablie sur Mood et le Coffre (PR #3030, vault 2.1.11).
-- **Mail : boîtes externes réelles, rapatriement IMAP, relais local** — closes #3028, closes #3033 (PR #3032, `secubox-mail`
+- **Mail : boîtes externes réelles, rapatriement IMAP, relais local** — la fermeture de #3028, la fermeture de #3033 (PR #3032, `secubox-mail`
   2.16.4) : `mailctl imap-sync` (doveadm imapc), minuterie 15 min, volet avec préréglage OVH ; relais local par défaut.
   À faire par le propriétaire : déclarer la boîte OVH (identifiants) dans le volet « Boîtes externes ». Le greffon
   `ident_switch` n'est pas installé dans le LXC `roundcube` (lecture directe depuis le webmail) : à décider.
-- **Radio : récupération figée et BBS** — closes #3036 (PR #3037, `secubox-ytsas` 0.8.5 : yt-dlp tué au délai, reprise au
-  démarrage), closes #3034 (PR #3035, `secubox-bbs` 0.37.11 : `secubox-radio` émetteur de la passerelle). 130/130 pistes en cache.
+- **Radio : récupération figée et BBS** — la fermeture de #3036 (PR #3037, `secubox-ytsas` 0.8.5 : yt-dlp tué au délai, reprise au
+  démarrage), la fermeture de #3034 (PR #3035, `secubox-bbs` 0.37.11 : `secubox-radio` émetteur de la passerelle). 130/130 pistes en cache.
 - Charge de gk2 pendant ces déploiements : load 20-28 sur 4 cœurs, 9 Go de swap ; systemd et dpkg très lents (postinst du hub
   à plusieurs minutes). metrics était le premier consommateur avant 1.29.4.
 

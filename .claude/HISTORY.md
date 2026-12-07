@@ -15,10 +15,10 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   443/8443. Publié, installé sur gk1 et gk2, détection relancée sans erreur. gk1 : kforum.kerma.eu et lgm.kerma.eu en
   « forcer » (audité). `scripts/apt-publier.sh` relance secubox-depot-deverrouille avant d'exiger le Coffre.
 - Tri des issues ouvertes (versions livrées comparées à gk2/gk1). Terminées et déployées :
-  closes #4503, closes #4501, closes #4499, closes #4496, closes #4478, closes #4475, closes #4468, closes
-  #4466, closes #4455, closes #4453, closes #4435, closes #4402, closes #4382, closes #4362, closes #4356,
-  closes #4353, closes #4351, closes #4346, closes #4333, closes #4330, closes #4328, closes #4264, closes
-  #4263, closes #4262, closes #4257, closes #4237, closes #4235, closes #4204, closes #4053, closes #3941.
+  closes #4503, closes #4501, closes #4499, closes #4496, closes #4478, closes #4475, closes #4468, closes #4466
+ , closes #4455, closes #4453, closes #4435, closes #4402, closes #4382, closes #4362, closes #4356,
+  closes #4353, closes #4351, closes #4346, closes #4333, closes #4330, closes #4328, closes #4264, closes #4263
+ , closes #4262, closes #4257, closes #4237, closes #4235, closes #4204, closes #4053, closes #3941.
   Gardées ouvertes : #4252 (aucune PR ne la cite), #4230 (gk7 non vérifié), #4447/#4439 (écriture Freebox jamais
   exercée), déploiements manquants #4486 (security-posture 2.10.21, gk2 2.10.19), #4369 (jitsi 2.4.5, gk2 2.4.2),
   #4278 (lite 1.11.1, gk2 1.8.1), le reste en attente de validation ou d'observation terrain.
