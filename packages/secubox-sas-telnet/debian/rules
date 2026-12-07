@@ -1,7 +1,8 @@
 #!/usr/bin/make -f
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
-# SecuBox-Deb :: sas telnet (#4396). Binaires Go statiques, sans dépendance externe ni réseau à la construction.
+# SecuBox-Deb :: sas telnet (#4396). Binaires Go statiques, sans réseau à la construction : seule dépendance
+# externe golang.org/x/crypto/ssh (faux SSH, #4509), VENDORISÉE (vendor/, -mod=vendor).
 export DH_VERBOSE = 1
 export GOOS = linux
 DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
@@ -10,7 +11,7 @@ GOARCH_arm64 = arm64
 export GOARCH = $(or $(GOARCH_$(DEB_HOST_ARCH)),$(DEB_HOST_ARCH))
 export CGO_ENABLED = 0
 export GOPROXY = off
-export GOFLAGS = -mod=mod
+export GOFLAGS = -mod=vendor
 export GOTOOLCHAIN = local
 export GOCACHE = $(CURDIR)/_gocache
 export GOPATH  = $(CURDIR)/_gopath
@@ -42,7 +43,7 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-sas-telnet-malware.timer $(R)/lib/systemd/system/secubox-sas-telnet-malware.timer
 	# rootfs du conteneur : le binaire, un /etc/passwd minimal, les points de montage. Rien d'autre.
 	install -D -m 0755 sbx-sas-telnetd $(ROOTFS)/bin/sbx-sas-telnetd
-	install -d -m 0755 $(ROOTFS)/etc $(ROOTFS)/dev $(ROOTFS)/proc $(ROOTFS)/sys $(ROOTFS)/capture
+	install -d -m 0755 $(ROOTFS)/etc $(ROOTFS)/dev $(ROOTFS)/proc $(ROOTFS)/sys $(ROOTFS)/capture $(ROOTFS)/cle
 	printf 'root:x:0:0::/nonexistent:/nonexistent\nsas:x:1000:1000::/nonexistent:/nonexistent\n' > $(ROOTFS)/etc/passwd
 	printf 'root:x:0:\nsas:x:1000:\n' > $(ROOTFS)/etc/group
 	chmod 0644 $(ROOTFS)/etc/passwd $(ROOTFS)/etc/group

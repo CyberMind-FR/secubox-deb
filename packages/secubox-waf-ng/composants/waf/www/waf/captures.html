@@ -56,7 +56,7 @@
   .tuile.banzai{border-color:rgba(255,167,38,.7);background:rgba(60,34,6,.6)} .tuile.banzai .v{color:var(--ambre)}
   tr.essai td{opacity:.55}
   .em{font-style:normal} .legende{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:4px 12px;font-size:.85rem}
-  .pastille.site{display:block;width:max-content;padding:0 5px;font-size:.7rem} .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
+  .pastille.ssh{color:var(--doux);margin-left:4px} .pastille.site{display:block;width:max-content;padding:0 5px;font-size:.7rem} .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
   .term .c{color:var(--cyan)} .term .r{color:#8b97ab}
   .filtres{display:flex;flex-wrap:wrap;gap:6px} .filtres select,.filtres input[type=search]{font:inherit;font-size:.85rem;color:var(--texte);background:#0b1730;border:1px solid var(--trait2);border-radius:8px;min-height:36px;padding:4px 8px}
   .filtres input[type=search]{flex:1 1 14em} .filtres .case{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--doux)}
@@ -228,9 +228,11 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     return ordre.map(function(k){return {cle:k,sessions:g[k]};});}
   // #4489 : site d'origine (box qui a capté), nom court de la box : identifiant, jamais traduit.
   function siteDe(x){if(typeof x!=='string'||!/^[a-z0-9][a-z0-9-]{0,31}$/.test(x))return null;var p=cree('small','pastille site','📍 '+x);p.title=T("captures.site","capté sur le site {s}",{s:x});return p;}
+  // #4509 : protocole de la session (telnet par défaut, sans pastille) ; « SSH » = faux SSH du sas.
+  function protoDe(p){if(p!=='ssh')return null;var b=cree('small','pastille ssh','SSH');b.title=T("captures.proto.ssh","session du faux SSH (port 22, simulé)");return b;}
   function ligneSession(s){var b=cree('button','sess');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
     var ro=role(s),re=resultat(s),id=identifiantsDe(s);
-    add(b,add(cree('span','mono',heure(s.debut)),siteDe(s.site)),
+    add(b,add(cree('span','mono',heure(s.debut)),siteDe(s.site),protoDe(s.protocole)),
       cree('span','mono',(s.pays?s.pays+' · ':'')+reseauMasque(s)),
       cree('span',null,s.asn?'AS'+s.asn+(s.as_nom?' '+s.as_nom:''):'—'),
       s.decor?avec('arch',s.decor):cree('span',null,'—'),
@@ -325,8 +327,10 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       if(!d){ligne(term,'','f',T("captures.rejeu.illisible","Session illisible."));hauteur();return;}
       var r=d.resume||{},ev=d.evenements||[],t0=ev.length?Date.parse(ev[0].t):NaN,info=ETAT.sessions.find(function(s){return s.id===id;})||{};
       el('rejeuTitre').textContent='— '+(r.src||'');
-      var essais=(r.essais||[]).map(function(e){return (e.utilisateur||'')+' / '+(e.mot_de_passe||'');});
+      var essais=(r.essais||[]).map(function(e){return (e.utilisateur||'')+' / '+(e.cle?'🔑 '+e.cle:(e.mot_de_passe||''));});
       vide(el('rejeuInfo'));add(el('rejeuInfo'),em('identifiants'));el('rejeuInfo').appendChild(document.createTextNode(' '+T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'})));
+      if(r.protocole==='ssh'){el('rejeuInfo').appendChild(document.createTextNode(' · '+T("captures.ssh.client","client SSH : {c}",{c:r.client||'—'})));
+        if((r.refus||[]).length)el('rejeuInfo').appendChild(document.createTextNode(' · '+T("captures.ssh.refus","refusé (consigné) : {r}",{r:r.refus.slice(0,8).join(', ')})));}
       var rel=function(e){var dt=Date.parse(e.t);return isNaN(dt)||isNaN(t0)?'':'+'+((dt-t0)/1000).toFixed(1)+' s';};
       // Commandes consécutives de même forme (boucle de dossiers, répétitions) repliées en une ligne « ×N ».
       var blocs=[];ev.forEach(function(e){var k=e.type==='commande'?normaliser(e.commande):null,der=blocs[blocs.length-1];

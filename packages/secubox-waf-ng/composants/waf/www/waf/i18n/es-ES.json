@@ -2063,5 +2063,8 @@
   "captures.suivi.toutes_archi_t": "Zip cifrado AES (contraseña «infected»): una variante por arquitectura y MANIFESTE.json",
   "captures.suivi.chargeur": "cargador sin campaña vinculada",
   "captures.suivi.archi_absent": "Paquete ausente (próxima pasada de análisis).",
-  "captures.site": "capturado en el sitio {s}"
+  "captures.site": "capturado en el sitio {s}",
+  "captures.proto.ssh": "sesión del falso SSH (puerto 22, simulado)",
+  "captures.ssh.client": "cliente SSH: {c}",
+  "captures.ssh.refus": "rechazado (registrado): {r}"
 }

@@ -8,6 +8,8 @@
 #   statut                      état publié par sbx-sas-hote, conteneur, compteurs nft
 #   mode arret|observation|actif
 #   redirection on|off          redirection du port 23 du WAN (décision du propriétaire)
+#   ssh on|off                  faux SSH (#4509) : 22 du WAN, sources publiques, vers le sas ; on = 22 public jeté si
+#                               le sas tombe (jamais le vrai sshd) ; off = la table ne touche plus au 22
 #   retour                      revient à la configuration précédente (4R)
 #   preuve-isolement            depuis l'espace réseau du conteneur, avec les outils et les droits ROOT de l'hôte
 #                               (le pire cas) : tout doit échouer
@@ -75,7 +77,7 @@ _relancer_sas() {
     echo "sas relancé : nouvelle preuve d'isolement en cours, redirection rétablie après elle"
 }
 
-_bascule() { # $1 redirection|collecte|banzai, $2 on|off
+_bascule() { # $1 redirection|collecte|banzai|ssh, $2 on|off
     if [[ $1 == banzai ]]; then
         case "$2" in
           on)
@@ -88,7 +90,7 @@ _bascule() { # $1 redirection|collecte|banzai, $2 on|off
         esac
         return
     fi
-    local cle=redirection_wan; [[ $1 == collecte ]] && cle=collecte
+    local cle=redirection_wan; [[ $1 == collecte ]] && cle=collecte; [[ $1 == ssh ]] && cle=redirection_ssh
     case "$2" in
       on)
         if ! _preuve_ok; then _audit "$cle" refuse "true (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
@@ -96,7 +98,10 @@ _bascule() { # $1 redirection|collecte|banzai, $2 on|off
         [[ $1 == collecte ]] && systemctl start --no-block secubox-sas-collecte.service >/dev/null 2>&1 || true ;;
       off)
         _changer "$cle" false
-        if [[ $1 == redirection ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; else systemctl stop secubox-sas-collecte.service >/dev/null 2>&1 || true; systemctl start --no-block secubox-sas-collecte.service >/dev/null 2>&1 || true; fi ;;
+        if [[ $1 == ssh ]]; then
+            nft flush set inet secubox_sas_telnet actif_ssh 2>/dev/null || true
+            nft flush set inet secubox_sas_telnet voulu_ssh 2>/dev/null || true
+        elif [[ $1 == redirection ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; else systemctl stop secubox-sas-collecte.service >/dev/null 2>&1 || true; systemctl start --no-block secubox-sas-collecte.service >/dev/null 2>&1 || true; fi ;;
       *) echo "$1 on|off" >&2; return 2 ;;
     esac
 }
@@ -113,7 +118,8 @@ case "${1:-}" in
   statut)
     cat /run/secubox-sas-telnet/etat.json 2>/dev/null || echo "état indisponible (sbx-sas-hote arrêté ?)"
     lxc-info -n sas-telnet -P "$LXCP" -sH 2>/dev/null || echo "conteneur : inconnu"
-    nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true ;;
+    nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true
+    nft list set inet secubox_sas_telnet actif_ssh 2>/dev/null | grep -E "elements|actif_ssh" || true ;;
   mode)
     case "${2:-}" in
       banzai) rc=0; _bascule banzai on || rc=$?; exit $rc ;;
@@ -123,7 +129,7 @@ case "${1:-}" in
         [[ $avant == *banzai* ]] && _relancer_sas ;;
       *) echo "mode arret|observation|actif|banzai" >&2; exit 2 ;;
     esac ;;
-  redirection|collecte|banzai)
+  redirection|collecte|banzai|ssh)
     rc=0; _bascule "$1" "${2:-}" || rc=$?
     exit $rc ;;
   geste)

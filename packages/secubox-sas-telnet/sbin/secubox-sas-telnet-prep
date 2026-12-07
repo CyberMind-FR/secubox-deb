@@ -22,6 +22,8 @@ readonly UID_SAS=1324000   # uid 1000 du conteneur (idmap 1323000)
 case "${1:-}" in
   --retrait)
     nft flush set inet secubox_sas_telnet actif 2>/dev/null || true
+    # Faux SSH (#4509) : l'élément tombe, l'interrupteur voulu_ssh reste : le 22 public est jeté, jamais sshd.
+    nft flush set inet secubox_sas_telnet actif_ssh 2>/dev/null || true
     exit 0 ;;
   --suppression)
     nft delete table inet secubox_sas_telnet 2>/dev/null || true
@@ -36,6 +38,8 @@ esac
 vals=$(/usr/sbin/sbx-sas-hote --valeurs-lxc --conf "$CONF")
 val() { printf '%s\n' "$vals" | sed -n "s/^$1=\([A-Za-z0-9._-]*\)$/\1/p"; }
 DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); CMAX=$(val CMAX); WAN=$(val WAN); BANZAI=$(val BANZAI)
+SSH=$(val SSH)
+case "$SSH" in true|false) ;; *) echo "valeur SSH invalide" >&2; exit 1 ;; esac
 EXCLUS=$(printf '%s\n' "$vals" | sed -n 's/^EXCLUS=\([a-z0-9_,]*\)$/\1/p')
 case "$BANZAI" in true|false) ;; *) echo "valeur BANZAI invalide" >&2; exit 1 ;; esac
 for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$CMAX" "$WAN"; do [ -n "$v" ] || { echo "valeur manquante" >&2; exit 1; }; done
@@ -44,6 +48,9 @@ for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$CMAX" "$WAN"; do [ -n "$v"
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 sed "s/@WAN@/$WAN/g" "$PARTAGE/secubox-sas-telnet.nft" > "$tmp"
+# Faux SSH (#4509) : l'interrupteur est reposé DANS la même transaction (échec fermé : jamais un instant où le 22
+# public atteindrait le vrai sshd parce que la table vient d'être recréée).
+[ "$SSH" = true ] && printf 'add element inet secubox_sas_telnet voulu_ssh { 22 }\n' >> "$tmp"
 nft -c -f "$tmp"
 nft -f "$tmp"
 
@@ -72,6 +79,11 @@ gid=$(getent group secubox-sas-telnet | cut -d: -f3)
 chown "$UID_SAS:$gid" "$MNT"
 chmod 2750 "$MNT"
 rmdir /var/lib/secubox-sas-telnet/capture/lost+found 2>/dev/null || true
+# Clés d'hôte du faux SSH (#4509) : dossier de l'uid mappé du sas, 0700 ; le binaire y génère SA clé au premier
+# démarrage. Dans l'image loop de taille fixe (jamais la racine de l'hôte). Jamais un lien : refus.
+CLE=$MNT/.cle-ssh
+if [ -L "$CLE" ]; then echo "$CLE est un lien : refus" >&2; exit 1; fi
+install -d -m 0700 -o "$UID_SAS" -g "$UID_SAS" "$CLE"
 
 # Une preuve d'isolement vaut pour UNE instance : la nouvelle sera prouvée (ExecStartPost) avant toute redirection.
 rm -f /var/lib/secubox-sas-telnet/preuve.json

@@ -70,7 +70,7 @@ func TestSignaturesTable(t *testing.T) {
 
 func sess(id, src, debut string, cmds []string, user string) Session {
 	s := Session{ID: id, Src: src, Debut: debut, Commandes: cmds, Accepte: true,
-		Essais: []Essai{{user, "x", true}}}
+		Essais: []Essai{{Utilisateur: user, MotDePasse: "x", Accepte: true}}}
 	for _, c := range cmds {
 		for _, u := range reURLComplete.FindAllString(c, -1) {
 			s.IoC = append(s.IoC, journal.IoC{Genre: "url", Valeur: u})

@@ -46,6 +46,9 @@ type Config struct {
 	CommandesMax      int
 	// Collecte : le collecteur hors du sas rejoue les téléchargements notés (#4428). Gardé par ses sondes.
 	Collecte bool
+	// RedirectionSSH (#4509) : port 22 du WAN, sources PUBLIQUES seulement, vers le faux SSH du sas. Coupée par
+	// défaut (observation : l'administrateur l'allume). Allumée, un 22 public non redirigé est JETÉ (jamais sshd).
+	RedirectionSSH bool
 	// PortsBanzai : ports du WAN redirigés en banzaï, pris dans PortsBanzaiPermis seulement.
 	PortsBanzai []int
 }
@@ -60,6 +63,12 @@ func (c Config) Ports() []int {
 	}
 	return []int{23}
 }
+
+// PortSSH : seul port SSH du WAN mené au sas (jamais un autre : une redirection ne masque jamais un service).
+const PortSSH = 22
+
+// SSHDemandee : redirection SSH voulue (interrupteur allumé, mode différent de « arret »).
+func (c Config) SSHDemandee() bool { return c.RedirectionSSH && c.Mode != ModeArret }
 
 // Rotation : vrai si le décor est tiré par source.
 func (c Config) Rotation() bool {
@@ -204,6 +213,12 @@ func Analyser(texte string) (Config, []string) {
 		case "redirection_wan":
 			if v == "true" || v == "false" {
 				c.RedirectionWAN = v == "true"
+			} else {
+				mauvais()
+			}
+		case "redirection_ssh":
+			if v == "true" || v == "false" {
+				c.RedirectionSSH = v == "true"
 			} else {
 				mauvais()
 			}

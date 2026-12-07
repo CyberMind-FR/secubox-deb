@@ -48,6 +48,11 @@ type Evenement struct {
 	Decor       string `json:"decor,omitempty"`
 	// Evid : identifiant d'évidence commun (#4463), posé à la première sortie tentée puis sur chaque événement.
 	Evid string `json:"evid,omitempty"`
+	// SSH (#4509) : protocole (absent = telnet), version du client, méthode d'authentification, empreinte de clé.
+	Protocole string `json:"protocole,omitempty"`
+	Client    string `json:"client,omitempty"`
+	Methode   string `json:"methode,omitempty"`
+	Cle       string `json:"cle,omitempty"`
 }
 
 // NouvelEvid : EVID-AAAAMMJJ-<12 hex> (EVID-TEST-… pour une source non publique ou un essai).
@@ -123,6 +128,10 @@ func (j *Journal) Ecrire(e Evenement) {
 	e.Commande = Assainir(e.Commande, 4096)
 	e.Reponse = Assainir(e.Reponse, 2048)
 	e.Motif = Assainir(e.Motif, 128)
+	e.Protocole = Assainir(e.Protocole, 16)
+	e.Client = Assainir(e.Client, 256)
+	e.Methode = Assainir(e.Methode, 32)
+	e.Cle = Assainir(e.Cle, 128)
 	for i := range e.IoC {
 		e.IoC[i].Valeur = Assainir(e.IoC[i].Valeur, 512)
 		e.IoC[i].Outil = Assainir(e.IoC[i].Outil, 32)

@@ -2063,5 +2063,8 @@
   "captures.suivi.toutes_archi_t": "AES-encrypted zip (password “infected”): one variant per architecture and MANIFESTE.json",
   "captures.suivi.chargeur": "loader without linked campaign",
   "captures.suivi.archi_absent": "Bundle missing (next analysis pass).",
-  "captures.site": "captured on site {s}"
+  "captures.site": "captured on site {s}",
+  "captures.proto.ssh": "SSH decoy session (port 22, simulated)",
+  "captures.ssh.client": "SSH client: {c}",
+  "captures.ssh.refus": "refused (logged): {r}"
 }

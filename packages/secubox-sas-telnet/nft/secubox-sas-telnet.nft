@@ -9,7 +9,8 @@
 # GARANTIES (spécification § Garanties, relecture B1/B2/I1/I2) :
 #   - famille inet : IPv4 ET IPv6 ; tout ce qui ENTRE par br-sas (le conteneur) est jeté, vers l'hôte (DNS compris)
 #     comme en transit, sauf les seules RÉPONSES des connexions redirigées et des sondes de l'hôte (pas de related) ;
-#   - vers br-sas : seule la redirection (ct status dnat) vers 10.231.23.2:2323, et la sonde de l'hôte. Le port du
+#   - vers br-sas : seule la redirection (ct status dnat) vers 10.231.23.2:2323 (telnet) ou :2222 (faux SSH, #4509),
+#     et la sonde de l'hôte. Le port du
 #     sas n'est donc joignable NI depuis le WAN NI depuis le LAN en direct ;
 #   - redirection du WAN : IPv4 publique, absente des bannis recopiés, port présent dans `actif` (élément expirant,
 #     reposé par sbx-sas-hote seulement si la sonde et la copie des bannis réussissent). Vide = leurre d'authwatch.
@@ -23,6 +24,17 @@ table inet secubox_sas_telnet {
 	set actif {
 		type inet_service
 		flags timeout
+	}
+
+	# Faux SSH (#4509) : actif_ssh = élément expirant reposé par sbx-sas-hote (sonde SSH + preuve + bannis) ;
+	# voulu_ssh = interrupteur `redirection_ssh` (sans échéance) : présent, un 22 public du WAN non redirigé est JETÉ.
+	set actif_ssh {
+		type inet_service
+		flags timeout
+	}
+
+	set voulu_ssh {
+		type inet_service
 	}
 
 	set bannis4 {
@@ -42,26 +54,28 @@ table inet secubox_sas_telnet {
 	chain redirection {
 		type nat hook prerouting priority -120; policy accept;
 		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } fib daddr type local tcp dport @actif add @vus4 { ip saddr } counter dnat ip to 10.231.23.2:2323 comment "sas telnet (#4396), bannis compris, ports telnet du set actif seulement (#4428)"
+		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } ip saddr != @bannis4 fib daddr type local tcp dport 22 tcp dport @actif_ssh add @vus4 { ip saddr } counter dnat ip to 10.231.23.2:2222 comment "faux ssh (#4509) : 22 du WAN, sources publiques non bannies seulement"
 	}
 
 	chain entree {
 		type filter hook input priority -200; policy accept;
-		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport 2323 ct direction reply ct state established accept comment "reponses aux sondes de l'hote"
+		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport { 2323, 2222 } ct direction reply ct state established accept comment "reponses aux sondes de l'hote"
 		iifname "br-sas" counter drop comment "sas : rien vers l'hote, DNS compris"
+		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } tcp dport 22 tcp dport @voulu_ssh counter drop comment "repli ssh : 22 public du WAN non redirige, jamais le vrai sshd (#4509)"
 	}
 
 	chain transit {
 		type filter hook forward priority -200; policy accept;
-		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport 2323 ct status dnat ct direction reply accept comment "reponses des sessions redirigees"
+		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport { 2323, 2222 } ct status dnat ct direction reply accept comment "reponses des sessions redirigees"
 		iifname "br-sas" counter drop comment "sas : aucune sortie"
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct status dnat ct direction original accept comment "sessions redirigees"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport { 2323, 2222 } ct status dnat ct direction original accept comment "sessions redirigees"
 		oifname "br-sas" counter drop comment "sas : aucun acces direct"
 	}
 
 	chain sortie {
 		type filter hook output priority -200; policy accept;
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 meta skuid "secubox-sas-telnet" accept comment "sonde de l'hote"
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 meta skuid 0 limit rate 10/minute log prefix "sas-telnet root: " accept comment "essai de l'administrateur (journalise)"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport { 2323, 2222 } meta skuid "secubox-sas-telnet" accept comment "sondes de l'hote"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport { 2323, 2222 } meta skuid 0 limit rate 10/minute log prefix "sas-telnet root: " accept comment "essai de l'administrateur (journalise)"
 		oifname "br-sas" counter drop
 	}
 	# Collecteur des charges (#4428) : HORS du sas, sous son propre uid. Résolveur local (53) seul en boucle ; jamais

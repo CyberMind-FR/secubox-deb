@@ -16,3 +16,5 @@ Description: SecuBox sas telnet — capture des robots telnet dans un conteneur 
  non privilégié « sas » : rootfs en lecture seule réduit à un binaire Go statique, aucune sortie réseau (nft,
  IPv4 et IPv6, DNS compris), AppArmor enforce, seccomp, cgroups stricts. Le port 23 du WAN peut y être redirigé
  sur décision explicite (désactivé par défaut), avec repli automatique vers le leurre d'authwatch.
+ Faux SSH (même émulateur, clé d'hôte propre au leurre) : port 22 du WAN, sources publiques seulement,
+ interrupteur coupé par défaut ; repli = drop, jamais le vrai sshd.

@@ -1,3 +1,15 @@
+secubox-sas-telnet (0.8.0-1~trixie1) trixie; urgency=medium
+
+  * Faux SSH interactif dans le sas (ref #4509) : sbx-sas-telnetd écoute aussi 10.231.23.2:2222 (golang.org/x/crypto/ssh v0.23.0, côté serveur seul, VENDORISÉ avec x/sys v0.20.0, construction -mod=vendor sans réseau). Même émulateur BusyBox simulé, décors, plafonds, JSONL (champ protocole = ssh, client, methode, cle, événement refus), analyse, campagnes, collecte et fins de session.
+  * Authentification : mot de passe et clavier-interactif suivent la règle du telnet (1 à 3 essais par source, couples courants en banzaï) ; clé publique toujours refusée, empreinte SHA256 notée ; 6 essais par connexion, poignée de main bornée à 20 s, 8 sessions SSH simultanées au plus (fenêtres de canal), GOMEMLIMIT=40MiB dans le conteneur ; un document en ligne resté ouvert à la fin d'un exec est capté.
+  * exec et shell (écho et effacement avec pty) ; refusés et consignés : direct-tcpip, forwarded-tcpip, tcpip-forward, X11, agent, sous-systèmes (sftp), seconde session.
+  * Clé d'hôte DU LEURRE (ed25519 et RSA 2048) générée au premier démarrage du conteneur dans /cle (image loop de la capture, .cle-ssh, uid mappé, 0700, noexec ; écriture atomique, 0600 exigé à la lecture) ; jamais celle de l'hôte.
+  * Shell simulé : documents en ligne (cmd <<FIN, <<-FIN), corps borné à 64 Kio et 2000 lignes, capté comme fichier déposé (telnet compris).
+  * Redirection : interrupteur redirection_ssh (TOML, COUPÉ par défaut ; secubox-sas-telnetctl ssh on|off, audité, preuve d'isolement exigée). DNAT du 22 arrivant par l'interface WAN, IPv4, sources publiques non bannies seulement, vers 10.231.23.2:2222 ; élément actif_ssh expirant, reposé par sbx-sas-hote après sonde SSH, preuve et copie des bannis. Repli = drop du 22 public du WAN tant que l'interrupteur est allumé (voulu_ssh), jamais le vrai sshd ; LAN et maillage intouchés ; échec fermé (interrupteur reposé avec la table par prep, gardé si la configuration devient illisible). /status : redirection_ssh_demandee, redirection_ssh_active, sonde_ssh_ok.
+  * Garde d'imports : code du dépôt analysé comme avant (NewClient, NewClientConn refusés en plus) ; code tiers limité à une liste fermée ; le binaire construit ne contient aucun symbole client SSH (go tool nm).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 08:29:33 +0100
+
 secubox-sas-telnet (0.7.2-1~trixie1) trixie; urgency=medium
 
   * AppArmor de sbx-sas-hote : lecture de /proc/<pid>/net/route pour interface_wan = "auto" (refusée sur gk1 : conteneur non démarré, redirection restée coupée) (ref #4489).
