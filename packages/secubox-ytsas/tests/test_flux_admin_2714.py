@@ -162,8 +162,8 @@ def test_le_motif_du_hall_admet_toujours_ses_routes_de_lecture():
 def test_vhost_admin_garde_par_auth_request_administrateur_et_jeton():
     assert "location = /__sbx_ytsas_admin" in ROUTES and "internal;" in ROUTES
     assert "verify?exige=admin" in ROUTES
-    assert ROUTES.count("auth_request /__sbx_ytsas_admin;") == 2
-    assert ROUTES.count("include /etc/nginx/snippets/secubox-ytsas-garde*.conf;") == 2
+    assert ROUTES.count("auth_request /__sbx_ytsas_admin;") == 3          # Flux (2) + dépôt des cookies (#1048)
+    assert ROUTES.count("include /etc/nginx/snippets/secubox-ytsas-garde*.conf;") == 4   # + cookies et leur état (#1048)
     assert "limit_except GET { deny all; }" in ROUTES and "limit_except POST { deny all; }" in ROUTES
     for b in re.findall(r"location (?:= /api/v1/ytsas/flux/etat|~ \"\^/api/v1/ytsas/flux/\(actualiser\|vider\)[^\"]*\") \{(.*?)\n\}", ROUTES, re.S):
         assert b.index("auth_request") < b.index("secubox-ytsas-garde")        # le jeton n'est posé qu'après le contrôle

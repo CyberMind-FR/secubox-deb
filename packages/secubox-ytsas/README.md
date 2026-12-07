@@ -75,6 +75,10 @@ réservées à l'administrateur :
   si le fichier ne contient aucun cookie de session Google/YouTube (`__Secure-1PSID`, `SAPISID`, `LOGIN_INFO`… sur un domaine
   google/youtube) — un export fait déconnecté ou tronqué est rejeté sans écraser le coffre existant (#3837). Validation par les
   seuls NOMS des cookies, jamais leurs valeurs (`lxc/app/cookies_verif.py`).
+  **Administration seule (#1048)** : même garde que le Flux ci-dessous ; sans jeton de garde, 401 avant toute lecture du corps,
+  et le vhost public rend 404 sur cette route.
+- `GET /api/v1/ytsas/cookies/status` : `present`, `mtime`, `stale` sous session vérifiée (vhost admin) ; sans jeton de garde
+  (vhost public, Hall), `{"present"}` seulement (#1048).
 
 Garde : nginx (`nginx/ytsas-routes.conf`) exige `auth_request /auth/verify?exige=admin` puis pose `X-Sbx-Garde-Admin`, dont le jeton est
 tiré par `install-lxc.sh` (hôte : `/var/lib/secubox/ytsas/garde-admin.jeton` et `/etc/nginx/snippets/secubox-ytsas-garde.conf`, root seul ;
