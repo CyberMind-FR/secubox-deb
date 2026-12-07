@@ -252,7 +252,7 @@ puis toutes les minutes, ±10 s ; charge sur le maître : au plus 32 requêtes p
   n'ajoute, ne promeut ni ne retire rien, mais les **rétrogradations s'appliquent quand même** : elles ne dépendent que
   des poignées locales (soupape de sécurité, jamais suspendue au maître). Une liste vide valide retire seulement les liens directs.
 - Les liens sont des entrées `direct: true` de `wg_mesh.json` ; `secubox-p2p-mesh.path` déclenche `sbx-mesh-up`
-  (`wg syncconf`). Jamais de `wg set`. **Sonde puis promotion** (champ `direct_etat`, `direct_depuis` = dernier
+  (`wg set` ciblés par pair depuis 1.30.0, voir #4562 ci-dessous ; secubox-maillage-pairs lui-même n'appelle jamais `wg`). **Sonde puis promotion** (champ `direct_etat`, `direct_depuis` = dernier
   changement d'état) :
   - pair listé par le maître → **sonde** : clé, endpoint et `PersistentKeepalive = 25`, **sans `AllowedIPs`** : elle ne
     prend aucun trafic au maître ; ses keepalives provoquent la poignée de main si l'autre pair a lui aussi notre clé ;
@@ -331,6 +331,30 @@ port d'écoute », alors que l'entrée sur le port d'écoute marche. La sonde le
   de jeton ni de clé.
 - `[automesh] sonde = false` (p2p.toml) : plus de sonde, plus de jeton, table et drop-in retirés. Le choix d'endpoint
   reste gouverné par `[automesh] mode` (observation par défaut).
+
+### Endpoint du maître chez un pair et garde du mode actif (#4562, 1.30.0)
+
+Incident du 07/12 : gk1, enrôlé sur le LAN de gk2 puis installé sur un autre site, gardait l'endpoint LAN du maître
+(`192.168.1.200:51822`) ; le passage de l'automesh en actif a réappliqué la conf (`wg syncconf`) et gk1 a perdu gk2 ~1 min.
+
+- **Jonction** (`sbx-mesh-join`, `POST /master-link/join` côté pair via `mesh.appliquer_offre`) : même site = adresse du
+  maître IPv4 privée ET sur un réseau directement relié du pair (`/proc/net/route`, routes sans passerelle) → endpoint
+  LAN ; sinon la box se déclare `distant` et écrit l'annonce publique du maître (`master_endpoint`, sinon
+  `master_endpoint_public`), jamais son adresse LAN. Autre site sans annonce publique : jonction du tunnel refusée.
+  Module `api/endpoint_maitre.py`.
+- **Réparation** à chaque cycle de `secubox-maillage-pairs` (quel que soit le mode) : endpoint maître configuré privé et
+  hors des réseaux locaux, wg voit le maître sur une IP publique avec poignée de main < 180 s → `wg_mesh.json` (donc
+  `wg-mesh.conf`) prend l'endpoint vu. Audit `automesh_endpoint_maitre_corrige` (`cle` publique, `ancien`, `nouveau`).
+  Déjà bon : rien n'est réécrit. Aucune clé touchée.
+- **Application à chaud** (`sbx-mesh-up`, `api/wg_appliquer.py`) : plus de `wg syncconf`. `wg set` ciblés par pair :
+  l'endpoint d'un maître dont la poignée a < 180 s n'est pas réimposé (l'endpoint appris est gardé) ; un pair qui route
+  plus qu'un /32 (le maître) n'est jamais retiré ; port d'écoute réaligné ; clés jamais touchées ; jamais de down/up ni
+  de MTU. Une clé privée changée dans l'état ne s'applique plus à chaud (première montée par `wg-quick` seulement).
+- **Garde du mode actif** : après une écriture de l'automesh actif, attente ≤ 90 s (pas de 10 s, hors verrou) d'une
+  poignée de main du maître < 180 s ET d'une réponse du maître (connexion TCP à `<mesh_ip>:7331` par le tunnel ; l'ICMP
+  est indisponible au service). Sinon retour arrière : entrées directes d'avant, endpoint maître vu avant ; audit
+  `automesh_retour_arriere` ; marque `/var/lib/secubox/p2p/automesh-retour.json` : l'automesh reste en **observation
+  30 min**. `TimeoutStartSec` du service porté à 4 min.
 
 ## Nœud distant, hors du LAN (#3742)
 

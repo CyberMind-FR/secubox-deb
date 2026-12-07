@@ -8,7 +8,7 @@
   synchroniser   (défaut) lit la liste des pairs vivants publiée par le maître et ses propres poignées de main, décide
                  des liens directs (« sonde puis promotion », voir api/pairs_directs.calculer) et les écrit dans
                  wg_mesh.json ; le changement de ce fichier déclenche secubox-p2p-mesh.path, donc sbx-mesh-up (root) qui
-                 applique la configuration (wg syncconf). Ce script ne tourne PAS en root et n'appelle jamais `wg set`.
+                 applique la configuration (`wg set` ciblés par pair, #4562). Ce script ne tourne PAS en root et n'appelle jamais `wg set`.
                  Un pair listé devient une SONDE (clé + endpoint, sans AllowedIPs : aucun trafic détourné du maître),
                  promue ACTIF (/32) seulement après une poignée de main de moins de 180 s, rétrogradée en sonde quand
                  la poignée manque depuis plus de 180 s, retirée seulement quand le maître ne la liste plus.
@@ -38,9 +38,21 @@ SBX_PAIRS_MAITRE_URL (URL de base remplaçant http://<mesh_ip>:7331), SBX_PAIRS_
 SBX_PAIRS_AUDIT, SBX_PAIRS_OBSERVATION, SBX_SONDE_IP, SBX_SONDE_RECUES, SBX_SONDE_ATTENDUE, SBX_P2P_LIB.
 
 Sonde d'endpoint public (#4562) : à chaque cycle, declarer_sonde envoie au maître le candidat et les jetons reçus,
-et note le jeton à compter (voir api/sonde.py)."""
+et note le jeton à compter (voir api/sonde.py).
+
+Endpoint du maître (#4562, incident gk1 du 07/12) :
+  - réparation à chaque cycle : endpoint maître configuré privé et hors des réseaux directement reliés de cette box,
+    alors que wg voit le maître sur une IP publique avec poignée de main < 180 s -> l'endpoint persistant devient
+    l'endpoint vu (audit automesh_endpoint_maitre_corrige). Déjà bon : rien n'est réécrit. Clés jamais touchées.
+  - garde du mode actif : après une écriture de l'automesh actif, attendre au plus 90 s que la poignée de main du
+    maître soit récente (< 180 s) ET que le maître réponde (connexion TCP à son écouteur 7331 par le tunnel) ; sinon
+    retour arrière (entrées directes d'avant, endpoint maître vu avant), audit automesh_retour_arriere, et l'automesh
+    repasse en observation pendant 30 min (marque automesh-retour.json). Le maître n'est jamais retiré.
+  Surcharges de test : SBX_PAIRS_ENDPOINTS, SBX_PAIRS_ROUTES, SBX_PAIRS_RETOUR, SBX_PAIRS_GARDE (« hors »)."""
+import copy
 import fcntl
 import ipaddress
+import socket
 import json
 import os
 import stat
@@ -49,10 +61,11 @@ import tempfile
 import time
 import tomllib
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.environ.get("SBX_P2P_LIB", "/usr/lib/secubox/p2p"))
-from api import ancre, mesh, pairs_directs, sonde  # noqa: E402
+from api import ancre, endpoint_maitre, mesh, pairs_directs, sonde  # noqa: E402
 
 ETAT = "/var/lib/secubox/p2p/wg_mesh.json"
 POIGNEES = "/run/secubox/p2p/wg-mesh-handshakes.json"
@@ -65,6 +78,10 @@ CHEMIN_SONDE = "/api/v1/p2p/master-link/sonde"
 PORT_MAITRE = 7331
 DELAI_S = 6
 TAILLE_MAX = 256 * 1024
+RETOUR = "/var/lib/secubox/p2p/automesh-retour.json"
+GARDE_DELAI_S = 90             # attente maximale du retour du maître après une application de l'automesh actif
+GARDE_PAS_S = 10
+RETOUR_OBSERVATION_S = 1800    # après un retour arrière, l'automesh reste en observation 30 min
 
 
 def _chemin(variable, defaut):
@@ -128,6 +145,24 @@ def _mode_automesh():
     except (OSError, ValueError, AttributeError):
         return pairs_directs.MODE_OBSERVATION
     return pairs_directs.MODE_ACTIF if valeur == pairs_directs.MODE_ACTIF else pairs_directs.MODE_OBSERVATION
+
+
+def _chemin_retour():
+    return os.environ.get("SBX_PAIRS_RETOUR") or os.path.join(
+        os.path.dirname(_chemin("SBX_PAIRS_ETAT", ETAT)), os.path.basename(RETOUR))
+
+
+def _mode_effectif(maintenant):
+    """Mode écrit, sauf « actif » rabattu en observation pendant RETOUR_OBSERVATION_S après un retour arrière."""
+    mode = _mode_automesh()
+    if mode != pairs_directs.MODE_ACTIF:
+        return mode
+    marque, _ = _lire_json_stat(_chemin_retour())
+    a = marque.get("a") if isinstance(marque, dict) else None
+    if isinstance(a, (int, float)) and not isinstance(a, bool) and 0 <= maintenant - a < RETOUR_OBSERVATION_S:
+        log("automesh actif suspendu (retour arrière récent) : observation pour ce cycle")
+        return pairs_directs.MODE_OBSERVATION
+    return mode
 
 
 class _SansRedirection(urllib.request.HTTPRedirectHandler):
@@ -293,6 +328,7 @@ def synchroniser(maintenant=None):
     except OSError:
         log("verrou de l'état du maillage indisponible : rien à faire")
         return 0
+    contexte = {}
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         if liste is not None and _repere(chemin) != repere:
@@ -300,9 +336,98 @@ def synchroniser(maintenant=None):
             # Rétrogradations seulement ; le cycle suivant relit la liste contre l'état courant.
             log("état du maillage changé pendant la lecture de la liste : liste ignorée pour ce cycle")
             liste = None
-        return _synchroniser(chemin, maintenant, liste, ip_maitre)
+        rc = _synchroniser(chemin, maintenant, liste, ip_maitre, contexte)
     finally:
         os.close(fd)
+    # #4562 : la garde attend HORS du verrou (jusqu'à 90 s) ; le retour arrière éventuel le reprend.
+    if rc == 0 and contexte.get("garde") and os.environ.get("SBX_PAIRS_GARDE") != "hors":
+        return _garder_maitre(chemin, contexte["garde"])
+    return rc
+
+
+def _sonder_maitre(ip_maitre):
+    """Le maître répond-il ? Connexion TCP à son écouteur 7331 À TRAVERS le tunnel (ICMP indisponible au service :
+    AF_INET/AF_UNIX seulement, NoNewPrivileges). Aucune donnée envoyée."""
+    url = urllib.parse.urlsplit(_url_maitre(ip_maitre, "/"))
+    try:
+        with socket.create_connection((url.hostname, url.port or PORT_MAITRE), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+def _lire_poignees():
+    return mesh.load_handshakes(_chemin("SBX_PAIRS_POIGNEES", POIGNEES))
+
+
+# Points d'injection des tests (remplacés sur le module chargé) ; jamais d'attente réelle en test.
+_attendre = time.sleep
+_horloge = time.time
+_sonder = _sonder_maitre
+
+
+def verifier_maitre(cle, ip_maitre, attendre, sonder, lire_poignees, horloge, delai=GARDE_DELAI_S, pas=GARDE_PAS_S):
+    """Vrai dès que la poignée de main du maître a moins de 180 s ET qu'il répond ; faux après `delai` secondes."""
+    debut = horloge()
+    while True:
+        attendre(pas)
+        maintenant = horloge()
+        t = (lire_poignees() or {}).get(cle, 0)
+        if isinstance(t, int) and t > 0 and 0 <= maintenant - t < mesh.LIVENESS_MAX_AGE and sonder(ip_maitre):
+            return True
+        if maintenant - debut >= delai:
+            return False
+
+
+def _garder_maitre(chemin, garde):
+    """Garde du mode actif : maître revenu -> 0 ; sinon retour arrière (sous le verrou) et observation 30 min."""
+    if verifier_maitre(garde["cle"], garde["ip"], _attendre, _sonder, _lire_poignees, _horloge):
+        return 0
+    log("automesh actif : le maître ne répond plus après application, retour arrière")
+    try:
+        fd = os.open(os.path.join(os.path.dirname(chemin) or ".", ".etat.lock"),
+                     os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    except OSError:
+        log("verrou indisponible : retour arrière impossible")
+        return 1
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return _retour_arriere(chemin, garde, time.time())     # marque en heure murale réelle
+    finally:
+        os.close(fd)
+
+
+def etat_retour_arriere(courant, garde):
+    """État courant dont les entrées directes redeviennent celles d'avant l'application et dont l'endpoint maître
+    redevient celui que wg voyait avant (s'il est une IPv4:port valide). Entrées non directes (le maître) gardées."""
+    nouvel = copy.deepcopy(courant)
+    nouvel["peers"] = ([p for p in (courant.get("peers") or []) if not (isinstance(p, dict) and p.get("direct") is True)]
+                       + copy.deepcopy(_directs(garde["etat_avant"])))
+    ep = garde.get("ep_avant")
+    if endpoint_maitre._endpoint_v4(ep) is not None:
+        nouvel = endpoint_maitre.avec_endpoint_maitre(nouvel, garde["cle"], ep)
+    return nouvel
+
+
+def _retour_arriere(chemin, garde, maintenant):
+    courant, modele = _etat_lu(chemin)
+    if courant is None:
+        log("état illisible : retour arrière impossible")
+        return 1
+    nouvel = etat_retour_arriere(courant, garde)
+    if nouvel != courant:
+        try:
+            _ecrire_json(chemin, nouvel, stat.S_IMODE(modele.st_mode))
+        except OSError as e:
+            print(f"[maillage-pairs] ERREUR : retour arrière non écrit : {e}", file=sys.stderr)
+            return 1
+    try:
+        _ecrire_json(_chemin_retour(), {"a": int(maintenant)})
+    except OSError as e:
+        log(f"marque de retour arrière non écrite : {e}")
+    _auditer("automesh_retour_arriere", cle=garde["cle"], endpoint_maitre=str(garde.get("ep_avant") or ""),
+             retablis=",".join(sorted(str(e.get("name", "")) for e in _directs(garde["etat_avant"]))))
+    return 1
 
 
 def _repere(chemin):
@@ -344,7 +469,29 @@ def _liste_du_maitre(chemin):
     return liste, ip_maitre
 
 
-def _synchroniser(chemin, maintenant=None, liste=None, ip_maitre=None):
+def _reparer_endpoint_maitre(chemin, etat, modele, maintenant):
+    """#4562 : endpoint maître LAN d'un autre site -> endpoint public vu par wg (poignée récente). Rend l'état courant."""
+    a = ancre.lire(_chemin("SBX_PAIRS_ANCRE", ANCRE))
+    cle_ancre = a.get("cle_publique") if isinstance(a, dict) and isinstance(a.get("cle_publique"), str) else None
+    vus = pairs_directs.charger_endpoints(_chemin("SBX_PAIRS_ENDPOINTS", pairs_directs.ENDPOINTS_CHEMIN), maintenant)
+    poignees = mesh.load_handshakes(_chemin("SBX_PAIRS_POIGNEES", POIGNEES), now=maintenant)
+    reseaux = endpoint_maitre.reseaux_locaux(_chemin("SBX_PAIRS_ROUTES", endpoint_maitre.ROUTES))
+    r = endpoint_maitre.reparation(etat, vus, poignees, reseaux, maintenant, cle_ancre)
+    if r is None:
+        return etat
+    cle, ancien, nouveau = r
+    nouvel = endpoint_maitre.avec_endpoint_maitre(etat, cle, nouveau)
+    try:
+        _ecrire_json(chemin, nouvel, stat.S_IMODE(modele.st_mode))
+    except OSError as e:
+        log(f"endpoint du maître non corrigé : {e}")
+        return etat
+    _auditer("automesh_endpoint_maitre_corrige", cle=cle, ancien=str(ancien), nouveau=nouveau)
+    log(f"endpoint du maître corrigé : {ancien} -> {nouveau} (vu par wg, poignée récente)")
+    return nouvel
+
+
+def _synchroniser(chemin, maintenant=None, liste=None, ip_maitre=None, contexte=None):
     etat, modele = _etat_lu(chemin)
     if etat is None:
         log("état du maillage absent ou illisible : rien à faire")
@@ -352,6 +499,7 @@ def _synchroniser(chemin, maintenant=None, liste=None, ip_maitre=None):
     if etat.get("role") == "master":
         return 0
     maintenant = time.time() if maintenant is None else maintenant
+    etat = _reparer_endpoint_maitre(chemin, etat, modele, maintenant)
     if not _liens_directs_actifs():
         # Désactivé : plus rien n'est ajouté, et les entrées directes de CETTE box sont retirées (le trafic revient
         # au maître). Aucune requête au maître.
@@ -380,7 +528,7 @@ def _synchroniser(chemin, maintenant=None, liste=None, ip_maitre=None):
         retro = pairs_directs.calculer(etat, actuelles, poignees, maintenant, accepte_public=True)["retrogradations"]
         calcul = {"ajouts": [], "promotions": [], "retrogradations": retro, "retraits": []}
         return _ecrire_et_auditer(chemin, etat, pairs_directs.appliquer(etat, calcul, maintenant), modele)
-    mode = _mode_automesh()
+    mode = _mode_effectif(maintenant)
     choix = pairs_directs.choisir_endpoints(liste, etat.get("public_key"))
     calcul_auto = calcul_automesh(etat, choix, poignees, maintenant)
     _rapporter(etat, choix, calcul_auto, mode, maintenant)
@@ -393,8 +541,15 @@ def _synchroniser(chemin, maintenant=None, liste=None, ip_maitre=None):
                                            accepte_public=True)["retrogradations"]
             calcul = {"ajouts": [], "promotions": [], "retrogradations": retro, "retraits": []}
             return _ecrire_et_auditer(chemin, etat, pairs_directs.appliquer(etat, calcul, maintenant), modele)
-        return _ecrire_et_auditer(chemin, etat, pairs_directs.appliquer(etat, calcul_auto, maintenant), modele,
-                                  automesh=True)
+        nouvel = pairs_directs.appliquer(etat, calcul_auto, maintenant)
+        rc = _ecrire_et_auditer(chemin, etat, nouvel, modele, automesh=True)
+        maitre = mesh.pair_maitre(etat)
+        if rc == 0 and nouvel != etat and maitre is not None and contexte is not None:
+            vus = pairs_directs.charger_endpoints(_chemin("SBX_PAIRS_ENDPOINTS", pairs_directs.ENDPOINTS_CHEMIN),
+                                                  maintenant) or {}
+            contexte["garde"] = {"etat_avant": etat, "cle": maitre.get("public_key"), "ip": ip_maitre,
+                                 "ep_avant": vus.get(maitre.get("public_key"))}
+        return rc
     calcul = pairs_directs.calculer(etat, liste, poignees, maintenant)
     return _ecrire_et_auditer(chemin, etat, pairs_directs.appliquer(etat, calcul, maintenant), modele)
 

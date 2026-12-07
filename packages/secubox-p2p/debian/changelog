@@ -1,3 +1,24 @@
+secubox-p2p (1.30.0-1~trixie1) trixie; urgency=medium
+
+  * Automesh #4562 : endpoint du maître chez un pair et garde du mode actif (incident gk1 du
+    07/12 : endpoint LAN du maître 192.168.1.200:51822 gardé sur un autre site, réimposé par
+    wg syncconf au passage en actif, gk1 a perdu gk2 ~1 min).
+    - jonction (sbx-mesh-join, mesh.appliquer_offre) : même site seulement si l'adresse du
+      maître est privée ET sur un réseau directement relié du pair (/proc/net/route) ; sinon
+      la box se déclare distante et écrit l'annonce publique du maître, jamais son LAN ;
+    - réparation idempotente à chaque cycle de secubox-maillage-pairs : endpoint maître privé
+      hors des réseaux locaux + maître vu par wg sur une IP publique avec poignée < 180 s ->
+      endpoint persistant corrigé (audit automesh_endpoint_maitre_corrige), clés intactes ;
+    - sbx-mesh-up : wg syncconf remplacé par des wg set ciblés par pair (api/wg_appliquer.py) :
+      endpoint d'un maître vivant jamais réimposé, maître jamais retiré, clés jamais touchées,
+      jamais de down/up ni de MTU ;
+    - garde du mode actif : après application, <= 90 s pour retrouver poignée récente et
+      réponse TCP du maître (7331 par le tunnel) ; sinon retour arrière (directs et endpoint
+      maître d'avant), audit automesh_retour_arriere, observation 30 min ;
+      TimeoutStartSec du service porté à 4 min.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 23:30:00 +0100
+
 secubox-p2p (1.29.0-1~trixie1) trixie; urgency=medium
 
   * Automesh #4562 : preuve ACTIVE d'endpoint public par sonde UDP marquée (mesure ; le choix

@@ -333,6 +333,19 @@ fi
 # annonce publique ; un parent local ne voit aucun changement.
 DISTANT=false
 es_adresse_locale "$MASTER_IP" || DISTANT=true
+# #4562 : une adresse privée qui n'est PAS sur un réseau directement relié (autre site, routée) n'est pas un endpoint
+# durable : le maître doit remettre son annonce publique. Module p2p absent : comportement d'avant.
+if [ "$DISTANT" = false ] && [ -f "$P2P_LIB/api/endpoint_maitre.py" ] && ! python3 -c '
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from api import endpoint_maitre as em
+ip = sys.argv[2]
+reseaux = em.reseaux_locaux(os.environ.get("SBX_P2P_ROUTES") or em.ROUTES)
+sys.exit(0 if em._ipv4(ip) is None or em.meme_site(ip, reseaux) else 1)
+' "$P2P_LIB" "$MASTER_IP"; then
+    DISTANT=true
+    echo "  maître $MASTER_IP hors du réseau local : endpoint public demandé (#4562)"
+fi
 if [ -n "$WG_PUB" ]; then
 JSON_DATA=$(cat <<EOF
 {"token":"$TOKEN","fingerprint":"$FINGERPRINT","hostname":"$HOSTNAME","address":"$ADDRESS","wg_public_key":"$WG_PUB","wg_port":$WG_PORT,"distant":$DISTANT}

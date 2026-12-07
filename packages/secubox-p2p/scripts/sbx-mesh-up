@@ -81,11 +81,14 @@ PY
 # APPLIQUER SANS COUPER (#1360). Ce script est désormais déclenché à CHAQUE
 # changement de l'état (unité secubox-p2p-mesh.path) : un `down/up` complet
 # ferait tomber tous les tunnels existants à chaque nouvel enrôlement. Si
-# l'interface existe, `wg syncconf` n'applique que la différence ; seule la
+# l'interface existe, seule la différence est appliquée ; seule la
 # première montée passe par wg-quick.
+# #4562 : plus de `wg syncconf` (il réimposait l'endpoint écrit du maître et écrasait l'endpoint public appris :
+# gk1 a perdu gk2 ~1 min le 07/12). `wg set` ciblés par pair (api/wg_appliquer.py) : l'endpoint d'un maître vivant
+# est gardé, le maître n'est jamais retiré, aucune clé n'est touchée, jamais de down/up ni de MTU.
 if ip link show wg-mesh >/dev/null 2>&1; then
-    wg syncconf wg-mesh <(wg-quick strip wg-mesh)
-    echo "synced wg-mesh (live, existing sessions kept)"
+    python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/secubox/p2p"); from api import wg_appliquer; sys.exit(wg_appliquer.main())'
+    echo "applied wg-mesh (live, per-peer wg set, existing sessions kept)"
 else
     wg-quick up wg-mesh
 fi
