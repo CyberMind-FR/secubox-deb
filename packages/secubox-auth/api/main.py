@@ -29,6 +29,7 @@ from api import console as _console
 from api import delegation as _deleg
 from api import coffre_connexion as _coffre
 from api import sessions_admin as _sessions_admin
+from api import avis_connexion as _avis
 
 app = FastAPI(title="secubox-auth", version="2.0.0", root_path="/api/v1/auth")
 
@@ -228,6 +229,8 @@ def _on_session_event(event: str, username: str, details: dict) -> None:
         if details.get("otp"):
             ligne["otp"] = str(details["otp"])[:40]   # second facteur à l'ouverture (#4547)
         _muter_sessions(lambda rows: rows + [ligne])
+        # Avis de connexion (#4548) : tâche de fond, ne bloque ni ne fait échouer la connexion.
+        _avis.declencher(username, details)
 
 
 def _revoke_sessions(username: str) -> int:
@@ -859,7 +862,8 @@ def _login_mfa(req: _MfaIn, request: _Request, response: _Response):
     _set_session_cookie(response, tok, request=request)  # SSO-lite (#400, #1723)
     ip, ua = _client_meta(request)
     _on_session_event("login_success", username, {"jti": jti, "expires_in": 86400,
-                                                  "ip": ip, "user_agent": ua, "otp": "exigé"})
+                                                  "ip": ip, "user_agent": ua, "otp": "exigé",
+                                                  "second_facteur": True})
     _users_engine.touch_last_login(username)
     return {"access_token": tok, "token_type": "bearer", "expires_in": 86400}
 
@@ -898,7 +902,7 @@ def _totp_confirm(req: _MfaIn, request: _Request, response: _Response):
     _set_session_cookie(response, tok, request=request)  # SSO-lite (#400, #1723)
     ip, ua = _client_meta(request)
     _on_session_event("login_success", username, {"jti": jti, "expires_in": 86400,
-                                                  "ip": ip, "user_agent": ua})
+                                                  "ip": ip, "user_agent": ua, "second_facteur": True})
     return {
         "access_token": tok, "token_type": "bearer", "expires_in": 86400,
         "backup_codes": backup_plain,

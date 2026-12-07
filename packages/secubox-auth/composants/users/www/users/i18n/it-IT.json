@@ -242,5 +242,14 @@
   "p.a_changer": "DA CAMBIARE",
   "p.a_changer.t": "Il prossimo accesso apre solo il cambio della password",
   "conf.effacer": "Cancellare la password di «{nom}»? Le sessioni vengono chiuse e non potrà più accedere finché un amministratore non ne imposta una nuova.",
-  "b.effacer": "Cancella"
+  "b.effacer": "Cancella",
+  "f.notifs": "Notifiche",
+  "f.alertes_mail": "Riceve gli avvisi per e-mail",
+  "f.alertes.note": "Tutte le categorie di avviso (la scelta delle categorie sarà definita più avanti).",
+  "f.avis": "Avvisare a ogni accesso:",
+  "f.avis.mail": "e-mail",
+  "f.avis.sms": "SMS",
+  "f.avis.ntfy": "ntfy",
+  "f.avis.bientot": "presto",
+  "f.avis.note": "Per ora viene inviata solo l’e-mail; SMS e ntfy sono memorizzati per dopo. Senza indirizzo e-mail, le opzioni e-mail sono disattivate."
 }

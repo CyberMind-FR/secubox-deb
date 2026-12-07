@@ -1,3 +1,9 @@
+secubox-auth (1.8.34-1~trixie1) trixie; urgency=medium
+
+  * Utilisateurs (#4548) : deux options par utilisateur. « Alertes par courriel » (alertes_mail + alertes_categories, vide = toutes ; catalogue à remplir plus tard, point d'extension api/notifications.py) et « avis de connexion » (canaux mail, sms, ntfy). Seul le courriel est envoyé : à chaque connexion réussie (hors console du kiosque et délégation), tâche de fond non bloquante par le relais de la box (utilisateur, date, adresse source, navigateur abrégé, second facteur) ; SMS et ntfy mémorisés, « bientôt ». Plafonds : 4 envois simultanés, 10 avis par compte et par heure. Audit dans /var/log/secubox/audit.log. Courriel grisé sans adresse. Enregistrements existants valides sans migration (défauts). Catalogues en-US, de-DE, es-ES, it-IT (ref #4548).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 11:40:00 +0100
+
 secubox-auth (1.8.33-1~trixie1) trixie; urgency=medium
 
   * Sessions d'administration (#4547) : GET /sessions rend pour chaque session compte, adresse, ouverture, expiration, second facteur (oui / non / inconnu), appareil abrégé et « votre session », sans jeton ni identifiant complet (référence de 8 caractères ; code de bon tronqué). Nouvelle POST /sessions/<réf>/revoquer (require_jwt) : écrivain verrouillé du registre, ligne « session_revoquee » dans /var/log/secubox/audit.log ; /revoke_session conservée et alignée. Le second facteur est enregistré à l'ouverture. Page Auth Guardian : colonnes Appareil et 2FA. Catalogues en-US, en-GB, de-DE, es-ES, it-IT. Dernière activité non suivie (aucune écriture par requête). Aucun changement de common/ (ref #4547).
