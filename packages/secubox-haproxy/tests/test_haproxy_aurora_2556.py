@@ -34,8 +34,6 @@ def test_routes_d_ecriture_existent_cote_api():
         "'POST', '/generate'": '@router.post("/generate"',
         "'POST', '/reload'": '@router.post("/reload"',
         "'POST', '/restart'": '@router.post("/restart"',
-        "'/vhost/' + encodeURIComponent": '@router.put("/vhost/{name}"',
-        "'DELETE', '/vhost/'": '@router.delete("/vhost/{name}"',
         "'POST', '/backend'": '@router.post("/backend"',
         "'DELETE', '/backend/'": '@router.delete("/backend/{name}"',
         "'POST', '/certificates/acme'": '@router.post("/certificates/acme"',
@@ -47,8 +45,11 @@ def test_routes_d_ecriture_existent_cote_api():
     # routes fantômes de l'ancienne page : jamais existé côté API
     for fantome in ("/certificate/request", "'/certificate/'", "/server", "PUT', '/backend"):
         assert fantome not in SRC, fantome
-    # champs obligatoires de VHostCreate / BackendCreate envoyés
-    assert "name: EDIT_VHOST || domaine" in SRC and "servers, mode" in SRC
+    # champs obligatoires de BackendCreate envoyés
+    assert "servers, mode" in SRC
+    # #1257 : l'écriture des vhosts est refusée (501) côté API ; la page est en lecture seule et ne l'appelle plus
+    assert "'/vhost'" not in SRC and "'/vhost/'" not in SRC and "waf-bypass" not in SRC
+    assert 'id="addVhost"' not in SRC and 'id="fVhost"' not in SRC
 
 
 playwright = pytest.importorskip("playwright.sync_api")
@@ -187,37 +188,15 @@ def test_bascule_waf_envoie_le_meme_corps(navigateur):
     ctx.close()
 
 
-def test_ajouter_un_vhost_envoie_nom_et_champs(navigateur):
+def test_vhosts_en_lecture_seule_1257(navigateur):
     ctx, p, _, appels = ouvre(navigateur, "http://sbx.test/haproxy/", API)
     p.click("#o-vhosts")
-    p.click("#addVhost")
-    p.fill("#fVhost [name=domain]", "c.exemple.org")
-    p.select_option("#fVhost [name=backend]", "web")
-    p.click("#fVhost button[type=submit]")
-    p.wait_for_function("document.getElementById('resultat').textContent.includes('ajouté')")
-    post = [a for a in appels if a[0] == "POST" and a[1] == "/vhost"][0]
-    assert json.loads(post[2]) == {"name": "c.exemple.org", "domain": "c.exemple.org", "backend": "web", "ssl": True, "ssl_redirect": True,
-                                   "acme": True, "waf_bypass": False, "enabled": True}
+    p.wait_for_selector("#bVhosts tr td")
+    assert p.locator("#addVhost").count() == 0 and p.locator("#fVhost").count() == 0
+    assert p.locator("#bVhosts button").count() == 0
+    assert "haproxy.toml" in p.locator("#t-vhosts").inner_text()
+    assert not [a for a in appels if a[1].startswith("/vhost/") or a[1] == "/vhost"]
     ctx.close()
-
-
-def test_modifier_et_supprimer_un_vhost(navigateur):
-    ctx, p, _, appels = ouvre(navigateur, "http://sbx.test/haproxy/", API)
-    p.click("#o-vhosts")
-    p.wait_for_selector("#bVhosts td.act")
-    p.locator("#bVhosts tr").first.get_by_text("Modifier").click()
-    p.uncheck("#fVhost [name=acme]")
-    p.click("#fVhost button[type=submit]")
-    p.wait_for_function("document.getElementById('resultat').textContent.includes('mis à jour')")
-    put = [a for a in appels if a[0] == "PUT"][0]
-    assert put[1] == "/vhost/a.exemple.org" and json.loads(put[2])["acme"] is False and json.loads(put[2])["name"] == "a.exemple.org"
-    p.locator("#bVhosts tr").nth(1).get_by_text("Supprimer").click()
-    assert not [a for a in appels if a[0] == "DELETE"]
-    p.click("#confOui")
-    p.wait_for_function("document.getElementById('resultat').textContent.includes('supprimé')")
-    assert ("DELETE", "/vhost/b.exemple.org", None) in appels
-    ctx.close()
-
 
 def test_backend_et_certificat_sur_les_vraies_routes(navigateur):
     ctx, p, _, appels = ouvre(navigateur, "http://sbx.test/haproxy/", API)

@@ -872,6 +872,50 @@ async def list_vhosts():
     return {"vhosts": _load_vhosts()}
 
 
+# ── Écriture des vhosts : REFUSÉE EXPLICITEMENT (#1257) ──────────────────
+# Ces quatre routes renvoyaient {"success": true} sans jamais toucher haproxy.toml : l'administrateur croyait un
+# vhost ajouté, retiré ou sorti du WAF alors que rien n'avait changé. L'API n'a aucun chemin d'écriture sûr vers
+# haproxy.toml : `haproxyctl vhost add|remove` ne porte ni ssl_redirect, ni acme, ni waf_bypass, ni mise à jour,
+# n'a pas de double tampon et n'est pas accordé à l'API par sudoers. Plutôt qu'un faux succès : 501 + motif, et
+# chaque tentative écrite dans audit.log (refus = décision de sécurité). Le contournement du WAF reste uniquement
+# déclaratif (`waf_bypass = true` dans /etc/secubox/haproxy.toml, honoré par haproxyctl), jamais posé par l'API.
+AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+
+MOTIF_VHOST_501 = (
+    "Écriture des vhosts non prévue par l'API (#1257) : rien n'a été modifié. "
+    "Déclarer le vhost dans /etc/secubox/haproxy.toml (ou `haproxyctl vhost add|remove` en root), "
+    "puis `haproxyctl generate`. Le contournement du WAF se déclare uniquement par `waf_bypass = true` "
+    "dans haproxy.toml."
+)
+
+
+def _acteur(user: Any) -> str:
+    if isinstance(user, dict):
+        return str(user.get("sub") or user.get("username") or "?")[:64]
+    return "?"
+
+
+def _auditer_refus_vhost(action: str, nom: str, acteur: str, **champs: Any) -> None:
+    """Une ligne JSON en ajout seul dans audit.log ; un échec d'écriture reste au journal du service."""
+    entree = {"ts": datetime.utcnow().isoformat() + "Z", "type": "haproxy_vhost", "evenement": "ecriture_refusee",
+              "action": action, "vhost": str(nom)[:253], "acteur": acteur, "code": 501, **champs}
+    ligne = json.dumps(entree, ensure_ascii=True)
+    try:
+        fd = os.open(AUDIT_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o640)
+        try:
+            os.write(fd, (ligne + "\n").encode())
+        finally:
+            os.close(fd)
+    except OSError as e:
+        log.warning("audit.log non écrit (%s) : %s", e.__class__.__name__, ligne)
+
+
+def _refuser_ecriture_vhost(action: str, nom: str, user: Any, **champs: Any):
+    _auditer_refus_vhost(action, nom, _acteur(user), **champs)
+    log.warning("Écriture vhost refusée (501, #1257) : %s %s", action, nom)
+    raise HTTPException(status_code=501, detail=MOTIF_VHOST_501)
+
+
 class VHostCreate(BaseModel):
     name: str
     domain: str
@@ -883,53 +927,32 @@ class VHostCreate(BaseModel):
     enabled: bool = True
 
 
-@router.post("/vhost", dependencies=[Depends(require_jwt), Depends(exiger_mot_de_passe_change)])
-async def add_vhost(req: VHostCreate):
-    """Add a vhost with WAF protection by default."""
-    cfg = _cfg()
-
-    # Log the effective backend (WAF inspector if enabled)
-    effective_backend = req.backend
-    if cfg["waf_enabled"] and not req.waf_bypass:
-        effective_backend = "waf_inspector"
-        log.info("WAF protection enabled: %s -> waf_inspector -> %s", req.domain, req.backend)
-
-    log.info("Add vhost: %s -> %s", req.domain, effective_backend)
-
-    # Sync routes to WAF
-    await sync_waf_routes()
-
-    return {"success": True, "name": req.name, "waf_protected": not req.waf_bypass}
+@router.post("/vhost")
+async def add_vhost(req: VHostCreate, user: dict = Depends(require_jwt)):
+    """Refusé (501, #1257) : l'API n'écrit pas haproxy.toml."""
+    _refuser_ecriture_vhost("ajout", req.name, user, waf_bypass=req.waf_bypass)
 
 
-@router.put("/vhost/{name}", dependencies=[Depends(require_jwt)])
-async def update_vhost(name: str, req: VHostCreate):
-    """Update a vhost."""
-    log.info("Update vhost: %s", name)
-    await sync_waf_routes()
-    return {"success": True, "name": name}
+@router.put("/vhost/{name}")
+async def update_vhost(name: str, req: VHostCreate, user: dict = Depends(require_jwt)):
+    """Refusé (501, #1257) : l'API n'écrit pas haproxy.toml."""
+    _refuser_ecriture_vhost("modification", name, user, waf_bypass=req.waf_bypass)
 
 
-@router.delete("/vhost/{name}", dependencies=[Depends(require_jwt)])
-async def delete_vhost(name: str):
-    """Delete a vhost."""
-    log.info("Delete vhost: %s", name)
-    await sync_waf_routes()
-    return {"success": True, "name": name}
+@router.delete("/vhost/{name}")
+async def delete_vhost(name: str, user: dict = Depends(require_jwt)):
+    """Refusé (501, #1257) : l'API n'écrit pas haproxy.toml."""
+    _refuser_ecriture_vhost("suppression", name, user)
 
 
 class WAFBypassRequest(BaseModel):
     bypass: bool
 
 
-@router.post("/vhost/{name}/waf-bypass", dependencies=[Depends(require_jwt)])
-async def set_vhost_waf_bypass(name: str, req: WAFBypassRequest, request: Request, user: dict = Depends(require_jwt)):
-    """Set WAF bypass for a specific vhost."""
-    if req.bypass:   # #3401 : contourner le WAF ouvre ; le remettre reste toujours permis
-        await exiger_mot_de_passe_change(request, user)
-    log.info("Set WAF bypass for %s: %s", name, req.bypass)
-    await sync_waf_routes()
-    return {"success": True, "name": name, "waf_bypass": req.bypass}
+@router.post("/vhost/{name}/waf-bypass")
+async def set_vhost_waf_bypass(name: str, req: WAFBypassRequest, user: dict = Depends(require_jwt)):
+    """Refusé (501, #1257) : le contournement du WAF est uniquement déclaratif dans haproxy.toml."""
+    _refuser_ecriture_vhost("waf_bypass", name, user, waf_bypass=req.bypass)
 
 
 # ── Backends ──────────────────────────────────────────────────────

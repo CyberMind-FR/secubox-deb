@@ -1,3 +1,14 @@
+secubox-haproxy (1.14.13-1~trixie1) trixie; urgency=medium
+
+  * Sécurité : POST /vhost, PUT et DELETE /vhost/{name} et POST /vhost/{name}/waf-bypass renvoyaient
+    success sans jamais écrire haproxy.toml. Elles refusent désormais explicitement (501 + motif), sous
+    require_jwt, sans resynchroniser les routes WAF, et chaque tentative est écrite dans
+    /var/log/secubox/audit.log (ajout seul). Le contournement du WAF reste uniquement déclaratif
+    (waf_bypass = true dans /etc/secubox/haproxy.toml). Onglet Vhosts de la page en lecture seule,
+    formulaire et boutons Modifier/Supprimer retirés, catalogues i18n alignés (ref #1257).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Mon, 07 Dec 2026 10:00:00 +0100
+
 secubox-haproxy (1.14.12-1~trixie1) trixie; urgency=medium
 
   * Garde publique de la DMZ : si /etc/haproxy/hotes-dmz.lst existe (écrit par secubox-dmzctl), http-in et https-in

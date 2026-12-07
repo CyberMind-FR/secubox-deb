@@ -146,18 +146,9 @@
         </section>
 
         <section id="t-vhosts" role="tabpanel" aria-labelledby="o-vhosts" hidden>
-            <div class="pan"><h3><span data-i18n="vhosts.titre">Hôtes virtuels</span> <i id="nVhosts"></i><button class="btn prim sm" id="addVhost" type="button" data-i18n="vhosts.ajouter">+ Ajouter un vhost</button></h3>
-                <form class="saisie" id="fVhost" hidden>
-                    <label><span data-i18n="champ.domaine">Domaine</span><input name="domain" placeholder="exemple.org" required autocomplete="off"></label>
-                    <label>Backend<select name="backend"></select></label>
-                    <label class="case"><input type="checkbox" name="ssl" checked> <span data-i18n="champ.ssl">Activer TLS</span></label>
-                    <label class="case"><input type="checkbox" name="ssl_redirect" checked> <span data-i18n="champ.ssl_redirect">Forcer HTTPS</span></label>
-                    <label class="case"><input type="checkbox" name="acme" checked> <span data-i18n="champ.acme">Renouvellement ACME</span></label>
-                    <label class="case"><input type="checkbox" name="waf_bypass"> <span data-i18n="champ.waf_bypass">Contourner le WAF</span></label>
-                    <label class="case"><input type="checkbox" name="enabled" checked> <span data-i18n="champ.actif">Actif</span></label>
-                    <div class="bout large"><button class="btn prim" type="submit" id="vhostOk" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fVhost" data-i18n="bouton.annuler">Annuler</button></div>
-                </form>
-                <div class="tab"><table><thead><tr><th data-i18n="champ.domaine">Domaine</th><th>Backend</th><th>TLS</th><th>WAF</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bVhosts"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="vhosts.titre">Hôtes virtuels</span> <i id="nVhosts"></i></h3>
+                <p class="note" data-i18n="vhosts.lecture_seule">Lecture seule : un vhost se déclare dans /etc/secubox/haproxy.toml (ou haproxyctl vhost add|remove), puis haproxyctl generate. Le contournement du WAF se déclare uniquement par waf_bypass = true dans ce fichier (#1257).</p>
+                <div class="tab"><table><thead><tr><th data-i18n="champ.domaine">Domaine</th><th>Backend</th><th>TLS</th><th>WAF</th></tr></thead><tbody id="bVhosts"></tbody></table></div>
                 <p class="note" data-i18n="vhosts.note">L’API enregistre la demande et resynchronise les routes du WAF ; la définition des vhosts reste celle de la configuration HAProxy (haproxy.toml). Régénérez puis rechargez ensuite depuis l’onglet Actions.</p></div>
         </section>
 
@@ -224,7 +215,6 @@
 
         let STATUT = null, COMPOSANTS = null, ACCES = null, VHOSTS = null, BACKENDS = null, STATS = null, STATS_ERR = false, CERTS = null, SESSION_OK = true;
         let CONFIRM = null;     // action en attente de confirmation : jamais de dialogue natif
-        let EDIT_VHOST = null;  // nom d'origine du vhost en cours de modification
 
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
@@ -416,8 +406,8 @@
         function rendreVhosts() {
             const b = $('bVhosts'); const liste = VHOSTS && VHOSTS.vhosts;
             $('nVhosts').textContent = liste ? T("vhosts.nb", "{n} vhost(s)", { n: liste.length }) : '';
-            if (!liste) return ligneVide(b, 5, '—');
-            if (!liste.length) return ligneVide(b, 5, 'Aucun vhost configuré.');
+            if (!liste) return ligneVide(b, 4, '—');
+            if (!liste.length) return ligneVide(b, 4, 'Aucun vhost configuré.');
             b.textContent = '';
             liste.forEach(v => {
                 const nom = v.name || v.domain;
@@ -426,42 +416,10 @@
                 if (v.ssl_redirect) tls.appendChild(pastille('cy', T("pill.redir", "REDIRECTION HTTPS")));
                 if (v.acme) tls.appendChild(pastille('cy', 'ACME'));
                 if (v.enabled === false) tls.appendChild(pastille('', 'INACTIF'));
-                const act = el('td', 'act');
-                const bm = el('button', 'btn sm', T("bouton.modifier", "Modifier")); bm.type = 'button'; bm.addEventListener('click', () => ouvrirVhost(v));
-                const bs = el('button', 'btn sm danger', T("bouton.supprimer", "Supprimer")); bs.type = 'button';
-                bs.addEventListener('click', () => demander(T("vhost.supprimer.q", "Supprimer le vhost « {nom} » ? Le routage de ce domaine sera retiré.", { nom }),
-                    () => agir('DELETE', '/vhost/' + encodeURIComponent(nom), undefined, T("vhost.supprime", "Vhost « {nom} » supprimé.", { nom }), T("echec.suppression", "Suppression impossible"), charger)));
-                act.appendChild(bm); act.appendChild(bs);
                 ligne(b, [cellule(v.domain || nom, 'mono'), cellule(tiret(v.backend)), tls,
-                          cellule(pastille(v.waf_bypass ? 'att' : 'ok', v.waf_bypass ? T("pill.contourne", "CONTOURNÉ") : T("pill.protege", "PROTÉGÉ"))), act]);
+                          cellule(pastille(v.waf_bypass ? 'att' : 'ok', v.waf_bypass ? T("pill.contourne", "CONTOURNÉ") : T("pill.protege", "PROTÉGÉ")))]);
             });
         }
-
-        function optionsBackend(courant) {
-            const sel = $('fVhost').backend; sel.textContent = '';
-            const vide = el('option', null, T("vhost.choisir", "— choisir un backend —")); vide.value = ''; sel.appendChild(vide);
-            ((BACKENDS && BACKENDS.backends) || []).filter(x => x.type !== 'waf').forEach(x => { const o = el('option', null, x.name); o.value = x.name; sel.appendChild(o); });
-            sel.value = courant || '';
-        }
-        function ouvrirVhost(v) {
-            const f = $('fVhost'); EDIT_VHOST = v ? (v.name || v.domain) : null;
-            f.reset(); optionsBackend(v ? v.backend : '');
-            if (v) { f.domain.value = v.domain || ''; f.ssl.checked = !!v.ssl; f.ssl_redirect.checked = !!v.ssl_redirect; f.acme.checked = !!v.acme; f.waf_bypass.checked = !!v.waf_bypass; f.enabled.checked = v.enabled !== false; }
-            $('vhostOk').textContent = v ? T("bouton.enregistrer", "Enregistrer") : T("bouton.ajouter", "Ajouter");
-            f.hidden = false; f.domain.focus(); annoncer();
-        }
-        $('addVhost').addEventListener('click', () => { if ($('fVhost').hidden) ouvrirVhost(null); else $('fVhost').hidden = true; annoncer(); });
-        $('fVhost').addEventListener('submit', ev => {
-            ev.preventDefault(); const f = ev.target;
-            const domaine = f.domain.value.trim();
-            if (!/^[a-zA-Z0-9*][-a-zA-Z0-9.]*\.[a-zA-Z]{2,}$/.test(domaine)) return retour(false, 'Domaine invalide.');
-            if (!f.backend.value) return retour(false, 'Choisissez un backend.');
-            // Le champ « name » est obligatoire côté API (VHostCreate) : l'ancienne page l'omettait, d'où un 422 à chaque envoi.
-            const corps = { name: EDIT_VHOST || domaine, domain: domaine, backend: f.backend.value, ssl: f.ssl.checked, ssl_redirect: f.ssl_redirect.checked, acme: f.acme.checked, waf_bypass: f.waf_bypass.checked, enabled: f.enabled.checked };
-            const edition = EDIT_VHOST;
-            agir(edition ? 'PUT' : 'POST', edition ? '/vhost/' + encodeURIComponent(edition) : '/vhost', corps,
-                edition ? T("vhost.maj", "Vhost mis à jour.") : T("vhost.ajoute", "Vhost ajouté."), T("echec.enregistrement", "Enregistrement impossible"), async () => { f.hidden = true; await charger(); });
-        });
 
         function rendreBackends() {
             const b = $('bBack'); const liste = BACKENDS && BACKENDS.backends;
@@ -598,7 +556,7 @@
         (window.sbxI18n ? window.sbxI18n.charger("haproxy").catch(() => {}) : Promise.resolve()).then(() => { NOMBRE = new Intl.NumberFormat(LOCALE()); charger(); });
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un formulaire ou une confirmation ouverts.
         setInterval(() => {
-            const saisie = ['fVhost', 'fBackend', 'fCert'].some(f => !$(f).hidden) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+            const saisie = ['fBackend', 'fCert'].some(f => !$(f).hidden) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
             if (document.hidden || DEMO || CONFIRM || saisie) return;
             charger();
         }, 30000);
