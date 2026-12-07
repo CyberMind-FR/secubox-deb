@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox — recopie des jokers émis ici vers leurs pairs du maillage (HISPER #4540)
+After=network-online.target wg-quick@wg-mesh.service
+
+[Service]
+Type=oneshot
+# N'écrit chez un pair que si son joker diffère (sha256) ; sans [[joker_pousse]] dans relais-maillage.toml : rien.
+ExecStart=/usr/sbin/secubox-relais-maillage joker-pousser
+TimeoutStartSec=10min

@@ -161,6 +161,10 @@ PYMIG
         # #3638 : un pair qui entre au maillage est relayé aussitôt (marqueur posé par l'API), pas à l'heure suivante.
         systemctl enable secubox-relais-maillage-demande.path >/dev/null 2>&1 || true
         systemctl start secubox-relais-maillage-demande.path >/dev/null 2>&1 || true
+        # HISPER #4540 : filet quotidien de la recopie des jokers vers les pairs ([[joker_pousse]] ; absent : rien).
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable secubox-relais-joker-pousse.timer >/dev/null 2>&1 || true
+        systemctl start secubox-relais-joker-pousse.timer >/dev/null 2>&1 || true
         # Liens WireGuard directs entre pairs (#3133) : inactif sur le maître (le script sort aussitôt).
         systemctl enable secubox-maillage-pairs.timer >/dev/null 2>&1 || true
         systemctl start secubox-maillage-pairs.timer >/dev/null 2>&1 || true

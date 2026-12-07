@@ -14,6 +14,11 @@ case "$1" in
             systemctl disable secubox-p2p-mesh-garde-bans.timer || true
             nft delete table inet secubox_maillage_garde 2>/dev/null || true
         fi
+        # HISPER #4540 : minuteur de recopie des jokers
+        systemctl stop secubox-relais-joker-pousse.timer || true
+        if [ "$1" = "remove" ]; then
+            systemctl disable secubox-relais-joker-pousse.timer || true
+        fi
         # Stop the service
         systemctl stop secubox-p2p.service || true
         ;;
