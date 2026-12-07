@@ -21,6 +21,8 @@ l'utilisateur secubox-freebox (sudo -u, cote appelant).
   dns-controle           contrôle des DNS IPv4/IPv6 annoncés par la Freebox, corrige selon le réglage (minuteur, #3769)
   sas23-lire             redirection TCP 23 du sas telnet comparée à la demande du sas (lecture seule, #4439)
   sas23-synchroniser     pose/corrige/retire la seule redirection « SecuBox : sas telnet » selon la demande du sas (minuteur, #4439)
+  maillage-auto-lire     redirection UDP du port wg-mesh comparée à la demande du maillage (lecture seule, #4566)
+  maillage-auto-synchroniser  pose/corrige/retire la seule redirection « SecuBox : maillage auto (wg-mesh) » (minuteur, #4566)
   dns-lire, dns-regler, dns6-lire, dns6-regler, ip-fixe-lire, ip-fixe-poser, ip-fixe-retirer, bail-poser : clé mobile (#3467)
 """
 import ipaddress
@@ -39,6 +41,7 @@ from api import maillage as MA  # noqa: E402
 from api import magasin as M  # noqa: E402
 from api import service as S  # noqa: E402
 from api import relais as RL  # noqa: E402
+from api import automesh as AM  # noqa: E402
 from api import sas as SAS  # noqa: E402
 
 CHEMIN_MAGASIN = os.environ.get("SECUBOX_FREEBOX_MAGASIN", "/var/lib/secubox/freebox/app.json")
@@ -180,7 +183,34 @@ def sas23(verbe, fabriquer=None, etat_sas=SAS.etat, sortie=sys.stderr):
         return {"erreur": str(e)[:200]}
 
 
+def maillage_auto(verbe, fabriquer=None, demande=AM.etat, sortie=sys.stderr):
+    """#4566 : sans autorisation Freebox, ou sans décision possible (voulu None), rien n'est demandé ni écrit."""
+    dem = demande()
+    try:
+        svc = (fabriquer or _fabriquer)()
+        mem = svc.magasin.lire()
+        if not (mem.get("app_token") and mem.get("autorise")):
+            return {"etat": "freebox_non_autorisee"}
+        ip = _ip_box()
+        if verbe == "maillage-auto-lire":
+            a = svc.etat_maillage_auto(ip, dem)
+            return {k: a[k] for k in ("etat", "message", "port", "regles", "autres", "dmz_vers_box", "ip_box")}
+        r = svc.appliquer_maillage_auto(ip, dem)
+        if r["change"]:
+            print("maillage auto : redirection UDP %s (%s)" % (r["geste"], r["etat"]), file=sortie)
+        elif r["etat"] in ("conflit", "inconnu"):
+            print("maillage auto : %s" % r["message"][:200], file=sortie)
+        return r
+    except (C.ErreurFreebox, ValueError) as e:
+        print("maillage auto : %s" % str(e)[:200], file=sortie)
+        return {"erreur": str(e)[:200]}
+
+
 def main(argv):
+    if argv and argv[0] in ("maillage-auto-lire", "maillage-auto-synchroniser") and len(argv) == 1:
+        r = maillage_auto(argv[0])
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if "erreur" in r and argv[0] == "maillage-auto-lire" else 0
     if argv and argv[0] in ("sas23-lire", "sas23-synchroniser") and len(argv) == 1:
         r = sas23(argv[0])
         print(json.dumps(r, ensure_ascii=False))

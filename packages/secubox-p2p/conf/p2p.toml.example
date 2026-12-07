@@ -48,3 +48,6 @@ role = "replica"
 mode = "observation"
 # #4562 : preuve active d'endpoint public par sonde UDP marquée (mesure seule ; false = ni sonde ni règle nft)
 sonde = true
+# Lue par secubox-freebox (#4566) : pose automatiquement sur la Freebox pilotée la redirection UDP du port wg-mesh vers cette box
+# (sans effet si la Freebox a déjà une DMZ vers elle). Clé absente = true ; false retire la seule règle « SecuBox : maillage auto ».
+# freebox_redirection = true

@@ -36,6 +36,13 @@ Connecteur de l'API Freebox OS (v0.1, lecture). Conception : `docs/dossiers/conn
   Règle tierce sur un de ces ports : conflit signalé, jamais écrasée, les autres ports posés quand même.
   Mode banzaï du sas (#4447) : une redirection par port de `ports_banzai` (bornés à 23, 2323, 23231), même port, commentaire
   `SecuBox : sas telnet (port N)` ; les ports abandonnés sont retirés. `secubox-freebox` est ajouté au groupe `secubox-sas-telnet` (lecture du TOML).
+- Maillage automatique (#4566, suite de #4562) : `GET /maillage-auto`, `POST /maillage-auto` {confirme} ; verbes `freeboxctl
+  maillage-auto-lire` / `maillage-auto-synchroniser` (minuteur, 15 min). La redirection UDP du port d'écoute de wg-mesh vers la box
+  (commentaire `SecuBox : maillage auto (wg-mesh)`) est posée seulement si : `/etc/secubox/p2p.toml` `[automesh] freebox_redirection`
+  n'est pas `false` (clé absente = vrai), l'interface wg-mesh existe, `[wireguard] listen_port` (défaut 51822) est dans 1024-65535 ET
+  un socket UDP l'écoute (`/proc/net/udp`) ; jamais un autre port, jamais TCP. DMZ vers la box : « dmz : rien à faire », rien posé et
+  notre règle retirée. Règle tierce sur ce port : identique vers la box = laissée, sinon conflit signalé (audit), jamais écrasée.
+  Réglage faux ou wg-mesh absente : seule notre règle est retirée. Décisions dans l'audit (`maillage_auto_redirection`).
 - Écriture : `POST /pare-feu/ipv6` {actif, confirme:true} (réglage `ipv6_prefix_firewall` de la Freebox, `ipv6_firewall` sur les anciens firmwares ; un interrupteur global : le désactiver laisse entrer l'IPv6 vers tout le réseau) (admin, droit « settings », relecture, audit). Redirections de ports : celle du maillage distant (ci-dessous).
 - **Maillage distant (#3742)** : sur un rendez-vous qui déclare `[wireguard] public_endpoint` dans `/etc/secubox/p2p.toml`,
   `GET /maillage-distant` (lecture) rend la redirection IPv4 UDP du port annoncé vers la box, l'exception IPv6 et le dernier

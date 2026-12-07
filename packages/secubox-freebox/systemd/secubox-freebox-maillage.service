@@ -19,6 +19,9 @@ ExecStart=/usr/sbin/freeboxctl dns-controle
 # Sas telnet (#4439) : la redirection TCP 23 « SecuBox » suit la demande du sas (posée avec lui, retirée quand il est coupé).
 # Jamais d'écriture sans écart ; une règle tierce sur TCP 23 est signalée (journal, audit), jamais touchée.
 ExecStart=/usr/sbin/freeboxctl sas23-synchroniser
+# Maillage automatique (#4566) : la redirection UDP du port wg-mesh « SecuBox » suit la demande (posée sans DMZ vers la box,
+# retirée si le réglage est coupé, wg-mesh absente ou DMZ vers la box). Règle tierce sur ce port : signalée, jamais touchée.
+ExecStart=/usr/sbin/freeboxctl maillage-auto-synchroniser
 SyslogLevelPrefix=yes
 NoNewPrivileges=yes
 ProtectSystem=strict

@@ -36,6 +36,7 @@ COMMENTAIRE_SAS_PORT = PREFIXE_REDIR + "sas telnet (port %d)"   # les seules rè
 COMMENTAIRE_SAS = COMMENTAIRE_SAS_PORT % 23
 PORT_SAS = 23
 PORTS_SAS_PERMIS = (23, 2323, 23231)          # mêmes bornes que le sas (#4428, #4447)
+COMMENTAIRE_MAILLAGE_AUTO = PREFIXE_REDIR + "maillage auto (wg-mesh)"   # la seule règle du maillage automatique que SecuBox pose, corrige ou retire (#4566)
 RESEAUX_RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
 
@@ -884,6 +885,92 @@ class Freebox:
             raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection du sas (TCP %s)." % ", ".join(map(str, ratees)))
         return {"change": True, "geste": ",".join("%s:%d" % (g, x["port"]) for x, g in gestes) if len(gestes) > 1 else gestes[0][1],
                 "etat": apres["etat"], "message": apres["message"], "conflits": [x["port"] for x in conflits]}
+
+    # ── maillage automatique (#4566) : UDP, port d'écoute de wg-mesh, même port, vers la box, SANS DMZ vers elle ─────────────
+    # Seule la règle portant COMMENTAIRE_MAILLAGE_AUTO est à SecuBox (posée, corrigée, retirée). Une règle tierce qui couvre déjà
+    # ce port est un choix du propriétaire : identique vers la box = laissée, sinon conflit signalé, jamais écrasée. DMZ vers la box :
+    # le port y passe déjà, « dmz : rien à faire », et notre règle éventuelle est retirée. Le port vient de la demande (borné), jamais d'ailleurs.
+    @staticmethod
+    def _maillage_auto_voulue(ip_box, port):
+        return {"enabled": True, "comment": COMMENTAIRE_MAILLAGE_AUTO, "lan_port": int(port), "wan_port_start": int(port),
+                "wan_port_end": int(port), "lan_ip": ip_box, "ip_proto": "udp", "src_ip": "0.0.0.0"}
+
+    def _analyse_maillage_auto(self, regles, dmz, ip_box, demande):
+        regles = [r for r in regles or [] if isinstance(r, dict)]
+        dmz_box = bool(dmz.get("enabled")) and dmz.get("ip") == ip_box
+        voulu = (demande or {}).get("voulu")
+        base = {"dmz": dmz, "dmz_vers_box": dmz_box, "demande": demande, "ip_box": ip_box, "port": None, "voulue": None,
+                "regles": [], "autres": [], "ids_retirer": [], "id_corriger": None}
+        if voulu is None:
+            return {**base, "etat": "inconnu", "message": "Demande du maillage indéterminée (%s) : rien n'est changé." % ((demande or {}).get("raison") or "?")}
+        a_nous = self._par_id([r for r in regles if r.get("comment") == COMMENTAIRE_MAILLAGE_AUTO])
+        base["regles"] = N.redirections(a_nous)
+        ids_nous = [r.get("id") for r in a_nous]
+        if not voulu or dmz_box:
+            base["ids_retirer"] = ids_nous
+            if a_nous:
+                pourquoi = "dmz : rien à faire, la DMZ envoie déjà le port à la box" if (voulu and dmz_box) else "maillage coupé ou wg-mesh absente"
+                return {**base, "etat": "a_retirer", "message": "La redirection UDP posée par SecuBox sera retirée (%s)." % pourquoi}
+            if voulu and dmz_box:
+                return {**base, "etat": "dmz_rien_a_faire", "message": "dmz : rien à faire. La DMZ de la Freebox envoie déjà tout le trafic IPv4 entrant à la box."}
+            return {**base, "etat": "conforme", "message": "Aucune redirection du maillage posée par SecuBox (%s)." % demande["raison"]}
+        port = demande["port"]
+        if isinstance(port, bool) or not isinstance(port, int) or not 1024 <= port <= 65535:
+            return {**base, "etat": "inconnu", "message": "Port d'écoute de wg-mesh hors des bornes 1024-65535 : rien n'est changé."}
+        cible = self._maillage_auto_voulue(ip_box, port)
+        autres = [r for r in regles if r.get("comment") != COMMENTAIRE_MAILLAGE_AUTO and r.get("enabled", True)
+                  and self._proto_croise(r.get("ip_proto"), "udp") and self._couvre(r, port)]
+        base.update(port=port, voulue=cible, autres=N.redirections(autres))
+        if any(self._redir_conforme(r, cible, commentaire=False) for r in autres):
+            return {**base, "etat": "conforme_manuelle", "message": "UDP %d : une redirection posée à la main l'envoie déjà à la box, laissée telle quelle." % port}
+        if autres:
+            occ = autres[0]
+            return {**base, "etat": "conflit", "message": "Conflit : UDP %d est déjà redirigé vers %s (règle n° %s, posée hors SecuBox). "
+                    "SecuBox ne l'écrase pas : retirez-la dans Freebox OS si la box doit recevoir le maillage." % (port, occ.get("lan_ip") or "?", occ.get("id"))}
+        bonnes = [r for r in a_nous if self._redir_conforme(r, cible)]
+        if bonnes:
+            garde = bonnes[0].get("id")
+            retirer = [i for i in ids_nous if i != garde]
+            return {**base, "etat": "a_retirer" if retirer else "conforme", "ids_retirer": retirer,
+                    "message": ("UDP %d → %s:%d posée par SecuBox (doublon à retirer)." if retirer else "UDP %d → %s:%d posée par SecuBox.") % (port, ip_box, port)}
+        if a_nous:
+            return {**base, "etat": "a_corriger", "id_corriger": a_nous[0].get("id"), "ids_retirer": ids_nous[1:],
+                    "message": "UDP %d : la redirection posée par SecuBox ne vise plus %s:%d, elle sera corrigée." % (port, ip_box, port)}
+        return {**base, "etat": "absente", "message": "UDP %d : aucune redirection, la Freebox ne transmet pas le maillage à la box." % port}
+
+    def etat_maillage_auto(self, ip_box, demande):
+        """Lecture seule : la redirection du maillage suit-elle la demande ?"""
+        ip_box = self._ip_lan_valide(ip_box)
+        return self._analyse_maillage_auto(self.client.lire("fw/redir/") or [], self._lire_dmz(), ip_box, demande)
+
+    def appliquer_maillage_auto(self, ip_box, demande):
+        """Idempotent : lit, n'écrit que les écarts (création, correction ou retrait de la SEULE règle « SecuBox : maillage auto (wg-mesh) »),
+        relit, journalise (audit). Règle tierce en conflit : rien d'écrit, journalisé."""
+        ip_box = self._ip_lan_valide(ip_box)
+        self._exiger_settings()
+        a = self.etat_maillage_auto(ip_box, demande)
+        if a["etat"] == "conflit":
+            self.journal({"action": "maillage_auto_redirection", "geste": "conflit", "port": a["port"], "autres": a["autres"]})
+        if a["etat"] not in ("absente", "a_corriger", "a_retirer"):
+            return {"change": False, "geste": "inchangee", "etat": a["etat"], "message": a["message"]}
+        gestes = []
+        if a["etat"] == "absente":
+            self.client.ecrire("POST", "fw/redir/", a["voulue"])
+            gestes.append("creee")
+        elif a["etat"] == "a_corriger":
+            self.client.ecrire("PUT", "fw/redir/%d" % int(a["id_corriger"]), a["voulue"])
+            gestes.append("corrigee")
+        for i in a["ids_retirer"]:
+            self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
+            gestes.append("retiree")
+        self._cache.clear()
+        apres = self.etat_maillage_auto(ip_box, demande)
+        self.journal({"action": "maillage_auto_redirection", "geste": ",".join(gestes), "port": a["port"], "avant": a["regles"],
+                      "apres": apres["regles"], "voulu": a["voulue"] if "creee" in gestes or "corrigee" in gestes else None,
+                      "dmz_vers_box": a["dmz_vers_box"], "raison": (demande or {}).get("raison")})
+        if apres["etat"] not in ("conforme", "dmz_rien_a_faire", "conforme_manuelle"):
+            raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection du maillage (UDP %s)." % a["port"])
+        return {"change": True, "geste": ",".join(gestes), "etat": apres["etat"], "message": apres["message"]}
 
     # ── DMZ (#4439) : lecture, et réglage vers la box seulement, sur décision explicite du propriétaire ──────────
     def etat_dmz(self, ip_box):

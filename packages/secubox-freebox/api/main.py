@@ -21,6 +21,8 @@
   POST /dmz             {actif, confirme:true, confirme_dmz:true} active/désactive la DMZ vers la box (administrateur, #4439)
   GET  /sas-telnet      redirection TCP 23 du sas telnet comparée à la demande du sas (lecture, #4439)
   POST /sas-telnet      {confirme:true} pose/corrige/retire la redirection TCP 23 « SecuBox » (administrateur, #4439)
+  GET  /maillage-auto   redirection UDP du port wg-mesh comparée à la demande du maillage (lecture, #4566)
+  POST /maillage-auto   {confirme:true} pose/corrige/retire la redirection « SecuBox : maillage auto (wg-mesh) » (administrateur, #4566)
   GET  /health          vivacité (publique)
 
 Le jeton d'application ne sort jamais de la box : aucune route ne le rend.
@@ -39,6 +41,7 @@ from secubox_core.auth import require_jwt, require_lecture
 from . import client as C
 from . import dnscontrole as DC
 from . import maillage as MA
+from . import automesh as AM
 from . import sas as SAS
 from . import magasin as M
 from . import service as S
@@ -276,6 +279,19 @@ def appliquer_sas_telnet(corps: CorpsConfirme):
     if not sas["installe"]:
         return JSONResponse({"erreur": "Le sas telnet n'est pas installé."}, status_code=409)
     return _avec_ip(lambda ip: _service.appliquer_sas23(ip, sas))
+
+
+# ── Maillage automatique : redirection UDP du port wg-mesh (#4566) ───────────────────────────────────────────────────
+@app.get("/maillage-auto", dependencies=[Depends(require_lecture)])
+def maillage_auto():
+    return _avec_ip(lambda ip: _service.etat_maillage_auto(ip, AM.etat()))
+
+
+@app.post("/maillage-auto", dependencies=[Depends(require_jwt)])
+def appliquer_maillage_auto(corps: CorpsConfirme):
+    if corps.confirme is not True:
+        return JSONResponse({"erreur": "Confirmation explicite requise."}, status_code=400)
+    return _avec_ip(lambda ip: _service.appliquer_maillage_auto(ip, AM.etat()))
 
 
 # ── Contrôle des DNS distribués par la Freebox (#3769) ─────────────────────────────────────────────────────────────────
