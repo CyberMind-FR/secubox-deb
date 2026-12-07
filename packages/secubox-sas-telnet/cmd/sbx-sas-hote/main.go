@@ -56,6 +56,10 @@ type Etat struct {
 	Bannis              int    `json:"bannis_recopies"`
 	SortiesBloquees     int64  `json:"sorties_bloquees"`
 	Erreur              string `json:"erreur,omitempty"`
+	// #4509 : faux SSH (port 22 du WAN, sources publiques).
+	SSHDemandee bool `json:"redirection_ssh_demandee"`
+	SSHActive   bool `json:"redirection_ssh_active"`
+	SondeSSHOK  bool `json:"sonde_ssh_ok"`
 }
 
 var nftBin = "/usr/sbin/nft"
@@ -86,6 +90,19 @@ func sonde(cible string) bool {
 	b := make([]byte, 32)
 	n, _ := c.Read(b)
 	return bytes.Contains(b[:n], []byte("login"))
+}
+
+// sondeSSH : le faux SSH répond par sa version (la connexion muette ne laisse aucune capture).
+func sondeSSH(cible string) bool {
+	c, err := net.DialTimeout("tcp4", cible, 2*time.Second)
+	if err != nil {
+		return false
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(2 * time.Second))
+	b := make([]byte, 64)
+	n, _ := io.ReadAtLeast(c, b, 8)
+	return bytes.HasPrefix(b[:n], []byte("SSH-2.0-"))
 }
 
 // derniersBannis : copie du dernier relevé, pour marquer « deja_banni » (#4428).
@@ -157,8 +174,9 @@ func bloquees(ctx context.Context) int64 {
 	return nftsas.CompteurDrops(out)
 }
 
-func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
+func battement(ctx context.Context, cheminConf, cible, cibleSSH string) Etat {
 	c, av, err := conf.Lire(cheminConf)
+	lue := err
 	for _, a := range av {
 		log.Printf("sbx-sas-hote: configuration : %s", a)
 	}
@@ -168,26 +186,37 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 		e.Erreur = "configuration illisible"
 	}
 	e.RedirectionDemandee = err == nil && c.Mode != conf.ModeArret && c.RedirectionWAN
+	// #4509 : interrupteur SSH. Voulu, il reste posé même sas arrêté : le 22 public du WAN est alors JETÉ.
+	sshVoulu := err == nil && c.SSHDemandee()
+	e.SSHDemandee = sshVoulu
 	e.Ports = c.Ports()
 	e.SondeOK = sonde(cible)
+	e.SondeSSHOK = sondeSSH(cibleSSH)
 	e.SortiesBloquees = bloquees(ctx)
 	couper := func(motif string) Etat {
 		if motif != "" && e.Erreur == "" {
 			e.Erreur = motif
 		}
-		if _, err := nft(ctx, nftsas.ScriptCoupe(), "-f", "-"); err != nil {
+		script := nftsas.ScriptCoupe(sshVoulu)
+		if lue != nil {
+			// Configuration illisible : l'interrupteur SSH garde son état (échec fermé, jamais le vrai sshd).
+			script = nftsas.ScriptCoupeGarde()
+		}
+		if _, err := nft(ctx, script, "-f", "-"); err != nil {
 			log.Printf("sbx-sas-hote: coupure : %v", err)
 			e.Erreur += " ; coupure impossible"
 		}
 		return e
 	}
-	if !e.RedirectionDemandee {
+	if !e.RedirectionDemandee && !sshVoulu {
 		return couper("")
 	}
 	if !preuveFraiche() {
 		return couper("isolement non prouvé depuis moins de 2 h : redirection retirée")
 	}
-	if !e.SondeOK {
+	telnetPret := e.RedirectionDemandee && e.SondeOK
+	sshPret := sshVoulu && e.SondeSSHOK
+	if !telnetPret && !sshPret {
 		return couper("sas injoignable : redirection retirée")
 	}
 	b, err := bannis(ctx)
@@ -199,11 +228,22 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 		return couper("copie des bannis impossible : redirection retirée")
 	}
 	e.Bannis = len(b)
-	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, c.Ports(), 90*time.Second), "-f", "-"); err != nil {
+	var ports []int
+	if telnetPret {
+		ports = c.Ports()
+	}
+	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, ports, sshPret, sshVoulu, 90*time.Second), "-f", "-"); err != nil {
 		log.Printf("sbx-sas-hote: renouvellement : %v", err)
 		return couper("renouvellement nft impossible : redirection retirée")
 	}
-	e.RedirectionActive = true
+	e.RedirectionActive = telnetPret
+	e.SSHActive = sshPret
+	if e.RedirectionDemandee && !telnetPret {
+		e.Erreur = "sas telnet injoignable : redirection du 23 retirée"
+	}
+	if sshVoulu && !sshPret {
+		e.Erreur = strings.TrimPrefix(e.Erreur+" ; faux SSH injoignable : 22 public jeté", " ; ")
+	}
 	return e
 }
 
@@ -375,7 +415,7 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 func main() {
 	cheminConf := flag.String("conf", "/etc/secubox/sas-telnet.toml", "configuration")
 	cible := flag.String("cible", "10.231.23.2:2323", "écoute du sas")
-	port := flag.Int("port", 23, "port WAN redirigé")
+	cibleSSH := flag.String("cible-ssh", "10.231.23.2:2222", "écoute du faux SSH du sas (#4509)")
 	etat := flag.String("etat", "/run/secubox-sas-telnet/etat.json", "fichier d'état")
 	intervalle := flag.Duration("intervalle", 20*time.Second, "battement")
 	unefois := flag.Bool("une-fois", false, "un seul battement")
@@ -403,6 +443,7 @@ func main() {
 			}
 		}
 		fmt.Printf("BANZAI=%v\n", c.Mode == conf.ModeBanzai)
+		fmt.Printf("SSH=%v\n", c.SSHDemandee())
 		// Noms de la bibliothèque seulement (validés par conf) : sûrs pour sed et la ligne de commande LXC.
 		fmt.Printf("EXCLUS=%s\n", strings.Join(c.DecorsExclus, ","))
 		fmt.Printf("DECOR=%s\nSMAX=%d\nSPAR=%d\nDUREE=%d\nINACT=%d\nCMAX=%d\nWAN=%s\n", c.Decor, c.SessionsMax,
@@ -422,12 +463,12 @@ func main() {
 	ctx := context.Background()
 	prec := ""
 	for {
-		e := battement(ctx, *cheminConf, *cible, *port)
+		e := battement(ctx, *cheminConf, *cible, *cibleSSH)
 		ecrireEtat(*etat, e)
 		analyser(ctx, *captures, *dossier, *fins)
-		if r := fmt.Sprintf("%v/%v/%s", e.RedirectionActive, e.SondeOK, e.Erreur); r != prec {
-			log.Printf("sbx-sas-hote: mode=%s redirection demandée=%v active=%v sonde=%v bannis=%d %s",
-				e.Mode, e.RedirectionDemandee, e.RedirectionActive, e.SondeOK, e.Bannis, e.Erreur)
+		if r := fmt.Sprintf("%v/%v/%v/%v/%s", e.RedirectionActive, e.SondeOK, e.SSHActive, e.SondeSSHOK, e.Erreur); r != prec {
+			log.Printf("sbx-sas-hote: mode=%s redirection demandée=%v active=%v sonde=%v ssh demandé=%v actif=%v sonde=%v bannis=%d %s",
+				e.Mode, e.RedirectionDemandee, e.RedirectionActive, e.SondeOK, e.SSHDemandee, e.SSHActive, e.SondeSSHOK, e.Bannis, e.Erreur)
 			prec = r
 		}
 		if *unefois {

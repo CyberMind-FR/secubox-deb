@@ -19,6 +19,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -78,7 +79,26 @@ type Shell struct {
 	env    map[string]string
 	statut int // $? de la dernière commande
 	prof   int // profondeur courante, pour $(…) et `…`
+	// doc : document en ligne (heredoc) en cours de saisie (#4509), nil sinon.
+	doc *docEnLigne
 }
+
+// docEnLigne : « cmd <<FIN » attend ses lignes jusqu'à FIN ; le corps devient l'entrée de cmd.
+type docEnLigne struct {
+	ligne, fin string
+	tabs       bool
+	corps      strings.Builder
+	lignes     int
+}
+
+// Plafonds d'un document en ligne.
+const (
+	MaxDocOctets = 64 * 1024
+	MaxDocLignes = 2000
+	cheminDoc    = "/tmp/.sh-doc"
+)
+
+var motifDoc = regexp.MustCompile(`<<(-?)[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]{0,31})(['"]?)`)
 
 // Nouveau crée un shell neuf (système de fichiers neuf).
 func Nouveau(nomDecor string) *Shell {
@@ -100,13 +120,46 @@ func Nouveau(nomDecor string) *Shell {
 	return s
 }
 
-// Invite rend l'invite d'un BusyBox root.
-func (s *Shell) Invite() string { return "# " }
+// Invite rend l'invite d'un BusyBox root (« > » pendant un document en ligne).
+func (s *Shell) Invite() string {
+	if s.doc != nil {
+		return "> "
+	}
+	return "# "
+}
 
-// Executer joue une ligne entière.
+// Clore termine un document en ligne laissé ouvert (fin d'un exec SSH) : son corps est tout de même capté.
+func (s *Shell) Clore() Resultat {
+	if s.doc == nil {
+		return Resultat{}
+	}
+	return s.Executer(s.doc.fin)
+}
+
+// Executer joue une ligne entière. Un document en ligne (« cat >x <<EOF ») est d'abord rassemblé, borné, puis
+// écrit dans le FS simulé et passé en entrée « < » : son contenu est ainsi capté comme tout fichier déposé (#4509).
 func (s *Shell) Executer(ligne string) Resultat {
 	s.ioc = nil
 	s.etapes = 0
+	if d := s.doc; d != nil {
+		l := ligne
+		if d.tabs {
+			l = strings.TrimLeft(l, "\t")
+		}
+		if l != d.fin {
+			d.lignes++
+			if d.corps.Len()+len(ligne)+1 <= MaxDocOctets && d.lignes <= MaxDocLignes {
+				d.corps.WriteString(ligne + "\n")
+			}
+			return Resultat{}
+		}
+		s.doc = nil
+		s.ecrire(cheminDoc, []byte(d.corps.String()), false)
+		ligne = d.ligne
+	} else if m := motifDoc.FindStringSubmatchIndex(ligne); m != nil && ligne[m[4]:m[5]] == ligne[m[8]:m[9]] {
+		s.doc = &docEnLigne{ligne: ligne[:m[0]] + "< " + cheminDoc + ligne[m[1]:], fin: ligne[m[6]:m[7]], tabs: m[3] > m[2]}
+		return Resultat{}
+	}
 	sortie := s.ligne(ligne, 0)
 	if len(sortie) > MaxSortie {
 		sortie = sortie[:MaxSortie]

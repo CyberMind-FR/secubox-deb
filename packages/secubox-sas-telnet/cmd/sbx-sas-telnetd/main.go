@@ -30,6 +30,8 @@ func main() {
 	duree := flag.Int("duree-max", 300, "durée maximale d'une session (s)")
 	inact := flag.Int("inactivite", 60, "inactivité maximale (s)")
 	cmax := flag.Int("commandes-max", 500, "commandes par session")
+	ecouteSSH := flag.String("ssh-ecoute", "", "adresse d'écoute du faux SSH (IPv4, vide = coupé, #4509)")
+	cles := flag.String("cles", "/cle", "dossier des clés d'hôte DU LEURRE (générées au premier démarrage)")
 	banzai := flag.Bool("banzai", false, "banzaï : identifiants courants au premier essai, décors tirés au hasard")
 	flag.Parse()
 
@@ -46,6 +48,9 @@ func main() {
 	}
 	sd, _ := netip.ParseAddr(*sonde)
 	s := sas.Nouveau(c, *capture, sd)
+	if *ecouteSSH != "" {
+		servirSSH(s, *ecouteSSH, *cles)
+	}
 	ln, err := net.Listen("tcp4", *ecoute)
 	if err != nil {
 		log.Fatalf("sbx-sas-telnetd: écoute %s : %v", *ecoute, err)
@@ -59,6 +64,31 @@ func main() {
 		}
 		go s.Servir(cn)
 	}
+}
+
+// servirSSH : le faux SSH tourne à côté du telnet ; une clé illisible le coupe sans toucher au telnet.
+func servirSSH(s *sas.Serveur, ecoute, dossier string) {
+	cles, err := sas.ChargerCles(dossier)
+	if err != nil {
+		log.Printf("sbx-sas-telnetd: ssh coupé, clés d'hôte du leurre : %v", err)
+		return
+	}
+	ln, err := net.Listen("tcp4", ecoute)
+	if err != nil {
+		log.Printf("sbx-sas-telnetd: ssh coupé, écoute %s : %v", ecoute, err)
+		return
+	}
+	log.Printf("sbx-sas-telnetd: ssh écoute %s", ecoute)
+	go func() {
+		for {
+			cn, err := ln.Accept()
+			if err != nil {
+				time.Sleep(100 * time.Millisecond)
+				continue
+			}
+			go s.ServirSSH(cn, cles)
+		}
+	}()
 }
 
 func itoa(n int) string {

@@ -23,13 +23,34 @@ import (
 // Table : nom de la table du sas.
 const Table = "inet secubox_sas_telnet"
 
-// ScriptCoupe éteint la redirection (idempotent).
-func ScriptCoupe() string {
-	return "flush set " + Table + " actif\n"
+// PortSSH : seul port SSH jamais écrit dans actif_ssh / voulu_ssh (#4509).
+const PortSSH = 22
+
+// voulu : l'interrupteur SSH, sans échéance. Présent ⇒ un 22 public du WAN non redirigé est jeté (repli = drop).
+func voulu(b *strings.Builder, sshVoulu bool) {
+	b.WriteString("flush set " + Table + " voulu_ssh\n")
+	if sshVoulu {
+		fmt.Fprintf(b, "add element %s voulu_ssh { %d }\n", Table, PortSSH)
+	}
 }
 
-// ScriptRenouvelle recopie les bannis et renouvelle l'élément de redirection, en UNE transaction.
-func ScriptRenouvelle(bannis []netip.Prefix, ports []int, echeance time.Duration) string {
+// ScriptCoupe éteint les redirections (idempotent). L'interrupteur SSH reste posé : sans sas, le 22 public est jeté.
+func ScriptCoupe(sshVoulu bool) string {
+	var b strings.Builder
+	b.WriteString("flush set " + Table + " actif\n")
+	b.WriteString("flush set " + Table + " actif_ssh\n")
+	voulu(&b, sshVoulu)
+	return b.String()
+}
+
+// ScriptCoupeGarde éteint les redirections SANS toucher à l'interrupteur SSH (configuration illisible : échec fermé).
+func ScriptCoupeGarde() string {
+	return "flush set " + Table + " actif\nflush set " + Table + " actif_ssh\n"
+}
+
+// ScriptRenouvelle recopie les bannis et renouvelle les éléments de redirection (telnet : ports ; SSH : 22 si ssh),
+// en UNE transaction.
+func ScriptRenouvelle(bannis []netip.Prefix, ports []int, ssh, sshVoulu bool, echeance time.Duration) string {
 	var b strings.Builder
 	b.WriteString("flush set " + Table + " bannis4\n")
 	for i := 0; i < len(bannis); i += 500 {
@@ -51,6 +72,11 @@ func ScriptRenouvelle(bannis []netip.Prefix, ports []int, echeance time.Duration
 	for _, port := range ports {
 		fmt.Fprintf(&b, "add element %s actif { %d timeout %ds }\n", Table, port, int(echeance.Seconds()))
 	}
+	b.WriteString("flush set " + Table + " actif_ssh\n")
+	if ssh && sshVoulu {
+		fmt.Fprintf(&b, "add element %s actif_ssh { %d timeout %ds }\n", Table, PortSSH, int(echeance.Seconds()))
+	}
+	voulu(&b, sshVoulu)
 	return b.String()
 }
 
@@ -211,7 +237,8 @@ func CompteurDrops(sortie []byte) int64 {
 	var d struct {
 		Nftables []struct {
 			Rule *struct {
-				Expr []map[string]json.RawMessage `json:"expr"`
+				Comment string                       `json:"comment"`
+				Expr    []map[string]json.RawMessage `json:"expr"`
 			} `json:"rule"`
 		} `json:"nftables"`
 	}
@@ -220,7 +247,8 @@ func CompteurDrops(sortie []byte) int64 {
 	}
 	var n int64
 	for _, o := range d.Nftables {
-		if o.Rule == nil {
+		// Le repli SSH (#4509) jette des robots du WAN, pas des sorties du sas : hors du compte.
+		if o.Rule == nil || strings.HasPrefix(o.Rule.Comment, "repli ssh") {
 			continue
 		}
 		var paquets int64

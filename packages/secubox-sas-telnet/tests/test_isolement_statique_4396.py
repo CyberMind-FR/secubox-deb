@@ -24,7 +24,7 @@ def test_table_inet_et_drops_finaux():
     assert "table inet secubox_sas_telnet {" in NFT
     for chaine, motif in (("entree", 'iifname "br-sas" counter drop'), ("transit", 'iifname "br-sas" counter drop'),
                           ("transit", 'oifname "br-sas" counter drop'), ("sortie", 'oifname "br-sas" counter drop')):
-        bloc = NFT.split(f"chain {chaine} {{", 1)[1].split("}", 1)[0]
+        bloc = NFT.split(f"chain {chaine} {{", 1)[1].split("\n\t}", 1)[0]
         assert motif in bloc, (chaine, motif)
         assert "priority -200" in bloc
 

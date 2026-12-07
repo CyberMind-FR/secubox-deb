@@ -38,7 +38,21 @@ var appelsInterdits = []string{"Dial", "DialTCP", "DialUDP", "DialIP", "DialUnix
 	"StartProcess", "ForkExec", "Exec", "Syscall", "RawSyscall", "Command", "LookupHost", "LookupIP", "ResolveTCPAddr",
 	"Socket", "Connect", "Sendto", "Sendmsg", "WriteTo", "WriteToUDP", "WriteToIP", "WriteMsgUDP", "ListenPacket",
 	"ListenUDP", "ListenIP", "ListenUnixgram", "Resolver", "LookupAddr", "LookupCNAME", "LookupMX", "LookupNS",
-	"LookupTXT", "LookupSRV", "LookupPort", "ResolveUDPAddr", "ResolveIPAddr", "FileConn", "FilePacketConn"}
+	"LookupTXT", "LookupSRV", "LookupPort", "ResolveUDPAddr", "ResolveIPAddr", "FileConn", "FilePacketConn",
+	"NewClient", "NewClientConn"}
+
+// moduleDepot : le code du dépôt, analysé appel par appel.
+const moduleDepot = "github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/"
+
+// tiersPermis (#4509) : LISTE FERMÉE du code tiers vendorisé admis dans le binaire du conteneur (côté serveur SSH
+// seulement ; le code client qu'il contient n'est jamais appelé : « Dial », « NewClient » sont refusés dans le dépôt).
+// Tout autre paquet tiers fait échouer le test.
+var tiersPermis = map[string]bool{
+	"golang.org/x/crypto/ssh": true, "golang.org/x/crypto/ssh/internal/bcrypt_pbkdf": true,
+	"golang.org/x/crypto/blowfish": true, "golang.org/x/crypto/chacha20": true, "golang.org/x/crypto/curve25519": true,
+	"golang.org/x/crypto/curve25519/internal/field": true, "golang.org/x/crypto/internal/alias": true,
+	"golang.org/x/crypto/internal/poly1305": true, "golang.org/x/sys/cpu": true,
+}
 
 func deps(t *testing.T) []paquet {
 	out, err := exec.Command("go", "list", "-deps", "-json", "../../cmd/sbx-sas-telnetd").Output()
@@ -71,6 +85,12 @@ func TestAucunAppelSortantNiExecution(t *testing.T) {
 	n := 0
 	for _, p := range deps(t) {
 		if p.Standard {
+			continue
+		}
+		if !strings.HasPrefix(p.ImportPath, moduleDepot) {
+			if !tiersPermis[p.ImportPath] {
+				t.Errorf("code tiers hors liste fermée dans le binaire du conteneur : %s", p.ImportPath)
+			}
 			continue
 		}
 		for _, f := range p.GoFiles {
@@ -128,5 +148,28 @@ func TestSeulArrierePlanSimule(t *testing.T) {
 		if strings.Contains(low, "reel") || strings.Contains(low, "hybride") {
 			t.Errorf("paquet interdit dans le binaire : %s", p.ImportPath)
 		}
+	}
+}
+
+// #4509 : le code client de x/crypto/ssh n'est jamais lié dans le binaire du conteneur (élimination du code mort :
+// il n'y entre que s'il est appelé).
+func TestBinaireSansClientSSH(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "d")
+	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/sbx-sas-telnetd").CombinedOutput(); err != nil {
+		t.Fatalf("construction : %v %s", err, out)
+	}
+	out, err := exec.Command("go", "tool", "nm", bin).Output()
+	if err != nil {
+		t.Fatalf("nm : %v", err)
+	}
+	for _, sym := range []string{"golang.org/x/crypto/ssh.Dial", "golang.org/x/crypto/ssh.NewClient", "golang.org/x/crypto/ssh.NewClientConn"} {
+		for _, l := range strings.Split(string(out), "\n") {
+			if f := strings.Fields(l); len(f) >= 3 && f[2] == sym {
+				t.Errorf("symbole client présent dans le binaire : %s", sym)
+			}
+		}
+	}
+	if !strings.Contains(string(out), "golang.org/x/crypto/ssh.NewServerConn") {
+		t.Fatal("serveur SSH absent : contrôle sans objet")
 	}
 }

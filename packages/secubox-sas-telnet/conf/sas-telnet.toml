@@ -12,6 +12,10 @@ mode = "observation"
 # SEULEMENT si l'isolement a été prouvé il y a moins de 2 h (secubox-sas-telnetctl preuve-isolement, minuterie
 # horaire) ; une preuve en échec la coupe. Retour arrière : secubox-sas-telnetctl redirection off.
 redirection_wan = true
+# Faux SSH (#4509) : port 22 du WAN, sources PUBLIQUES seulement, mené au faux SSH du sas (simulé, sans sortie).
+# COUPÉ par défaut (observation : l'administrateur l'allume, secubox-sas-telnetctl ssh on). Allumé, un 22 public
+# du WAN non redirigé (sas arrêté) est JETÉ, jamais servi par le vrai sshd ; LAN et maillage gardent le vrai sshd.
+redirection_ssh = false
 # Collecte des charges par sbx-sas-collecte, HORS du sas (#4428) : décision du propriétaire du 06/12, active par
 # défaut, gardée par les sondes du collecteur (adresses privées, de boucle, lien-local refusées). false = coupée.
 collecte = true

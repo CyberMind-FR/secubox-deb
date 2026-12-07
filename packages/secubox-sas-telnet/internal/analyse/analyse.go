@@ -65,6 +65,10 @@ type Session struct {
 	EvidEmpreinte string `json:"evid_empreinte,omitempty"`
 	// DejaBanni : source déjà bannie par le WAF au moment de l'analyse (#4428) ; sa fin de session ne la rebannit pas.
 	DejaBanni bool `json:"deja_banni,omitempty"`
+	// SSH (#4509) : protocole (telnet par défaut), version du client, demandes refusées (redirections, sftp, agent).
+	Protocole string   `json:"protocole"`
+	Client    string   `json:"client,omitempty"`
+	Refus     []string `json:"refus,omitempty"`
 }
 
 // Essai d'identifiants.
@@ -72,6 +76,8 @@ type Essai struct {
 	Utilisateur string `json:"utilisateur"`
 	MotDePasse  string `json:"mot_de_passe"`
 	Accepte     bool   `json:"accepte"`
+	Methode     string `json:"methode,omitempty"`
+	Cle         string `json:"cle,omitempty"`
 }
 
 // Campagne : sessions au même script normalisé.
@@ -151,12 +157,18 @@ func Lire(r io.Reader) (*Session, error) {
 				continue
 			}
 			s.Debut, s.Decor = e.T, e.Decor
+			if e.Protocole == "ssh" {
+				s.Protocole = "ssh"
+			}
 			if a, err := netip.ParseAddr(e.Src); err == nil {
 				s.Src = a.String()
 			}
 		case "login":
 			if len(s.Essais) < 16 {
-				s.Essais = append(s.Essais, Essai{e.Utilisateur, e.MotDePasse, e.Accepte})
+				s.Essais = append(s.Essais, Essai{e.Utilisateur, e.MotDePasse, e.Accepte, e.Methode, e.Cle})
+			}
+			if s.Client == "" && e.Client != "" {
+				s.Client = e.Client
 			}
 			s.Accepte = s.Accepte || e.Accepte
 		case "commande":
@@ -170,6 +182,14 @@ func Lire(r io.Reader) (*Session, error) {
 			}
 		case "fin":
 			s.Fin, s.Motif, s.Terminee = e.T, e.Motif, true
+		case "refus":
+			if len(s.Refus) < 32 {
+				r := e.Motif
+				if e.Commande != "" {
+					r += " " + e.Commande
+				}
+				s.Refus = append(s.Refus, r)
+			}
 		case "tronque":
 			s.Tronquee = true
 		}
@@ -179,6 +199,9 @@ func Lire(r io.Reader) (*Session, error) {
 	}
 	if s.ID == "" {
 		return nil, os.ErrInvalid
+	}
+	if s.Protocole == "" {
+		s.Protocole = "telnet"
 	}
 	a, err := netip.ParseAddr(s.Src)
 	s.Test = err != nil || !a.IsGlobalUnicast() || a.IsPrivate()

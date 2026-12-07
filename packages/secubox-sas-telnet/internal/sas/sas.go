@@ -41,8 +41,10 @@ type Serveur struct {
 	Pause   func(time.Duration)
 	mu      sync.Mutex
 	actives int
-	parSrc  map[netip.Addr]int
-	essais  map[netip.Addr]*essai
+	// activesSSH : sessions du faux SSH (#4509), plafonnées à part (fenêtres de canal).
+	activesSSH int
+	parSrc     map[netip.Addr]int
+	essais     map[netip.Addr]*essai
 	// Decors : rotation par source (nil = décor fixe).
 	Decors *decor.Rotation
 }

@@ -72,3 +72,20 @@ func TestInterfaceParDefaut(t *testing.T) {
 		t.Fatalf("auto accepté : %v %v", c.InterfaceWAN, av)
 	}
 }
+
+func TestRedirectionSSH(t *testing.T) {
+	if Defaut().RedirectionSSH || Defaut().SSHDemandee() {
+		t.Fatal("redirection SSH allumée par défaut")
+	}
+	c, av := Analyser("redirection_ssh = true\n")
+	if len(av) != 0 || !c.SSHDemandee() {
+		t.Fatalf("%v %+v", av, c)
+	}
+	c, _ = Analyser("redirection_ssh = true\nmode = \"arret\"\n")
+	if c.SSHDemandee() {
+		t.Fatal("arret n'éteint pas le SSH")
+	}
+	if c, av := Analyser("redirection_ssh = oui\n"); len(av) != 1 || c.RedirectionSSH {
+		t.Fatal("valeur invalide acceptée")
+	}
+}
