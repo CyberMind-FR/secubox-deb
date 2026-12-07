@@ -151,7 +151,7 @@ try:
     assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= 4096
     assert st.st_uid == pwd.getpwnam("secubox-sas-telnet").pw_uid
     v = json.loads(os.read(fd, 4096))
-    assert v["cle"] in ("redirection", "collecte", "banzai") and v["valeur"] in ("on", "off")
+    assert v["cle"] in ("redirection", "collecte", "banzai", "ssh") and v["valeur"] in ("on", "off")
     assert re.fullmatch(r"[0-9a-f]{32}", v["id"]) and re.fullmatch(r"[A-Za-z0-9._@-]{1,64}", v["acteur"])
     print(v["id"], v["cle"], v["valeur"], v["acteur"])
 except Exception:

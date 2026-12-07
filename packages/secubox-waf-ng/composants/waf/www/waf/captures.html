@@ -87,6 +87,9 @@
     <div class="tuile"><div class="l" data-i18n="captures.t.sessions">Sessions 24 h</div><div class="v" id="vSessions">—</div><div class="s" id="sSessions">—</div></div>
   </div>
 
+  <h2 class="modules-t"><span aria-hidden="true">🧰</span> <span data-i18n="captures.modules.titre">Modules du leurre</span></h2>
+  <div class="tuiles" id="modules"><div class="tuile"><div class="s">—</div></div></div>
+
   <div class="grille">
     <section class="pan"><h2><span data-i18n="captures.p.sessions">Sessions</span> <i id="nSessions"></i></h2><div class="filtres" id="filtres"></div><div class="liste" id="liste"></div></section>
     <section class="pan"><h2><span data-i18n="captures.p.rejeu">Rejeu</span> <i id="rejeuTitre"></i></h2><p class="note" id="rejeuInfo"></p><p class="note" id="resume"></p><button type="button" id="copier" hidden data-i18n="captures.rejeu.copier">Copier le script</button><div class="term" id="term"><p class="vide" data-i18n="captures.rejeu.choisir">Choisir une session</p></div></section>
@@ -165,10 +168,11 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
 
   function inter(id,on,prouve){var b=el(id);b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
     b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
-  function geste(route,actif){
+  function geste(route,actif,question){
     // Confirmation dans les deux sens (décision du propriétaire du 06/12) : activer comme couper.
     var q=route==='banzai'?(actif?T("captures.sw.conf.banzai","Passer en banzaï ? Ports {p}, identifiants courants acceptés, pas de ban de fin de session ; le sas redémarre et se prouve de nouveau.",{p:'23, 2323, 23231'}):T("captures.sw.conf.banzai.off","Quitter le banzaï (retour en observation) ? Le sas redémarre.")):actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
       :(route==='redirection'?T("captures.sw.conf.redir.off","Couper la redirection du port 23 ? Les robots retomberont sur le leurre."):T("captures.sw.conf.collecte.off","Couper la collecte des charges ?"));
+    if(question)q=question;
     if(!confirm(q))return;
     var h={'Accept':'application/json','Content-Type':'application/json','X-SBX-Geste':'1'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch(API+route,{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({actif:actif})}).then(function(r){
@@ -487,9 +491,25 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     if(!l.length){var z=cree('td','vide',T("captures.camp.aucune","Aucune campagne."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
   function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes')]).then(function(r){analyseTab(r[0],r[1]);suivi(r[2]);});}
 
+  // Catalogue des modules du leurre (#4525) : rendu générique, un interrupteur par module ; un nouveau leurre
+  // déclaré côté API apparaît ici sans changer la page.
+  function modulesTab(d){var box=vide(el('modules')),l=(d&&d.modules)||[];
+    l.forEach(function(m){var t=cree('div','tuile'+(m.demande&&!m.active?' chaud':m.active?' calme':''));
+      add(t,cree('div','l',m.libelle+' · '+T("captures.modules.port","port {p}",{p:(m.ports||[]).join(', ')})));
+      add(t,cree('div','v',m.active?T("captures.redir.active","Active"):m.demande?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive")));
+      add(t,cree('div','s',m.sonde_ok?T("captures.modules.sonde","sonde du sas : OK"):T("captures.modules.sonde.ko","sonde du sas : en échec")));
+      var b=cree('button','inter');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label',m.libelle);add(t,b);
+      inter2(b,m.demande,ETAT.prouve);
+      b.addEventListener('click',function(){var actif=b.getAttribute('aria-checked')!=='true';
+        var q=actif?T("captures.modules.conf.on","Activer le module {m} ?",{m:m.libelle})+(m.avertissement?'\n\n'+m.avertissement:''):T("captures.modules.conf.off","Couper le module {m} ?",{m:m.libelle});
+        geste('module/'+m.nom,actif,q);});
+      add(box,t);});
+    if(!l.length)add(box,add(cree('div','tuile'),cree('div','s',T("captures.modules.aucun","Catalogue des modules indisponible."))));}
+  function inter2(b,on,prouve){b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
+    b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
   function charger(){
-    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=2000'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors')]).then(function(r){
-      statut(r[0]);arriere(r[1]);
+    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=2000'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors'),jget('modules')]).then(function(r){
+      statut(r[0]);arriere(r[1]);modulesTab(r[8]);
       ETAT.sessions=(r[2]&&r[2].sessions)||[];VUE.total=(r[2]&&r[2].total)||ETAT.sessions.length;
       VUE.sigs={};((r[6]&&r[6].signatures)||[]).forEach(function(x){if(x&&x.empreinte)VUE.sigs[x.empreinte]=x;});ETAT.campagnes=(r[3]&&r[3].campagnes)||[];
       if(!ETAT.sel&&ETAT.sessions.length)ETAT.sel=ETAT.sessions[0].id;
