@@ -21,8 +21,8 @@
 #                 --tls : amont en HTTPS (amonts-tls.json) ; --certificat-non-verifie : auto-signé accepté,
 #                 pour CETTE route seulement. Host d'origine transmis tel quel. Audité.
 #   retirer-amont <hôte>
-#   joker-local [<domaine>]   certificat joker *.<domaine> de la box elle-même (défaut : son domaine), DNS-01
-#                 Gandi (HISPER #4536) ; <domaine> = <box>.secubox.in. 0 : en place ; 2 : domaine refusé ;
+#   joker-local [--autre] [<domaine>]   certificat joker *.<domaine> de la box elle-même (défaut : son domaine), DNS-01
+#                 Gandi (HISPER #4536) ; autre domaine que celui de la box : --autre (jamais un nom réservé). 0 : en place ; 2 : domaine refusé ;
 #                 4 : aucune clé Gandi enregistrée pour acme.sh (rien écrit). Audité, puis HAProxy rechargé.
 # Sur le PAIR (le nœud sans WAN, ex. gk3) :
 #   ouvrir <ip-maillée-du-relais> [port]        (port par défaut : 9080)
@@ -374,19 +374,26 @@ joker_assure() {
     local rep="$ACME/*.${d}_ecc" tmp
     [ -s "$rep/fullchain.cer" ] && [ -s "$rep/*.$d.key" ] || return 1
     tmp="$(mktemp "$CERTS_DIR/.joker.XXXXXX")"
-    cat "$rep/fullchain.cer" "$rep/*.$d.key" > "$tmp"
-    chown haproxy:secubox "$tmp" 2>/dev/null || true
-    chmod 0640 "$tmp"
-    mv "$tmp" "$pem"
+    if ! { chmod 0600 "$tmp" && cat "$rep/fullchain.cer" "$rep/*.$d.key" > "$tmp" \
+           && { chown haproxy:secubox "$tmp" 2>/dev/null || true; } && chmod 0640 "$tmp" && mv "$tmp" "$pem"; }; then
+        rm -f "$tmp"; return 1   # jamais de .joker.XXXXXX laissé dans le dossier des certificats
+    fi
     log "    *.$d installé"
 }
 
 # HISPER phase 1 (#4536) : joker de la box ELLE-MÊME, pour servir ses propres noms en direct sur son IP publique.
 cmd_joker_local() {   # cmd_joker_local [<domaine>]
-    local d="${1:-}"
-    [ -n "$d" ] || d="$(domaine_box)"
+    local autre=0 d propre
+    [ "${1:-}" = "--autre" ] && { autre=1; shift; }
+    propre="$(domaine_box)"; d="${1:-$propre}"
     [[ "$d" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.secubox\.in$ ]] \
         || { printf '[%s] ERREUR : domaine refusé (attendu <box>.secubox.in) : %q\n' "$MODULE" "$d" >&2; exit 2; }
+    if [ "$d" != "$propre" ]; then   # par défaut : le seul domaine de CETTE box
+        [ "$autre" = 1 ] || { printf '[%s] ERREUR : %s n'"'"'est pas le domaine de cette box (%s) : --autre requis\n' \
+                                  "$MODULE" "$d" "${propre:-inconnu}" >&2; exit 2; }
+        [[ "$NOMS_BOX_RESERVES" != *" ${d%%.*} "* ]] \
+            || { printf '[%s] ERREUR : nom de box réservé : %s\n' "$MODULE" "$d" >&2; exit 2; }
+    fi
     [ -s "$CERTS_DIR/*.$d.pem" ] && { log "*.$d déjà en place"; return 0; }
     [ -x "$ACME/acme.sh" ] && grep -q '^SAVED_GANDI_LIVEDNS_' "$ACME/account.conf" 2>/dev/null \
         || { printf '[%s] ERREUR : aucune clé Gandi enregistrée pour acme.sh sur cette box : *.%s non émis, rien écrit\n' \

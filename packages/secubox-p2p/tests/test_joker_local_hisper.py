@@ -61,7 +61,7 @@ def test_emet_et_installe_pem_0640(tmp_path):
 def test_deja_present_ne_reemet_pas(tmp_path):
     rl = Relais(tmp_path)
     _acme(rl)
-    r = rl.lancer("joker-local", "gk5.secubox.in")     # *.gk5 déjà en place (harnais)
+    r = rl.lancer("joker-local", "--autre", "gk5.secubox.in")     # *.gk5 déjà en place (harnais)
     assert r.returncode == 0
     assert not any(a.startswith(("acme.sh", "haproxyctl")) for a in _appels(rl))
     assert (rl.r / "data/haproxy/certs/*.gk5.secubox.in.pem").read_text() == "joker"
@@ -74,4 +74,24 @@ def test_refuse_domaine_hors_secubox_in(tmp_path):
         r = rl.lancer("joker-local", d)
         assert r.returncode == 2, d
     assert not any(a.startswith(("acme.sh", "haproxyctl")) for a in _appels(rl))
+    assert _audit(rl) == []
+
+
+def test_autre_domaine_exige_autre_et_jamais_reserve(tmp_path):
+    rl = Relais(tmp_path)
+    _acme(rl)
+    assert rl.lancer("joker-local", "gk5.secubox.in").returncode == 2          # pas le domaine de la box
+    assert rl.lancer("joker-local", "--autre", "admin.secubox.in").returncode == 2   # nom réservé
+    assert rl.lancer("joker-local", DOM).returncode == 0                      # le sien, explicite
+    assert not any("admin.secubox.in" in a for a in _appels(rl))
+
+
+def test_echec_ne_laisse_pas_de_temporaire(tmp_path):
+    rl = Relais(tmp_path)
+    _acme(rl)
+    _script(rl.bin / "mv", "exit 1\n")      # installation qui échoue après l'écriture du temporaire
+    r = rl.lancer("joker-local")
+    assert r.returncode == 1
+    certs = rl.r / "data/haproxy/certs"
+    assert not list(certs.glob(".joker.*")) and not (certs / f"*.{DOM}.pem").exists()
     assert _audit(rl) == []
