@@ -18,8 +18,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from pydantic import BaseModel, Field
 
-from ...core.device_registry import get_device_registry
-from ...models.device import DeviceListResponse, PairedDevice
+from core.device_registry import get_device_registry
+from models.device import DeviceListResponse, PairedDevice
 
 log = logging.getLogger(__name__)
 
@@ -32,14 +32,10 @@ class UnpairResponse(BaseModel):
 router = APIRouter(prefix="/devices", tags=["devices"])
 
 
-# JWT auth dependency - import from secubox_core
-try:
-    from secubox_core.auth import require_jwt
-except ImportError:
-    # Fallback for standalone eye-remote deployment on Pi Zero
-    def require_jwt():
-        """Fallback JWT auth when secubox_core not available."""
-        return None
+# Garde JWT : import DUR, sans repli (#1260). secubox-core est dans Depends: ;
+# s'il manque, le module refuse de se charger (le service ne démarre pas)
+# plutôt que de servir ses routes sans authentification.
+from secubox_core.auth import require_jwt
 
 
 @router.get("", response_model=DeviceListResponse)

@@ -21,8 +21,8 @@ from typing import Optional
 from fastapi import APIRouter, Header, HTTPException, status, Depends
 from pydantic import BaseModel, Field
 
-from ...core.device_registry import get_device_registry
-from ...core.token_manager import hash_token
+from core.device_registry import get_device_registry
+from core.token_manager import hash_token
 from secubox_core.auth import require_lecture
 
 log = logging.getLogger(__name__)

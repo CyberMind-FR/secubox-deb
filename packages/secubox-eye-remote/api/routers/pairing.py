@@ -22,13 +22,13 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from secubox_core.auth import require_jwt
 from pydantic import BaseModel, Field
 
-from ...core.device_registry import get_device_registry
-from ...core.token_manager import (
+from core.device_registry import get_device_registry
+from core.token_manager import (
     generate_device_token,
     generate_pairing_code,
     hash_token,
 )
-from ...models.device import (
+from models.device import (
     DeviceScope,
     PairedDevice,
     PairRequest,

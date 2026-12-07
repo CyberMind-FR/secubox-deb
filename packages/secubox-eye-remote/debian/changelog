@@ -1,3 +1,14 @@
+secubox-eye-remote (1.1.5-1~trixie1) trixie; urgency=medium
+
+  * Sécurité : la garde require_jwt n'a plus de repli no-op si secubox_core est
+    introuvable (leases, devices, boot_media) ; le module refuse de se charger
+    au lieu de servir sans authentification (ref #1260).
+  * Routeurs devices et pairing montés sous /api/v1/eye-remote ; imports
+    `...core` réparés. websocket, serial, metrics et boot_media restent non
+    montés, faute de garde ou de fonctionnement sûrs (ref #1259).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 12:00:00 +0100
+
 secubox-eye-remote (1.1.4-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
