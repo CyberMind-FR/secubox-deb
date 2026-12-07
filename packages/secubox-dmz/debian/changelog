@@ -1,3 +1,10 @@
+secubox-dmz (0.3.2-1~trixie1) trixie; urgency=medium
+
+  * #4505, suite : la relecture du réglage se fait verrou RELÂCHÉ puis repris ; un geste qui attendait le verrou
+    pendant la passe (cas constaté sur gk1) est désormais vu et déclenche une nouvelle passe.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 11:30:00 +0100
+
 secubox-dmz (0.3.1-1~trixie1) trixie; urgency=medium
 
   * appliquer repasse (3 fois au plus) quand le réglage change pendant la passe (#4505) : un geste écrit

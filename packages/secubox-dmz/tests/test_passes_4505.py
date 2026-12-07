@@ -19,6 +19,7 @@ def _module(tmp_path):
     m.CONF = tmp_path / "dmz.toml"
     m.CONF.write_text("v1\n")
     m.log = lambda *a, **k: None
+    m.VERROU = tmp_path / "verrou"
     return m
 
 
@@ -31,14 +32,14 @@ def test_geste_pendant_la_passe_relance(tmp_path):
         if len(vus) == 1:
             m.CONF.write_text("v2\n")      # « activer » écrit pendant la première passe
         return 0
-    assert m.appliquer_jusqu_a_stable(appliquer) == 0
+    assert m.appliquer_jusqu_a_stable(appliquer, 0) == 0
     assert vus == ["v1\n", "v2\n"]
 
 
 def test_reglage_stable_une_seule_passe(tmp_path):
     m = _module(tmp_path)
     n = []
-    assert m.appliquer_jusqu_a_stable(lambda: n.append(1) or 0) == 0
+    assert m.appliquer_jusqu_a_stable(lambda: n.append(1) or 0, 0) == 0
     assert n == [1]
 
 
@@ -50,6 +51,31 @@ def test_borne_et_echec(tmp_path):
         n.append(1)
         m.CONF.write_text(f"x{len(n)}\n")
         return 0
-    m.appliquer_jusqu_a_stable(toujours)
+    m.appliquer_jusqu_a_stable(toujours, 0)
     assert len(n) == m.PASSES_MAX
-    assert m.appliquer_jusqu_a_stable(lambda: 1) == 1
+    assert m.appliquer_jusqu_a_stable(lambda: 1, 0) == 1
+
+
+def test_geste_en_attente_du_verrou_vu(tmp_path):
+    """Le cas réel de gk1 : « couper » attend le verrou pendant la passe et écrit juste après sa libération."""
+    import fcntl
+    import threading
+    m = _module(tmp_path)
+    vus, pret = [], threading.Event()
+
+    def geste():
+        pret.wait()
+        with open(m.VERROU, "a+") as v:
+            fcntl.flock(v, fcntl.LOCK_EX)
+            m.CONF.write_text("v2\n")
+
+    t = threading.Thread(target=geste)
+    t.start()
+
+    def appliquer():
+        vus.append(m.CONF.read_text())
+        pret.set()                      # le geste est lancé et bloque sur le verrou tenu par la passe
+        return 0
+    assert m.appliquer_jusqu_a_stable(appliquer, 0.3) == 0
+    t.join(5)
+    assert vus == ["v1\n", "v2\n"]
