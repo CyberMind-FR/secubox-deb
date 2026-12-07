@@ -27,6 +27,8 @@ import http.client
 import json
 import os
 import re
+import socket
+import ssl
 import stat
 import sys
 import tempfile
@@ -40,6 +42,9 @@ TOUS = "^.*$"
 MAX_EXCEPTIONS = 200
 MAX_SONDES = 300
 DELAI_SONDE_S = 2.0
+# Origines en TLS (#4503) : sondées en HTTPS avec le nom du site en SNI ; certificat non vérifié (origine
+# interne, souvent auto-signée ; seuls les en-têtes sont lus, rien n'est envoyé d'autre).
+PORTS_TLS = {443, 8443}
 BUDGET_SONDES_S = 18.0          # wafctl est appelé avec un délai de 30 s par l'API
 MIN_FICHIERS = 2
 REPLI_CHEMINS = 3              # même taille pour 3 chemins .php distincts = page de repli (#4019)
@@ -296,7 +301,18 @@ def sonder(h, cible, echeance):
         return None
     ip, port = cible
     try:
-        cx = http.client.HTTPConnection(ip, port, timeout=min(DELAI_SONDE_S, reste))
+        delai = min(DELAI_SONDE_S, reste)
+        cx = http.client.HTTPConnection(ip, port, timeout=delai)
+        if port in PORTS_TLS:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            brut = socket.create_connection((ip, port), timeout=delai)
+            try:
+                cx.sock = ctx.wrap_socket(brut, server_hostname=h)
+            except (OSError, ssl.SSLError):
+                brut.close()
+                raise
         cx.request("GET", "/", headers={"Host": h, "User-Agent": "secubox-waf-php-sites", "Connection": "close"})
         r = cx.getresponse()
         xpb = r.getheader("X-Powered-By") or ""
