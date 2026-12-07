@@ -265,5 +265,12 @@
   "captures.site": "captured on site {s}",
   "captures.proto.ssh": "SSH decoy session (port 22, simulated)",
   "captures.ssh.client": "SSH client: {c}",
-  "captures.ssh.refus": "refused (logged): {r}"
+  "captures.ssh.refus": "refused (logged): {r}",
+  "captures.modules.titre": "Decoy modules",
+  "captures.modules.port": "port {p}",
+  "captures.modules.sonde": "sas probe: OK",
+  "captures.modules.sonde.ko": "sas probe: failing",
+  "captures.modules.conf.on": "Enable module {m}?",
+  "captures.modules.conf.off": "Disable module {m}?",
+  "captures.modules.aucun": "Module catalogue unavailable."
 }

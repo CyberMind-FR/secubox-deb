@@ -2068,5 +2068,12 @@
   "captures.site": "erfasst am Standort {s}",
   "captures.proto.ssh": "Sitzung des SSH-Köders (Port 22, simuliert)",
   "captures.ssh.client": "SSH-Client: {c}",
-  "captures.ssh.refus": "abgelehnt (protokolliert): {r}"
+  "captures.ssh.refus": "abgelehnt (protokolliert): {r}",
+  "captures.modules.titre": "Köder-Module",
+  "captures.modules.port": "Port {p}",
+  "captures.modules.sonde": "Sas-Sonde: OK",
+  "captures.modules.sonde.ko": "Sas-Sonde: fehlerhaft",
+  "captures.modules.conf.on": "Modul {m} aktivieren?",
+  "captures.modules.conf.off": "Modul {m} abschalten?",
+  "captures.modules.aucun": "Modulkatalog nicht verfügbar."
 }

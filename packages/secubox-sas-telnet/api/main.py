@@ -6,6 +6,8 @@
 
   GET /health                      vivacité (publique)
   GET /status                      état, compteurs, preuve d'isolement — SANS aucune adresse (require_lecture)
+  GET /modules                     catalogue des modules du leurre et leur état (require_lecture)
+  POST /module/<nom>               geste : {"actif": bool} pour un module du catalogue (require_jwt)
   GET /arriere-plans               simulé actif ; réel et hybride VERROUILLÉS (require_lecture)
   GET /sessions                    résumé des sessions, adresses comprises (require_jwt)
   GET /sessions/{id}               événements d'une session, pour le rejeu (require_jwt)
@@ -611,6 +613,40 @@ async def _geste(request: Request, cle: str, utilisateur) -> dict:
                 raise HTTPException(status_code=409, detail="refusé : " + str(r.get("motif") or "")[:300])
             return {"cle": cle, "actif": actif, "applique": True}
     raise HTTPException(status_code=504, detail="geste non appliqué dans les 10 s")
+
+
+# --- Catalogue des modules du leurre (#4525) ----------------------------------------------------------------------
+# Boîte à outils extensible : un module = un service imité dans le sas, un geste root (clé de _bascule du ctl), ses
+# champs dans etat.json. Ajouter un leurre (bases de données, RDP…) = une entrée ici + sa clé dans le ctl ; la vue
+# Captures rend chaque entrée sans autre changement.
+MODULES_LEURRE = {
+    "telnet": {"libelle": "Telnet (BusyBox simulé)", "ports": [23], "geste": "redirection",
+               "demande": "redirection_demandee", "active": "redirection_active", "sonde": "sonde_ok", "issue": 4396},
+    "ssh": {"libelle": "SSH (faux sshd)", "ports": [22], "geste": "ssh",
+            "demande": "redirection_ssh_demandee", "active": "redirection_ssh_active", "sonde": "sonde_ssh_ok",
+            "issue": 4509,
+            "avertissement": "Le port 22 public part au leurre : l'administration SSH depuis une IPv4 publique y "
+                             "arrive aussi (LAN et maillage intouchés). Vérifier le transfert du 22 par la Freebox."},
+}
+
+
+@app.get("/modules", dependencies=[Depends(require_lecture)])
+def modules():
+    etat = _json(ETAT, {}, 64 * 1024)
+    return {"modules": [
+        {"nom": nom, "libelle": m["libelle"], "ports": m["ports"], "issue": m["issue"],
+         "avertissement": m.get("avertissement"),
+         "demande": bool(etat.get(m["demande"])), "active": bool(etat.get(m["active"])),
+         "sonde_ok": bool(etat.get(m["sonde"]))}
+        for nom, m in MODULES_LEURRE.items()]}
+
+
+@app.post("/module/{nom}")
+async def module_geste(nom: str, request: Request, utilisateur=Depends(require_jwt)):
+    m = MODULES_LEURRE.get(nom)
+    if m is None:
+        raise HTTPException(status_code=404, detail="module inconnu")
+    return await _geste(request, m["geste"], utilisateur)
 
 
 @app.post("/redirection")

@@ -2068,5 +2068,12 @@
   "captures.site": "capturado en el sitio {s}",
   "captures.proto.ssh": "sesión del falso SSH (puerto 22, simulado)",
   "captures.ssh.client": "cliente SSH: {c}",
-  "captures.ssh.refus": "rechazado (registrado): {r}"
+  "captures.ssh.refus": "rechazado (registrado): {r}",
+  "captures.modules.titre": "Módulos del señuelo",
+  "captures.modules.port": "puerto {p}",
+  "captures.modules.sonde": "sonda del sas: OK",
+  "captures.modules.sonde.ko": "sonda del sas: en fallo",
+  "captures.modules.conf.on": "¿Activar el módulo {m}?",
+  "captures.modules.conf.off": "¿Desactivar el módulo {m}?",
+  "captures.modules.aucun": "Catálogo de módulos no disponible."
 }

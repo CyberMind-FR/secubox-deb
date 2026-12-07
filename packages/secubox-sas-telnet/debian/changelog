@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.8.2-1~trixie1) trixie; urgency=medium
+
+  * Catalogue des modules du leurre (#4525) : GET /modules, geste POST /module/<nom> ; interrupteur SSH dans la vue Captures, extensible aux futurs leurres.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:05:00 +0100
+
 secubox-sas-telnet (0.8.1-1~trixie1) trixie; urgency=medium
 
   * Correctif #4522 : capture en 2751 pour que le root du conteneur traverse jusqu'à .cle-ssh ; le conteneur ne démarrait plus en 0.8.0.
