@@ -276,3 +276,33 @@ def test_cli_audit_normalise(capsys, tmp_path, monkeypatch):
 def test_cli_usage(capsys, argv):
     code, sortie, _ = _lancer(capsys, argv, Faux(["secubox.in"]))
     assert code == 2 and "usage" in sortie["erreur"]
+
+
+def test_retour_arriere_sur_interruption():
+    """Une annulation (CancelledError) pendant la 2e écriture rétablit l'état puis se propage telle quelle."""
+    class Annule(Faux):
+        async def set_rrset(self, zone, nom, rtype, valeurs, ttl):
+            if len(self.ecrits) == 1:
+                self.ecrits.append((zone, nom, rtype, sorted(valeurs), ttl))
+                raise asyncio.CancelledError()
+            return await super().set_rrset(zone, nom, rtype, valeurs, ttl)
+
+    g = Annule(["secubox.in"], {"secubox.in": [a("gk1", GK2)]})
+    with pytest.raises(asyncio.CancelledError):
+        publier(g)
+    assert joker._a(g.enregistrements["secubox.in"], "gk1") == {GK2}
+    assert ("secubox.in", "*.gk1") in g.effaces
+
+
+def test_variable_d_essai_ignoree_hors_essai(tmp_path, monkeypatch):
+    """Hors essai (charger absent), SECUBOX_HISPER_TOML n'est jamais lu : seul /etc/secubox/hisper.toml compte."""
+    f = tmp_path / "hisper.toml"
+    f.write_text(f'[parc]\nips_wan = ["{GK1}"]\nzones = ["exemple.org"]\n')
+    monkeypatch.setenv("SECUBOX_HISPER_TOML", str(f))
+    chargeur = importlib.machinery.SourceFileLoader("secubox_dns_joker", str(CLI))
+    spec = importlib.util.spec_from_loader("secubox_dns_joker", chargeur)
+    mod = importlib.util.module_from_spec(spec)
+    chargeur.exec_module(mod)
+    monkeypatch.setattr(mod, "HISPER_TOML", str(tmp_path / "absent.toml"))
+    assert mod.lire_parc(essai=False) == (set(), ["secubox.in"])
+    assert mod.lire_parc(essai=True) == ({GK1}, ["exemple.org"])

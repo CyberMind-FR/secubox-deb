@@ -195,10 +195,12 @@ async def publier(fournisseurs: list[tuple[str, Any]], domaine: str, ips: list[s
                 raise Echec(f"{nom}.{zone} ne porte pas {', '.join(ips)} après son écriture")
             if any(r.get("ttl") not in (None, TTL_PUBLIE) for r in lus):
                 raise Echec(f"{nom}.{zone} relu avec un TTL différent de {TTL_PUBLIE}")
-    except Exception as exc:
+    except BaseException as exc:                            # CancelledError, KeyboardInterrupt : rétablir aussi
         restes = await _retour_arriere(adaptateur, zone, touches, avant, ecrire, effacer)
         motif = getattr(exc, "detail", None) or str(exc) or exc.__class__.__name__
         suite = f" ; retour arrière incomplet : {', '.join(restes)}" if restes else " ; état précédent rétabli"
+        if not isinstance(exc, Exception):
+            raise
         raise Echec(f"publication interrompue ({motif}){suite}") from exc
     return {"etat": "modifie" if any(avant[n][0] for n in a_ecrire) else "cree", **sortie}
 

@@ -84,14 +84,20 @@ def _args_publier(args):
     return pos[0], _liste(pos[1]), pos[2], exact
 
 
-def lire_parc():
-    """(ips_wan, zones) de [parc] dans hisper.toml. SECUBOX_HISPER_TOML ne sert qu'aux tests ; le fichier système doit
-    appartenir à root et n'être inscriptible par personne d'autre, sinon il est ignoré (aucune IP connue)."""
+def lire_parc(essai=False):
+    """(ips_wan, zones) de [parc] dans hisper.toml. SECUBOX_HISPER_TOML n'est honoré qu'en essai (charger fourni) ; le
+    fichier système est ouvert sans suivre de lien, doit appartenir à root sans g+w/o+w, et /etc/secubox aussi ; sinon
+    il est ignoré (aucune IP connue)."""
     import tomllib
-    chemin = os.environ.get("SECUBOX_HISPER_TOML") or HISPER_TOML
+    chemin = (os.environ.get("SECUBOX_HISPER_TOML") if essai else None) or HISPER_TOML
     try:
-        with open(chemin, "rb") as f:
-            if chemin == HISPER_TOML:
+        if not essai:
+            sd = os.stat(os.path.dirname(chemin))
+            if sd.st_uid != 0 or sd.st_mode & 0o022:
+                return set(), list(ZONES_DEFAUT)
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            if not essai:
                 st = os.fstat(f.fileno())
                 if st.st_uid != 0 or st.st_mode & 0o022:
                     return set(), list(ZONES_DEFAUT)
@@ -135,7 +141,7 @@ def publier(args, charger):
     if charger is None and os.geteuid() != 0:
         return _repondre({"erreur": "secubox-dns-joker doit tourner en root (clés d'API en 0600)"}, 1)
     domaine, ips, zone, exact = lus
-    connues, zones = lire_parc()
+    connues, zones = lire_parc(essai=charger is not None)
     fournisseurs, _fabrique, auditer, erreurs = (charger or charger_systeme)()
     racine = INSTALLE if os.path.isdir(INSTALLE) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if racine not in sys.path:
