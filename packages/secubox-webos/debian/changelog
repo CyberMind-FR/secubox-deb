@@ -1,3 +1,10 @@
+secubox-webos (1.21.17-1~trixie1) trixie; urgency=medium
+
+  * Hall : le voile « module en veille » ne floute plus la carte, il la grise seulement ;
+    le flou reste réservé à l API injoignable (ref #4532).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 09:46:13 +0100
+
 secubox-webos (1.21.16-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E1 : la carte Éphéméride du Hall est traduite (catalogue partagé hall/cardlets, clés « ephemeride. »,

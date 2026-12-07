@@ -130,7 +130,7 @@
   "j.hier_hors_top_5": "ieri: fuori dalla top 5",
   "j.hier_meme_heure_hors": "ieri, alla stessa ora: fuori dalla top 5 di gk2",
   "j.tendances_non_relevees_veille": "Tendenze non rilevate: la sorveglianza di questa box non ha ancora campioni leggibili.",
-  "j.barres_floutees_hier_7": "Barre sfocate: ieri e G-7 alla stessa ora (cumulo dalle 00 all'ora della rilevazione). Sotto ogni colonna, la giornata ora per ora. Valori assenti: nulla viene mostrato.",
+  "j.barres_floutees_hier_7": "Barre sbiadite: ieri e G-7 alla stessa ora (cumulo dalle 00 all'ora della rilevazione). Sotto ogni colonna, la giornata ora per ora. Valori assenti: nulla viene mostrato.",
   "j.adresses": " indirizzi · ",
   "j.reseaux": " reti · ",
   "j.resume_cours": "riepilogo in corso",

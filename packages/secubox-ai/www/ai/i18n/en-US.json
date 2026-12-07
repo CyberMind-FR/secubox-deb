@@ -130,7 +130,7 @@
   "j.hier_hors_top_5": "yesterday: outside top 5",
   "j.hier_meme_heure_hors": "yesterday, at the same hour: outside gk2's top 5",
   "j.tendances_non_relevees_veille": "Trends not recorded: this box's watch has no readable samples yet.",
-  "j.barres_floutees_hier_7": "Blurred bars: yesterday and D-7 at the same hour (total from 00:00 to the time of the reading). Under each column, the day hour by hour. Missing values: nothing shown.",
+  "j.barres_floutees_hier_7": "Faded bars: yesterday and D-7 at the same hour (total from 00:00 to the time of the reading). Under each column, the day hour by hour. Missing values: nothing shown.",
   "j.adresses": " addresses · ",
   "j.reseaux": " networks · ",
   "j.resume_cours": "summary in progress",
