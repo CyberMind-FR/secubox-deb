@@ -39,11 +39,12 @@ def lancements(monkeypatch):
     monkeypatch.setattr(main, "_load_sleepable_modules", lambda: set())
     monkeypatch.setattr(main, "_refresh_system_stats", lambda: None)
     monkeypatch.setattr(main, "_refresh_package_versions", lambda: None)
+    # Copies isolées, rendues après le test : sinon le list-units « frais » déborderait sur les suivants.
     # Relevé « au repos » périmé : il doit lui aussi réutiliser le list-units du cycle.
-    monkeypatch.setitem(main._au_repos, "ts", 0)
-    for k in ("units_brut", "etats_units"):
-        main._cache.pop(k, None)
-    main._cache["units_ts"] = 0
+    monkeypatch.setattr(main, "_au_repos", dict(main._au_repos, ts=0))
+    cache = {k: v for k, v in main._cache.items() if k not in ("units_brut", "etats_units")}
+    cache.update(units_ts=0, services={})
+    monkeypatch.setattr(main, "_cache", cache)
     return vus
 
 
