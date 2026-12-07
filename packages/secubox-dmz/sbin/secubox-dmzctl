@@ -210,6 +210,26 @@ def nom_valide(nom: str) -> bool:
     return bool(NOM_RE.fullmatch(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
 
 
+# Jamais servis en direct, même listés : administration, accès distants, identité, secrets (#4536). Gagne sur la liste.
+NOMS_PROPRES_INTERDITS = frozenset({"admin", "ssh", "auth", "sso", "login", "console", "terminal", "webssh", "ttyd",
+                                   "api", "waf", "identity", "pgp", "vault", "coffre"})
+LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+def _noms_propres_reglage(v) -> list[str]:
+    """`noms_propres` : liste de labels ; false/absent/vide = désactivé (true refusé : la liste est explicite)."""
+    if v is False:
+        return []
+    if not isinstance(v, list):
+        raise Erreur("general.noms_propres : liste de labels attendue (ex. [\"boutique\"]) ou false")
+    sortie = []
+    for x in v:
+        if not isinstance(x, str) or not LABEL_RE.match(x):
+            raise Erreur(f"general.noms_propres : label invalide « {x} »")
+        sortie.append(x)
+    return sortie
+
+
 def charger_reglage(chemin: Path = CONF) -> dict:
     """Lit et VALIDE tout le réglage ; la moindre erreur refuse l'ensemble (rien n'est appliqué à moitié)."""
     try:
@@ -245,7 +265,7 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         "debit_web_minute": _entier(g, "debit_web_minute", 600, "general", 1, 100000),
         "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
         "postfix_local": _bool(g, "postfix_local", True, "general"),
-        "noms_propres": _bool(g, "noms_propres", False, "general"),
+        "noms_propres": _noms_propres_reglage(g.get("noms_propres", [])),
     }
     # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
     # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
@@ -836,23 +856,29 @@ def noms_servis(etat: dict) -> list[str]:
     return sorted(n for n, d in etat["domaines"].items() if d.get("etat") == "servi")
 
 
+_COMMON = "/usr/lib/secubox/common"
+
+
 def domaine_de_la_box() -> str:
-    """Domaine de la box comme secubox_core.auth.domaine_box ([global] domain, sinon [api] sso_cookie_domain).
-    Racine substituée (essai) : lu dans <racine>/etc/secubox/secubox.conf, jamais la config réelle."""
-    if not R:
-        try:
-            sys.path.insert(0, "/usr/lib/secubox/common")
-            from secubox_core.auth import domaine_box  # noqa: PLC0415
-            return domaine_box()
-        except Exception:  # noqa: BLE001 — sans domaine connu, aucun nom propre n'est ajouté
-            return ""
+    """`[global] domain` de secubox.conf (≥ 3 labels, ex. gk1.secubox.in), lu par secubox_core.config ; aucun
+    repli (pas de sso_cookie_domain). Racine substituée (essai) : <racine>/etc/secubox/secubox.conf."""
     try:
-        with open(SECUBOX_CONF, "rb") as f:
-            cfg = tomllib.load(f)
-    except (OSError, tomllib.TOMLDecodeError):
+        if R:
+            with open(SECUBOX_CONF, "rb") as f:
+                dom = (tomllib.load(f).get("global") or {}).get("domain", "")
+        else:
+            if _COMMON not in sys.path:
+                sys.path.insert(0, _COMMON)
+            from secubox_core.config import get_config  # noqa: PLC0415
+            dom = get_config("global").get("domain", "")
+    except Exception:  # noqa: BLE001 — domaine inconnu : aucun nom propre
         return ""
-    dom = (cfg.get("global") or {}).get("domain") or (cfg.get("api") or {}).get("sso_cookie_domain") or ""
-    return dom.strip().lstrip(".").lower() if isinstance(dom, str) else ""
+    if not isinstance(dom, str):
+        return ""
+    dom = dom.strip().lower()
+    if not NOM_RE.match(dom) or dom.count(".") < 2:
+        return ""
+    return dom
 
 
 def cible_locale(cible) -> bool:
@@ -867,26 +893,29 @@ def cible_locale(cible) -> bool:
 
 
 def noms_propres(reglage: dict) -> list[str]:
-    """HISPER (#4536) : noms <un-label>.<domaine-de-la-box> déjà routés LOCALEMENT dans haproxy-routes.json.
-    Aucun nom nouveau : ni nom d'un autre nœud, ni route vers le maillage, ni nom à deux niveaux."""
-    if not reglage.get("noms_propres"):
+    """HISPER (#4536) : <label>.<domaine-de-la-box> pour chaque label de la liste explicite, non interdit, déjà
+    routé LOCALEMENT dans haproxy-routes.json. Rien d'autre."""
+    labels = reglage.get("noms_propres") or []
+    if not labels:
         return []
     dom = domaine_de_la_box()
-    if not dom or not NOM_RE.match(dom):
+    if not dom:
+        log("noms_propres : domaine inconnu ([global] domain absent ou invalide), aucun nom ajouté")
         return []
-    suffixe = "." + dom
     routes = lire_json(ROUTES, {})
     if not isinstance(routes, dict):
         return []
     retenus = []
-    for nom, cible in routes.items():
-        if not isinstance(nom, str) or not nom.endswith(suffixe):
+    for label in labels:
+        if label.lower() in NOMS_PROPRES_INTERDITS:
+            log(f"noms_propres : « {label} » refusé (jamais exposé en direct)")
+            audit("dmz_nom_propre_refuse", label=label, motif="interdit")
             continue
-        label = nom[: -len(suffixe)]
-        if not label or "." in label or not NOM_RE.match(nom) or not cible_locale(cible):
-            continue
-        retenus.append(nom)
-    return sorted(retenus)
+        nom = f"{label}.{dom}"
+        # Clé exacte seulement : majuscules, point final, espaces, unicode ne correspondent jamais.
+        if nom in routes and NOM_RE.match(nom) and cible_locale(routes[nom]):
+            retenus.append(nom)
+    return sorted(set(retenus))
 
 
 def ecrire_listes_garde(reglage: dict, etat: dict) -> None:

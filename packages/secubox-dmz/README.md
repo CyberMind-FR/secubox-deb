@@ -39,10 +39,11 @@ actif = true
 - 80/443 : frontaux principaux de HAProxy (vhost, garde publique `hotes-dmz.lst`). Autre port : frontal dédié
   `dmz-noms-<port>` dans `cfg.d/40-secubox-dmz.cfg` (TLS 1.3, certificats des seuls noms de ce port), ouvert dans
   nftables (`dmz_entree`, interface WAN seulement) une fois au moins un certificat obtenu.
-- `[general] noms_propres` (défaut `false`, HISPER #4536) : la garde publique `hotes-dmz.lst` admet en plus les
-  clés de `haproxy-routes.json` de forme `<un-label>.<domaine de la box>` (domaine : `secubox_core.auth.domaine_box`)
-  dont la cible est en boucle locale (127.0.0.0/8). Jamais un nom d'un autre nœud, une route vers le maillage ou un
-  autre hôte, ni un nom à deux niveaux. Tout changement de la liste est audité (`dmz_garde_modifiee`).
+- `[general] noms_propres` (HISPER #4536) : liste explicite de labels (`false`/vide = désactivé). La garde publique
+  `hotes-dmz.lst` admet `<label>.<[global] domain>` (domaine d'au moins 3 labels, sans repli) seulement si cette clé
+  exacte de `haproxy-routes.json` vise la boucle locale (127.0.0.0/8). Labels toujours refusés, même listés (audit
+  `dmz_nom_propre_refuse`) : admin, ssh, auth, sso, login, console, terminal, webssh, ttyd, api, waf, identity, pgp,
+  vault, coffre. Tout changement de la liste est audité (`dmz_garde_modifiee`).
 - DNS : `domaines` relève A et AAAA de chaque nom (résolveur public) et les compare à l'IP publique du site ; l'état
   (et l'enregistrement à créer) est montré dans la page. Aucune zone externe n'est modifiée.
 - Certificat Let's Encrypt par nom (HTTPS seulement), HTTP-01 par le port 80, plafonds de `[certificats]`,

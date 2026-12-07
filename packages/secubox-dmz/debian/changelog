@@ -1,3 +1,10 @@
+secubox-dmz (0.3.4-1~trixie1) trixie; urgency=medium
+
+  * noms_propres en liste explicite de labels (ref #4536) ; administration et accès sensibles toujours refusés
+    (dmz_nom_propre_refuse) ; domaine = [global] domain d'au moins 3 labels, sans repli.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 16:00:00 +0100
+
 secubox-dmz (0.3.3-1~trixie1) trixie; urgency=medium
 
   * HISPER phase 1 (ref #4536) : [general] noms_propres (défaut false) ; la garde publique hotes-dmz.lst admet
