@@ -67,6 +67,13 @@ fin() {
 # Coffre est ouvert ; scellé, on s'arrête AVANT de toucher au dépôt. Clé encore
 # en clair (P0 non fait) : rien ne change.
 etat_depot=$(ssh "$HOTE" 'command -v coffrectl >/dev/null 2>&1 && coffrectl depot etat --porcelaine 2>/dev/null' || true)
+# Cache de l'agent expiré (cas courant) : l'unité de déverrouillage niveau 0
+# recharge la clé sans le Coffre. On la relance d'abord, AVANT d'exiger le Coffre.
+if [[ "$etat_depot" == *"protegee=1"* && "$etat_depot" != *"en_cache=1"* ]]; then
+    ssh "$HOTE" "systemctl restart secubox-depot-deverrouille.service" >/dev/null 2>&1 || true
+    etat_depot=$(ssh "$HOTE" 'coffrectl depot etat --porcelaine 2>/dev/null' || true)
+    [[ "$etat_depot" == *"en_cache=1"* ]] && echo "clé du dépôt rechargée par secubox-depot-deverrouille"
+fi
 if [[ "$etat_depot" == *"protegee=1"* && "$etat_depot" != *"en_cache=1"* ]]; then
     ssh "$HOTE" "coffrectl depot session --minutes 10" >/dev/null \
         || { echo "ÉCHEC : la clé du dépôt est au Coffre, qui est scellé — l'ouvrir (coffrectl ouvrir, ou la page Coffre) puis relancer" >&2; exit 1; }
