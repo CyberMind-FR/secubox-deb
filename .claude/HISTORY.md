@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-07 — Correctifs de sécurité déployés sur gk2 (ytsas, haproxy, eye-remote, sbxmitm)
+
+- PR #4508, #4510, #4511, #4512 fusionnées ; secubox-eye-remote 1.1.5, secubox-ytsas 0.8.18, secubox-haproxy 1.14.13,
+  secubox-toolbox-ng 0.23.2 publiés et installés sur gk2 seulement (les autres box par mise à jour automatique) ;
+  nginx -t OK, gk2 et admin 200, audit écrit.
+- ytsas : POST public des cookies → 404 constaté depuis Internet (avant : écriture sans authentification). closes #1048
+- haproxy : écritures de vhost refusées explicitement (501, audit), onglet en lecture seule. closes #1257
+- eye-remote : garde d'authentification qui échoue fermé, routeurs devices/pairing montés. closes #1260, closes #1259
+- sbxmitm : délais par phase au lieu de 30 s global (ref #854) ; envoi > 300 Mo par le tunnel sur gk2 NON TESTÉ.
+
 ## 2026-12-07 — Tri des issues ouvertes jusqu'à #4034 : livrées et déployées fermées
 
 - 437 issues classées par quatre agents (lecture seule ; PR fusionnées, versions installées sur gk2, HISTORY, code).
