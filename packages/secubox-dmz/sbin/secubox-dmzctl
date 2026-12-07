@@ -1546,6 +1546,29 @@ def cmd_revenir(argv: list[str]) -> int:
     return 0
 
 
+PASSES_MAX = 3
+
+
+def _lire_reglage_brut() -> bytes | None:
+    try:
+        return CONF.read_bytes()
+    except OSError:
+        return None
+
+
+def appliquer_jusqu_a_stable(appliquer) -> int:
+    """Repasse tant que le réglage a changé PENDANT la passe (#4505) : un geste écrit pendant qu'appliquer tourne
+    (ou bloqué sur le verrou jusqu'à sa fin) touche le fichier quand l'unité est encore active, et PathChanged ne
+    relance pas une unité active : sans cette relecture, le geste attendrait la prochaine passe du minuteur."""
+    for passe in range(1, PASSES_MAX + 1):
+        avant = _lire_reglage_brut()
+        rc = appliquer()
+        if rc != 0 or _lire_reglage_brut() == avant:
+            return rc
+        log(f"réglage modifié pendant la passe {passe} : nouvelle passe")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     verbe = argv[1] if len(argv) > 1 else ""
     verbes = {"verifier": cmd_verifier, "appliquer": cmd_appliquer, "domaines": cmd_domaines,
@@ -1563,7 +1586,9 @@ def main(argv: list[str]) -> int:
         VERROU.parent.mkdir(parents=True, exist_ok=True)
         with open(VERROU, "a+") as v:
             fcntl.flock(v, fcntl.LOCK_EX)
-            return verbes[verbe]()
+            if verbe != "appliquer":
+                return verbes[verbe]()
+            return appliquer_jusqu_a_stable(verbes[verbe])
     except Erreur as e:
         print(f"[{MODULE}] ERREUR : {e}", file=sys.stderr)
         if verbe != "verifier":
