@@ -1,3 +1,10 @@
+secubox-hub (1.13.28-1~trixie1) trixie; urgency=medium
+
+  * Plus de bandeau « Données fraîches disponibles / Actualiser » : sans fonction ni bouton d'actualisation
+    connus, la page reste silencieuse (ref #4557).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 12:30:00 +0100
+
 secubox-hub (1.13.27-1~trixie1) trixie; urgency=medium
 
   * Plus aucun verre flouté dans l'admin : règle finale de hybrid-skin.css (injectée sur toutes les pages),
