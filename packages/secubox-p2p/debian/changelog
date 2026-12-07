@@ -1,3 +1,14 @@
+secubox-p2p (1.27.0-1~trixie1) trixie; urgency=medium
+
+  * secubox-relais-maillage joker-pousser [<domaine>] : recopie des jokers émis ici
+    vers les pairs déclarés ([[joker_pousse]] domaine/pair de relais-maillage.toml),
+    par SSH root sur wg-mesh, seulement si l'empreinte sha256 diffère ; écriture
+    atomique 0640 au propriétaire des autres pem, haproxyctl reload du pair, audit
+    joker_pousse des deux côtés. Déclenché après secubox-certs-deploy (drop-in) et
+    par un minuteur quotidien secubox-relais-joker-pousse.timer (ref #4540).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 18:00:00 +0100
+
 secubox-p2p (1.26.4-1~trixie1) trixie; urgency=medium
 
   * secubox-relais-maillage joker-local [<domaine>] : certificat joker de la box

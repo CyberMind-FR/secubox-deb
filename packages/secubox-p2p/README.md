@@ -168,6 +168,7 @@ Un nœud sans accès Internet (ex. gk3) est servi par un nœud qui en a un (ex. 
 | `secubox-relais-maillage relayer --sans-sonde <nom> <ip-maillée> [port]` | relais | **Root, réservé au retour arrière** de `secubox-pilotage-vhost` (#3126) : mêmes contrôles et mêmes vhost/route, sans sonde du pair ni DNS — jamais pour exposer un nouveau nom |
 | `secubox-relais-maillage pair-de <box>` | relais | IP maillée du pair `<box>` (wg_mesh.json, présent une fois et connu de wg-mesh), lue sous le verrou commun |
 | `secubox-relais-maillage joker-local [--autre] [<domaine>]` | partout | Certificat joker `*.<domaine>` de la box elle-même (défaut : son domaine ; un autre domaine exige `--autre` et n'est jamais un nom de box réservé), DNS-01 Gandi par acme.sh, pem 0640 dans `/data/haproxy/certs`, puis `haproxyctl reload` ; audit `joker_local`. 0 si déjà en place, 2 si le domaine n'est pas `<box>.secubox.in`, 4 si aucune clé Gandi n'est enregistrée pour acme.sh (rien écrit) (HISPER #4536) |
+| `secubox-relais-maillage joker-pousser [<domaine>]` | relais | Recopie chaque joker déclaré (`[[joker_pousse]]`, voir ci-dessous) chez son pair, par SSH root sur wg-mesh (clé root déjà en place, `BatchMode`, clé d'hôte vérifiée), **seulement si** l'empreinte sha256 du pair diffère : temporaire dans le dossier cible, 0640, propriétaire des autres pem, renommage, puis `haproxyctl reload` du pair ; audit `joker_pousse` des deux côtés, jamais le pem en sortie. Pair = /32 de wg-mesh, domaine `<box>.secubox.in`, pem présent ici, sinon code 1. Lancé après chaque `secubox-certs-deploy` (drop-in `ExecStartPost`) et par `secubox-relais-joker-pousse.timer` (quotidien, 04:30) (HISPER #4540) |
 | `secubox-relais-maillage etat` | relais | Noms relayés vers le maillage |
 | `secubox-relais-maillage ouvrir <ip-relais> [port]` | pair | Port des vhosts ouvert au seul relais ; nginx croit l'adresse de visiteur qu'il transmet |
 | `secubox-relais-maillage synchroniser` | partout | Minuteur horaire `secubox-relais-maillage.timer` (voir ci-dessous) |
@@ -205,6 +206,10 @@ auto = true                  # false : plus d'exposition automatique
 exclure = ["wpad", "boot"]   # services jamais relayés
 services_des_pairs = "tous"  # "communs" : seulement les services que le relais expose lui-même
 retrait_disparus_h = 72      # pair muet depuis N heures : noms et ports retirés (0 : jamais)
+
+[[joker_pousse]]             # joker émis ici pour un pair sans clé Gandi (HISPER #4540) ; absent : rien
+domaine = "gk1.secubox.in"
+pair = "10.10.0.8"
 ```
 
 Les vhosts des services répondent à `<service>.*` en plus de leur nom gk2 : c'est ce qui permet à un pair de servir ses services sous son propre domaine.

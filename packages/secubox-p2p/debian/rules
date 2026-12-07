@@ -84,9 +84,14 @@ override_dh_auto_install:
 	         secubox-p2p-mesh-garde-bans.service secubox-p2p-mesh-garde-bans.timer \
 	         secubox-relais-maillage.service secubox-relais-maillage.timer \
 	         secubox-relais-maillage-demande.path secubox-relais-maillage-demande.service \
-	         secubox-maillage-pairs.service secubox-maillage-pairs.timer; do \
+	         secubox-maillage-pairs.service secubox-maillage-pairs.timer \
+	         secubox-relais-joker-pousse.service secubox-relais-joker-pousse.timer; do \
 		install -m 644 $(CURDIR)/systemd/$$u $(CURDIR)/debian/secubox-p2p/lib/systemd/system/; \
 	done
+
+	# HISPER #4540 : recopie des jokers vers les pairs après chaque déploiement de certificats renouvelés
+	install -D -m 644 $(CURDIR)/systemd/secubox-certs-deploy-joker-pousse.conf \
+		$(CURDIR)/debian/secubox-p2p/lib/systemd/system/secubox-certs-deploy.service.d/secubox-p2p-joker-pousse.conf
 
 	# Écouteur d'enrôlement 7331 (#1360) — site nginx, activé par le postinst
 	# seulement si `nginx -t` l'accepte.
