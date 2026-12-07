@@ -43,8 +43,11 @@ def _module(racine):
 
 def _hotes(tmp_path, noms_propres=None):
     conf = MODELE.read_text(encoding="utf-8").replace("\nactif = false", "\nactif = true", 1)
+    assert "\nnoms_propres = false" in conf
     if noms_propres is not None:
-        conf = conf.replace("[general]\n", f"[general]\nnoms_propres = {str(noms_propres).lower()}\n", 1)
+        conf = conf.replace("\nnoms_propres = false", f"\nnoms_propres = {str(noms_propres).lower()}", 1)
+    else:
+        conf = conf.replace("\nnoms_propres = false", "\n# noms_propres absent : défaut", 1)
     (tmp_path / "etc/secubox/waf").mkdir(parents=True)
     (tmp_path / "etc/secubox/dmz-redirections.toml").write_text(conf, encoding="utf-8")
     (tmp_path / "etc/secubox/secubox.conf").write_text('[global]\ndomain = "gk1.secubox.in"\n')
