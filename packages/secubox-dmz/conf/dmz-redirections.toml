@@ -22,6 +22,8 @@ debit_courrier_minute = 30   # nouvelles connexions de courrier par source et pa
 debit_web_minute = 600       # nouvelles connexions 80/443/ports HTTP par source et par minute
 duree_ban = "1h"
 postfix_local = true         # postfix de l'hôte limité à la boucle locale (inet_interfaces = loopback-only)
+noms_propres = false         # true : la garde publique admet aussi les noms <service>.<domaine de la box> déjà
+                             # routés en boucle locale dans haproxy-routes.json (HISPER #4536) ; rien d'autre
 # JAMAIS bannis ni limités, prioritaire sur toute protection (règle du propriétaire) : retour NAT de la Freebox,
 # routeur LGM, LAN du site, maillage, et l'IP publique du site (« ip_publique » = celle constatée).
 jamais_bannis = ["192.168.1.254", "10.6.2.1", "10.6.2.0/24", "10.10.0.0/24", "ip_publique"]

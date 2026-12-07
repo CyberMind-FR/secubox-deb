@@ -65,6 +65,7 @@ HOTES_DMZ = _p("/etc/haproxy/hotes-dmz.lst")
 PASSERELLES_DMZ = _p("/etc/haproxy/passerelles-dmz.lst")
 CFGD = _p("/etc/haproxy/cfg.d/40-secubox-dmz.cfg")
 ROUTES = _p("/etc/secubox/waf/haproxy-routes.json")
+SECUBOX_CONF = _p("/etc/secubox/secubox.conf")
 AMONTS_TLS = _p("/etc/secubox/waf/amonts-tls.json")
 HAPROXY_TOML = _p("/etc/secubox/haproxy.toml")
 CERTS_DIR = _p("/data/haproxy/certs")
@@ -244,6 +245,7 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         "debit_web_minute": _entier(g, "debit_web_minute", 600, "general", 1, 100000),
         "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
         "postfix_local": _bool(g, "postfix_local", True, "general"),
+        "noms_propres": _bool(g, "noms_propres", False, "general"),
     }
     # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
     # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
@@ -834,11 +836,75 @@ def noms_servis(etat: dict) -> list[str]:
     return sorted(n for n, d in etat["domaines"].items() if d.get("etat") == "servi")
 
 
+def domaine_de_la_box() -> str:
+    """Domaine de la box comme secubox_core.auth.domaine_box ([global] domain, sinon [api] sso_cookie_domain).
+    Racine substituée (essai) : lu dans <racine>/etc/secubox/secubox.conf, jamais la config réelle."""
+    if not R:
+        try:
+            sys.path.insert(0, "/usr/lib/secubox/common")
+            from secubox_core.auth import domaine_box  # noqa: PLC0415
+            return domaine_box()
+        except Exception:  # noqa: BLE001 — sans domaine connu, aucun nom propre n'est ajouté
+            return ""
+    try:
+        with open(SECUBOX_CONF, "rb") as f:
+            cfg = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return ""
+    dom = (cfg.get("global") or {}).get("domain") or (cfg.get("api") or {}).get("sso_cookie_domain") or ""
+    return dom.strip().lstrip(".").lower() if isinstance(dom, str) else ""
+
+
+def cible_locale(cible) -> bool:
+    """Cible servie par la box elle-même : boucle locale (127.0.0.0/8, nginx local, services de l'hôte). Jamais le
+    maillage (10.10.0.0/24), le LAN ni un autre hôte."""
+    if not isinstance(cible, (list, tuple)) or not cible:
+        return False
+    try:
+        return ipaddress.ip_address(str(cible[0])) in ipaddress.ip_network("127.0.0.0/8")
+    except ValueError:
+        return False
+
+
+def noms_propres(reglage: dict) -> list[str]:
+    """HISPER (#4536) : noms <un-label>.<domaine-de-la-box> déjà routés LOCALEMENT dans haproxy-routes.json.
+    Aucun nom nouveau : ni nom d'un autre nœud, ni route vers le maillage, ni nom à deux niveaux."""
+    if not reglage.get("noms_propres"):
+        return []
+    dom = domaine_de_la_box()
+    if not dom or not NOM_RE.match(dom):
+        return []
+    suffixe = "." + dom
+    routes = lire_json(ROUTES, {})
+    if not isinstance(routes, dict):
+        return []
+    retenus = []
+    for nom, cible in routes.items():
+        if not isinstance(nom, str) or not nom.endswith(suffixe):
+            continue
+        label = nom[: -len(suffixe)]
+        if not label or "." in label or not NOM_RE.match(nom) or not cible_locale(cible):
+            continue
+        retenus.append(nom)
+    return sorted(retenus)
+
+
 def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
     # Seuls les noms servis sur 80/443 passent la garde des frontaux principaux ; un nom d'un port non standard
     # n'est servi QUE sur son port (le défi ACME passe toujours par 80).
     standard = sorted(n for n, r in servis_effectifs(reglage, etat).items() if r["type"] == "web" or r["port"] in (80, 443))
-    ecrire_atomique(HOTES_DMZ, "".join(n + "\n" for n in standard))
+    propres = [n for n in noms_propres(reglage) if n not in standard]
+    contenu = "".join(n + "\n" for n in sorted(standard + propres))
+    try:
+        avant = HOTES_DMZ.read_text(encoding="utf-8")
+    except OSError:
+        avant = None
+    ecrire_atomique(HOTES_DMZ, contenu)
+    if avant != contenu:
+        anciens = set((avant or "").split())
+        nouveaux = set(contenu.split())
+        audit("dmz_garde_modifiee", ajoutes=sorted(nouveaux - anciens), retires=sorted(anciens - nouveaux),
+              noms_propres=propres)
     ecrire_atomique(PASSERELLES_DMZ, (reglage["passerelle"] + "\n") if reglage["passerelle"] else "")
 
 
