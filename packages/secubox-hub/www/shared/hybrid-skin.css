@@ -1913,3 +1913,12 @@ body.hybrid-skin .map {
         }
     }
 }
+
+/* #4555 — plus aucun verre flouté dans l'admin (demande du propriétaire, 07/12/2026).
+ * `*:not(#sbx-sans-flou)` porte la spécificité d'un identifiant : passe devant les règles de classe, même
+ * !important. Seul backdrop-filter est visé : le flou des données en panne d'API (#4532, filter) reste. */
+*:not(#sbx-sans-flou), *:not(#sbx-sans-flou)::before, *:not(#sbx-sans-flou)::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+:root { --glass-blur: 0px !important; }
