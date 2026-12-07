@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.8.1-1~trixie1) trixie; urgency=medium
+
+  * Correctif #4522 : capture en 2751 pour que le root du conteneur traverse jusqu'à .cle-ssh ; le conteneur ne démarrait plus en 0.8.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 08:50:06 +0100
+
 secubox-sas-telnet (0.8.0-1~trixie1) trixie; urgency=medium
 
   * Faux SSH interactif dans le sas (ref #4509) : sbx-sas-telnetd écoute aussi 10.231.23.2:2222 (golang.org/x/crypto/ssh v0.23.0, côté serveur seul, VENDORISÉ avec x/sys v0.20.0, construction -mod=vendor sans réseau). Même émulateur BusyBox simulé, décors, plafonds, JSONL (champ protocole = ssh, client, methode, cle, événement refus), analyse, campagnes, collecte et fins de session.
