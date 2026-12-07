@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""sbx-mesh-sonde-cible — preuve active d'endpoint public (#4562), côté CIBLE, root (nftables), chaque minute.
+
+  - lit le compteur du jeton courant de SA table (inet secubox_p2p_sonde) ; un paquet compté -> le jeton est noté reçu
+    dans /run/secubox/p2p/sonde-recues.json (0640 root:secubox), que secubox-maillage-pairs renvoie au maître ;
+  - pose la règle du jeton attendu (fichier écrit par secubox-maillage-pairs, valeur validée 16 hex) sur le port
+    d'écoute RÉEL de wg-mesh (lu par `wg`, jamais dans un fichier du service) : drop-in du module
+    /etc/nftables.d/secubox-p2p-sonde.nft, validé par `nft -c`, puis `nft -f`. Seulement quand il change.
+Les paquets marqués sont comptés puis JETÉS avant WireGuard. Aucun port ouvert, aucune autre table touchée, jamais de
+down/up ni de MTU. [automesh] sonde = false : la table et le drop-in sont retirés.
+
+Surcharges réservées aux tests : SBX_P2P_LIB, SBX_P2P_CONFIG."""
+import grp
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+sys.path.insert(0, os.environ.get("SBX_P2P_LIB", "/usr/lib/secubox/p2p"))
+from api import sonde  # noqa: E402
+
+APPLIQUE = "/run/secubox/p2p/sonde-cible.json"
+
+
+def log(message):
+    print(f"[sonde-cible] {message}")
+
+
+def _run(argv, entree=None):
+    return subprocess.run(argv, input=entree, check=True, timeout=15, capture_output=True, text=True)
+
+
+def _actives():
+    try:
+        with open(os.environ.get("SBX_P2P_CONFIG", "/etc/secubox/p2p.toml"), "rb") as f:
+            return tomllib.load(f).get("automesh", {}).get("sonde", True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def port_wg():
+    try:
+        sortie = _run(["wg", "show", "wg-mesh", "listen-port"]).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return int(sortie) if sortie.isdigit() and 1 <= int(sortie) <= 65535 else None
+
+
+def compteur_jeton():
+    try:
+        doc = json.loads(_run(["nft", "-j", "list", "counter", "inet", sonde.TABLE_NFT, sonde.COMPTEUR_JETON]).stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
+    return sonde.paquets_compteur(doc, sonde.COMPTEUR_JETON)
+
+
+def retirer():
+    if os.path.exists(sonde.DROPIN_NFT):
+        os.unlink(sonde.DROPIN_NFT)
+    try:
+        _run(["nft", "delete", "table", "inet", sonde.TABLE_NFT])
+        log("table des sondes retirée")
+    except (OSError, subprocess.SubprocessError):
+        pass                                        # table absente : rien à retirer
+    for chemin in (APPLIQUE, sonde.RECUES_CHEMIN):
+        if os.path.exists(chemin):
+            os.unlink(chemin)
+
+
+def appliquer(regles):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(sonde.DROPIN_NFT), prefix=".secubox-p2p-sonde.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(regles)
+        f.flush()
+        os.fsync(f.fileno())
+    try:
+        _run(["nft", "-c", "-f", tmp])
+        _run(["nft", "-f", tmp])
+    except (OSError, subprocess.SubprocessError) as e:
+        os.unlink(tmp)
+        raise RuntimeError(f"règles refusées par nft : {getattr(e, 'stderr', e)}") from e
+    os.replace(tmp, sonde.DROPIN_NFT)
+
+
+def main():
+    if os.geteuid() != 0:
+        print("[sonde-cible] ERREUR : root requis (nftables)", file=sys.stderr)
+        return 1
+    if not _actives():
+        retirer()
+        return 0
+    maintenant = time.time()
+    applique = sonde.lire_json(APPLIQUE)
+    applique = applique if isinstance(applique, dict) else {}
+    recues_doc = sonde.lire_json(sonde.RECUES_CHEMIN)
+    recues = recues_doc.get("recues") if isinstance(recues_doc, dict) else None
+    recues = dict(recues) if isinstance(recues, dict) else {}
+    jeton_courant = applique.get("jeton")
+    if sonde.jeton_valide(jeton_courant) and jeton_courant not in recues and compteur_jeton() > 0:
+        recues[jeton_courant] = int(maintenant)
+        log("sonde reçue pour le jeton courant")
+    fraiches = set(sonde.recues_fraiches({"recues": recues}, maintenant))
+    recues = {j: t for j, t in recues.items() if j in fraiches}
+    try:
+        gid = grp.getgrnam("secubox").gr_gid
+    except KeyError:
+        gid = None
+        log("groupe secubox absent : jetons reçus lisibles par root seul")
+    if os.path.isdir(os.path.dirname(sonde.RECUES_CHEMIN)):
+        sonde.ecrire_json(sonde.RECUES_CHEMIN, {"recues": recues}, gid=gid)
+
+    attendue = sonde.lire_json(sonde.ATTENDUE_CHEMIN)
+    jeton = attendue.get("jeton") if isinstance(attendue, dict) else None
+    jeton = jeton if sonde.jeton_valide(jeton) else None
+    port = port_wg()
+    if port is None:
+        log("wg-mesh sans port d'écoute : rien n'est posé")
+        return 0
+    voulu = {"jeton": jeton, "port": port}
+    if voulu == {k: applique.get(k) for k in voulu} and os.path.exists(sonde.DROPIN_NFT):
+        return 0
+    try:
+        appliquer(sonde.regles_nft(port, jeton))
+    except (RuntimeError, OSError, ValueError) as e:
+        print(f"[sonde-cible] ERREUR : {e}", file=sys.stderr)
+        return 1
+    sonde.ecrire_json(APPLIQUE, voulu, mode=0o644)
+    log(f"règle de sonde posée sur udp/{port} ({'jeton attendu' if jeton else 'marqueur seul'})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import mesh
+from . import mesh, sonde
 
 RESEAU_MAILLE = "10.10.0.0/24"
 MAX_PAIRS = 32
@@ -83,7 +83,7 @@ def _horodatage(valeur: Any) -> Optional[float]:
 
 
 def liste_publiable(etat: dict, poignees: dict, maintenant: float, age_max_s: int = AGE_MAX_S,
-                    endpoints: Optional[dict] = None) -> List[Dict[str, str]]:
+                    endpoints: Optional[dict] = None, sondes: Optional[dict] = None) -> List[Dict[str, str]]:
     """Les pairs vivants (poignée de main de moins de age_max_s), dédoublonnés par clé (la dernière entrée gagne),
     triés par IP, au plus 32. Rôle pair : allowed_ips égal exactement à <mesh_ip>/32.
     Avec endpoints (mesure `wg show endpoints`, #4562) : chaque pair porte en plus ce qui est PROUVÉ (preuve_site)."""
@@ -107,14 +107,20 @@ def liste_publiable(etat: dict, poignees: dict, maintenant: float, age_max_s: in
             continue
         if isinstance(endpoints, dict):
             p.update(preuve_site(endpoints.get(p["cle_publique"]), int(p["endpoint"].rsplit(":", 1)[1])))
+            if "endpoint_public" in p:
+                p["preuve"] = sonde.PREUVE_PORT
+            elif p.get("site") not in (None, SITE_MAITRE):
+                # #4562 : preuve ACTIVE (sonde UDP reçue par la box), indépendante du port source sortant traduit
+                p.update(sonde.preuve_publiable(sondes, p["cle_publique"], maintenant))
         retenus[p["cle_publique"]] = p     # doublon de clé : la DERNIÈRE entrée (enrôlement le plus récent)
     liste = sorted(retenus.values(), key=lambda q: int(ipaddress.IPv4Address(q["mesh_ip"])))
     return liste[:MAX_PAIRS]
 
 
-def pairs_vivants(etat: dict, poignees: Optional[dict], endpoints: Optional[dict] = None) -> List[Dict[str, str]]:
+def pairs_vivants(etat: dict, poignees: Optional[dict], endpoints: Optional[dict] = None,
+                  sondes: Optional[dict] = None) -> List[Dict[str, str]]:
     """Enveloppe pour la route (horloge réelle). La route répond 503 sans mesure ; None reste sûr ici : personne."""
-    return liste_publiable(etat, poignees or {}, time.time(), endpoints=endpoints)
+    return liste_publiable(etat, poignees or {}, time.time(), endpoints=endpoints, sondes=sondes)
 
 
 # --- #4562 : endpoint public constaté, site, choix d'endpoint par pair -----------------------------------------------

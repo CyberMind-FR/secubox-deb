@@ -46,3 +46,5 @@ role = "replica"
 # par le maître. "observation" (défaut) rapporte sans rien changer ; "actif" applique.
 [automesh]
 mode = "observation"
+# #4562 : preuve active d'endpoint public par sonde UDP marquée (mesure seule ; false = ni sonde ni règle nft)
+sonde = true

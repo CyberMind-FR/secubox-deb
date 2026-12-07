@@ -168,6 +168,9 @@ PYMIG
         # Liens WireGuard directs entre pairs (#3133) : inactif sur le maître (le script sort aussitôt).
         systemctl enable secubox-maillage-pairs.timer >/dev/null 2>&1 || true
         systemctl start secubox-maillage-pairs.timer >/dev/null 2>&1 || true
+        # #4562 : preuve active d'endpoint public (mesure ; le choix d'endpoint reste en observation par défaut)
+        systemctl enable secubox-p2p-mesh-sonde.timer secubox-p2p-mesh-sonde-cible.timer >/dev/null 2>&1 || true
+        systemctl start secubox-p2p-mesh-sonde.timer secubox-p2p-mesh-sonde-cible.timer >/dev/null 2>&1 || true
         # Appliquer l'état DÉJÀ présent : l'unité .path ne réagit qu'aux
         # changements, et un pair inscrit avant la mise à jour attendrait le
         # prochain enrôlement pour avoir son tunnel.

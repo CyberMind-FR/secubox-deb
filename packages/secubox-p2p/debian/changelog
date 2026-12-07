@@ -1,3 +1,28 @@
+secubox-p2p (1.29.0-1~trixie1) trixie; urgency=medium
+
+  * Automesh #4562 : preuve ACTIVE d'endpoint public par sonde UDP marquée (mesure ; le choix
+    d'endpoint reste en observation par défaut). Constat : gk1 est vu depuis un port source
+    traduit (59631) alors que l'entrée 82.65.224.119:51822 marche.
+    - sbx-mesh-sonde (User=secubox, chaque minute) constate l'IP WAN (api.ipify.org, comme
+      get_wan_ip) dans /var/lib/secubox/p2p/ip-publique.json ; sur le maître, envoie les
+      sondes dues : 16 octets (« SBXSONDE » + jeton aléatoire du cycle, aucun secret), au plus
+      une toutes les 5 min par cible, jamais vers sa propre IP WAN ;
+    - secubox-maillage-pairs déclare au maître l'endpoint candidat (IP WAN + port wg-mesh) et
+      les jetons comptés, par POST /master-link/sonde (garde pair X-SecuBox-Pair + adresse
+      maillée, sans repli lecture), et note le jeton à compter ;
+    - le maître ne sonde que l'adresse d'où la box parle (site vu), jamais le même site ;
+      prouvé = jeton courant reçu dans les 10 min de son émission ; /master-link/pairs publie
+      endpoint_public avec preuve « sonde » et prouve_a (30 min) ; la preuve « port » reste
+      valable (preuve « port ») ;
+    - sbx-mesh-sonde-cible (root, chaque minute) : table propre inet secubox_p2p_sonde
+      (drop-in /etc/nftables.d/secubox-p2p-sonde.nft validé par nft -c), compte et JETTE les
+      seuls paquets UDP marqués vers le port wg-mesh réel ; aucun port ouvert, aucune autre
+      table touchée, jamais de down/up ni de MTU ;
+    - audit automesh_preuve_endpoint (pair, résultat : prouve / jeton_refuse), sans jeton ;
+    - [automesh] sonde = false : ni sonde ni règle.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 07 Dec 2026 23:00:00 +0100
+
 secubox-p2p (1.28.0-1~trixie1) trixie; urgency=medium
 
   * Automesh #4562 (étapes 1 et 5), en OBSERVATION par défaut :

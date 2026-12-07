@@ -35,7 +35,10 @@ ni promotion, ni retrait ; seules les rétrogradations (poignées locales) s'app
 
 Surcharges réservées aux tests (jamais posées en production) : SBX_PAIRS_ETAT, SBX_PAIRS_POIGNEES, SBX_PAIRS_ANCRE,
 SBX_PAIRS_MAITRE_URL (URL de base remplaçant http://<mesh_ip>:7331), SBX_PAIRS_CONFIG,
-SBX_PAIRS_AUDIT, SBX_PAIRS_OBSERVATION, SBX_P2P_LIB."""
+SBX_PAIRS_AUDIT, SBX_PAIRS_OBSERVATION, SBX_SONDE_IP, SBX_SONDE_RECUES, SBX_SONDE_ATTENDUE, SBX_P2P_LIB.
+
+Sonde d'endpoint public (#4562) : à chaque cycle, declarer_sonde envoie au maître le candidat et les jetons reçus,
+et note le jeton à compter (voir api/sonde.py)."""
 import fcntl
 import ipaddress
 import json
@@ -49,7 +52,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.environ.get("SBX_P2P_LIB", "/usr/lib/secubox/p2p"))
-from api import ancre, mesh, pairs_directs  # noqa: E402
+from api import ancre, mesh, pairs_directs, sonde  # noqa: E402
 
 ETAT = "/var/lib/secubox/p2p/wg_mesh.json"
 POIGNEES = "/run/secubox/p2p/wg-mesh-handshakes.json"
@@ -58,6 +61,7 @@ CONFIG = "/etc/secubox/p2p.toml"
 AUDIT = "/var/log/secubox/audit.log"
 OBSERVATION = "/var/lib/secubox/p2p/automesh-observation.json"
 CHEMIN_LISTE = "/api/v1/p2p/master-link/pairs"
+CHEMIN_SONDE = "/api/v1/p2p/master-link/sonde"
 PORT_MAITRE = 7331
 DELAI_S = 6
 TAILLE_MAX = 256 * 1024
@@ -131,11 +135,45 @@ class _SansRedirection(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _url_maitre(mesh_ip):
+def _url_maitre(mesh_ip, chemin=CHEMIN_LISTE):
     base = os.environ.get("SBX_PAIRS_MAITRE_URL")     # tests seulement
     if not base:
         base = f"http://{mesh_ip}:{PORT_MAITRE}"
-    return base.rstrip("/") + CHEMIN_LISTE
+    return base.rstrip("/") + chemin
+
+
+def declarer_sonde(etat, ip_maitre, maintenant=None):
+    """#4562 : déclare au maître l'endpoint public candidat de cette box (IP WAN constatée par sbx-mesh-sonde + port
+    d'écoute wg-mesh) et les jetons de sonde comptés par la cible (sbx-mesh-sonde-cible) ; écrit le jeton à compter
+    rendu par le maître. Même canal et même garde que la liste (écouteur 7331, à travers le tunnel). Tout échec : rien
+    ne change (la règle posée reste celle du jeton précédent, qui expire). Rend le jeton attendu ou None."""
+    maintenant = time.time() if maintenant is None else maintenant
+    ip = sonde.ip_constatee(sonde.lire_json(_chemin("SBX_SONDE_IP", sonde.IP_PUBLIQUE_CHEMIN)), maintenant)
+    cand = sonde.candidat(ip, etat.get("listen_port"))
+    recus = sonde.recues_fraiches(sonde.lire_json(_chemin("SBX_SONDE_RECUES", sonde.RECUES_CHEMIN)), maintenant)
+    if cand is None and not recus:
+        return None
+    corps = json.dumps({"candidat": cand, "recus": recus}).encode()
+    ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SansRedirection)
+    req = urllib.request.Request(_url_maitre(ip_maitre, CHEMIN_SONDE), data=corps, method="POST",
+                                 headers={"Content-Type": "application/json", "Accept": "application/json"})
+    try:
+        with ouvreur.open(req, timeout=DELAI_S) as r:
+            doc = json.loads(r.read(4096).decode("utf-8")) if r.status == 200 else None
+    except (OSError, ValueError, urllib.error.URLError):
+        log("déclaration de sonde : maître injoignable ou refus")
+        return None
+    jeton = doc.get("jeton") if isinstance(doc, dict) else None
+    jeton = jeton if sonde.jeton_valide(jeton) else None
+    chemin = _chemin("SBX_SONDE_ATTENDUE", sonde.ATTENDUE_CHEMIN)
+    if sonde.lire_json(chemin) != {"jeton": jeton}:
+        try:
+            _ecrire_json(chemin, {"jeton": jeton})
+        except OSError as e:
+            log(f"jeton de sonde non écrit : {e}")
+    if jeton is None and isinstance(doc, dict) and doc.get("motif"):
+        log(f"sonde : {doc['motif']}")
+    return jeton
 
 
 def lire_liste(url):
@@ -300,6 +338,7 @@ def _liste_du_maitre(chemin):
     if ip_maitre is None:
         return None, None
     liste = lire_liste(_url_maitre(ip_maitre))
+    declarer_sonde(etat, ip_maitre)
     if liste is None:
         log("liste du maître indisponible ou invalide : pas de liste")
     return liste, ip_maitre

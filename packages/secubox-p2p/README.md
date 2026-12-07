@@ -301,6 +301,37 @@ puis toutes les minutes, ±10 s ; charge sur le maître : au plus 32 requêtes p
   seulement. `etat` montre `automesh_mode` et le dernier rapport.
 - Jamais : clé privée échangée, pair maître touché, interface montée/descendue, MTU.
 
+### Preuve active d'endpoint public par sonde (#4562, 1.29.0)
+
+Un routeur qui traduit le port SOURCE sortant (gk1 vu depuis `82.65.224.119:59631`) fait échouer la preuve « port vu =
+port d'écoute », alors que l'entrée sur le port d'écoute marche. La sonde le prouve directement :
+
+- `sbx-mesh-sonde` (User=secubox, minuteur 1 min) constate l'IP WAN (`api.ipify.org`, comme `get_wan_ip`) au plus tous
+  les quarts d'heure : `/var/lib/secubox/p2p/ip-publique.json`. Sur le maître, il envoie les sondes dues : charge UDP
+  de 16 octets `SBXSONDE` + jeton aléatoire du cycle (aucun secret), **au plus une toutes les 5 min par cible**, 90 s
+  après l'émission du jeton (le temps que la cible pose sa règle), jamais vers sa propre IP WAN.
+- `secubox-maillage-pairs` (pair) déclare au maître, à chaque cycle, son **candidat** (IP WAN constatée + port d'écoute
+  wg-mesh) et les jetons comptés : `POST /api/v1/p2p/master-link/sonde` `{candidat, recus}` sur l'écouteur 7331. Garde :
+  `X-SecuBox-Pair` (jeton de l'écouteur) **et** adresse source maillée (`X-SecuBox-Enrol-IP`, écrasée par nginx), liée
+  par WireGuard à la clé du pair (`/32`) ; pas de repli lecture. Réponse `{version, jeton, motif}` : le jeton à compter,
+  écrit dans `/var/lib/secubox/p2p/sonde-attendue.json`.
+- Le maître ne sonde **pas** : un pair vu en adresse privée (même site), de site inconnu, de même IP WAN que lui, ou
+  dont le candidat n'est pas l'adresse d'où il parle (jamais une adresse tierce). Un jeton vit 10 min, puis tourne.
+- `sbx-mesh-sonde-cible` (root, minuteur 1 min) : table **propre** `inet secubox_p2p_sonde` (chaîne input, priorité
+  filter - 5, politique accept), drop-in `/etc/nftables.d/secubox-p2p-sonde.nft` validé par `nft -c` puis `nft -f`,
+  réécrit seulement quand le jeton ou le port change. Deux règles : `udp dport <port wg réel> @th,64,64 <SBXSONDE>
+  @th,128,64 <jeton> counter name sonde_jeton drop`, puis le marqueur seul `counter name sonde_marquees drop`. Un
+  message WireGuard (premier octet 1..4) ne peut pas correspondre ; les sondes ne l'atteignent jamais. Aucun port
+  ouvert (le port wg est déjà accepté), aucune autre table touchée. Jetons comptés :
+  `/run/secubox/p2p/sonde-recues.json` (0640 root:secubox).
+- **Prouvé** = jeton courant de la cible reçu dans les 10 min de son émission. `/master-link/pairs` publie alors, pour un
+  pair d'un autre site sans preuve « port », `endpoint_public` + `preuve: "sonde"` + `prouve_a` (epoch ; la preuve vit
+  30 min sans renouvellement). La preuve par port reste valable et prime (`preuve: "port"`).
+- Audit `automesh_preuve_endpoint` : `pair`, `resultat` (`prouve` au changement, `jeton_refuse`), `endpoint` ; jamais
+  de jeton ni de clé.
+- `[automesh] sonde = false` (p2p.toml) : plus de sonde, plus de jeton, table et drop-in retirés. Le choix d'endpoint
+  reste gouverné par `[automesh] mode` (observation par défaut).
+
 ## Nœud distant, hors du LAN (#3742)
 
 Un nœud placé dans une autre maison (derrière une autre box) joint le maître par Internet (`sbx-mesh-join admin.gk2.secubox.in

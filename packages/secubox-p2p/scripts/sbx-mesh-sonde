@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""sbx-mesh-sonde — preuve active d'endpoint public (#4562), côté NON privilégié (User=secubox), chaque minute.
+
+  1. constate l'IP WAN de la box (api.ipify.org, comme get_wan_ip de l'API) au plus tous les quarts d'heure :
+     /var/lib/secubox/p2p/ip-publique.json {ip, constate_a} — le pair en tire son endpoint candidat ;
+  2. sur le maître seulement (fichier des sondes tenu par l'API) : envoie les sondes dues, une petite charge UDP fixe
+     (marqueur + jeton du cycle, aucun secret), au plus une toutes les 5 min par cible, jamais vers sa propre IP WAN.
+     Dernier envoi par cible : /var/lib/secubox/p2p/sonde-envois.json.
+Réglage [automesh] sonde = false de p2p.toml : rien n'est envoyé. Aucun port ouvert ici (socket UDP sortante éphémère).
+
+Surcharges réservées aux tests : SBX_SONDES, SBX_SONDE_ENVOIS, SBX_SONDE_IP, SBX_P2P_CONFIG, SBX_P2P_LIB."""
+import os
+import socket
+import sys
+import time
+import tomllib
+
+sys.path.insert(0, os.environ.get("SBX_P2P_LIB", "/usr/lib/secubox/p2p"))
+from api import sonde  # noqa: E402
+
+RAFRAICHIR_IP_S = 900
+
+
+def log(message):
+    print(f"[sonde] {message}")
+
+
+def _actives():
+    try:
+        with open(os.environ.get("SBX_P2P_CONFIG", "/etc/secubox/p2p.toml"), "rb") as f:
+            return tomllib.load(f).get("automesh", {}).get("sonde", True) is not False
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def constater(maintenant, chemin, constater_ip=sonde.constater_ip_publique):
+    doc = sonde.lire_json(chemin)
+    if isinstance(doc, dict) and isinstance(doc.get("constate_a"), (int, float)) \
+            and 0 <= maintenant - doc["constate_a"] < RAFRAICHIR_IP_S and sonde.ip_publique(doc.get("ip")):
+        return doc["ip"]
+    ip = constater_ip()
+    if ip is None:
+        log("IP publique non constatée (service injoignable)")
+        return sonde.ip_constatee(doc, maintenant)
+    sonde.ecrire_json(chemin, {"ip": ip, "constate_a": int(maintenant)}, mode=0o644)
+    return ip
+
+
+def emettre(maintenant, ip_locale, chemin_sondes, chemin_envois, envoyer):
+    etat = sonde.lire_json(chemin_sondes)
+    if etat is None:
+        return 0                                   # pas maître (ou aucune déclaration) : rien à sonder
+    envois = sonde.lire_json(chemin_envois)
+    envois = envois if isinstance(envois, dict) else {}
+    dues = sonde.a_sonder(etat, envois, maintenant, ip_locale)
+    for d in dues:
+        try:
+            envoyer(sonde.charge(d["jeton"]), (d["ip"], d["port"]))
+        except OSError as e:
+            log(f"sonde vers {d['nom']} non envoyée : {e}")
+            continue
+        envois[d["cle"]] = {"envoye_a": int(maintenant)}
+        log(f"sonde envoyée à {d['nom']} ({d['ip']}:{d['port']})")
+    cibles = sonde.normaliser_etat(etat)["cibles"]
+    envois = {k: v for k, v in envois.items() if k in cibles}
+    if dues or envois != sonde.lire_json(chemin_envois):
+        sonde.ecrire_json(chemin_envois, envois)
+    return len(dues)
+
+
+def _envoyer_udp(charge, adresse):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.sendto(charge, adresse)
+
+
+def main():
+    if os.geteuid() == 0:
+        print("[sonde] ERREUR : à lancer par le service (User=secubox)", file=sys.stderr)
+        return 1
+    maintenant = time.time()
+    ip = constater(maintenant, os.environ.get("SBX_SONDE_IP") or sonde.IP_PUBLIQUE_CHEMIN)
+    if not _actives():
+        log("sondes désactivées ([automesh] sonde = false)")
+        return 0
+    emettre(maintenant, ip, os.environ.get("SBX_SONDES") or sonde.SONDES_CHEMIN,
+            os.environ.get("SBX_SONDE_ENVOIS") or sonde.ENVOIS_CHEMIN, _envoyer_udp)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
