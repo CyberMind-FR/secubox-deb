@@ -767,3 +767,19 @@ Onglet « Deception » (`/waf/#deception`, page `deception.html`) et API en sess
 | `POST` | `/api/v1/waf/deception/faux-positif` | `{ip}` → `/var/lib/secubox/waf/deception-faux-positifs.jsonl` |
 
 Chaque geste est écrit dans `/var/log/secubox/audit.log`.
+
+## Journal d'accès des amonts directs (#4529, 1.76.32)
+
+Les vhosts relayés par sbxwaf **directement** vers leur amont (DMZ : `10.6.2.30:8080`…), sans nginx, n'avaient aucun
+journal d'accès. sbxwaf écrit désormais une ligne par requête relayée vers un amont qui n'est pas le nginx local dans
+`/var/log/secubox/waf/direct-access.log` (0640 `secubox-waf`), au format exact de `/var/log/nginx/secubox-hosts.log` :
+
+    hote ip - - [07/Dec/2026:10:11:12 +0100] "GET /chemin HTTP/1.1" 200 1234 "referent" "agent"
+
+- `ip` = adresse cliente réelle (même `clientIP` que le reste du WAF) ; champs bornés (chemin 2 048, référent/agent
+  512) et échappés à la manière de nginx (`\xHH`).
+- Non bloquant : file de 4 096 lignes, écrivain de fond par lots (1 s ou 64 Kio), fichier rouvert à chaque lot ;
+  file pleine ou écriture refusée = ligne perdue et comptée, jamais d'attente du proxy.
+- Amont « nginx local » = adresse de bouclage sur un port de `--direct-access-nginx-ports` (défaut `80,9080`) :
+  non journalisé, nginx le fait déjà. `--direct-access-log ""` coupe le journal.
+- Rotation : `/etc/logrotate.d/secubox-waf` (quotidienne, 50 Mo, 7 jours). Lu par secubox-metrics (`vhost_stats.py`).

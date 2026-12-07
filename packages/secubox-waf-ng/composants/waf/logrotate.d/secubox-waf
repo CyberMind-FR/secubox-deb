@@ -74,3 +74,18 @@
     notifempty
     create 0640 secubox-waf secubox-waf
 }
+
+# Accès des amonts directs (#4529) : vhosts DMZ relayés par sbxwaf sans nginx, au format secubox-hosts.log, lus par
+# secubox-metrics (compte `secubox`, membre du groupe secubox-waf : 0640 suffit). sbxwaf rouvre le fichier à chaque lot
+# (O_APPEND) : renommage sans risque. `delaycompress` : secubox-metrics relit la fin de `.1` après la rotation.
+/var/log/secubox/waf/direct-access.log {
+    su secubox-waf secubox-waf
+    daily
+    maxsize 50M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 secubox-waf secubox-waf
+}
