@@ -49,7 +49,9 @@ type Ligne struct {
 	Dest    string `json:"dest"`
 	Port    int    `json:"port"`
 	Octets  int64  `json:"octets"`
-	Verdict string `json:"verdict"` // relaye | puits | refuse
+	Verdict string `json:"verdict"`           // relaye | catalogue | puits | refuse
+	Raison  string `json:"raison,omitempty"`  // refus (quota, amont_delai…) ou origine d'une remise du catalogue
+	Fichier string `json:"fichier,omitempty"` // échange d'un flux de commande enregistré (c2/…), relatif au passage
 }
 
 // Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.
@@ -88,6 +90,7 @@ type etatPassage struct {
 	charges     int
 	resolutions int
 	lignes      int
+	c2          int           // échanges de flux de commande enregistrés (c2/)
 	seul        chan struct{} // un relais à la fois
 	debit       *debit
 	jmu         sync.Mutex
@@ -195,6 +198,11 @@ func assainir(s string) string {
 
 // Journaliser : une ligne par flux dans passages/<id>/flux.jsonl (au plus LignesMax).
 func (p *Puits) Journaliser(id, proto, dest string, port int, octets int64, verdict string) {
+	p.JournaliserLigne(id, Ligne{Proto: proto, Dest: dest, Port: port, Octets: octets, Verdict: verdict})
+}
+
+// JournaliserLigne : comme Journaliser, avec raison et fichier.
+func (p *Puits) JournaliserLigne(id string, l Ligne) {
 	e := p.etat(id)
 	e.jmu.Lock()
 	defer e.jmu.Unlock()
@@ -202,8 +210,8 @@ func (p *Puits) Journaliser(id, proto, dest string, port int, octets int64, verd
 		return
 	}
 	e.lignes++
-	l := Ligne{T: time.Now().UTC().Format(time.RFC3339Nano), Proto: proto, Dest: assainir(dest), Port: port,
-		Octets: octets, Verdict: verdict}
+	l.T, l.Dest, l.Raison, l.Fichier = time.Now().UTC().Format(time.RFC3339Nano), assainir(l.Dest), assainir(l.Raison),
+		assainir(l.Fichier)
 	b, err := json.Marshal(l)
 	if err != nil {
 		return

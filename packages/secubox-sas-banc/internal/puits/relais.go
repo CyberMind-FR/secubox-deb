@@ -154,9 +154,25 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			return
 		}
 		// La place est prise AVANT toute résolution : chaque tentative, même refusée, compte dans les 5.
-		if len(r.URL.RequestURI()) > CheminMax || !p.reserver(id) {
-			p.Journaliser(id, schema, dest, portOrig, 0, "refuse")
+		remettre := func(raison string) {
+			if c := p.chargeCatalogue(id, r.URL.Path); c != nil {
+				defer c.fermer()
+				p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Octets: c.taille,
+					Verdict: "catalogue", Raison: raison + ";" + c.nom})
+				w.Header().Set("Content-Type", "application/octet-stream")
+				w.Header().Set("Content-Length", strconv.FormatInt(c.taille, 10))
+				io.Copy(w, c.f)
+				return
+			}
+			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "refuse", Raison: raison})
 			couper(w)
+		}
+		if len(r.URL.RequestURI()) > CheminMax {
+			remettre("chemin_long")
+			return
+		}
+		if !p.reserver(id) {
+			remettre("quota")
 			return
 		}
 		e := p.etat(id)
@@ -170,13 +186,17 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			return err
 		})
 		if errors.Is(err, errCode) {
-			p.Journaliser(id, schema, dest, portOrig, 0, "relaye")
+			if p.chargeCatalogue(id, r.URL.Path) != nil {
+				remettre("amont_http_" + strconv.Itoa(code))
+				return
+			}
+			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "relaye",
+				Raison: "amont_http_" + strconv.Itoa(code)})
 			w.WriteHeader(code)
 			return
 		}
 		if err != nil {
-			p.Journaliser(id, schema, dest, portOrig, 0, "refuse")
-			couper(w)
+			remettre(raisonErreur(err))
 			return
 		}
 		defer c.fermer()
