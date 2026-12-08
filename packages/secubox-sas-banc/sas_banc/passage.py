@@ -224,6 +224,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
         rapport["pcap"] = capture
         rapport.update(_executer(clone, arch, duree, dossier))
         tmpfs = _relever_tmpfs(clone)  # clone vivant : le tmpfs disparaît à l'arrêt
+        if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
+            ctl("capture-fin", ident)
+            capture = False
         # Revue #4574 : couche haute relevée en root, donc clone ARRÊTÉ d'abord (plus rien ne modifie l'arbre).
         clone.arreter()
         haute, tronque = clone.couche_haute()

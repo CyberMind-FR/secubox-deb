@@ -85,7 +85,11 @@ arreter_capture() {
   c=$(cat "$R/proc/$pid/comm" 2>/dev/null || true)
   l=$(tr '\0' ' ' < "$R/proc/$pid/cmdline" 2>/dev/null || true)
   case "$c" in tcpdump|prlimit) ;; *) return 0 ;; esac
-  case "$l" in *" $PASSAGES/$1/flux.pcap"*) kill -TERM "$pid" 2>/dev/null || true ;; esac
+  case "$l" in *" $PASSAGES/$1/flux.pcap"*)
+    kill -TERM "$pid" 2>/dev/null || true
+    # attente bornée (3 s) de la fin de tcpdump : le pcap est complet quand le verbe rend la main
+    n=0; while [ "$n" -lt 30 ] && kill -0 "$pid" 2>/dev/null; do sleep 0.1; n=$((n + 1)); done ;;
+  esac
 }
 
 [ $# -ge 1 ] || usage
@@ -183,7 +187,9 @@ case "$verbe" in
       || { echo "$2 n'est pas un port de br-banc" >&2; exit 1; }
     install -d -m 0700 "$ETAT"
     # -Z : le fichier est ouvert APRÈS l'abandon des droits ; prlimit borne sa taille (SIGXFSZ au-delà).
-    setsid prlimit --fsize=$MAX_PCAP tcpdump -n -s 0 -U -i "$2" -Z secubox-sas-banc -w "$d/flux.pcap" \
+    # --immediate-mode : sans lui, les paquets attendent dans l'anneau noyau (~1 s) et ceux de la dernière seconde
+    # étaient perdus à l'arrêt du clone (pcap vide sur gk6, #4574).
+    setsid prlimit --fsize=$MAX_PCAP tcpdump --immediate-mode -n -s 0 -U -i "$2" -Z secubox-sas-banc -w "$d/flux.pcap" \
       </dev/null >/dev/null 2>&1 &
     echo $! > "$ETAT/$1.pid"
     ;;
