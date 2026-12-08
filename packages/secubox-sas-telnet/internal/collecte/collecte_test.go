@@ -28,7 +28,7 @@ func TestPermise(t *testing.T) {
 }
 
 func TestAnalyser(t *testing.T) {
-	ok := []string{"http://1.1.1.1/bins.sh", "http://exemple.org:8080/x", "https://1.1.1.1/a?b=c", "tftp://1.1.1.1/mips",
+	ok := []string{"http://1.1.1.1/bins.sh", "http://exemple.org:8080/x", "https://1.1.1.1/a?b=c", "tftp://1.1.1.1/mips", "ftp://1.1.1.1/bot.mips", "ftp://1.1.1.1:2121/x",
 		"http://1.1.1.1:43689/i", "http://1.1.1.1:1024/x", "http://1.1.1.1:65535/x"}
 	for _, u := range ok {
 		if _, err := Analyser(u); err != nil {
@@ -36,7 +36,7 @@ func TestAnalyser(t *testing.T) {
 		}
 	}
 	ko := []string{"http://10.0.0.1/x", "http://192.168.1.1/x", "http://127.0.0.1/x", "http://[::1]/x", "http://[fe80::1]/x",
-		"http://1.1.1.1:22/x", "http://1.1.1.1:25/x", "http://1.1.1.1:465/x", "http://1.1.1.1:587/x", "http://1.1.1.1:1023/x", "ftp://1.1.1.1/x", "tftp://1.1.1.1:6969/x", "http://u:p@1.1.1.1/x", "file:///etc/passwd", "tftp://1.1.1.1/"}
+		"http://1.1.1.1:22/x", "http://1.1.1.1:25/x", "http://1.1.1.1:465/x", "http://1.1.1.1:587/x", "http://1.1.1.1:1023/x", "ftp://1.1.1.1:22/x", "ftp://10.0.0.1/x", "ftp://1.1.1.1/", "tftp://1.1.1.1:6969/x", "http://u:p@1.1.1.1/x", "file:///etc/passwd", "tftp://1.1.1.1/"}
 	for _, u := range ko {
 		if _, err := Analyser(u); err == nil {
 			t.Errorf("%s admise", u)

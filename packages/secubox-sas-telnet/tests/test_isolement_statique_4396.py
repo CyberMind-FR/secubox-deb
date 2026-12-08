@@ -96,6 +96,8 @@ def test_collecteur_borne_4428():
         assert plage in c
     assert "tcp dport { 80, 443, 8080, 1024-65535 } ct state new accept" in c
     assert not any(p in c for p in (" 25,", " 465", " 587", " 22,")) and "udp dport 69 ct state new" in c
+    # FTP anonyme de la collecte par rebond (#4574) : 21 seul en port bas en plus, jamais de helper ftp.
+    assert "tcp dport 21 ct state new accept" in c and 'type "ftp"' not in c
 
 
 def test_bannis_rediriges_port_23_seulement_4428():

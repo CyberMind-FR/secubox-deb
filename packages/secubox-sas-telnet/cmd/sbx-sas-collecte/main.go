@@ -4,9 +4,11 @@
 // See LICENCE-CMSD-1.0.md for terms.
 
 // sbx-sas-collecte (#4428) : un passage du collecteur des charges, lancé par une minuterie, HORS du sas.
-// 1. configuration (collecte = true ?) ; 2. SONDES : sans elles, rien n'est collecté et l'échec est audité ;
-// 3. URLs notées dans les sessions (analyse.json de l'hôte) ; une tentative par URL et par 24 h, 20 au plus par passage ;
-// 4. GET/RRQ borné, rangé en zip AES-256 ; historique en ajout seul ; audit.log ; quota de 2 Go.
+//  1. configuration (collecte = true ?) ; 2. SONDES : sans elles, rien n'est collecté et l'échec est audité ;
+//  3. URLs notées dans les sessions (analyse.json de l'hôte) ; une tentative par URL et par 24 h, 20 au plus par passage ;
+//  4. GET/RRQ/RETR borné, rangé en zip AES-256 ; historique en ajout seul ; audit.log ; quota de 2 Go ;
+//  5. collecte par rebond (#4574) : un script collecté est LU (jamais exécuté), ses cibles (robots par architecture)
+//     sont collectées aussitôt, une par une, mêmes gardes, profondeur 1, 32 au plus, 2 min au plus par parent.
 package main
 
 import (
@@ -192,7 +194,11 @@ func ajouterHistorique(l collecte.Ligne) {
 	if len(l.URL) > 512 {
 		l.URL = l.URL[:512]
 	}
-	audit("sas_collecte", map[string]any{"evid": l.Evid, "session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
+	champs := map[string]any{"evid": l.Evid, "session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille}
+	if l.RebondDe != "" {
+		champs["rebond_de"], champs["arch"] = l.RebondDe, l.Arch
+	}
+	audit("sas_collecte", champs)
 	b, _ := json.Marshal(l)
 	f, err := os.OpenFile(filepath.Join(*dossier, "historique.jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
 	if err != nil {
@@ -200,6 +206,46 @@ func ajouterHistorique(l collecte.Ligne) {
 	}
 	f.Write(append(b, '\n'))
 	f.Close()
+}
+
+// rebondir (#4574) : cibles de second niveau d'un script collecté (profondeur 0 → 1). Chaque tentative est notée
+// dans historique.jsonl et audit.log avec la session, l'EVID et la campagne du parent, et rebond_de = son sha256 ;
+// arch = en-tête ELF de ce qui a été obtenu. Une URL tentée il y a moins de 24 h n'est pas retentée. Un script
+// obtenu ici est rangé mais jamais suivi (collecte.ProfondeurMax). Rend le nombre de charges rangées.
+func rebondir(ctx context.Context, ix *collecte.Index, parent []byte, sha string, t tache, maintenant time.Time) int {
+	rangees := 0
+	garder := func(u string) bool {
+		tt, err := time.Parse(time.RFC3339, ix.URLs[collecte.CleCollecte(u, "")])
+		return err != nil || maintenant.Sub(tt) >= 24*time.Hour
+	}
+	collecte.Rebondir(ctx, parent, 0, collecte.Recolter, garder, func(tv collecte.Tentative) {
+		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: tv.URL, Outil: tv.Cible.Schema,
+			Famille: t.famille, Agent: collecte.AgentPour("wget"), Evid: t.evid, Precedent: t.precedent, RebondDe: sha, Campagne: t.campagne}
+		ix.URLs[collecte.CleCollecte(tv.URL, "")] = l.T
+		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
+		l.IP, l.Code = tv.Res.IP, tv.Res.Code
+		switch {
+		case tv.Refuse:
+			l.Resultat = "refusee : " + tv.Err.Error()
+		case tv.Err != nil:
+			l.Resultat = "echec : " + strings.SplitN(tv.Err.Error(), "\n", 2)[0]
+		case tv.Res.Contenu == nil:
+			l.Resultat = "sans contenu"
+		default:
+			e, err := collecte.Ranger(*dossier, ix, tv.URL, tv.Res.Contenu, t.famille, maintenant)
+			if err != nil {
+				l.Resultat = "echec rangement : " + err.Error()
+				break
+			}
+			collecte.Lier(e, t.evid, t.campagne)
+			l.Resultat, l.Taille, l.Sha256, l.Md5, l.Type = "collectee", e.Taille, e.Sha256, e.Md5, e.Type
+			l.Premiere, l.Derniere, l.Nombre = e.Premiere, e.Derniere, e.Nombre
+			l.Arch = collecte.ArchDe(tv.Res.Contenu)
+			rangees++
+		}
+		ajouterHistorique(l)
+	})
+	return rangees
 }
 
 type tache struct {
@@ -310,7 +356,7 @@ func main() {
 	}
 	for _, t := range taches {
 		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille,
-			Agent: collecte.AgentPour(t.outil), Arch: t.arch, Evid: t.evid, Precedent: t.precedent}
+			Agent: collecte.AgentPour(t.outil), Arch: t.arch, Evid: t.evid, Precedent: t.precedent, Campagne: t.campagne}
 		ix.URLs[collecte.CleCollecte(t.url, t.arch)] = l.T
 		// Noté AVANT la sortie : un arrêt brutal (mémoire, délai) ne relance pas la même URL avant 24 h.
 		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
@@ -340,8 +386,13 @@ func main() {
 			l.Premiere, l.Derniere, l.Nombre = e.Premiere, e.Derniere, e.Nombre
 			etat.Collects++
 		}
+		contenu := r.Contenu
 		r.Contenu = nil
 		ajouterHistorique(l)
+		if l.Resultat == "collectee" {
+			etat.Collects += rebondir(ctx, &ix, contenu, l.Sha256, t, maintenant)
+		}
+		contenu = nil
 	}
 	for _, sha := range collecte.Purger(*dossier, &ix, collecte.Quota) {
 		audit("sas_collecte_purge", map[string]any{"sha256": sha, "raison": "quota 2 Go"})

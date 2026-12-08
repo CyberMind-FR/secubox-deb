@@ -1,3 +1,19 @@
+secubox-sas-telnet (0.9.0-1~trixie1) trixie; urgency=medium
+
+  * Collecte par rebond (#4574) : le chargeur collecté sur gk2 le 07/12 (loader.sh) nommait ses robots bot.<arch>,
+    jamais collectés, perdus le lendemain. Un échantillon de type script est désormais LU (jamais exécuté) :
+    URL http/https/ftp/tftp littérales, gabarits $VAR/${VAR} développés par les valeurs littérales du script
+    (VAR=x, [ "$VAR" = a ] && VAR=b, for VAR in …), commandes tftp (-c get, -r/-g, busybox -g -l -r) et ftpget.
+    Cibles collectées aussitôt, une par une, mêmes gardes que celles de session (Analyser, résolution publique,
+    contrôle au connect, 20 Mo, 30 s), 32 au plus et 2 min au plus par parent, profondeur 1 (un script de second
+    niveau est rangé, jamais suivi). historique.jsonl : session, EVID et campagne du parent, rebond_de = son
+    sha256, arch = en-tête ELF obtenu ; audit.log idem.
+  * FTP anonyme (RETR binaire, passif EPSV puis PASV) : données toujours vers l'adresse vérifiée du contrôle (adresse
+    PASV ignorée), port haut seulement, jamais d'identifiant du robot rejoué, chemin sans CR/LF. Port 21 admis par la
+    garde et par la chaîne nft du collecteur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:00:00 +0100
+
 secubox-sas-telnet (0.8.4-1~trixie1) trixie; urgency=medium
 
   * HoneyEvent : type banc_rapport (#4574, banc simulateur HG-06) : rapport d'un passage (arch, duree_s 0-120, issue
