@@ -12,8 +12,35 @@ Cette première tâche pose le socle d'isolement.
 
 - Modèle LXC `sas-banc-modele` sous `/data/lxc` : rootfs busybox + `qemu-{arm,aarch64,mips,mipsel,i386,x86_64}-static`,
   lecture seule par la propriété (root hôte), tmpfs 64 Mo, 256 Mo de mémoire, 128 processus, AppArmor, seccomp.
-- Pont `br-banc` 10.101.0.1/24 ; table nft `inet secubox_sas_banc` : forward DROP, aucun masquerade, redirection
-  DNS/80/443/21/69 vers le puits 10.101.0.1 (même port), tout autre TCP/UDP vers 10.101.0.1:9999.
+- Pont `br-banc` 10.101.0.1/24 ; table nft `inet secubox_sas_banc` : forward DROP, aucun masquerade. La redirection ne
+  vise JAMAIS les ports de l'hôte mais des ports DÉDIÉS du puits (Tâche 3 : écouteurs liés à 10.101.0.1 seulement) :
+
+  | Flux du clone | Port du puits (10.101.0.1) |
+  |---|---|
+  | DNS 53 (udp+tcp) | 15353 |
+  | HTTP 80 | 18080 |
+  | HTTPS 443 | 18443 |
+  | FTP 21/tcp | 12121 |
+  | TFTP 69/udp | 16969 |
+  | tout autre TCP/UDP | 19999 |
+
+  En entrée depuis br-banc, seuls ces 6 ports de 10.101.0.1 sont acceptés ; tout le reste (autres ports et adresses de
+  l'hôte, IPv6, ping) est jeté et compté. Le clone ne démarre pas tant que `/run/secubox-sas-banc/puits-pret` (posé par le
+  puits) n'existe pas (AssertPathExists de l'unité).
+- Isolement L2 : le port veth de chaque clone est mis en `isolated on` (hook `lxc.net.0.script.up` → `sudo
+  secubox-sas-banc-isole`, sudoers limité à `veth*`) ; `prep` pose `arp_ignore=1`, `arp_announce=2` et coupe l'IPv6 sur br-banc.
+- Non privilégié : conteneur lancé par `secubox-sas-banc` (`secubox-sas-banc@.service`, `Delegate=yes`), subuid/subgid
+  `secubox-sas-banc:1325000:2000`, `/etc/lxc/lxc-usernet`. Tâche 4 : clone par
+  `lxc-copy -e -P /data/lxc/sas-banc-clones -n sas-banc-modele -N <nom>`, puis `systemctl start secubox-sas-banc@<nom>`.
+- Modèle en lecture seule : droits (root hôte, aucun droit d'écriture pour autrui) + couche basse de l'overlay de
+  `lxc-copy -e` + tmpfs 64 Mo ; pas de `lxc.rootfs.options = ro` (refusé en espace de noms utilisateur).
+
+## Vérification au déploiement (pare-feu principal)
+
+La table du banc accepte en entrée vers le puits, mais un `accept` ne vaut que dans sa table. Avant le premier passage,
+vérifier que le pare-feu principal (nftables DEFAULT DROP de la box) ne jette pas `br-banc` en entrée vers ces ports :
+`nft list ruleset | grep -n br-banc`, puis un essai depuis un clone : le port 19999 de 10.101.0.1 doit répondre. Sinon
+ouvrir explicitement `iifname br-banc ip daddr 10.101.0.1` pour ces 6 ports (et eux seuls).
 - `secubox-sas-banc-prep [--suppression] [--essai RACINE]` : préparation idempotente ; `--essai` écrit sous RACINE
   sans aucun accès système (tests).
 

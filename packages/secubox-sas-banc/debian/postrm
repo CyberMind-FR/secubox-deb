@@ -9,7 +9,8 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     ip link del br-banc 2>/dev/null || true
 fi
 if [ "$1" = "purge" ]; then
-    for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^root:1325000:2000$/d' "$_f"; done
+    for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^secubox-sas-banc:1325000:2000$/d' "$_f"; done
+    [ -f /etc/lxc/lxc-usernet ] && sed -i '/^secubox-sas-banc veth br-banc/d' /etc/lxc/lxc-usernet
 fi
 #DEBHELPER#
 exit 0

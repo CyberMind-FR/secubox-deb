@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Clone éphémère du banc (#4574) : `systemctl start secubox-sas-banc@<nom>` ; le clone <nom> doit avoir été créé par
+# `lxc-copy -e -P /data/lxc/sas-banc-clones -n sas-banc-modele -N <nom>` (Tâche 4). Non privilégié : User=secubox-sas-banc,
+# plage subuid/subgid à son nom, /etc/lxc/lxc-usernet pour le veth sur br-banc. Delegate=yes : cgroup2 (memory.max, pids.max)
+# délégué à l'utilisateur. Pas de NoNewPrivileges (newuidmap est setuid). AssertPathExists : jamais de clone tant que le
+# puits (écouteurs 10.101.0.1 : 15353, 18080, 18443, 12121, 16969, 19999) n'a pas posé /run/secubox-sas-banc/puits-pret.
+[Unit]
+Description=Clone éphémère du banc simulateur %i
+AssertPathExists=/run/secubox-sas-banc/puits-pret
+After=network.target
+
+[Service]
+Type=simple
+User=secubox-sas-banc
+Group=secubox-sas-banc
+Delegate=yes
+ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i
+ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/sas-banc-clones -n %i
+TimeoutStopSec=15
+PrivateTmp=yes
+ProtectHome=yes

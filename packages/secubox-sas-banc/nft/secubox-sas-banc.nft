@@ -6,42 +6,43 @@
 # Pont br-banc 10.101.0.0/24, puits = 10.101.0.1 (hôte). GARANTIES :
 #   - forward : politique DROP ; rien ne traverse le pont dans aucun sens (le reste de l'hôte est accepté ICI pour que
 #     la politique ne casse pas le routage des autres tables) ; aucun masquerade ni snat : pas de route vers Internet ;
-#   - entree : depuis le pont, seul le puits (10.101.0.1) est joignable, sur les ports redirigés ; tout le reste jeté,
-#     IPv6 compris (famille inet) ;
-#   - redirection : DNS 53, 80, 443, 21/tcp, 69/udp → puits, même port ; tout autre TCP/UDP → puits:9999.
+#   - redirection : jamais vers les ports de l'hôte (53, 80, 443, 21, 69 y seraient ceux d'Unbound, HAProxy, etc.) mais
+#     vers des ports DÉDIÉS du puits, liés à 10.101.0.1 seulement : DNS 53 (udp+tcp) → 15353, 80 → 18080,
+#     443 → 18443, 21/tcp → 12121, 69/udp → 16969, tout autre TCP/UDP → 19999 ;
+#   - entree : depuis le pont, UNIQUEMENT ces 6 ports de 10.101.0.1 ; tout le reste (autres ports, autres adresses de
+#     l'hôte, IPv6, ping) est jeté et compté. Le pare-feu principal doit laisser passer br-banc vers ces ports (README).
 table inet secubox_sas_banc { }
 delete table inet secubox_sas_banc
 
 table inet secubox_sas_banc {
 	chain forward {
 		type filter hook forward priority -200; policy drop;
-		iifname "br-banc" drop
-		oifname "br-banc" drop
+		iifname "br-banc" counter drop
+		oifname "br-banc" counter drop
 		accept
 	}
 
 	chain entree {
 		type filter hook input priority -200; policy accept;
-		iifname "br-banc" ip daddr 10.101.0.1 udp dport { 53, 69, 9999 } accept
-		iifname "br-banc" ip daddr 10.101.0.1 tcp dport { 21, 53, 80, 443, 9999 } accept
-		iifname "br-banc" ip daddr 10.101.0.1 icmp type echo-request accept
-		iifname "br-banc" drop
+		iifname "br-banc" ip saddr 10.101.0.0/24 ip daddr 10.101.0.1 udp dport { 15353, 16969, 19999 } accept
+		iifname "br-banc" ip saddr 10.101.0.0/24 ip daddr 10.101.0.1 tcp dport { 12121, 15353, 18080, 18443, 19999 } accept
+		iifname "br-banc" counter drop
 	}
 
 	chain sortie {
 		type filter hook output priority -200; policy accept;
-		oifname "br-banc" ip daddr != 10.101.0.0/24 drop
+		oifname "br-banc" ip daddr != 10.101.0.0/24 counter drop
 	}
 
 	chain redirection {
 		type nat hook prerouting priority -120; policy accept;
-		iifname "br-banc" udp dport 53 dnat ip to 10.101.0.1:53
-		iifname "br-banc" tcp dport 53 dnat ip to 10.101.0.1:53
-		iifname "br-banc" tcp dport 80 dnat ip to 10.101.0.1:80
-		iifname "br-banc" tcp dport 443 dnat ip to 10.101.0.1:443
-		iifname "br-banc" tcp dport 21 dnat ip to 10.101.0.1:21
-		iifname "br-banc" udp dport 69 dnat ip to 10.101.0.1:69
-		iifname "br-banc" meta l4proto tcp dnat ip to 10.101.0.1:9999
-		iifname "br-banc" meta l4proto udp dnat ip to 10.101.0.1:9999
+		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 53 dnat ip to 10.101.0.1:15353
+		iifname "br-banc" ip saddr 10.101.0.0/24 tcp dport 53 dnat ip to 10.101.0.1:15353
+		iifname "br-banc" ip saddr 10.101.0.0/24 tcp dport 80 dnat ip to 10.101.0.1:18080
+		iifname "br-banc" ip saddr 10.101.0.0/24 tcp dport 443 dnat ip to 10.101.0.1:18443
+		iifname "br-banc" ip saddr 10.101.0.0/24 tcp dport 21 dnat ip to 10.101.0.1:12121
+		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 69 dnat ip to 10.101.0.1:16969
+		iifname "br-banc" ip saddr 10.101.0.0/24 meta l4proto tcp dnat ip to 10.101.0.1:19999
+		iifname "br-banc" ip saddr 10.101.0.0/24 meta l4proto udp dnat ip to 10.101.0.1:19999
 	}
 }

@@ -9,10 +9,13 @@ if [ "$1" = "configure" ]; then
       adduser --system --group --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-sas-banc >/dev/null
     fi
-    # Plage de sous-identifiants propre au banc (idmap 1325000), exigée par lxc-usernsexec.
+    # Plage de sous-identifiants À L'UTILISATEUR secubox-sas-banc (idmap 1325000 du modèle) : LXC non privilégié.
     for _f in /etc/subuid /etc/subgid; do
-      grep -q '^root:1325000:2000$' "$_f" 2>/dev/null || echo 'root:1325000:2000' >> "$_f"
+      grep -q '^secubox-sas-banc:1325000:2000$' "$_f" 2>/dev/null || echo 'secubox-sas-banc:1325000:2000' >> "$_f"
     done
+    # Veth non privilégié : un seul sur br-banc.
+    grep -q '^secubox-sas-banc veth br-banc' /etc/lxc/lxc-usernet 2>/dev/null \
+      || echo 'secubox-sas-banc veth br-banc 1' >> /etc/lxc/lxc-usernet
 fi
 #DEBHELPER#
 exit 0

@@ -8,7 +8,9 @@
 # jamais d'autre interface ; l'isolement est tenu par nft (table inet secubox_sas_banc).
 lxc.uts.name = banc
 lxc.rootfs.path = dir:/data/lxc/sas-banc-modele/rootfs
-# Non privilégié, plage propre (hors 100000 des conteneurs et 1323000 du sas telnet).
+# Non privilégié, lancé par l'utilisateur secubox-sas-banc (unité secubox-sas-banc@.service) : sa plage de
+# sous-identifiants est « secubox-sas-banc:1325000:2000 » dans /etc/subuid et /etc/subgid (hors 100000 des conteneurs
+# et 1323000 du sas telnet).
 lxc.idmap = u 0 1325000 2000
 lxc.idmap = g 0 1325000 2000
 lxc.init.cmd = /bin/busybox sleep 3600
@@ -22,6 +24,8 @@ lxc.tty.max = 0
 lxc.pty.max = 0
 lxc.autodev = 1
 lxc.mount.auto = proc:mixed sys:ro
+# Racine : lecture seule PAR LA PROPRIÉTÉ (root hôte, sans droit d'écriture) ; clonée par `lxc-copy -e` (overlay : le
+# modèle est la couche basse, jamais écrite). Un montage `ro` est refusé dans l'espace de noms utilisateur (EPERM).
 # Seul espace inscriptible : tmpfs de 64 Mo (exec permis : qemu-user lit l'échantillon, jamais de suid ni de périphérique).
 lxc.mount.entry = tmpfs tmp tmpfs rw,nosuid,nodev,size=64M,mode=1777 0 0
 # Réseau : un seul veth sur br-banc ; le puits (hôte, 10.101.0.1) est la seule passerelle, IPv6 refusé par AppArmor.
@@ -31,6 +35,8 @@ lxc.net.0.name = eth0
 lxc.net.0.flags = up
 lxc.net.0.ipv4.address = 10.101.0.2/24
 lxc.net.0.ipv4.gateway = 10.101.0.1
+# Port du veth en mode « isolated » sur le pont (aucun L2 entre clones) : hook root étroit, via sudoers.
+lxc.net.0.script.up = /usr/share/secubox-sas-banc/hook-isole
 lxc.apparmor.profile = generated
 lxc.apparmor.allow_nesting = 0
 lxc.apparmor.raw = deny network inet6,

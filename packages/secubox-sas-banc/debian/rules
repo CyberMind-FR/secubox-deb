@@ -13,6 +13,10 @@ override_dh_auto_install:
 	install -D -m 0755 sbin/secubox-sas-banc-prep $(R)/usr/sbin/secubox-sas-banc-prep
 	install -D -m 0644 nft/secubox-sas-banc.nft $(R)/usr/share/secubox-sas-banc/secubox-sas-banc.nft
 	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-banc/lxc.conf.in
+	install -D -m 0755 lxc/hook-isole $(R)/usr/share/secubox-sas-banc/hook-isole
+	install -D -m 0755 sbin/secubox-sas-banc-isole $(R)/usr/sbin/secubox-sas-banc-isole
+	install -D -m 0440 debian/secubox-sas-banc.sudoers $(R)/etc/sudoers.d/secubox-sas-banc
+	install -D -m 0644 systemd/secubox-sas-banc@.service $(R)/lib/systemd/system/secubox-sas-banc@.service
 	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-banc/seccomp
 
 override_dh_installsystemd:

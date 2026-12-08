@@ -53,26 +53,73 @@ def test_nft_drop_par_defaut_et_seul_le_puits():
     m = re.search(r"chain forward \{(.*?)\n\t\}", NFT, re.S)
     assert m and "policy drop" in m.group(1)
     # rien ne sort ni n'entre en transit par le pont
-    assert 'iifname "br-banc" drop' in m.group(1) and 'oifname "br-banc" drop' in m.group(1)
-    # seule destination acceptée depuis le pont : le puits
-    entree = re.search(r"chain entree \{(.*?)\n\t\}", NFT, re.S).group(1)
-    acceptes = [l for l in entree.splitlines() if "accept" in l and "br-banc" in l]
-    assert acceptes and all("ip daddr 10.101.0.1" in l for l in acceptes)
-    assert 'iifname "br-banc" drop' in entree
-    # aucune règle qui accepte avec une autre adresse de destination du pont
-    assert not re.search(r"br-banc[^\n]*ip daddr (?!10\.101\.0\.1)\S+[^\n]*accept", NFT)
+    assert re.search(r'iifname "br-banc" (counter )?drop', m.group(1)) and re.search(r'oifname "br-banc" (counter )?drop', m.group(1))
 
 
-def test_nft_redirection_vers_le_puits():
+PORTS_PUITS = {15353, 18080, 18443, 12121, 16969, 19999}
+PORTS_HOTE = {53, 80, 443, 21, 69, 22, 23, 25, 8085, 9999}
+
+
+def test_nft_redirection_vers_ports_dedies():
     nat = re.search(r"chain redirection \{(.*?)\n\t\}", NFT, re.S).group(1)
     assert "type nat hook prerouting" in nat
-    for regle in ("udp dport 53 dnat ip to 10.101.0.1:53", "tcp dport 53 dnat ip to 10.101.0.1:53",
-                  "tcp dport 80 dnat ip to 10.101.0.1:80", "tcp dport 443 dnat ip to 10.101.0.1:443",
-                  "tcp dport 21 dnat ip to 10.101.0.1:21", "udp dport 69 dnat ip to 10.101.0.1:69"):
+    for regle in ("udp dport 53 dnat ip to 10.101.0.1:15353", "tcp dport 53 dnat ip to 10.101.0.1:15353",
+                  "tcp dport 80 dnat ip to 10.101.0.1:18080", "tcp dport 443 dnat ip to 10.101.0.1:18443",
+                  "tcp dport 21 dnat ip to 10.101.0.1:12121", "udp dport 69 dnat ip to 10.101.0.1:16969",
+                  "l4proto tcp dnat ip to 10.101.0.1:19999", "l4proto udp dnat ip to 10.101.0.1:19999"):
         assert regle in nat, regle
-    assert "l4proto tcp dnat ip to 10.101.0.1:9999" in nat and "l4proto udp dnat ip to 10.101.0.1:9999" in nat
-    # toute règle de redirection est limitée au pont
-    assert all('iifname "br-banc"' in l for l in nat.splitlines() if "dnat" in l)
+    dnat = [l for l in nat.splitlines() if "dnat" in l]
+    assert all('iifname "br-banc"' in l and "ip saddr 10.101.0.0/24" in l for l in dnat)
+    # jamais un port de l'hôte comme destination de redirection
+    cibles = {int(m) for l in dnat for m in re.findall(r"to 10\.101\.0\.1:(\d+)", l)}
+    assert cibles == PORTS_PUITS
+    assert not (cibles & PORTS_HOTE)
+    # aucune redirection vers une autre adresse que le puits
+    assert all(re.search(r"to 10\.101\.0\.1:\d+$", l.strip()) for l in dnat)
+
+
+def test_nft_entree_limitee_aux_six_ports():
+    entree = re.search(r"chain entree \{(.*?)\n\t\}", NFT, re.S).group(1)
+    ports = set()
+    for l in entree.splitlines():
+        if "dport" in l and "accept" in l:
+            assert 'iifname "br-banc"' in l and "ip daddr 10.101.0.1" in l and "ip saddr 10.101.0.0/24" in l
+            assert "icmp" not in l
+            ports |= {int(p) for p in re.findall(r"\d+", l.split("dport", 1)[1].split("accept")[0])}
+    assert ports == PORTS_PUITS
+    assert re.search(r'iifname "br-banc" (counter )?drop', entree)
+    # la dernière règle jette tout le reste du pont
+    regles = [l.strip() for l in entree.splitlines() if l.strip().startswith("iifname")]
+    assert "drop" in regles[-1]
+
+
+def test_pont_isole_et_arp(tmp_path):
+    assert _prep(tmp_path).returncode == 0
+    voulu = (tmp_path / "run/secubox-sas-banc/sysctl.voulu").read_text().split()
+    assert "net.ipv4.conf.br-banc.arp_ignore=1" in voulu
+    assert "net.ipv4.conf.br-banc.arp_announce=2" in voulu
+    assert "net.ipv6.conf.br-banc.disable_ipv6=1" in voulu
+    # port du clone en mode isolated, via le hook
+    assert "lxc.net.0.script.up = /usr/share/secubox-sas-banc/hook-isole" in _lignes(CONFIG)
+    isole = (PKG / "sbin" / "secubox-sas-banc-isole").read_text()
+    assert "bridge link set dev" in isole and "isolated on" in isole
+    assert "sudo" in (PKG / "lxc" / "hook-isole").read_text()
+    sudoers = (PKG / "debian" / "secubox-sas-banc.sudoers").read_text()
+    assert "secubox-sas-banc ALL=(root) NOPASSWD: /usr/sbin/secubox-sas-banc-isole veth*" in sudoers
+    r = subprocess.run([str(PKG / "sbin" / "secubox-sas-banc-isole"), "eth0;rm"], capture_output=True, text=True)
+    assert r.returncode == 2
+
+
+def test_idmap_et_utilisateur_dedie():
+    cfg = _lignes(CONFIG)
+    assert "lxc.idmap = u 0 1325000 2000" in cfg and "lxc.idmap = g 0 1325000 2000" in cfg
+    post = (PKG / "debian" / "postinst").read_text()
+    assert "secubox-sas-banc:1325000:2000" in post and "root:1325000" not in post
+    assert "secubox-sas-banc veth br-banc" in post
+    unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
+    assert "User=secubox-sas-banc" in unite and "Delegate=yes" in unite
+    assert "AssertPathExists=/run/secubox-sas-banc/puits-pret" in unite
+    assert "User=root" not in unite
 
 
 def _prep(racine):
