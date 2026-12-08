@@ -145,6 +145,7 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return echec(err)
 	}
+	activerMarque(t)
 	autT, err := tcp("autre-tcp", p.Ports.Autre)
 	if err != nil {
 		return echec(err)

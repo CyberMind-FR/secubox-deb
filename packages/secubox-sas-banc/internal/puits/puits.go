@@ -70,6 +70,8 @@ type Puits struct {
 	ComposerUDP func() (net.PacketConn, error)
 	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
 	OrigDst func(net.Conn) (netip.AddrPort, error)
+	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
+	OrigUDP func(oob []byte) (netip.Addr, bool)
 
 	mu       sync.Mutex
 	etats    map[string]*etatPassage
@@ -91,6 +93,7 @@ type etatPassage struct {
 	resolutions int
 	lignes      int
 	c2          int           // échanges de flux de commande enregistrés (c2/)
+	c2g         *groupesC2    // tous les flux de commande, regroupés (sans plafond de comptage)
 	seul        chan struct{} // un relais à la fois
 	debit       *debit
 	jmu         sync.Mutex
@@ -128,6 +131,9 @@ func (p *Puits) init() {
 	}
 	if p.OrigDst == nil {
 		p.OrigDst = origDstSys
+	}
+	if p.OrigUDP == nil {
+		p.OrigUDP = origineMarque
 	}
 	if p.Debit <= 0 {
 		p.Debit = DebitMax

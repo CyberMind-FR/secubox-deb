@@ -34,6 +34,14 @@ table inet secubox_sas_banc {
 		oifname "br-banc" ip daddr != 10.101.0.0/24 counter drop
 	}
 
+	# TFTP (#4574) : UDP ne rend pas sa destination d'origine après redirection ; l'adresse est copiée dans la marque
+	# du paquet AVANT la redirection (priorité -150 < -120), le puits la lit (SO_RCVMARK). Seulement udp/69 du pont :
+	# la table locale (règle 0) livre le paquet redirigé avant toute règle fwmark, la marque ne route rien.
+	chain marque_tftp {
+		type filter hook prerouting priority -150; policy accept;
+		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 69 meta mark set ip daddr
+	}
+
 	chain redirection {
 		type nat hook prerouting priority -120; policy accept;
 		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 53 dnat ip to 10.101.0.1:15353

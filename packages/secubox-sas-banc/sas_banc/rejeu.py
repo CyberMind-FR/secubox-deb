@@ -72,10 +72,30 @@ def _quote(s: str) -> str:
     return "'" + s.replace("'", "'\\''") + "'"
 
 
-def script(info: dict) -> bytes:
+# Machine annoncée par `uname -m` selon le décor du sas telnet (table figée = Uname de internal/decor/decor.go de
+# secubox-sas-telnet). Le rejeu tourne sous le busybox de l'HÔTE (qemu-aarch64 sur gk6) : sans cela un robot qui lit
+# `uname -m` voyait aarch64 alors que la session avait vu, p. ex., m68k (#4574). Le décor vient de la session : il ne
+# sert que de CLÉ dans cette table, jamais de texte écrit dans le script.
+UNAME_DECOR = {"mips": "mips", "mipsel": "mips", "arm5": "armv5tejl", "arm6": "armv6l", "arm7": "armv7l",
+               "armv7": "armv7l", "aarch64": "aarch64", "x86": "i686", "ppc": "ppc", "sh4": "sh4", "m68k": "m68k"}
+UNAME_HOTE = ("aarch64", "x86_64", "armv7l", "armv8l")
+
+
+def _fonction_uname(decor) -> list[str]:
+    """Fonction shell `uname` (prioritaire sur l'applet busybox dans ash, `eval` compris) qui remplace la machine de
+    l'hôte par celle du décor ; [] si le décor est inconnu."""
+    m = UNAME_DECOR.get(decor) if isinstance(decor, str) else None
+    if m is None:
+        return []
+    sed = ";".join(f"s/{h}/{m}/g" for h in UNAME_HOTE)
+    return [f"uname() {{ command uname \"$@\" | sed '{sed}'; }}"]
+
+
+def script(info: dict, rep: str = REP) -> bytes:
     """Script `#!/bin/sh` du rejeu (détecté « sh » par le banc). Aucune commande n'est interprétée hors du clone."""
     lignes = ["#!/bin/sh", f"# rejeu de la session {info.get('session') or '?'} (secubox-sas-banc, #4574)",
-              f"R={REP}", 'mkdir -p "$R"', 't() { read u _ < /proc/uptime; echo "$u"; }']
+              f"R={rep}", 'mkdir -p "$R"', 't() { read u _ < /proc/uptime; echo "$u"; }',
+              *_fonction_uname(info.get("decor"))]
     for c in info["commandes"]:
         n = c["n"]
         lignes += [f'echo "{n} debut $(t)" >> "$R/journal"',
