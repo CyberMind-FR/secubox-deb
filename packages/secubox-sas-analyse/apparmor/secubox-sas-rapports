@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil ENFORCE du générateur de rapports PDF (#4574) : lit les mesures (sessions des leurres, historique et index
+# des charges, analyses, campagnes, rapports du banc), les polices ; n'écrit que sous rapports/. Aucun échantillon
+# lu, aucune clé, aucun réseau.
+#include <tunables/global>
+
+profile secubox-sas-rapports /usr/sbin/sbx-sas-rapports {
+  #include <abstractions/base>
+  #include <abstractions/python>
+
+  /usr/sbin/sbx-sas-rapports r,
+  /usr/bin/python3* rix,
+  /usr/lib/secubox/sas-analyse/ r,
+  /usr/lib/secubox/sas-analyse/** r,
+  deny /usr/lib/secubox/sas-analyse/** w,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/lib/python3.*/** r,
+  /usr/lib/@{multiarch}/** mr,
+  # Polices : DejaVu (texte) et Noto Color Emoji (repli des emoji).
+  /usr/share/fonts/truetype/dejavu/ r,
+  /usr/share/fonts/truetype/dejavu/*.ttf r,
+  /usr/share/fonts/truetype/noto/NotoColorEmoji.ttf r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  deny /etc/secubox/secrets/** rwklx,
+
+  /data/secubox/sas/echantillons/ r,
+  /data/secubox/sas/echantillons/index.json r,
+  /data/secubox/sas/echantillons/historique.jsonl r,
+  deny /data/secubox/sas/echantillons/*.zip rwklx,
+  /data/secubox/sas/sites/ r,
+  /data/secubox/sas/sites/*/ r,
+  /data/secubox/sas/sites/*/sessions.json r,
+  /var/lib/secubox-sas-telnet/hote/ r,
+  /var/lib/secubox-sas-telnet/hote/analyse.json r,
+  /data/secubox/sas/analyse/ r,
+  /data/secubox/sas/analyse/*.json r,
+  /var/lib/secubox-sas-analyse/ r,
+  /var/lib/secubox-sas-analyse/banc/ r,
+  /var/lib/secubox-sas-analyse/banc/rapports/ r,
+  /var/lib/secubox-sas-analyse/banc/rapports/*.json r,
+  /var/lib/secubox-sas-analyse/rapports/ r,
+  /var/lib/secubox-sas-analyse/rapports/** rw,
+  deny /data/** x,
+  owner /tmp/** rw,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/system/cpu/** r,
+}

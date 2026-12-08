@@ -75,6 +75,9 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 | `POST /banc/rapport` | compte de service `sas-banc` | `{echantillon\|session, evenement[, resume]}` : `banc_rapport` scellé, `origine` `banc-zip/1` ; `resume` = décomptes entiers `contacts`, `c2`, `catalogue`, `sortie_octets`, `etapes` (hors sceau), `attaques` facultatif, `analyse_resume` facultatif (couche analyste du banc, 0.1.19 : `verdict` imprimable ≤ 160 car. sans IPv4/IPv6 ni URL ni chevrons, `score` 0-100, `techniques` ≤ 20 `T####(.###)`, `categories` ≤ 10 nom → flux, `cves` ≤ 20 `CVE-AAAA-N…`, `kev` 0-20, `passage`, `premier`, `dernier` ; aucune URL reçue : liens NVD et ATT&CK bâtis par `banc_auto.lien_cve`/`lien_technique`) ; validé (422 sinon), rangé avec le site d'origine, retiré de la file, audité (#4574) |
 | `GET /banc/rapports/<sha256\|s-<id>>` | `require_jwt` | rapport reçu du banc ; `/resultats` porte `banc` (`en_file` ou `rapport` + résumé + lien) par empreinte (#4574) |
 | `GET /banc/auto` | `require_jwt` | analyseur automatique : file, curseur, rattrapage, derniers rapports de sessions rejouées (#4574) |
+| `GET /rapports` | `require_jwt` | fiches rangées (`jour`, `semaine`), rapports d'acteur en cache (`acteurs`) et `acteurs_eligibles` (#4574) |
+| `GET /rapports/fiche?periode=jour\|semaine&date=AAAA-MM-JJ` | `require_jwt` | PDF à jour, sinon demande déposée et `202 {etat: en_preparation}` ; date ni future ni de plus de 400 jours (#4574) |
+| `GET /rapports/acteur/<sha256\|campagne>.pdf` | `require_jwt` | rapport d'acteur ; 404 sans assez de matière, 202 pendant la génération (#4574) |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
 
@@ -185,3 +188,27 @@ file (geste d'administrateur, `require_jwt`) ; viser un échantillon hors file (
 trois de `ROUTES_PERMISES` (méthode et chemin exacts) ; rejouer un jeton (usage unique, une minute) ; dépasser 16 Kio
 par rapport ; écrire ailleurs que dans `banc/rapports/` ; agir sur une autre box (audience). Un rapport de banc est
 donc une indication, jamais une preuve : les verdicts de cette box (YARA, règles) n'en dépendent pas.
+
+## Rapports PDF (#4574)
+
+`sas_analyse/rapports_pdf.py` (rendu fpdf2, aspect Aurora sombre de secubox-metrics) et `rapports_depot.py` (dépôt) :
+
+- **Fiche du jour** et **fiche de la semaine** (7 jours finissant à la date donnée) : connexions, sessions shell, charges
+  captées, passages au banc, CVE KEV, comparés à la période précédente ; « En bref » ; cibles (catégories d'équipements
+  mesurées au banc) ; rythme par heure ou par jour ; acteurs (campagnes et charges) ; exploits les plus envoyés ;
+  techniques ATT&CK. La semaine ajoute les tendances et les campagnes apparues ou arrêtées (dernière session plus de
+  72 h avant la fin).
+- **Rapport d'acteur** (échantillon sha256 ou campagne) seulement s'il y a assez de matière : analyse du banc avec
+  techniques ou CVE, exploits reconnus par la base, ou agrégat de campagne avec analyse ou attaques. Verdict, score,
+  « ce qu'il attaque », techniques, conseils de protection dérivés des ports et équipements mesurés, références.
+- **Règles** : chaque phrase vient d'un gabarit et d'une mesure ; CVE → NVD et cve.org, techniques → attack.mitre.org ;
+  une signature absente de la base reste « à identifier » ; KEV seulement s'il est mesuré par le banc ; toute adresse
+  IPv4/IPv6 est masquée au point unique d'écriture (`normalize_text` de fpdf).
+- **Base d'exploits** : `sas_analyse/exploits.json`, copie de `secubox-sas-banc/sas_banc/exploits.json`, tenue
+  identique par test (comme les noms de techniques d'`analyste.py`).
+- **Polices** : DejaVu Sans (texte), Noto Color Emoji en repli pour les emoji en couleur (sans elle, emoji retirés).
+- **Génération hors de l'API** : `sbx-sas-rapports` (`secubox-sas-rapports.path` sur les demandes de l'API,
+  `secubox-sas-rapports-planifie.timer` à 23:55 : fiche du jour, et de la semaine le dimanche). Unité bornée à 400 Mo,
+  sans réseau, profil AppArmor `secubox-sas-rapports`. Rangement `/var/lib/secubox-sas-analyse/rapports/` :
+  `jour/` (30 gardés), `semaine/` (12), `acteurs/` (64 Mo, 200 fichiers au plus), `demandes/`.
+- À la main : `sbx-sas-rapports fiche jour 2026-12-08`, `sbx-sas-rapports acteur <clé>` (en `secubox-sas-analyse`).

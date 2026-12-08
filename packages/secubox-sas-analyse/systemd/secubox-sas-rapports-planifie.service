@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Fiche du jour (chaque soir) et de la semaine (le dimanche), puis rétention 30 jours / 12 semaines (#4574).
+[Unit]
+Description=SecuBox sas telnet — fiches PDF du jour et de la semaine
+
+[Service]
+Type=oneshot
+User=secubox-sas-analyse
+Group=secubox-sas-analyse
+SupplementaryGroups=secubox-sas-telnet
+AppArmorProfile=secubox-sas-rapports
+Environment=PYTHONDONTWRITEBYTECODE=1
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+# fpdf2 + police emoji (~100 Mo) : hors de l'API (MemoryMax=128M), ici seulement.
+MemoryMax=400M
+TimeoutStartSec=10min
+ExecStart=/usr/sbin/sbx-sas-rapports planifie
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox-sas-analyse/rapports
+NoExecPaths=/data /var/lib/secubox-sas-analyse
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027

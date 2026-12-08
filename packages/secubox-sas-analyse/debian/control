@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: secubox-sas-analyse
 Architecture: all
-Depends: ${misc:Depends}, secubox-sas-telnet (>= 0.7.0), python3 (>= 3.11), python3-cryptography, python3-yara, python3-fastapi, python3-uvicorn, file, upx-ucl, apparmor, adduser, secubox-core (>= 1.8.61)
+Depends: ${misc:Depends}, secubox-sas-telnet (>= 0.7.0), python3 (>= 3.11), python3-cryptography, python3-yara, python3-fastapi, python3-uvicorn, file, upx-ucl, apparmor, adduser, secubox-core (>= 1.8.61), python3-fpdf (>= 2.7), fonts-dejavu-core, fonts-noto-color-emoji
 Suggests: clamav
 Description: SecuBox sas telnet — analyse des échantillons collectés
  Analyse locale d'abord, rien ne sort : contenu des zips AES déchiffré en mémoire, passé à ClamAV (clamscan par
@@ -17,3 +17,6 @@ Description: SecuBox sas telnet — analyse des échantillons collectés
  Réputation par empreinte seulement (sha256 vers VirusTotal et MalwareBazaar, URL du chargeur vers URLhaus), clés
  dans /etc/secubox/secrets/, quotas de l'API publique et cache 24 h. L'envoi d'un échantillon (public) n'a lieu que
  sur demande d'un administrateur, réglage désactivé par défaut.
+ .
+ Rapports PDF (fpdf2) : fiche du jour, fiche de la semaine et rapport d'acteur menaçant, chaque phrase adossée à
+ une mesure ou à une référence (NVD, cve.org, MITRE ATT&CK), sans aucune adresse IP.

@@ -1,3 +1,18 @@
+secubox-sas-analyse (0.1.20-1~trixie1) trixie; urgency=medium
+
+  * Rapports PDF (fpdf2, aspect Aurora sombre) : fiche du jour, fiche de la semaine (tendances sur la semaine
+    précédente, campagnes apparues et arrêtées) et rapport d'acteur menaçant (échantillon ou campagne) quand le
+    banc a assez de matière. Phrases bâties par gabarits sur les mesures (sessions des leurres, charges, résumés
+    du banc), références NVD, cve.org et MITRE ATT&CK, signatures inconnues « à identifier », KEV seulement s'il
+    est mesuré, adresses IP masquées au point unique d'écriture. Base d'exploits de secubox-sas-banc copiée
+    (exploits.json, tenue identique par test). Génération hors de l'API par sbx-sas-rapports (unités
+    secubox-sas-rapports.path et secubox-sas-rapports-planifie.timer à 23:55, 400 Mo au plus, sans réseau,
+    profil AppArmor dédié) ; rétention 30 jours, 12 semaines, cache des rapports d'acteur borné à 64 Mo.
+    API : GET /rapports, /rapports/fiche, /rapports/acteur/<clé>.pdf (require_jwt, 202 pendant la génération).
+    Dépend de python3-fpdf, fonts-dejavu-core et fonts-noto-color-emoji (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 13:47:39 +0100
+
 secubox-sas-analyse (0.1.19-1~trixie1) trixie; urgency=medium
 
   * Couche analyste du banc : resume.analyse_resume facultatif (verdict, score, techniques ATT&CK, catégories
