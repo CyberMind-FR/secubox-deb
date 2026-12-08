@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Pièges DNS de dns-guard (#4591) : pose le drop-in Unbound 91-secubox-pieges.conf (fast_reload par secubox_unbound,
+# jamais `unbound-control reload` d'emblée) et la table nft `inet secubox_pieges_dns`, d'après /etc/secubox/dns-pieges.toml.
+# Root : il écrit /etc/unbound et nft. Déclenché par FICHIER (secubox-dns-pieges.path) et par minuterie, jamais par sudo :
+# l'API garde NoNewPrivileges. Confiné par le profil AppArmor « /usr/sbin/secubox-dns-pieges ». Exception au compte dédié
+# écrite dans .claude/RULES-CODE.md (même patron que secubox-dns-listes).
+[Unit]
+Description=SecuBox DNS Guard — pièges DNS des serveurs de commande (#4591)
+After=unbound.service nftables.service
+ConditionPathIsDirectory=/etc/unbound/unbound.conf.d
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-dns-pieges appliquer
+# Attente du verrou des listes DNS (≤ 10 min) + unbound-checkconf (≤ 10 min sur gk2) + fast_reload.
+TimeoutStartSec=30min
+Nice=10
+UMask=0022
+# audit.log appartient à secubox (0640) : CAP_DAC_OVERRIDE ; nft : CAP_NET_ADMIN. Rien d'autre.
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=256M
+StateDirectory=secubox-dns-pieges
+StateDirectoryMode=0755
+ReadWritePaths=/etc/unbound/unbound.conf.d -/etc/nftables.d -/var/lib/secubox-dns-listes/verrou -/var/log/secubox/audit.log

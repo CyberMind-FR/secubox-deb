@@ -926,6 +926,114 @@ async def sinkhole_ip_del(ip: str):
 
 
 # ============================================================================
+# Pièges DNS (#4591) : serveurs de commande connus redirigés vers l'enregistreur de la box
+# ============================================================================
+# Routes `def` (pool de fils) : lectures et écritures de fichiers, jamais dans la boucle. L'API n'écrit que le TOML (double
+# tampon) ; secubox-dns-pieges.path déclenche le ctl root qui pose Unbound et nft. Aucun sudo.
+
+try:
+    from . import pieges
+except ImportError:                                  # lancé hors paquet (tests, uvicorn api.main)
+    from api import pieges
+
+
+class PiegeEntree(BaseModel):
+    domaine: str = Field(..., max_length=253)
+    ports: List[int] = Field(..., min_length=1, max_length=pieges.MAX_PORTS)
+    source: str = Field("", max_length=pieges.MAX_TEXTE)
+    raison: str = Field("", max_length=pieges.MAX_TEXTE)
+
+
+def _acteur(user: Any) -> str:
+    s = str((user or {}).get("sub") or (user or {}).get("username") or "?") if isinstance(user, dict) else "?"
+    return re.sub(r"[^A-Za-z0-9_.@:-]", "_", s)[:64]
+
+
+def _pieges_audit(action: str, detail: str) -> None:
+    """Toute décision sur les pièges est auditée ; un audit impossible fait échouer la route (500), jamais en silence."""
+    pieges.audit(action, detail)
+
+
+def _pieges_vue() -> dict:
+    try:
+        cfg = pieges.lire_config()
+        erreur_cfg = None
+    except pieges.ErreurPiege as e:
+        cfg, erreur_cfg = {"reglages": dict(pieges.REGLAGES_DEFAUT), "pieges": []}, str(e)
+    etat = pieges.lire_json(pieges.ETAT, 256 * 1024)
+    applique = {p.get("domaine") for p in (etat or {}).get("pieges") or [] if isinstance(p, dict)}
+    return {"pieges": [{**p, "applique": p["domaine"] in applique} for p in cfg["pieges"]], "reglages": cfg["reglages"],
+            "erreur_config": erreur_cfg, "etat": etat, "ports_reserves": sorted(pieges.PORTS_RESERVES)}
+
+
+@app.get("/pieges", dependencies=[Depends(require_lecture)])
+def pieges_lister():
+    """Pièges déclarés, état de leur application (adresse du piège, garde nft, dernière erreur)."""
+    return _pieges_vue()
+
+
+@app.post("/pieges")
+def pieges_ajouter(entree: PiegeEntree, user=Depends(require_jwt)):
+    try:
+        cfg = pieges.lire_config()
+        nouveau = pieges.valider_piege({"domaine": entree.domaine, "ports": entree.ports, "source": entree.source,
+                                        "raison": entree.raison,
+                                        "ajoute": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        if any(p["domaine"] == nouveau["domaine"] for p in cfg["pieges"]):
+            raise HTTPException(status_code=409, detail="domaine déjà piégé")
+        cfg["pieges"].append(nouveau)
+        pieges.valider({"reglages": cfg["reglages"], "piege": cfg["pieges"]})
+    except pieges.ErreurPiege as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    _pieges_audit("piege-ajout", f"acteur={_acteur(user)} domaine={nouveau['domaine']} ports={','.join(map(str, nouveau['ports']))}"
+                                 f" source={nouveau['source'][:80]}")
+    pieges.ecrire_config(cfg)
+    return {"ok": True, "piege": nouveau, "application": "demandee"}
+
+
+@app.delete("/pieges/{domaine}")
+def pieges_retirer(domaine: str, user=Depends(require_jwt)):
+    try:
+        d = pieges.normaliser_domaine(domaine)
+        cfg = pieges.lire_config()
+    except pieges.ErreurPiege as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    reste = [p for p in cfg["pieges"] if p["domaine"] != d]
+    if len(reste) == len(cfg["pieges"]):
+        raise HTTPException(status_code=404, detail="domaine non piégé")
+    _pieges_audit("piege-retrait", f"acteur={_acteur(user)} domaine={d}")
+    pieges.ecrire_config({"reglages": cfg["reglages"], "pieges": reste})
+    return {"ok": True, "retire": d, "application": "demandee"}
+
+
+@app.post("/pieges/retablir")
+def pieges_retablir(user=Depends(require_jwt)):
+    """Retour arrière : la configuration précédente (validée) remplace la courante, puis est réappliquée."""
+    try:
+        cfg = pieges.retablir_config()
+    except pieges.ErreurPiege as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    _pieges_audit("piege-retablir", f"acteur={_acteur(user)} pieges={','.join(p['domaine'] for p in cfg['pieges'])}")
+    return {"ok": True, "pieges": [p["domaine"] for p in cfg["pieges"]], "application": "demandee"}
+
+
+@app.get("/pieges/appareils", dependencies=[Depends(require_lecture)])
+def pieges_appareils():
+    """Appareils qui ont touché un piège : « infection » s'ils ont tenté la connexion, « suspect » s'ils n'ont que résolu."""
+    if pieges.JOURNAL.exists() and not os.access(pieges.JOURNAL, os.R_OK | os.X_OK):
+        # Le groupe secubox-dns-pieges est donné au compte secubox par le postinst : un processus démarré avant ne l'a pas.
+        raise HTTPException(status_code=503, detail="journal des pièges illisible : le service qui sert cette API doit être "
+                                                    "redémarré pour prendre le groupe secubox-dns-pieges")
+    a = pieges.lire_appareils()
+    return {"appareils": a, "infections": sum(1 for x in a if x["niveau"] == "infection"), "total": len(a)}
+
+
+@app.get("/pieges/evenements", dependencies=[Depends(require_lecture)])
+def pieges_evenements(limit: int = Query(50, ge=1, le=500)):
+    return {"evenements": pieges.lire_evenements(limit)}
+
+
+# ============================================================================
 # Startup
 # ============================================================================
 

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# L'API dns-guard réécrit /etc/secubox/dns-pieges.toml (double tampon) : nouvelle application des pièges (#4591).
+[Unit]
+Description=SecuBox DNS Guard — pièges DNS modifiés (#4591)
+
+[Path]
+PathChanged=/etc/secubox/dns-pieges.toml
+Unit=secubox-dns-pieges.service
+
+[Install]
+WantedBy=paths.target

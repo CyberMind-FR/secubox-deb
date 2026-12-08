@@ -1,0 +1,217 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-dns-pieges-enregistreur — note chaque essai d'un appareil vers un serveur de commande piégé (#4591).
+
+Compte dédié `secubox-dns-pieges`, sans autre droit que CAP_NET_BIND_SERVICE (ports < 1024, ex. TCP/38). Deux entrées :
+  - TCP : écoute l'adresse LAN du piège (etat.json, écrit par le ctl root) sur les ports déclarés. Chaque connexion est
+    acceptée, au plus `octets_max` octets lus en `delai_s` secondes, puis fermée SANS RIEN RÉPONDRE ;
+  - DNS : suit le journal d'Unbound (`log-local-actions`) et retient les réponses `redirect` des noms piégés.
+Chaque événement va dans journal/evenements.jsonl (rotation par taille) et dans l'agrégat par appareil appareils.json ;
+la première occurrence de l'heure par (appareil, nom ou port) donne une ligne d'audit, écrite sur la SORTIE STANDARD que
+systemd ouvre en ajout sur /var/log/secubox/audit.log (le compte dédié n'a aucun droit sur le fichier).
+Aucun port n'est ouvert tant que la garde nft n'est pas posée (etat.json « nft » = « ok »)."""
+import asyncio
+import json
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, "/usr/lib/secubox/dns-guard")
+from api import pieges as P  # noqa: E402
+
+RELIRE_S = 30
+SAUVER_S = 5
+VOISINS_S = 30
+CONNEXIONS_MAX = 64
+RE_ACTION = re.compile(r"info: (?P<zone>\S+) (?P<action>[a-z_]+) (?P<client>[0-9a-fA-F:.]+)@\d+ (?P<qname>\S+) (?P<qtype>\S+) IN\s*$")
+MAC_RE = re.compile(r"^[0-9a-f]{2}(?::[0-9a-f]{2}){5}$")
+
+
+def journaliser(texte: str) -> None:
+    print(f"secubox-dns-pieges-enregistreur : {texte}", file=sys.stderr, flush=True)
+
+
+class Voisins:
+    """Table des voisins (adresse -> MAC), relue au plus toutes les 30 s (`ip -j neigh`, netlink, sans privilège)."""
+
+    def __init__(self):
+        self.table, self.lu = {}, 0.0
+
+    def mac(self, ip: str):
+        if time.monotonic() - self.lu > VOISINS_S:
+            self.lu = time.monotonic()
+            try:
+                r = subprocess.run(["ip", "-j", "neigh", "show"], capture_output=True, text=True, timeout=5, check=True)
+                self.table = {v.get("dst"): str(v.get("lladdr", "")).lower() for v in json.loads(r.stdout or "[]")
+                              if isinstance(v, dict) and MAC_RE.match(str(v.get("lladdr", "")).lower())}
+            except (OSError, ValueError, subprocess.SubprocessError) as e:
+                journaliser(f"table des voisins illisible : {e}")
+        return self.table.get(ip)
+
+
+def analyser_ligne(ligne: str, domaines: set):
+    """(client, nom piégé, qname, qtype) d'une ligne `log-local-actions` d'un nom piégé, sinon None."""
+    m = RE_ACTION.search(ligne)
+    if not m or m.group("action") != "redirect":
+        return None
+    zone = m.group("zone").lower().rstrip(".")
+    if zone not in domaines:
+        return None
+    return m.group("client"), zone, m.group("qname").lower().rstrip(".")[:253], m.group("qtype")[:16]
+
+
+class Enregistreur:
+    def __init__(self, registre=None, voisins=None, sortie_audit=sys.stdout):
+        self.registre = registre or P.Registre()
+        self.voisins = voisins or Voisins()
+        self.sortie_audit = sortie_audit
+        self.etat = {}
+        self.serveurs = []
+        self.ecoute = None                    # (ip4, ip6, ports) effectivement écoutés
+        self.recents = {}                     # client -> dernier nom piégé résolu (pour attribuer une connexion)
+        self.sem = asyncio.Semaphore(CONNEXIONS_MAX)
+
+    def pieges(self):
+        return self.etat.get("pieges") or []
+
+    def reglage(self, k):
+        return int((self.etat.get("reglages") or {}).get(k, P.REGLAGES_DEFAUT[k]))
+
+    def noter(self, ev: dict) -> None:
+        if self.registre.noter(ev):
+            d = " ".join(f"{k}={ev[k]}" for k in ("type", "client", "mac", "domaine", "qname", "port", "octets", "sha256")
+                         if ev.get(k) not in (None, ""))
+            try:
+                P.audit("piege-dns-essai", d, flux=self.sortie_audit)
+            except (OSError, ValueError) as e:
+                journaliser(f"audit non écrit : {e}")
+
+    def requete_dns(self, client: str, domaine: str, qname: str, qtype: str) -> None:
+        self.recents[client] = domaine
+        if len(self.recents) > P.APPAREILS_MAX:
+            self.recents.pop(next(iter(self.recents)))
+        self.noter({"type": "dns", "client": client, "mac": self.voisins.mac(client), "domaine": domaine,
+                    "qname": qname, "qtype": qtype})
+
+    async def connexion(self, lecteur: asyncio.StreamReader, ecrivain: asyncio.StreamWriter) -> None:
+        pair = ecrivain.get_extra_info("peername") or ("?", 0)
+        local = ecrivain.get_extra_info("sockname") or ("?", 0)
+        if self.sem.locked():                 # saturation : on ferme sans lire, l'essai est quand même noté
+            ecrivain.close()
+            self._noter_tcp(pair[0], local[1], b"", sature=True)
+            return
+        async with self.sem:
+            donnees = b""
+            fin = time.monotonic() + self.reglage("delai_s")
+            maxi = self.reglage("octets_max")
+            try:
+                while len(donnees) < maxi:
+                    reste = fin - time.monotonic()
+                    if reste <= 0:
+                        break
+                    bloc = await asyncio.wait_for(lecteur.read(maxi - len(donnees)), timeout=reste)
+                    if not bloc:
+                        break
+                    donnees += bloc
+            except (asyncio.TimeoutError, ConnectionError, OSError):
+                pass
+            finally:
+                ecrivain.close()              # aucune réponse, jamais
+                try:
+                    await asyncio.wait_for(ecrivain.wait_closed(), timeout=2)
+                except (asyncio.TimeoutError, ConnectionError, OSError):
+                    pass
+            self._noter_tcp(pair[0], local[1], donnees)
+
+    def _noter_tcp(self, client: str, port: int, donnees: bytes, sature: bool = False) -> None:
+        ev = {"type": "tcp", "client": client, "mac": self.voisins.mac(client), "port": int(port),
+              "domaine": P.domaine_du_port(self.pieges(), int(port), self.recents, client),
+              **P.empreinte(donnees, self.reglage("hex_max"))}
+        if sature:
+            ev["sature"] = True
+        self.noter(ev)
+
+    async def relire(self) -> None:
+        etat = P.lire_json(P.ETAT) or {}
+        self.etat = etat
+        voulu = None
+        if etat.get("nft") == "ok" and etat.get("ip4") and etat.get("pieges"):
+            ports = sorted({int(p) for x in etat["pieges"] for p in x.get("ports", []) if int(p) not in P.PORTS_RESERVES})
+            voulu = (etat["ip4"], etat.get("ip6"), tuple(ports))
+        if voulu == self.ecoute:
+            return
+        for s in self.serveurs:
+            s.close()
+        self.serveurs, self.ecoute = [], voulu
+        if not voulu:
+            journaliser("aucun port ouvert (pas de piège, ou garde nft absente)")
+            return
+        for adresse in (a for a in voulu[:2] if a):
+            for port in voulu[2]:
+                try:
+                    self.serveurs.append(await asyncio.start_server(self.connexion, host=adresse, port=port,
+                                                                    reuse_address=True, backlog=32))
+                except OSError as e:
+                    journaliser(f"écoute impossible sur {adresse} port {port} : {e}")
+        journaliser(f"écoute : {', '.join(a for a in voulu[:2] if a)} ports {', '.join(map(str, voulu[2]))}")
+
+
+def suivre_journal(boucle, enr: Enregistreur, arret: threading.Event) -> None:
+    """Fil à part : `journalctl -f` sur le journal d'Unbound (espace « dns » compris), relancé s'il s'arrête."""
+    while not arret.is_set():
+        try:
+            proc = subprocess.Popen(["journalctl", "--namespace=*", "-u", "unbound", "-f", "-n", "0", "-o", "cat"],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        except OSError as e:
+            journaliser(f"journalctl impossible : {e}")
+            arret.wait(30)
+            continue
+        try:
+            for ligne in proc.stdout:
+                if arret.is_set():
+                    break
+                domaines = {p.get("domaine") for p in enr.pieges()}
+                r = analyser_ligne(ligne, domaines) if domaines else None
+                if r:
+                    boucle.call_soon_threadsafe(enr.requete_dns, *r)
+        finally:
+            proc.kill()
+            proc.wait()
+        arret.wait(10)
+
+
+async def principal() -> None:
+    enr = Enregistreur()
+    boucle = asyncio.get_running_loop()
+    arret = threading.Event()
+    stop = asyncio.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        boucle.add_signal_handler(sig, stop.set)
+    threading.Thread(target=suivre_journal, args=(boucle, enr, arret), daemon=True).start()
+    dernier = 0.0
+    while not stop.is_set():
+        if time.monotonic() - dernier >= RELIRE_S:
+            dernier = time.monotonic()
+            await enr.relire()
+        try:
+            enr.registre.sauver()
+        except OSError as e:
+            journaliser(f"agrégat non écrit : {e}")
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=SAUVER_S)
+        except asyncio.TimeoutError:
+            pass
+    arret.set()
+    for s in enr.serveurs:
+        s.close()
+    enr.registre.sauver()
+
+
+if __name__ == "__main__":
+    asyncio.run(principal())

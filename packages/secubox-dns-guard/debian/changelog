@@ -1,3 +1,13 @@
+secubox-dns-guard (1.5.0-1~trixie1) trixie; urgency=medium
+
+  * Pièges DNS : les serveurs de commande connus (d'office ipv4update.st, TCP/38, robot de #4574) répondent
+    l'adresse LAN de la box (zone Unbound redirect, drop-in 91-secubox-pieges.conf posé par fast_reload) ;
+    l'enregistreur secubox-dns-pieges-enregistreur (compte dédié, AppArmor) note chaque requête et chaque connexion
+    par appareil sans jamais répondre ; table nft qui ferme ces ports à tout ce qui n'est ni LAN ni maillage ;
+    routes /pieges (lecture require_lecture, écritures require_jwt, double tampon et audit) et section de la page (ref #4591).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:22:32 +0100
+
 secubox-dns-guard (1.4.14-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E2 : pages traduites en en-US, en-GB, de-DE, es-ES, it-IT (ref #4368).

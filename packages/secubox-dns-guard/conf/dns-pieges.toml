@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Pièges DNS de secubox-dns-guard (#4591) : chaque domaine (et ses sous-domaines) répond l'adresse LAN de la box ; un
+# enregistreur note chaque requête et chaque connexion sur les ports déclarés. Écrit par l'API (double tampon, audit) :
+# préférer la page DNS Guard. Les ports réservés de la box sont refusés.
+
+[reglages]
+ipv6 = true
+octets_max = 4096
+delai_s = 5
+hex_max = 64
+
+[[piege]]
+domaine = "ipv4update.st"
+ports = [38]
+source = "bot.x86_64 sha 19688b23…, chargeur 6d6d0ae6…, #4574"
+raison = "serveur de commande d'un robot de type Mirai (TCP/38, pouls ~15 s)"
+ajoute = "2026-12-08T00:00:00Z"

@@ -3,6 +3,9 @@ set -e
 if [ "$1" = "remove" ]; then
     systemctl stop secubox-dns-guard.service || true
     systemctl disable secubox-dns-guard.service || true
+    # Pièges DNS (#4591) : unités arrêtées, drop-in Unbound et table nft retirés (fast_reload, verrou des listes).
+    systemctl stop secubox-dns-pieges.path secubox-dns-pieges.timer secubox-dns-pieges-enregistreur.service 2>/dev/null || true
+    /usr/sbin/secubox-dns-pieges retirer || echo "dns-guard : pièges DNS non retirés (secubox-dns-pieges retirer)" >&2
 fi
 # Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
 for _s in /usr/lib/secubox/dns-guard/maintscripts/*.prerm; do

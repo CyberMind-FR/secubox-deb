@@ -114,6 +114,7 @@ class Config:
     def __init__(self):
         self.zones: Dict[str, str] = {}                       # zone globale -> type (la première lue gagne, comme Unbound)
         self.zones_sources: set = set()                       # zones globales venues d'une SOURCE (les autres : contexte)
+        self.zones_contexte: set = set()                      # zones globales DÉCLARÉES par un fichier de contexte (#4591)
         self.ov_par_bloc: Dict[str, Dict[str, str]] = defaultdict(dict)   # bloc -> zone -> type (dérogations)
         self.ov_contexte: set = set()                         # zones dérogées par un fichier de CONTEXTE (TV) : jamais retirées
         self.vues: Dict[str, dict] = {}                       # nom -> {first, zones, fichier}
@@ -267,6 +268,8 @@ def _lire_flux(cfg: Config, nom_fichier: str, fh, est_source: bool, sources: set
                 if noms_derogation is not None:
                     raise ErreurListes(f"{ou} : zone déclarée après une dérogation")
                 zones_fichier.append(z)
+            if not est_source:
+                cfg.zones_contexte.add(z)
             if z not in cfg.zones:
                 cfg.zones[z] = sys.intern(m.group(2))
                 if est_source:
@@ -559,7 +562,10 @@ def compiler(sources: Iterable[Path], contexte: Iterable[Path]) -> Tuple[str, di
     # Seules les zones GLOBALES du contexte restent à leur fichier. Une zone d'une vue gardée (TV d'ad-guard) n'est pas une
     # zone globale : la retirer des candidats laissait doubleclick.net, adnxs.com… sans blocage pour tout appareil hors TV
     # (constaté sur gk2 le 2026-10-27). La vue, évaluée d'abord par Unbound, garde la main pour ses propres clients.
-    exclus = (set(cfg.zones) - cfg.zones_sources) | {"."}
+    # #4591 : un nom qu'un fichier de contexte déclare lui-même en zone GLOBALE (piège DNS de dns-guard, `redirect`) n'est
+    # jamais réémis dans le 92, même si une liste le bloque aussi : deux `local-zone` du même nom ne font qu'une zone chez
+    # Unbound (la première lue gagne, avec un avertissement « duplicate local-zone ») ; le fichier de contexte garde la main.
+    exclus = (set(cfg.zones) - cfg.zones_sources) | cfg.zones_contexte | {"."}
     references = cfg.ov_contexte
 
     def candidats():
