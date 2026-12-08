@@ -9,6 +9,14 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-08 (soir) — Analyste, PDF, collecte de second niveau, pièges DNS (ref #4574, #4591)
+
+- **sas-banc 0.8.0** (#4588) : couche d'analyste — exploits identifiés (exploits.json, CVE seulement si fondées, KEV CISA), techniques ATT&CK, impact. Mozi : 9 exploits, 4 CVE KEV.
+- **sas-analyse 0.1.20** (#4589) : fiches PDF du jour (23:55) et de la semaine (dimanche), rapport d'acteur. gk2 : `rapports/jour/2026-12-08.pdf` généré (44 Ko).
+- **sas-telnet 0.9.0** (#4590), gk2 + gk1 : collecte par rebond des robots nommés par un script chargeur (HTTP, TFTP, FTP anonyme) ; `secubox-sas-telnetctl importer <zip> --url` (zip AES lu en mémoire, ré-chiffré, `origine: manuel`, audit). Trois robots capturés à la main importés sur gk2 (bot.x86_64, bot.aarch64, bot.x86) ; rejeu du chargeur 6d6d0ae6 en file sur gk6, NON ENCORE PASSÉ.
+- **dns-guard 1.5.1 + core 1.8.62** (#4592, #4593), gk2 + gk1 : pièges DNS — `ipv4update.st` (C2 du robot, TCP/38) redirigé vers l'adresse LAN de la box, enregistreur confiné (requêtes DNS + connexions, sans réponse), section « appareils infectés probables ». Validé gk2 : dig → 192.168.1.200, connexion test 192.168.1.3:38 enregistrée et auditée (entrées de test, pas une infection). 1.5.0 échouait sur AppArmor (verrou sans w, chemins détachés).
+- Écart : `packages/secubox-waf-ng/sbx-actord` reconstruit localement entré dans #4593 par `commit -a`.
+
 ## 2026-12-08 — Banc simulateur gk6 : analyseur LXC automatique de chaque attaque, rattrapage des archives, gk1 (ref #4574)
 
 - PR #4575 à #4581 fusionnées. Le banc (secubox-sas-banc 0.4.2 → 0.6.0) crée et lance les clones LXC par le ctl root (userns non privilégiés interdits sur gk6), capture complète (tcpdump --immediate-mode), raisons de refus du puits, catalogue des charges déjà collectées, rejeu des sessions (nom `sh` contre la routine tueuse), flux C2 (4 Kio par connexion), contacts tirés du pcap, sortie de la charge (`sortie.txt`), `scenario.json` (format `secubox-sas-banc/scenario/1`, base d'une future interface pas à pas).
