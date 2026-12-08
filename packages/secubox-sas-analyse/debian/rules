@@ -12,6 +12,7 @@ override_dh_auto_test:
 
 override_dh_auto_install:
 	install -D -m 0755 sbin/sbx-sas-analyse $(R)/usr/sbin/sbx-sas-analyse
+	install -D -m 0755 sbin/secubox-sas-analysectl $(R)/usr/sbin/secubox-sas-analysectl
 	install -d $(R)/usr/lib/secubox/sas-analyse/sas_analyse $(R)/usr/lib/secubox/sas-analyse/api
 	install -m 0644 sas_analyse/*.py $(R)/usr/lib/secubox/sas-analyse/sas_analyse/
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-analyse/api/

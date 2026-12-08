@@ -143,6 +143,21 @@ garde ni par nginx (`proxy_buffering off`).
 Stockage : `/var/lib/secubox-sas-analyse/banc/file/<sha256>` (vide), `banc/rapports/<sha256>.json`.
 
 Autoriser la clé publique du banc (root, sur cette box ; clé imprimée par `secubox-sas-bancctl cle-file` sur gk6) :
-`openssl pkey -pubin -in banc.pub -outform DER -out p.der && install -d -m 0755 /etc/secubox-comptes-service/sas-banc
-&& install -m 0644 banc.pub /etc/secubox-comptes-service/sas-banc/$(sha256sum p.der | cut -d' ' -f1).pub`
-(dossiers et fichiers à root ; aucun verbe de ctl dédié dans cette version).
+`secubox-sas-analysectl banc-autoriser banc.pub` (ou `-` pour l'entrée standard). Le ctl lit 4 Kio au plus, refuse
+toute clé qui n'est pas une clé PUBLIQUE Ed25519, la recode, puis l'écrit atomiquement (temporaire `O_EXCL|O_NOFOLLOW`
+puis renommage par descripteurs) en `/etc/secubox-comptes-service/sas-banc/<kid>.pub`, l'emplacement que lit
+`secubox_core.compte_service` (kid = SHA-256 du DER SubjectPublicKeyInfo ; dossiers 0755 et fichier 0644 à root,
+ouverts sans suivre de lien ; 4 clés au plus). Chaque décision est écrite dans `audit.log` (`banc-autoriser`,
+`applique` | `deja` | `refuse`, le kid ou le motif, jamais la clé). Pas de redémarrage de l'API : la garde relit le
+dossier à la requête suivante. Retrait : supprimer le fichier `<kid>.pub` (geste root, non outillé).
+
+**Limite (rapport non lié à l'échantillon).** Le rapport reçu du banc n'est PAS lié cryptographiquement à l'échantillon
+envoyé : le jeton du compte `sas-banc` signe le corps de la requête, pas l'association « ce zip a donné ce rapport », et
+l'empreinte portée par `origine` est celle du zip du PASSAGE, resté sur le banc. Un gk6 compromis (clé privée du compte
+de service) PEUT donc : attribuer un rapport fabriqué à n'importe quel échantillon EN FILE (le rapport est validé
+contre le schéma `banc_rapport`, borné à 16 Kio, mais son contenu est celui que le banc déclare) et, ce faisant, le
+RETIRER de la file ; lire (télécharger en zip AES) les échantillons en file. Il NE PEUT PAS : mettre un échantillon en
+file (geste d'administrateur, `require_jwt`) ; viser un échantillon hors file (404) ; atteindre une autre route que les
+trois de `ROUTES_PERMISES` (méthode et chemin exacts) ; rejouer un jeton (usage unique, une minute) ; dépasser 16 Kio
+par rapport ; écrire ailleurs que dans `banc/rapports/` ; agir sur une autre box (audience). Un rapport de banc est
+donc une indication, jamais une preuve : les verdicts de cette box (YARA, règles) n'en dépendent pas.

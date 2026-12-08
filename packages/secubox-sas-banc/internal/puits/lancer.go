@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -48,11 +49,49 @@ func adresseEcoute(s string) (netip.Addr, error) {
 	return a, nil
 }
 
+// purgerTemporaires : retire les .tmp-clair-* et .tmp-zip-* laissés par un puits tué en plein relais (OOM, SIGKILL) ;
+// sans cela une charge resterait EN CLAIR sur l'hôte, hors de son zip (#4574, revue finale). Fichiers réguliers
+// seulement (Lstat : un lien est laissé tel quel, jamais suivi), dans passages/<id>/charges/.
+func (p *Puits) purgerTemporaires() int {
+	n := 0
+	if p.Etat == "" {
+		return 0
+	}
+	passages, err := os.ReadDir(filepath.Join(p.Etat, "passages"))
+	if err != nil {
+		return 0
+	}
+	for _, e := range passages {
+		if !e.IsDir() {
+			continue
+		}
+		d := filepath.Join(p.Etat, "passages", e.Name(), "charges")
+		if st, err := os.Lstat(d); err != nil || !st.IsDir() {
+			continue
+		}
+		fichiers, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		for _, f := range fichiers {
+			nom := f.Name()
+			if !strings.HasPrefix(nom, ".tmp-clair-") && !strings.HasPrefix(nom, ".tmp-zip-") {
+				continue
+			}
+			if f.Type().IsRegular() && os.Remove(filepath.Join(d, nom)) == nil {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 // Lancer : lie les 6 écouteurs (DNS udp+tcp, HTTP, HTTPS, FTP, TFTP, acceptant tcp+udp) sur Adresse SEULEMENT, puis
 // pose <Run>/puits-pret. Un seul échec : tout est refermé, rien n'est posé.
 func (p *Puits) Lancer() error {
 	p.init()
 	os.Remove(filepath.Join(p.Run, "puits-pret"))
+	p.purgerTemporaires()
 	a, err := adresseEcoute(p.Adresse)
 	if err != nil {
 		return err

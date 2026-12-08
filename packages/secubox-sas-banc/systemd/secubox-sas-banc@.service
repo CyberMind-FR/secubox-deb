@@ -12,7 +12,10 @@
 [Unit]
 Description=Clone éphémère du banc simulateur %i
 AssertPathExists=/run/secubox-sas-banc/puits-pret
-After=network.target
+# Jamais sans le puits (donc sans prep) : Requisite ne le démarre pas, BindsTo arrête le clone s'il tombe.
+Requisite=secubox-sas-banc-puits.service
+BindsTo=secubox-sas-banc-puits.service
+After=secubox-sas-banc-puits.service network.target
 
 [Service]
 Type=simple

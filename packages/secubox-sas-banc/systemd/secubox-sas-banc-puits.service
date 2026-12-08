@@ -9,15 +9,21 @@
 # capacité. Relais (GET, RETR, RRQ) vers des adresses publiques seulement : garde logicielle + IPAddressDeny noyau.
 [Unit]
 Description=SecuBox banc simulateur — puits et relais de téléchargement
-After=network-online.target
+# #4574 (revue finale) : jamais sans la table nft et br-banc ; s'arrête si prep tombe (redémarrage de nftables…).
+Requires=secubox-sas-banc-prep.service
+BindsTo=secubox-sas-banc-prep.service
+After=secubox-sas-banc-prep.service network-online.target
 Wants=network-online.target
+# Échec répété (pont absent…) : arrêt au bout de 5 essais en 10 min, au lieu d'une boucle de 5 s sans fin.
+StartLimitIntervalSec=600
+StartLimitBurst=5
 
 [Service]
 Type=simple
 User=secubox-sas-banc
 Group=secubox-sas-banc
 AppArmorProfile=sbx-banc-puits
-# br-banc (posé par secubox-sas-banc-prep) doit porter 10.101.0.1 avant de lier : sinon échec et nouvel essai.
+# br-banc (posé par secubox-sas-banc-prep.service) porte 10.101.0.1 avant que le puits ne lie.
 ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.101.0.1 -etat /var/lib/secubox-sas-banc -run /run/secubox-sas-banc
 ExecStopPost=/bin/rm -f /run/secubox-sas-banc/puits-pret
 Restart=on-failure

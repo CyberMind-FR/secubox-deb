@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4574 (revue finale) : réseau du banc posé à chaque démarrage — table nft inet secubox_sas_banc, pont br-banc
+# 10.101.0.1/24 sans IPv6, sysctls ARP. Ordre explicite : table nft → prep → puits → clone. Un redémarrage de
+# nftables.service (flush ruleset) arrête puis relance cette unité (PartOf) ; un rechargement la recharge
+# (ReloadPropagatedFrom). Le puits est lié (BindsTo) : prep en échec ⇒ puits arrêté ⇒ clone arrêté.
+# Le modèle LXC n'est PAS reconstruit ici (`secubox-sas-banc-prep` sans argument, geste d'installation).
+[Unit]
+Description=SecuBox banc simulateur — table nft et pont br-banc
+After=nftables.service network-pre.target
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/secubox-sas-banc-prep --reseau
+ExecReload=/usr/sbin/secubox-sas-banc-prep --reseau
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

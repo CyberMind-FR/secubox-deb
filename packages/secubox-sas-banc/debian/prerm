@@ -3,12 +3,19 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
+# Ordre (#4574, revue finale) : plus aucun nouveau passage (minuteur, demande, file), puis les clones vivants, puis les
+# captures tcpdump restées, puis l'API, le puits et prep. postrm ne retire table et pont qu'ensuite.
 set -e
 if [ -d /run/systemd/system ]; then
-    systemctl stop secubox-sas-banc-file.timer secubox-sas-banc-file.path secubox-sas-banc-file.service \
-      secubox-sas-banc-api.service 2>/dev/null || true
+    systemctl stop secubox-sas-banc-file.timer secubox-sas-banc-file.path 2>/dev/null || true
+    systemctl stop secubox-sas-banc-file.service 2>/dev/null || true
+    systemctl stop 'secubox-sas-banc@*.service' 2>/dev/null || true
+    if [ -x /usr/sbin/secubox-sas-bancctl ]; then
+      /usr/sbin/secubox-sas-bancctl captures-orphelines 2>/dev/null || true
+    fi
+    systemctl stop secubox-sas-banc-api.service 2>/dev/null || true
     systemctl stop secubox-sas-banc-puits.service 2>/dev/null || true
+    systemctl stop secubox-sas-banc-prep.service 2>/dev/null || true
 fi
-rm -f /run/secubox-sas-banc/puits-pret
 #DEBHELPER#
 exit 0

@@ -166,6 +166,23 @@ def test_preuve_echouee_pas_de_passage(banc, monkeypatch):
     assert not any(a["cmd"] == "lxc-copy" for a in banc.appels())
 
 
+def test_preuve_refaite_juste_avant_le_demarrage(banc, monkeypatch):
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    s0 = banc.sudo()
+    nom = "banc-" + dossier.name
+    preuves = [i for i, x in enumerate(s0) if x == ["preuve"]]
+    assert len(preuves) == 2 and preuves[1] < s0.index(["demarrer", nom])
+    # table tombée entre la première preuve et le démarrage : clone jamais démarré, détruit, rapport en erreur
+    monkeypatch.setenv("FAUX_PREUVE_ECHEC_N", "2")
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert r["erreur"] == "preuve_isolement" and r["clone_detruit"] is True
+    nom = "banc-" + r["id"]
+    s = banc.sudo()
+    assert ["demarrer", nom] not in s and ["detruire", nom] in s
+    assert ["audit", "banc_refus", r["id"], "preuve_isolement"] in s
+
+
 def test_diff_tmpfs_liste_fichiers_sha256(banc):
     dossier = passage.passer(banc.echantillon, 90, banc.c)
     f = {(x["zone"], x["chemin"]): x for x in json.loads((dossier / "rapport.json").read_text())["fichiers"]}

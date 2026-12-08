@@ -9,7 +9,7 @@ La config d'un clone est inscriptible par secubox-sas-banc : elle ne peut conten
   lxc.include = /usr/share/secubox-sas-banc/commun.conf   (obligatoire, exactement une fois)
   lxc.uts.name = <nom>        lxc.rootfs.path = dir: le modèle | overlay: modèle (couche basse) + delta du clone
   lxc.net.0.hwaddr = <MAC>    (facultatif)
-Lecture UNE seule fois par un descripteur ouvert sans suivre de lien (O_NOFOLLOW), fstat : fichier régulier ≤ 16 Kio.
+Lecture UNE seule fois : répertoire du clone ouvert O_DIRECTORY|O_NOFOLLOW, puis config par openat O_NOFOLLOW, fstat : fichier régulier ≤ 16 Kio.
 Toute autre clé, include absent ou multiple ⇒ refus (rc 1) et audit `banc_refus`. Le contenu d'une ligne refusée n'est
 JAMAIS recopié : seulement son numéro et sa clé si elle a la forme d'une clé lxc (sinon « cle illisible »).
 --copie DEST (unité secubox-sas-banc@) : les octets lus sont vérifiés puis publiés en DEST (0644, répertoire root hors de
@@ -37,10 +37,29 @@ class Refus(Exception):
 
 
 def lire(chemin):
+    # Revue finale #4574 : le RÉPERTOIRE du clone (banc-<id>, à secubox-sas-banc) est ouvert sans suivre de lien
+    # (O_DIRECTORY|O_NOFOLLOW, relatif à son parent root), puis la config par openat, elle aussi sans lien : un
+    # banc-<id> remplacé par un lien vers un autre arbre ne fait jamais lire à root une config hors du clone.
+    clone_dir = os.path.dirname(chemin)
+    parent, nom = os.path.dirname(clone_dir), os.path.basename(clone_dir)
+    if not nom or nom in (".", "..") or os.path.basename(chemin) in ("", ".", ".."):
+        raise Refus("chemin de config invalide")
     try:
-        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        pfd = os.open(parent or "/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    except OSError:
+        raise Refus("repertoire des clones inaccessible") from None
+    try:
+        dfd = os.open(nom, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=pfd)
+    except OSError:
+        raise Refus("repertoire du clone absent ou lien") from None
+    finally:
+        os.close(pfd)
+    try:
+        fd = os.open(os.path.basename(chemin), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=dfd)
     except OSError:
         raise Refus("config absente ou lien") from None
+    finally:
+        os.close(dfd)
     try:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode) or st.st_size > MAX:

@@ -1,3 +1,12 @@
+secubox-sas-analyse (0.1.15-1~trixie1) trixie; urgency=medium
+
+  * secubox-sas-analysectl banc-autoriser FICHIER|- (root) : clé publique Ed25519 du banc validée, recodée, écrite
+    atomiquement dans /etc/secubox-comptes-service/sas-banc/<kid>.pub (4 clés au plus), auditée (banc-autoriser).
+  * README : limite documentée, rapport du banc non lié à l'échantillon (ce qu'un banc compromis peut et ne peut
+    pas faire) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:00:00 +0100
+
 secubox-sas-analyse (0.1.14-1~trixie1) trixie; urgency=medium
 
   * Banc simulateur (#4574) : file d'échantillons TIRÉE par le banc. POST /banc/mettre-en-file (require_jwt, geste,

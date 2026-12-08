@@ -33,6 +33,12 @@ def opt(o):
 
 if nom == "sudo":
     verbe = args[2] if len(args) > 2 else ""
+    n_echec = os.environ.get("FAUX_PREUVE_ECHEC_N")
+    if verbe == "preuve" and n_echec:
+        cpt = D / "preuves"
+        n = int(cpt.read_text()) + 1 if cpt.exists() else 1
+        cpt.write_text(str(n))
+        sys.exit(1 if n == int(n_echec) else 0)
     sys.exit(1 if verbe in os.environ.get("FAUX_SUDO_ECHEC", "").split(",") else 0)
 if nom == "lxc-copy":
     if os.environ.get("FAUX_COPY_ECHEC"):

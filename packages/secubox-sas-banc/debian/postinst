@@ -25,17 +25,20 @@ if [ "$1" = "configure" ]; then
       if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
         apparmor_parser -r /etc/apparmor.d/sbx-banc-puits || echo "secubox-sas-banc : profil AppArmor du puits non chargé" >&2
         apparmor_parser -r /etc/apparmor.d/secubox-sas-banc-api || echo "secubox-sas-banc : profil de l'API non chargé" >&2
+        apparmor_parser -r /etc/apparmor.d/secubox-sas-banc-file || echo "secubox-sas-banc : profil de la file non chargé" >&2
       fi
       systemctl daemon-reload || true
-      systemctl enable secubox-sas-banc-puits.service || true
+      # #4574 (revue finale) : prep (table nft + br-banc, à chaque démarrage) puis puits, liés (BindsTo).
+      systemctl enable secubox-sas-banc-prep.service secubox-sas-banc-puits.service >/dev/null 2>&1 || true
+      if systemctl restart secubox-sas-banc-prep.service; then
+        systemctl restart secubox-sas-banc-puits.service || echo "secubox-sas-banc : puits non démarré" >&2
+      else
+        echo "secubox-sas-banc : table nft ou br-banc non posés (secubox-sas-banc-prep.service) : banc fermé" >&2
+      fi
       # #4574 : API locale, file (minuterie 5 min + demande de l'API). Sans clé ni [analyse] : le tour ne fait rien.
       systemctl enable --now secubox-sas-banc-api.service >/dev/null 2>&1 || echo "secubox-sas-banc : API non démarrée" >&2
       systemctl enable --now secubox-sas-banc-file.timer secubox-sas-banc-file.path >/dev/null 2>&1 || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
-      # Le puits ne lie que 10.101.0.1 : démarré seulement si br-banc la porte (secubox-sas-banc-prep).
-      if ip -4 addr show dev br-banc 2>/dev/null | grep -q 'inet 10\.101\.0\.1/'; then
-        systemctl restart secubox-sas-banc-puits.service || echo "secubox-sas-banc : puits non démarré" >&2
-      fi
     fi
 fi
 #DEBHELPER#

@@ -8,7 +8,7 @@
 # Jeton sas-banc signé par la clé privée remise par LoadCredential (jamais lue autrement). Sans clé : ne démarre pas.
 [Unit]
 Description=SecuBox banc simulateur — tour de la file d'échantillons
-After=network-online.target secubox-sas-banc-puits.service
+After=network-online.target secubox-sas-banc-prep.service secubox-sas-banc-puits.service
 ConditionPathExists=/etc/secubox-comptes-service-prive/sas-banc/sas-banc.pem
 
 [Service]
@@ -23,7 +23,33 @@ ExecStart=/usr/sbin/sbx-banc-file
 SuccessExitStatus=2
 TimeoutStartSec=10min
 Nice=10
-# sudo (secubox-sas-bancctl) et lxc-attach exigent NoNewPrivileges=no : mêmes droits que sbx-banc-passer.
+AppArmorProfile=secubox-sas-banc-file
+# Durcissement (#4574, revue finale). Le cgroup porte AUSSI les enfants root de sudo (secubox-sas-bancctl : nft list,
+# ip, tcpdump, secubox-sas-banc-detruire) et les processus lxc-attach, dont l'invité hérite des filtres seccomp.
+# NON posables, et pourquoi :
+#   NoNewPrivileges, CapabilityBoundingSet, RestrictSUIDSGID… côté exec : sudo et newuidmap/newgidmap sont setuid ;
+#     les enfants root de sudo ont besoin de CAP_NET_ADMIN/NET_RAW (preuve, tcpdump), SETUID/SETGID (tcpdump -Z),
+#     DAC_OVERRIDE/FOWNER (destruction d'un delta aux sous-identifiants du clone) ;
+#   RestrictNamespaces : lxc-attach entre dans l'espace utilisateur, réseau, montage du clone (setns) ;
+#   ProtectControlGroups, ProtectKernelTunables : lxc-attach place l'invité dans le cgroup délégué du clone ;
+#   MemoryDenyWriteExecute, SystemCallFilter, LockPersonality : hérités par l'invité via lxc-attach ; qemu-user
+#     (traduction à la volée) exige W+X et personality() ;
+#   PrivateNetwork : la file joint gk2 par le maillage, lxc-attach parle au clone par socket abstraite (espace réseau
+#     de l'hôte).
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox-sas-banc /run/secubox-sas-banc /data/lxc/sas-banc-clones /var/log/secubox
+ReadWritePaths=-/run/secubox-sas-bancctl -/run/secubox-sas-banc-verifie -/run/sudo
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictRealtime=yes
+# AF_NETLINK : nft et ip (preuve) ; AF_PACKET : tcpdump (capture-debut) ; AF_INET : gk2 par le maillage ; AF_UNIX :
+# D-Bus (systemctl), syslog de sudo, socket de commande LXC.
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK AF_PACKET
+# IP : le maillage seulement (box d'analyse 10.10.0.0/24). Les sockets Unix et AF_PACKET ne sont pas filtrés ici.
+IPAddressDeny=any
+IPAddressAllow=10.10.0.0/24
 UMask=0027

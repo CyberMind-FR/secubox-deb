@@ -1,3 +1,19 @@
+secubox-sas-banc (0.4.1-1~trixie1) trixie; urgency=medium
+
+  * Revue finale #4574 : root n'écrit plus « sysctl.voulu » dans /run/secubox-sas-banc (répertoire de
+    secubox-sas-banc) ; prep --reseau pose aussi /run/secubox-sas-bancctl et /run/secubox-sas-banc-verifie (root).
+  * secubox-sas-banc-prep.service (oneshot, RemainAfterExit, After/PartOf/ReloadPropagatedFrom nftables.service) :
+    table nft + br-banc + sysctls à chaque démarrage ; puits Requires/BindsTo prep, StartLimit 5/10 min ; clone
+    Requisite/BindsTo puits ; prep --suppression sans lxc-ls root. L'orchestrateur refait la preuve d'isolement
+    juste avant de démarrer le clone.
+  * prerm : arrêt de la file, des clones secubox-sas-banc@*, des captures (captures-orphelines), puis API, puits, prep.
+  * secubox-sas-banc-file.service durci : AppArmor enforce secubox-sas-banc-file, ProtectSystem=strict +
+    ReadWritePaths, PrivateDevices, IPAddressDeny=any + IPAddressAllow=10.10.0.0/24, RestrictAddressFamilies.
+  * Puits : purge des .tmp-clair-* et .tmp-zip-* au démarrage. verifie : répertoire du clone ouvert
+    O_DIRECTORY|O_NOFOLLOW, config par openat (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:00:00 +0100
+
 secubox-sas-banc (0.4.0-1~trixie1) trixie; urgency=medium
 
   * Banc simulateur HG-06 (#4574), tâche 5 : rapport de chaque passage, HoneyEvent banc_rapport scellé

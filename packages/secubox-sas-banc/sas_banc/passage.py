@@ -225,6 +225,11 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
     try:
         _ecrire_atomique(c.passage_courant, ident + "\n")
         clone.creer()
+        # Revue finale #4574 : la preuve est refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés
+        # pendant la création du clone) ; refus ⇒ clone jamais démarré, détruit par le finally.
+        if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
+            audit("banc_refus", ident, "preuve_isolement")
+            raise ErreurBanc("preuve_isolement")
         clone.demarrer()
         _copier(clone, octets)
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0

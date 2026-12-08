@@ -17,6 +17,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -433,5 +435,33 @@ func TestTFTPBoutEnBout(t *testing.T) {
 	l := attendreLignes(t, b.p, "p-tftp", 2)
 	if l[1].Proto != "tftp" || l[1].Verdict != "relaye" || l[1].Dest != "tftp.test/mips" || l[1].Octets != 1300 {
 		t.Fatalf("%+v", l)
+	}
+}
+
+// Revue finale #4574 : un puits tué en plein relais laisse .tmp-clair-* (charge EN CLAIR) et .tmp-zip-* ; Lancer les
+// purge, sans toucher aux zip finis ni suivre un lien.
+func TestLancerPurgeLesTemporaires(t *testing.T) {
+	var ch, cible string
+	nouveauBancAvec(t, "", func(b *banc) {
+		ch = filepath.Join(b.p.Etat, "passages", "20261208000000-deadbeef", "charges")
+		if err := os.MkdirAll(ch, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range []string{".tmp-clair-1", ".tmp-zip-2", "abc.zip"} {
+			os.WriteFile(filepath.Join(ch, n), []byte("x"), 0o640)
+		}
+		cible = filepath.Join(t.TempDir(), "hors")
+		os.WriteFile(cible, []byte("y"), 0o640)
+		os.Symlink(cible, filepath.Join(ch, ".tmp-clair-lien"))
+	})
+	m, _ := filepath.Glob(filepath.Join(ch, ".tmp-*"))
+	if len(m) != 1 || filepath.Base(m[0]) != ".tmp-clair-lien" {
+		t.Fatalf("temporaires restants : %v", m)
+	}
+	if _, err := os.Stat(filepath.Join(ch, "abc.zip")); err != nil {
+		t.Fatal("zip fini retiré")
+	}
+	if _, err := os.Stat(cible); err != nil {
+		t.Fatal("cible d'un lien touchée")
 	}
 }

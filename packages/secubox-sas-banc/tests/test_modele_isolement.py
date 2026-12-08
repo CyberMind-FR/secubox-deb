@@ -95,10 +95,14 @@ def test_nft_entree_limitee_aux_six_ports():
 
 def test_pont_isole_et_arp(tmp_path):
     assert _prep(tmp_path).returncode == 0
-    voulu = (tmp_path / "run/secubox-sas-banc/sysctl.voulu").read_text().split()
-    assert "net.ipv4.conf.br-banc.arp_ignore=1" in voulu
-    assert "net.ipv4.conf.br-banc.arp_announce=2" in voulu
-    assert "net.ipv6.conf.br-banc.disable_ipv6=1" in voulu
+    # Revue finale #4574 : root n'écrit plus rien dans /run/secubox-sas-banc (répertoire de secubox-sas-banc).
+    assert not (tmp_path / "run/secubox-sas-banc").exists()
+    prep = (PKG / "sbin" / "secubox-sas-banc-prep").read_text()
+    sysctls = re.search(r'^SYSCTLS="([^"]+)"', prep, re.M).group(1).split()
+    assert "net.ipv4.conf.br-banc.arp_ignore=1" in sysctls
+    assert "net.ipv4.conf.br-banc.arp_announce=2" in sysctls
+    assert "net.ipv6.conf.br-banc.disable_ipv6=1" in sysctls
+    assert "sysctl.voulu" not in prep.replace("« sysctl.voulu »", "")
     # port du clone en mode isolated, via le hook
     assert "lxc.net.0.script.up = /usr/share/secubox-sas-banc/hook-isole" in _lignes(CONFIG)
     isole = (PKG / "sbin" / "secubox-sas-banc-isole").read_text()
@@ -166,6 +170,20 @@ def _verifie(tmp_path, lignes):
     return r, audit.read_text() if audit.exists() else ""
 
 
+def test_verifie_refuse_repertoire_du_clone_en_lien(tmp_path):
+    # Revue finale #4574 : banc-<id> remplacé par un lien vers un arbre portant une config conforme ⇒ refus.
+    r, _ = _verifie(tmp_path, BASE)
+    assert r.returncode == 0
+    ailleurs = tmp_path / "ailleurs"
+    ailleurs.mkdir()
+    (ailleurs / "config").write_text("\n".join(BASE) + "\n")
+    lien = tmp_path / "clone2"
+    lien.symlink_to(ailleurs)
+    audit = tmp_path / "audit.log"
+    r = subprocess.run([str(VERIFIE), str(lien / "config"), "--audit", str(audit)], capture_output=True, text=True)
+    assert r.returncode == 1 and "repertoire du clone absent ou lien" in audit.read_text()
+
+
 BASE = [INC, "lxc.uts.name = banc", f"lxc.rootfs.path = overlay:{LOWER}:/data/lxc/sas-banc-clones/clone1/delta0",
         "lxc.net.0.hwaddr = 02:5a:54:00:00:01"]
 
@@ -208,3 +226,32 @@ def test_unite_verifie_en_root_avant_demarrage():
     assert "lxc.cgroup2.memory.max = 256M" not in (PKG / "lxc" / "config.in").read_text()
     assert "/usr/share/secubox-sas-banc/commun.conf" in (PKG / "lxc" / "config.in").read_text()
     assert "/usr/share/secubox-sas-banc/commun.conf" in (PKG / "debian" / "rules").read_text()
+
+
+def test_prep_reseau_seul_et_ordre_des_unites(tmp_path):
+    # Revue finale #4574 : --reseau ne construit pas le modèle ; prep (unité) → puits → clone, liés.
+    r = subprocess.run([str(PREP), "--reseau", "--essai", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert not (tmp_path / "data").exists() and not (tmp_path / "run").exists()
+    sd = PKG / "systemd"
+    prep = (sd / "secubox-sas-banc-prep.service").read_text()
+    for ligne in ("Type=oneshot", "RemainAfterExit=yes", "PartOf=nftables.service", "After=nftables.service",
+              "ExecStart=/usr/sbin/secubox-sas-banc-prep --reseau", "WantedBy=multi-user.target"):
+        assert ligne in prep
+    puits = (sd / "secubox-sas-banc-puits.service").read_text()
+    for ligne in ("Requires=secubox-sas-banc-prep.service", "BindsTo=secubox-sas-banc-prep.service",
+              "StartLimitBurst=5", "StartLimitIntervalSec=600"):
+        assert ligne in puits
+    assert re.search(r"^After=secubox-sas-banc-prep\.service", puits, re.M)
+    clone = (sd / "secubox-sas-banc@.service").read_text()
+    assert "BindsTo=secubox-sas-banc-puits.service" in clone and "Requisite=secubox-sas-banc-puits.service" in clone
+    prerm = (PKG / "debian" / "prerm").read_text()
+    ordre = ["secubox-sas-banc-file.timer", "'secubox-sas-banc@*.service'", "captures-orphelines",
+             "secubox-sas-banc-puits.service", "secubox-sas-banc-prep.service"]
+    assert [prerm.index(x) for x in ordre] == sorted(prerm.index(x) for x in ordre)
+    f = (sd / "secubox-sas-banc-file.service").read_text()
+    for ligne in ("AppArmorProfile=secubox-sas-banc-file", "ProtectSystem=strict", "IPAddressDeny=any",
+              "IPAddressAllow=10.10.0.0/24", "PrivateDevices=yes"):
+        assert ligne in f
+    aa = (PKG / "apparmor" / "secubox-sas-banc-file").read_text()
+    assert "complain" not in aa and "deny /var/lib/secubox-sas-banc/** x," in aa

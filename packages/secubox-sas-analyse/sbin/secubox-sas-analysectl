@@ -1,0 +1,48 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-sas-analysectl banc-autoriser FICHIER|- (#4574) : ROOT, reconnaît la clé publique Ed25519 du banc
+simulateur (compte de service sas-banc), écrite atomiquement dans /etc/secubox-comptes-service/sas-banc/<kid>.pub,
+auditée. Essai (tests) : SECUBOX_SAS_ANALYSE_ESSAI=<racine>, refusé sous root."""
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/secubox/sas-analyse")
+from sas_analyse import cle_banc  # noqa: E402
+
+
+def main(argv):
+    if len(argv) != 2 or argv[0] != "banc-autoriser":
+        print("usage : secubox-sas-analysectl banc-autoriser FICHIER|-", file=sys.stderr)
+        return 2
+    racine, uid = "/", 0
+    essai = os.environ.get("SECUBOX_SAS_ANALYSE_ESSAI")
+    if essai:
+        if os.geteuid() == 0:
+            print("mode essai refusé sous root", file=sys.stderr)
+            return 2
+        racine, uid = essai, os.geteuid()
+    elif os.geteuid() != 0:
+        print("root requis", file=sys.stderr)
+        return 1
+    try:
+        if argv[1] == "-":
+            pem = sys.stdin.buffer.read(cle_banc.TAILLE_MAX + 1)
+        else:
+            with open(argv[1], "rb") as f:
+                pem = f.read(cle_banc.TAILLE_MAX + 1)
+    except OSError as e:
+        print(f"lecture impossible : {e.strerror}", file=sys.stderr)
+        return 1
+    try:
+        resultat, kid = cle_banc.autoriser(pem, racine, uid)
+    except cle_banc.Refus as e:
+        print(f"refusé : {e}", file=sys.stderr)
+        return 1
+    print(f"clé {kid} {'déjà reconnue' if resultat == 'deja' else 'reconnue'} pour sas-banc (API non redémarrée)")
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))
