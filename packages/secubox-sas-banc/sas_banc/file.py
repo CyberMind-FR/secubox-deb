@@ -257,9 +257,22 @@ def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path 
     _ecrire_0400(p, brut)
     info = rj.lire_session(p)  # SessionInvalide si aucune commande
     texte = "\n".join(x["commande"] for x in info["commandes"])
+    cat, n = _tirer_catalogue(t, d, ident, texte)
+    return p, cat, n
+
+
+def _est_script(octets: bytes) -> bool:
+    """Échantillon script (chargeur shell) : shebang, ou texte sans octet nul."""
+    tete = octets[:4096]
+    return tete.startswith(b"#!") or (b"\0" not in tete and not tete.startswith(b"\x7fELF"))
+
+
+def _tirer_catalogue(t: Transport, d: Path, ident: str, texte: str) -> tuple[Path | None, int]:
+    """Charges collectées nommées par le texte (commandes rejouées ou script chargeur) → catalogue temporaire."""
     voulus = [(n, s) for n, s in t.catalogue().items() if _nomme(n, texte)][:CATALOGUE_TIRE_MAX]
     if not voulus:
-        return p, None, 0
+        return None, 0
+    d.mkdir(mode=0o700, exist_ok=True)
     cat = d / f"catalogue-{ident}"
     _vider(cat)
     cat.mkdir(mode=0o700)
@@ -274,7 +287,7 @@ def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path 
             continue
         _ecrire_0400(cat / nom, clair)
         n += 1
-    return p, cat, n
+    return cat, n
 
 
 def _nomme(nom: str, texte: str) -> bool:
@@ -315,9 +328,16 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
             _refuser(c, sha, "empreinte")
             return dict(bilan, etat="refuse", raison="empreinte")
         entrant = _ecrire_entrant(c, sha, clair)
+        cat = None
+        if _est_script(clair):  # #4574 : un chargeur rejoué reçoit les robots qu'il nomme, déjà collectés
+            try:
+                cat, bilan["catalogue"] = _tirer_catalogue(t, c.passages.parent / "entrants", sha[:16],
+                                                           clair[:256 * 1024].decode("utf-8", "replace"))
+            except Refus as e:
+                log.info("catalogue non tiré pour %s : %s", sha[:12], str(e)[:100])
         del clair, z
         try:
-            dossier = passer(entrant, chemins=c)
+            dossier = passer(entrant, chemins=c, catalogue=cat) if cat is not None else passer(entrant, chemins=c)
         except ErreurBanc as e:
             if e.raison in ("arch_inconnue", "echantillon_taille", "echantillon_invalide"):
                 _refuser(c, sha, e.raison)
@@ -325,6 +345,8 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
             return dict(bilan, etat="reporte", raison=e.raison)  # passage en cours, isolement non prouvé : plus tard
         finally:
             entrant.unlink(missing_ok=True)
+            if cat is not None:
+                _vider(cat)
         ev = rapport.ecrire(Path(dossier), site)
         t.rapport(rapport.enveloppe(sha, ev, rapport.resume(Path(dossier))))
         (Path(dossier) / "envoye").touch()

@@ -1,3 +1,9 @@
+secubox-sas-banc (0.8.1-1~trixie1) trixie; urgency=medium
+
+  * Un script chargeur en file (échantillon) reçoit désormais les robots déjà collectés qu'il nomme, comme une session rejouée ; avant, catalogue vide et téléchargements refusés (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 16:10:00 +0100
+
 secubox-sas-banc (0.8.0-1~trixie1) trixie; urgency=medium
 
   * Couche analyste (retour du propriétaire du 08/12 : « je ne vois rien de spécial ») : base d'exploits versionnée
