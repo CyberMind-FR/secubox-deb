@@ -9,6 +9,14 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-08 — Banc simulateur gk6 : analyseur LXC automatique de chaque attaque, rattrapage des archives, gk1 (ref #4574)
+
+- PR #4575 à #4581 fusionnées. Le banc (secubox-sas-banc 0.4.2 → 0.6.0) crée et lance les clones LXC par le ctl root (userns non privilégiés interdits sur gk6), capture complète (tcpdump --immediate-mode), raisons de refus du puits, catalogue des charges déjà collectées, rejeu des sessions (nom `sh` contre la routine tueuse), flux C2 (4 Kio par connexion), contacts tirés du pcap, sortie de la charge (`sortie.txt`), `scenario.json` (format `secubox-sas-banc/scenario/1`, base d'une future interface pas à pas).
+- Mise en file automatique sur gk2 (secubox-sas-analyse 0.1.16, `banc_auto = true`, 20 éléments au plus, retirés après 48 h s'ils ne sont pas traités) : échantillons ELF/scripts et sessions telnet avec commandes, de gk2 et des sites (gk1) ; sessions dépouillées (ni IP, ni mots de passe) ; dédoublonnage par rapport reçu et par script identique ; rattrapage des archives (`secubox-sas-analysectl banc-rattrapage`, lancé une fois par le postinst). Résumé du banc attaché à `<sha>.json` et `campagnes.json`, affiché dans Captures (waf-ng 1.76.33). secubox-core 1.8.61 : routes `/banc/session/<id>` et `/banc/catalogue` du compte `sas-banc`.
+- Déploiement : gk2 core 1.8.61, sas-analyse 0.1.16, waf-ng 1.76.33 ; gk6 core 1.8.61, sas-banc 0.6.0 ; gk1 core 1.8.60, sas-telnet 0.8.4. Clé du banc créée sur gk6 (`cle-file`), autorisée sur gk2 (`banc-autoriser`), API relancée ; `[analyse]` gk2 posé dans `/etc/secubox/sas-banc.toml` de gk6 (copie `.avant-analyse`). Tout audité.
+- VALIDATION : chaîne complète prouvée sur un échantillon (12013662…, rapport et résumé rangés sur gk2, 08/12 10:15). NON TESTÉE : rejeu d'une session tirée de la file automatique, affichage du résumé dans Captures, refus AppArmor éventuels des nouvelles règles.
+- Limites : le bot du loader 6d6d0ae6… est irrécupérable (serveur mort, jamais collecté) ; `.i` jamais collecté ; TFTP vers une IP littérale non relayé ; lignes strace `--- SIG` sans PID non filtrées ; uname aarch64 contre le décor m68k ; résumé hors du sceau HoneyEvent (v2 à prévoir) ; modes Réel/Hybride du leurre telnet laissés verrouillés.
+
 ## 2026-12-07 — Correctifs de sécurité déployés sur gk2 (ytsas, haproxy, eye-remote, sbxmitm)
 
 - PR #4508, #4510, #4511, #4512 fusionnées ; secubox-eye-remote 1.1.5, secubox-ytsas 0.8.18, secubox-haproxy 1.14.13,
