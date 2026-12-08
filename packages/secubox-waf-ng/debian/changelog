@@ -1,3 +1,11 @@
+secubox-waf-ng (1.76.35-1~trixie1) trixie; urgency=medium
+
+  * Captures : couche analyste du banc par échantillon et par campagne, verdict mesuré, agressivité /100, KEV,
+    équipements visés, puces CVE (NVD) et techniques ATT&CK (attack.mitre.org) dont les liens sont bâtis dans la
+    page depuis des identifiants revalidés ; catalogues en-US, en-GB, de-DE, es-ES, it-IT (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 13:25:52 +0100
+
 secubox-waf-ng (1.76.34-1~trixie1) trixie; urgency=medium
 
   * Captures : types d'attaque réels de la charge (banc) par échantillon et campagne (ref #4574).

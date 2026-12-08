@@ -2079,5 +2079,8 @@
   "captures.banc.en_file": "Prüfstand: in Warteschlange",
   "captures.banc.resume": "Prüfstand: {n} Lauf/Läufe, Ergebnis {i}, {c} Kontakt(e), {k} C2-Fluss/Flüsse, {g} Katalog-Nutzlast(en)",
   "captures.banc.attaques": "Angriffe der Nutzlast",
-  "captures.banc.etapes": "{e} wiederholte(r) Schritt(e), {o} Ausgabe-Byte(s)"
+  "captures.banc.etapes": "{e} wiederholte(r) Schritt(e), {o} Ausgabe-Byte(s)",
+  "captures.banc.score": "Aggressivität {s}/100",
+  "captures.banc.kev": "{n} CVE im KEV-Katalog",
+  "captures.banc.cibles": "angegriffene Geräte"
 }
