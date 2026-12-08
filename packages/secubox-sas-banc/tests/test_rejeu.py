@@ -131,3 +131,17 @@ def test_rejeu_sous_le_nom_sh():
     ctl = (PKG / "sbin/secubox-sas-bancctl").read_text()
     assert 'attacher "$1" invite "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x' in ctl
     assert 'ln -sfn "/usr/bin/qemu-$a-static" "$ROOTFS/usr/lib/banc/$a/sh"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
+
+
+def test_strace_signal_sans_pid_filtre():
+    txt = "--- SIGCHLD {si_signo=SIGCHLD, si_code=1, si_pid=31} ---\nok\n+++ exited with 0 +++\n"
+    assert rejeu.separer_strace(txt) == ("ok\n", 2)
+
+
+def test_catalogue_nom_entier_seulement():
+    from sas_banc.file import _nomme
+    assert _nomme("i", "wget http://h:1/i; chmod 777 i")
+    assert _nomme(".i", "wget http://h:1/.i")
+    assert not _nomme("i", "enable; config terminal; linuxshell")
+    assert not _nomme("i", "wget http://h/.i")
+    assert not _nomme("bot.arm", "wget http://h/bot.arm7")

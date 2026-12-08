@@ -247,7 +247,7 @@ def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path 
     _ecrire_0400(p, brut)
     info = rj.lire_session(p)  # SessionInvalide si aucune commande
     texte = "\n".join(x["commande"] for x in info["commandes"])
-    voulus = [(n, s) for n, s in t.catalogue().items() if n in texte][:CATALOGUE_TIRE_MAX]
+    voulus = [(n, s) for n, s in t.catalogue().items() if _nomme(n, texte)][:CATALOGUE_TIRE_MAX]
     if not voulus:
         return p, None, 0
     cat = d / f"catalogue-{ident}"
@@ -265,6 +265,12 @@ def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path 
         _ecrire_0400(cat / nom, clair)
         n += 1
     return p, cat, n
+
+
+def _nomme(nom: str, texte: str) -> bool:
+    """Le nom de charge apparaît comme mot entier (fin d'URL, argument), pas comme sous-chaîne : « i » ne doit pas
+    correspondre à chaque commande qui contient la lettre i."""
+    return re.search(r"(?<![A-Za-z0-9_.-])" + re.escape(nom) + r"(?![A-Za-z0-9_.-])", texte) is not None
 
 
 def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
