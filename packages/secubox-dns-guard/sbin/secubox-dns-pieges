@@ -1,0 +1,209 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-dns-pieges — applique les pièges DNS de dns-guard (#4591).
+
+  secubox-dns-pieges appliquer   relit /etc/secubox/dns-pieges.toml (entrée NON FIABLE : compte secubox), détecte l'adresse
+                                 LAN de la box, pose le drop-in Unbound 91-secubox-pieges.conf (unbound-checkconf, fast_reload,
+                                 retour arrière octet pour octet) puis la table nft `inet secubox_pieges_dns` (nft -c avant),
+                                 et note l'état dans /var/lib/secubox-dns-pieges/etat.json, que lit l'enregistreur.
+  secubox-dns-pieges retirer     retire le drop-in et la table (prerm, à la suppression du paquet)
+  secubox-dns-pieges etat        le dernier état noté
+
+Lancé par secubox-dns-pieges.service (root, profil AppArmor), déclenché par secubox-dns-pieges.path quand l'API change le
+TOML, et par une minuterie (l'adresse LAN peut changer). Un fichier identique n'est jamais réécrit ni rechargé.
+Codes : 0 appliqué ou inchangé ; 1 erreur (l'état précédent reste en place) ; 2 usage."""
+import contextlib
+import fcntl
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, "/usr/lib/secubox/dns-guard")
+from api import pieges as P  # noqa: E402
+from secubox_unbound import SystemeUnbound, poser_vue, retirer_vue  # noqa: E402
+
+NFT_BIN = "/usr/sbin/nft"
+DELAI_VERROU_S = 600
+
+
+class SystemePieges(SystemeUnbound):
+    MODULE = "dns-pieges"
+    ERREUR = P.ErreurPiege
+
+
+def _terminer(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
+@contextlib.contextmanager
+def _verrou_listes(delai_s: float = DELAI_VERROU_S):
+    """Le verrou des poses DNS (secubox_unbound.depot.VERROU) : jamais de rechargement pendant celui des listes ou d'une
+    pose à chaud d'ad-guard. Sans dépôt sur cette box : rien à exclure."""
+    try:
+        from secubox_unbound import depot  # noqa: PLC0415
+        fd = os.open(depot.VERROU, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except (ImportError, OSError):
+        yield True
+        return
+    try:
+        fin = time.monotonic() + delai_s
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > fin:
+                    yield False
+                    return
+                time.sleep(0.5)
+        yield True
+    finally:
+        os.close(fd)
+
+
+def _nft(args: list, delai: int = 30) -> tuple:
+    try:
+        r = subprocess.run([NFT_BIN, *args], capture_output=True, text=True, timeout=delai, check=False)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return False, str(e)
+    return r.returncode == 0, (r.stdout + r.stderr).strip()[-300:]
+
+
+def _table_presente() -> bool:
+    return _nft(["list", "table", "inet", P.TABLE_NFT])[0]
+
+
+def poser_nft(texte: str) -> str:
+    """nft -c sur le texte exact, puis nft -f, puis le fichier (rechargé au démarrage par /etc/nftables.conf). Identique et
+    table présente : rien. Refus : rien ne change."""
+    with contextlib.suppress(FileNotFoundError):
+        if P.NFT.read_text(encoding="utf-8") == texte and _table_presente():
+            return "inchange"
+    P.RACINE.mkdir(mode=0o755, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=P.RACINE, prefix=".nft-", suffix=".nft")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texte)
+        ok, sortie = _nft(["-c", "-f", tmp])
+        if not ok:
+            raise P.ErreurPiege("nft -c refuse la table : " + sortie)
+        ok, sortie = _nft(["-f", tmp])
+        if not ok:
+            raise P.ErreurPiege("nft -f a échoué : " + sortie)
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+    if P.NFT.parent.is_dir():
+        P.ecrire_atomique(P.NFT, texte, 0o644)
+    return "applique"
+
+
+def retirer_nft() -> None:
+    if _table_presente():
+        _nft(["delete", "table", "inet", P.TABLE_NFT])
+    with contextlib.suppress(FileNotFoundError):
+        P.NFT.unlink()
+
+
+def noter(etat: dict) -> dict:
+    etat = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **etat}
+    P.RACINE.mkdir(mode=0o755, exist_ok=True)
+    P.ecrire_atomique(P.ETAT, json.dumps(etat, ensure_ascii=False, indent=1, sort_keys=True), 0o644)
+    return etat
+
+
+def appliquer() -> int:
+    s = SystemePieges()
+    try:
+        cfg = P.lire_config()
+    except P.ErreurPiege as e:
+        s.audit("appliquer-refuse", str(e))
+        ancien = P.lire_json(P.ETAT) or {}
+        noter({**{k: ancien.get(k) for k in ("ip4", "ip6", "pieges", "reglages", "nft")}, "ok": False, "erreur": str(e)})
+        print(json.dumps({"ok": False, "erreur": str(e)}, ensure_ascii=False))
+        return 1
+    resume = [{"domaine": p["domaine"], "ports": p["ports"]} for p in cfg["pieges"]]
+    if not cfg["pieges"]:
+        with _verrou_listes() as libre:
+            if not libre:
+                s.audit("appliquer-differe", "verrou des listes DNS occupé")
+                return 1
+            r = retirer_vue(P.CONF_UNBOUND, s) if P.CONF_UNBOUND.exists() else "absent"
+        retirer_nft()
+        noter({"ok": True, "pieges": [], "reglages": cfg["reglages"], "ip4": None, "ip6": None, "nft": "absent",
+               "unbound": r, "erreur": None})
+        if r != "absent":
+            s.audit("appliquer", "aucun piège : drop-in et table retirés")
+        print(json.dumps({"ok": True, "pieges": 0}))
+        return 0
+    ip4, ip6, pref6 = P.detecter_adresses(cfg["reglages"]["ipv6"])
+    if not ip4:
+        msg = "aucune adresse LAN privée détectée : pièges non posés"
+        s.audit("appliquer-refuse", msg)
+        noter({"ok": False, "erreur": msg, "pieges": resume, "reglages": cfg["reglages"], "ip4": None, "ip6": None, "nft": None})
+        return 1
+    try:
+        texte = P.rendre_unbound(cfg, ip4, ip6)
+        with _verrou_listes() as libre:
+            if not libre:
+                raise P.ErreurPiege("verrou des listes DNS occupé (rechargement en cours) : nouvel essai à la minuterie")
+            r_unbound = poser_vue(P.CONF_UNBOUND, texte, s)
+    except (P.ErreurPiege, OSError) as e:
+        s.audit("appliquer-echec", f"unbound : {e}")
+        noter({"ok": False, "erreur": f"Unbound : {e}"[:300], "pieges": resume, "reglages": cfg["reglages"],
+               "ip4": ip4, "ip6": ip6, "nft": "ok" if _table_presente() else None})
+        print(json.dumps({"ok": False, "erreur": str(e)[:300]}, ensure_ascii=False))
+        return 1
+    try:
+        r_nft = poser_nft(P.rendre_nft(cfg, pref6))
+        nft_ok, err = "ok", None
+    except (P.ErreurPiege, OSError) as e:
+        # Le piège DNS reste posé (il protège), mais l'enregistreur n'ouvre AUCUN port sans la garde nft (« nft » != ok).
+        r_nft, nft_ok, err = "erreur", "erreur", f"nft : {e}"[:300]
+        s.audit("appliquer-echec", err)
+    etat = noter({"ok": err is None, "erreur": err, "pieges": resume, "reglages": cfg["reglages"], "ip4": ip4, "ip6": ip6,
+                  "prefixe6": pref6, "nft": nft_ok, "unbound": r_unbound})
+    if r_unbound != "inchange" or r_nft != "inchange":
+        s.audit("appliquer", f"pieges={','.join(p['domaine'] for p in cfg['pieges'])} adresse={ip4}"
+                             f"{' ' + ip6 if ip6 else ''} ports={','.join(map(str, P.tous_les_ports(cfg)))} "
+                             f"unbound={r_unbound} nft={r_nft}")
+    print(json.dumps({"ok": etat["ok"], "unbound": r_unbound, "nft": r_nft}, ensure_ascii=False))
+    return 0 if etat["ok"] else 1
+
+
+def retirer() -> int:
+    s = SystemePieges()
+    with _verrou_listes() as libre:
+        if not libre:
+            print("secubox-dns-pieges : verrou des listes DNS occupé", file=sys.stderr)
+            return 1
+        r = retirer_vue(P.CONF_UNBOUND, s) if P.CONF_UNBOUND.exists() else "absent"
+    retirer_nft()
+    s.audit("retirer", f"unbound={r}")
+    return 0
+
+
+def main(argv=None) -> int:
+    signal.signal(signal.SIGTERM, _terminer)
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args == ["etat"]:
+        print(json.dumps(P.lire_json(P.ETAT) or {"etat": "inconnu"}, ensure_ascii=False, indent=1))
+        return 0
+    if len(args) != 1 or args[0] not in ("appliquer", "retirer"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    if os.geteuid() != 0:
+        print("secubox-dns-pieges : à lancer en root (écrit /etc/unbound et nft)", file=sys.stderr)
+        return 2
+    return appliquer() if args[0] == "appliquer" else retirer()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

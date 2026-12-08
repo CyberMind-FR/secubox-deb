@@ -21,4 +21,14 @@ override_dh_auto_install:
 	install -D -m 644 composants/network-anomaly/debian/secubox-network-anomaly-collecte.timer debian/secubox-dns-guard/usr/lib/systemd/system/secubox-network-anomaly-collecte.timer
 	install -D -m 755 composants/network-anomaly/debian/postinst debian/secubox-dns-guard/usr/lib/secubox/dns-guard/maintscripts/network-anomaly.postinst
 	install -D -m 755 composants/network-anomaly/debian/prerm debian/secubox-dns-guard/usr/lib/secubox/dns-guard/maintscripts/network-anomaly.prerm
+	# Pièges DNS (#4591) : ctl root déclenché par fichier, enregistreur au compte dédié, profils AppArmor, TOML par défaut.
+	install -D -m 0755 sbin/secubox-dns-pieges debian/secubox-dns-guard/usr/sbin/secubox-dns-pieges
+	install -D -m 0755 sbin/secubox-dns-pieges-enregistreur debian/secubox-dns-guard/usr/sbin/secubox-dns-pieges-enregistreur
+	install -D -m 0644 debian/secubox-dns-pieges.service debian/secubox-dns-guard/usr/lib/systemd/system/secubox-dns-pieges.service
+	install -D -m 0644 debian/secubox-dns-pieges.path debian/secubox-dns-guard/usr/lib/systemd/system/secubox-dns-pieges.path
+	install -D -m 0644 debian/secubox-dns-pieges.timer debian/secubox-dns-guard/usr/lib/systemd/system/secubox-dns-pieges.timer
+	install -D -m 0644 debian/secubox-dns-pieges-enregistreur.service debian/secubox-dns-guard/usr/lib/systemd/system/secubox-dns-pieges-enregistreur.service
+	install -D -m 0644 apparmor/secubox-dns-pieges debian/secubox-dns-guard/etc/apparmor.d/secubox-dns-pieges
+	install -D -m 0644 apparmor/secubox-dns-pieges-enregistreur debian/secubox-dns-guard/etc/apparmor.d/secubox-dns-pieges-enregistreur
+	install -D -m 0644 conf/dns-pieges.toml debian/secubox-dns-guard/usr/share/secubox/dns-guard/dns-pieges.toml
 

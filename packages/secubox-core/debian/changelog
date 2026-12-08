@@ -1,3 +1,11 @@
+secubox-core (1.8.62-1~trixie1) trixie; urgency=medium
+
+  * secubox_unbound.listes : un nom qu'un fichier de contexte déclare en zone globale (piège DNS de dns-guard,
+    local-zone redirect) n'est jamais réémis dans 92-secubox-listes.conf, même si une liste le bloque : plus de
+    local-zone en double, le fichier de contexte garde la main (ref #4591).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:22:32 +0100
+
 secubox-core (1.8.61-1~trixie1) trixie; urgency=medium
 
   * compte de service sas-banc : deux routes GET fermées de plus pour l'analyseur automatique du banc,

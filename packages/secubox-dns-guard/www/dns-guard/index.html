@@ -133,6 +133,14 @@
     </div>
     <div class="note" data-i18n="note.sync">Les changements de sources, de liste blanche et d'exemption s'appliquent à la prochaine synchronisation.</div>
   </div>
+  <div class="pan" id="pieges"><h3><span data-i18n="pan.pieges">Pièges DNS — appareils infectés probables</span> <i id="pgNote"></i></h3>
+    <div id="pgEtat" class="vide">—</div>
+    <div class="scroll"><table><thead><tr><th data-i18n="col.niveau">Niveau</th><th data-i18n="col.appareil">Appareil</th><th class="opt">MAC</th><th data-i18n="col.essais">Essais</th><th data-i18n="col.requetes">Requêtes DNS</th><th data-i18n="col.derniere">Dernière vue</th><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.port">Port</th></tr></thead><tbody id="pgApp"></tbody></table></div>
+    <h3 style="font-size:.8rem;margin-top:8px"><span data-i18n="pan.pieges_liste">Domaines piégés</span> <i data-i18n="pan.pieges_liste.i">serveurs de commande connus</i></h3>
+    <div id="pgListe"></div>
+    <div class="rech"><input type="text" id="pgDom" placeholder="c2.exemple.test" autocomplete="off" spellcheck="false" aria-label="Domaine à piéger" data-i18n-attr="aria-label:pieges.aria_dom"><input type="text" id="pgPorts" placeholder="38" autocomplete="off" spellcheck="false" style="width:90px" aria-label="Ports TCP à écouter" data-i18n-attr="aria-label:pieges.aria_ports"><input type="text" id="pgSrc" placeholder="échantillon, n° d'issue" autocomplete="off" spellcheck="false" aria-label="Source du signalement" data-i18n-attr="aria-label:pieges.aria_src"><button type="button" data-act="pgadd" data-i18n="bouton.pgadd">+ Piéger</button></div>
+    <div class="note" data-i18n="note.pieges">Le domaine et ses sous-domaines répondent l'adresse LAN de la box ; chaque requête et chaque connexion sur les ports déclarés est notée, sans jamais répondre au robot. « Infection probable » : l'appareil a tenté la connexion ; « suspect » : il n'a fait que résoudre le nom.</div>
+  </div>
   <div class="note" id="pied" data-i18n="note.pied">Mesures lues sur la box. Pas de courbe sur 24 h : l'API ne fournit aucune série temporelle, rien n'est inventé. La gravité remplace le score, que l'API ne calcule pas. Les compteurs de requêtes viennent d'ad-guard (journée UTC).</div>
 </div></div>
 </main>
@@ -190,7 +198,10 @@
       stats:{blocklist_count:12,whitelist_count:2,pending_count:3,alerts_24h:A.length},
       sink:{ok:true,enabled:true,blocked:656704,ip_allowlist:1,ts:Math.floor(Date.now()/1000)-5400},
       sources:{sources:[{name:'stevenblack',enabled:true,kinds:['ads','tracking'],desc:'Liste unifiée pubs et pisteurs'},{name:'oisd-small',enabled:true,kinds:['ads'],desc:'Liste compacte de domaines publicitaires'},{name:'malware-domains',enabled:false,kinds:['malware'],desc:'Domaines de maliciels connus'}]},
-      wl:{domains:['mises-a-jour.exemple.test','cdn.exemple.test']},ips:{ips:['192.0.2.200']}};
+      wl:{domains:['mises-a-jour.exemple.test','cdn.exemple.test']},ips:{ips:['192.0.2.200']},
+      pg:{pieges:[{domaine:'c2.exemple.test',ports:[38],source:'démonstration',raison:'',applique:true}],etat:{ok:true,ip4:'192.0.2.1',nft:'ok'}},
+      pgApp:{infections:1,total:2,appareils:[{client:'192.0.2.14',mac:'02:00:00:00:00:0e',niveau:'infection',dernier:ilya(1),essais_tcp:212,requetes_dns:54,domaines:[['c2.exemple.test',266]],ports:[[38,212]]},
+        {client:'192.0.2.31',mac:null,niveau:'suspect',dernier:ilya(240),essais_tcp:0,requetes_dns:2,domaines:[['c2.exemple.test',2]],ports:[]}]}};
   }
 
   // ── Accès à l'API : mêmes en-têtes que l'ancienne page (Content-Type JSON + Bearer sbx_token) ──
@@ -208,8 +219,8 @@
   function charge(){
     if(DEMO){var d=demoData();for(var k in d)D[k]=d[k];rend();return Promise.resolve();}
     SANS_SESSION=false;
-    return Promise.all([lire('/status'),lire('/alerts?hours=24'),lire('/top-blocked?limit=10'),lire('/stats'),lire('/sinkhole/status'),lire('/sinkhole/sources'),lire('/sinkhole/whitelist'),lire('/sinkhole/ip-allowlist')]).then(function(r){
-      D.status=r[0];D.alerts=r[1]&&r[1].alerts||null;D.top=r[2];D.stats=r[3];D.sink=r[4];D.sources=r[5];D.wl=r[6];D.ips=r[7];rend();
+    return Promise.all([lire('/status'),lire('/alerts?hours=24'),lire('/top-blocked?limit=10'),lire('/stats'),lire('/sinkhole/status'),lire('/sinkhole/sources'),lire('/sinkhole/whitelist'),lire('/sinkhole/ip-allowlist'),lire('/pieges'),lire('/pieges/appareils')]).then(function(r){
+      D.status=r[0];D.alerts=r[1]&&r[1].alerts||null;D.top=r[2];D.stats=r[3];D.sink=r[4];D.sources=r[5];D.wl=r[6];D.ips=r[7];D.pg=r[8];D.pgApp=r[9];rend();
     });
   }
 
@@ -277,7 +288,7 @@
     // clients
     var cll=Object.keys(cl).map(function(k){return [k,cl[k]];}).sort(function(x,y){return y[1]-x[1];}).slice(0,8),cm=cll.length?cll[0][1]:1;
     el('clients').innerHTML=!al?'<div class="vide">'+esc(T("vide.session","Session requise."))+'</div>':cll.length?cll.map(function(c){return '<div class="ligne"><span class="n" style="text-align:left">'+esc(c[0])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*c[1]/cm)+'%;background:#2ecc71"></i></div></div>';}).join(''):'<div class="vide">'+esc(T("vide.clients","Aucun client identifié."))+'</div>';
-    rendSink();rendChk();
+    rendSink();rendChk();rendPieges();
     hauteur();
   }
 
@@ -293,6 +304,24 @@
     function puces(a,act,vide){return !a?'<div class="vide">—</div>':a.length?a.map(function(v){return '<span class="puce">'+esc(v)+'<button type="button" class="pt" data-act="'+act+'" data-v="'+esc(v)+'" aria-label="'+esc(T("puce.retirer","Retirer {v}",{v:v}))+'">✕</button></span>';}).join(''):'<div class="vide">'+esc(vide)+'</div>';}
     el('wl').innerHTML=puces(D.wl&&D.wl.domains,'wldel',T("vide.wl","Aucun domaine en liste blanche."));
     el('ips').innerHTML=puces(D.ips&&D.ips.ips,'ipdel',T("vide.ips","Aucun client exempté."));
+  }
+  // ── Pièges DNS (#4591) : appareils qui ont touché un serveur de commande piégé ──
+  function rendPieges(){
+    var p=D.pg,a=D.pgApp,et=p&&p.etat;
+    if(!p){el('pgEtat').innerHTML='<div class="vide">'+esc(T("session.requise","Aucune mesure : session requise."))+'</div>';}
+    else{el('pgEtat').innerHTML=!et?'<span class="tag" style="color:#ff9f1c">'+esc(T("pieges.non_applique","PAS ENCORE APPLIQUÉ"))+'</span>':
+      '<span class="tag" style="color:'+(et.ok?'#2ecc71':'#ff4d5e')+'">'+esc(et.ok?T("pieges.actif","ACTIF"):T("pieges.erreur","ERREUR"))+'</span> '+
+      (et.ip4?esc(T("pieges.adresse","réponse : {ip}",{ip:et.ip4+(et.ip6?' · '+et.ip6:'')})):'')+(et.erreur?'<div class="note">'+esc(et.erreur)+'</div>':'');}
+    el('pgNote').textContent=a?T("pieges.compte","{n} infection(s) probable(s) · {t} appareil(s)",{n:fmt(a.infections),t:fmt(a.total)}):'';
+    var L=a&&a.appareils||[];
+    el('pgApp').innerHTML=!a?'<tr><td colspan="8" class="vide">—</td></tr>':L.length?L.map(function(x){
+      var inf=x.niveau==='infection',d=(x.domaines||[])[0],po=(x.ports||[])[0];
+      return '<tr><td><span class="tag" style="color:'+(inf?'#ff4d5e':'#ff9f1c')+'">'+esc(inf?T("pieges.infection","INFECTION PROBABLE"):T("pieges.suspect","SUSPECT"))+'</span></td><td class="m">'+esc(x.client)+'</td><td class="m opt">'+esc(x.mac||'—')+'</td><td>'+N(x.essais_tcp)+'</td><td>'+N(x.requetes_dns)+'</td><td>'+esc(rel(x.dernier))+'</td><td class="m">'+esc(d?d[0]:'—')+'</td><td>'+esc(po?po[0]:'—')+'</td></tr>';
+    }).join(''):'<tr><td colspan="8" class="vide">'+esc(T("vide.pieges_app","Aucun appareil n'a touché un piège."))+'</td></tr>';
+    var P=p&&p.pieges||[];
+    el('pgListe').innerHTML=!p?'<div class="vide">—</div>':P.length?P.map(function(x){
+      return '<span class="puce" title="'+esc((x.source||'')+(x.raison?' — '+x.raison:''))+'">'+esc(x.domaine)+' · TCP '+esc((x.ports||[]).join(', '))+(x.applique?'':' · '+esc(T("pieges.en_attente","en attente")))+'<button type="button" class="pt" data-act="pgdel" data-v="'+esc(x.domaine)+'" aria-label="'+esc(T("puce.retirer","Retirer {v}",{v:x.domaine}))+'">✕</button></span>';
+    }).join(''):'<div class="vide">'+esc(T("vide.pieges","Aucun domaine piégé."))+'</div>';
   }
   function rendChk(){
     var c=D.chk,b=el('chk');
@@ -329,6 +358,13 @@
     else if(act==='wldel')demande(T("q.wldel","Retirer « {v} » de la liste blanche du puits ?",{v:v}),function(){ecrit('/sinkhole/whitelist/'+e(v),'DELETE',T("ok.wldel","Domaine retiré de la liste blanche."));});
     else if(act==='ipadd'){var i=el('ipIn').value.trim();if(!i)return;
       demande(T("q.ipadd","Exempter le client « {v} » (il contourne le puits) ?",{v:i}),function(){el('ipIn').value='';ecrit('/sinkhole/ip-allowlist?ip='+e(i),'POST',T("ok.ipadd","Client exempté."));});}
+    else if(act==='pgadd'){var pd=el('pgDom').value.trim(),pp=el('pgPorts').value.split(/[\s,;]+/).filter(Boolean).map(Number),ps=el('pgSrc').value.trim();if(!pd||!pp.length)return;
+      demande(T("q.pgadd","Piéger « {v} » (réponse : adresse de la box, ports TCP {p} enregistrés) ?",{v:pd,p:pp.join(', ')}),function(){
+        api('/pieges','POST',{domaine:pd,ports:pp,source:ps,raison:''}).then(function(r){
+          if(r.status===401||r.status===403){dit(T("msg.refus_session","Action refusée : session administrateur requise."),true);return;}
+          if(!r.ok){dit(T("msg.echec","Échec ({code}) : {detail}",{code:r.status,detail:(r.data&&(r.data.detail||r.data.error))||T("msg.erreur","erreur")}),true);return;}
+          el('pgDom').value='';el('pgPorts').value='';el('pgSrc').value='';dit(T("ok.pgadd","Piège ajouté ; application en cours."));setTimeout(charge,4000);});});}
+    else if(act==='pgdel')demande(T("q.pgdel","Retirer le piège « {v} » (le nom sera de nouveau résolu normalement) ?",{v:v}),function(){ecrit('/pieges/'+e(v),'DELETE',T("ok.pgdel","Piège retiré ; application en cours."),4000);});
     else if(act==='ipdel')demande(T("q.ipdel","Retirer l'exemption du client « {v} » ?",{v:v}),function(){ecrit('/sinkhole/ip-allowlist/'+e(v),'DELETE',T("ok.ipdel","Exemption retirée."));});
   }
   document.addEventListener('click',function(ev){
@@ -355,7 +391,7 @@
 
   function saisie(){
     var a=document.activeElement;if(a&&a.tagName==='INPUT')return true;
-    return !!(el('dom').value||el('wlIn').value||el('ipIn').value);
+    return !!(el('dom').value||el('wlIn').value||el('ipIn').value||el('pgDom').value||el('pgPorts').value||el('pgSrc').value);
   }
   el('rafraichir').addEventListener('click',function(){heure();charge();});
   var demarre=function(){heure();charge();};

@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Enregistreur des pièges DNS (#4591) : écoute l'adresse LAN du piège sur les ports déclarés (TCP/38 pour ipv4update.st),
+# lit au plus quelques Kio sans jamais répondre, et suit le journal d'Unbound pour les requêtes des noms piégés.
+# Compte dédié ; seule capacité : CAP_NET_BIND_SERVICE (ports < 1024). L'audit sort sur stdout, que systemd ouvre en
+# ajout sur /var/log/secubox/audit.log : le compte n'a aucun droit sur ce fichier.
+[Unit]
+Description=SecuBox DNS Guard — enregistreur des pièges DNS (#4591)
+After=network-online.target secubox-dns-pieges.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=secubox-dns-pieges
+Group=secubox-dns-pieges
+# Lit le journal d'Unbound (log-local-actions), comme secubox-ad-guard-dnsfeed.
+SupplementaryGroups=systemd-journal
+ExecStart=/usr/sbin/secubox-dns-pieges-enregistreur
+StandardOutput=append:/var/log/secubox/audit.log
+StandardError=journal
+Restart=on-failure
+RestartSec=10
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+MemoryMax=96M
+TasksMax=32
+# /var/lib/secubox-dns-pieges (root, ctl) et son sous-dossier journal au compte dédié, 0750 : lu par le groupe, auquel
+# l'API (compte secubox) est ajoutée par le postinst.
+StateDirectory=secubox-dns-pieges/journal
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

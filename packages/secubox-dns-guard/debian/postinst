@@ -4,6 +4,35 @@ if [ "$1" = "configure" ]; then
     systemctl daemon-reload
     systemctl enable secubox-dns-guard.service || true
     systemctl start secubox-dns-guard.service || true
+
+    # Pièges DNS (#4591) : compte dédié de l'enregistreur ; l'API (secubox) lit son journal par le groupe.
+    if ! getent passwd secubox-dns-pieges >/dev/null 2>&1; then
+        adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin secubox-dns-pieges >/dev/null
+    fi
+    if getent passwd secubox >/dev/null 2>&1; then
+        usermod -aG secubox-dns-pieges secubox || true
+    fi
+    # Configuration par défaut (ipv4update.st, TCP/38) posée une seule fois : ensuite elle appartient à l'API (double tampon).
+    if [ ! -e /etc/secubox/dns-pieges.toml ] && [ -d /etc/secubox ]; then
+        install -m 0644 /usr/share/secubox/dns-guard/dns-pieges.toml /etc/secubox/dns-pieges.toml
+        if getent passwd secubox >/dev/null 2>&1; then chown secubox:secubox /etc/secubox/dns-pieges.toml || true; fi
+    fi
+    if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+        for _p in secubox-dns-pieges secubox-dns-pieges-enregistreur; do
+            apparmor_parser -r "/etc/apparmor.d/$_p" \
+              || echo "dns-guard : profil AppArmor $_p non chargé (apparmor_parser -r /etc/apparmor.d/$_p)" >&2
+        done
+    fi
+    # Activation hors du test systemd (#3411 : image en chroot) ; démarrage seulement sur un système vivant. Le ctl tourne en
+    # tâche de fond (--no-block) : il attend le verrou des listes DNS et unbound-checkconf, jamais le postinst.
+    for _u in secubox-dns-pieges.path secubox-dns-pieges.timer secubox-dns-pieges-enregistreur.service; do
+        deb-systemd-helper enable "$_u" >/dev/null 2>&1 || true
+    done
+    if [ -d /run/systemd/system ]; then
+        systemctl start secubox-dns-pieges.path secubox-dns-pieges.timer 2>/dev/null || true
+        [ -d /etc/unbound/unbound.conf.d ] && systemctl start --no-block secubox-dns-pieges.service 2>/dev/null || true
+        systemctl restart secubox-dns-pieges-enregistreur.service 2>/dev/null || true
+    fi
 fi
 # Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
 for _s in /usr/lib/secubox/dns-guard/maintscripts/*.postinst; do

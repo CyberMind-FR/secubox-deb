@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de l'enregistreur des pièges DNS (#4591), exposé au LAN : il lit l'état posé par le ctl, écrit son
+# journal, lit le journal d'Unbound (journalctl) et la table des voisins (ip neigh). Aucun shell, aucun sudo, aucun secret,
+# aucune écriture hors de son dossier ; audit.log n'est atteint que par le descripteur ouvert par systemd (stdout).
+
+#include <tunables/global>
+
+/usr/sbin/secubox-dns-pieges-enregistreur {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  /usr/sbin/secubox-dns-pieges-enregistreur r,
+  /usr/bin/python3* rix,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+  /usr/lib/secubox/dns-guard/ r,
+  /usr/lib/secubox/dns-guard/api/ r,
+  /usr/lib/secubox/dns-guard/api/** r,
+
+  deny /etc/secubox/secrets/** r,
+  /var/lib/secubox-dns-pieges/ r,
+  /var/lib/secubox-dns-pieges/etat.json r,
+  /var/lib/secubox-dns-pieges/journal/ rw,
+  /var/lib/secubox-dns-pieges/journal/** rw,
+  /var/log/secubox/audit.log w,             # descripteur hérité de systemd (StandardOutput=append:)
+
+  /usr/bin/journalctl rix,
+  /var/log/journal/ r,
+  /var/log/journal/** r,
+  /run/log/journal/ r,
+  /run/log/journal/** r,
+  /etc/machine-id r,
+  /run/systemd/journal/** r,
+  @{PROC}/sys/kernel/random/boot_id r,
+  @{PROC}/@{pid}/** r,
+
+  /usr/bin/ip rix,
+  /usr/sbin/ip rix,
+  /bin/ip rix,
+  /sbin/ip rix,
+  /etc/iproute2/** r,
+  /usr/share/iproute2/** r,
+
+  capability net_bind_service,
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  network unix dgram,
+  network netlink raw,
+}
