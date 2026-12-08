@@ -34,6 +34,9 @@
 # NOM = banc-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_SAS_BANC_ESSAI=<racine>, refusé sous root.
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+# umask FIXE : hérité de l'appelant (0077 sous l'unité de la file), il donnait à lxc-copy une couche haute et une racine
+# en 0700, et l'init du clone (uid 1000) ne pouvait plus exécuter /bin/busybox (constaté sur gk6, #4574).
+umask 022
 R=""
 if [ -n "${SECUBOX_SAS_BANC_ESSAI:-}" ]; then
   [ "$(id -u)" -ne 0 ] || { echo "mode essai refusé sous root" >&2; exit 2; }

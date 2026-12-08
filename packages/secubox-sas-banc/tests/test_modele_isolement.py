@@ -258,3 +258,10 @@ def test_prep_reseau_seul_et_ordre_des_unites(tmp_path):
         assert ligne in f
     aa = (PKG / "apparmor" / "secubox-sas-banc-file").read_text()
     assert "complain" not in aa and "deny /var/lib/secubox-sas-banc/** x," in aa
+
+
+def test_ctl_umask_fixe_et_clones_traversables():
+    """gk6 (#4574) : umask hérité 0077 ⇒ racine du clone 0700 ; clones en 0750 ⇒ root du clone bloqué."""
+    ctl = (PKG / "sbin/secubox-sas-bancctl").read_text().splitlines()
+    assert "umask 022" in ctl and ctl.index("umask 022") < next(i for i, x in enumerate(ctl) if x.startswith("case "))
+    assert 'install -d -m 0751 "$LXCP/sas-banc-clones"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
