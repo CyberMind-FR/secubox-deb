@@ -122,3 +122,14 @@ def test_cle_d_un_autre_compte_refusee(cs, banc, tmp_path):
     _poser(d, autre)
     c = _client(cs)
     assert c.get("/banc/file", headers=_h(_j(cs, autre, "GET", "/banc/file"))).status_code == 401
+
+
+def test_routes_de_l_analyseur_automatique(cs, banc):
+    """Analyseur automatique (#4574) : session du sas et catalogue en GET seulement, identifiant de session strict."""
+    for ch in ("/banc/session/20261208T084240Z-82e97bf1b520", "/banc/catalogue"):
+        _j(cs, banc, "GET", ch)
+        with pytest.raises(ValueError):
+            _j(cs, banc, "POST", ch)
+    for ch in ("/banc/session/../file", "/banc/session/20261208T084240Z-82E97BF1B520", "/banc/catalogue/x"):
+        with pytest.raises(ValueError):
+            _j(cs, banc, "GET", ch)
