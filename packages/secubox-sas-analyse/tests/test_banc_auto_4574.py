@@ -332,3 +332,39 @@ def test_rapport_d_un_site_porte_le_site(client):
     assert c.post("/banc/rapport", content=json.dumps({"session": S1, "evenement": evenement()})).status_code == 200
     assert c.get("/banc/auto").json()["sessions"][S1]["site"] == "gk1"
     assert '"site": "gk1"' in (tmp / "audit.log").read_text()
+
+
+def test_campagne_rattachee_par_signature_du_script(tmp_path, monkeypatch):
+    """Sessions du même robot non rejouées (dédoublonnées) ou sorties de l'index : rattachées au passage du script
+    par sa signature, compté une seule fois par campagne (#4574)."""
+    banc = tmp_path / "etat" / "banc"
+    (banc / "rapports").mkdir(parents=True)
+    ev = evenement()
+    (banc / "rapports" / f"s-{S1}.json").write_bytes(h.canonique(ev))
+    (banc / "rapports" / f"s-{S1}.resume.json").write_text(json.dumps({"contacts": 3, "c2": 2}))
+    cmds = ["enable", "sh", "/bin/busybox wget"]
+    sig = banc_auto.signature([{"commande": x} for x in cmds])
+    (banc / "auto.json").write_text(json.dumps({"signatures": {sig: S1}}))
+    ana, ech, hote = tmp_path / "ana", tmp_path / "ech", tmp_path / "hote"
+    for d in (ana, ech, hote):
+        d.mkdir()
+    (hote / "analyse.json").write_text(json.dumps({
+        "sessions": [{"id": S2, "campagne": "c1", "commandes": cmds}, {"id": S3, "campagne": "c1", "commandes": cmds},
+                     {"id": S4, "campagne": "c1", "commandes": ["autre"]}],
+        "campagnes": [{"id": "c1", "sessions": 3}]}))
+    for k, v in (("ANALYSE", ana), ("ECHANTILLONS", ech), ("HOTE", hote), ("ETAT", tmp_path / "etat")):
+        monkeypatch.setattr(moteur, k, v)
+    moteur.suivre_campagnes([])
+    camp = json.loads((ana / "campagnes.json").read_text())["campagnes"][0]
+    assert camp["banc"]["passages"] == 1 and camp["banc"]["contacts"] == 3 and camp["banc"]["c2"] == 2
+
+
+def test_attaques_validees_et_agregees():
+    ok = [{"proto": "tcp", "port": 37215, "signature": "POST /ctrlt/DeviceUpgrade_1 HTTP/1.1", "flux": 40}]
+    assert banc_auto.attaques_valides(ok) == ok
+    assert banc_auto.attaques_valides([ok[0] | {"signature": "GET http://1.2.3.4/x"}]) is None
+    assert banc_auto.attaques_valides([ok[0] | {"signature": "x\n"}]) is None
+    assert banc_auto.attaques_valides([ok[0] | {"autre": 1}]) is None
+    assert banc_auto.attaques_valides(ok * 11) is None
+    b = banc_auto.agreger([{"t": "a", "attaques": ok}, {"t": "b", "attaques": ok + [ok[0] | {"port": 80, "flux": 5}]}])
+    assert b["attaques"][0] == ok[0] | {"flux": 80} and b["attaques"][1]["port"] == 80

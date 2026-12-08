@@ -458,8 +458,10 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   // Banc simulateur (#4574) : résumé du passage (échantillon) ou des passages (campagne), décomptes seuls.
   function bancTxt(b){if(!b)return null;if(b.etat==='en_file')return cree('div',null,'🧪 '+T("captures.banc.en_file","banc : en file"));
     var n=typeof b.passages==='number'?b.passages:1,iss=b.issue||Object.keys(b.issues||{}).join(', ')||'?';
-    return cree('div',null,'🧪 '+T("captures.banc.resume","banc : {n} passage(s), issue {i}, {c} contact(s), {k} flux C2, {g} charge(s) du catalogue",
-      {n:nb(n),i:iss,c:nb(b.contacts||0),k:nb(b.c2||0),g:nb(b.catalogue||0)})+(typeof b.etapes==='number'?' · '+T("captures.banc.etapes","{e} étape(s) rejouée(s), {o} octet(s) de sortie",{e:nb(b.etapes),o:nb(b.sortie_octets||0)}):''));}
+    var d=cree('div',null,'🧪 '+T("captures.banc.resume","banc : {n} passage(s), issue {i}, {c} contact(s), {k} flux C2, {g} charge(s) du catalogue",
+      {n:nb(n),i:iss,c:nb(b.contacts||0),k:nb(b.c2||0),g:nb(b.catalogue||0)})+(typeof b.etapes==='number'?' · '+T("captures.banc.etapes","{e} étape(s) rejouée(s), {o} octet(s) de sortie",{e:nb(b.etapes),o:nb(b.sortie_octets||0)}):''));var at=attaquesTxt(b.attaques);if(at)d.appendChild(at);return d;}
+  function attaquesTxt(a){if(!Array.isArray(a)||!a.length)return null;
+    return cree('div',null,'💥 '+T("captures.banc.attaques","attaques de la charge")+' : '+a.map(function(x){return x.proto+'/'+x.port+' '+x.signature+' ×'+nb(x.flux);}).join(' · '));}
   function rapportSoc(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return;var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch('/api/v1/sas-analyse/rapport/'+sha,{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
       if(!b){erreur(T("captures.ana.rapport_absent","Rapport SOC absent (prochain passage d'analyse)."));return;}

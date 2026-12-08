@@ -318,6 +318,25 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
 
 # --- Résumés des rapports reçus (vue Captures, campagnes) -------------------------------------------------------------
 RESUME_CLES = ("contacts", "c2", "catalogue", "sortie_octets", "etapes")
+#: types d'attaque réels de la charge (#4574) : groupes de flux sortants par port et première ligne de requête.
+ATTAQUES_MAX = 10
+_RE_SIGNATURE = re.compile(r"[\x20-\x7e]{1,120}")
+_RE_IPV4 = re.compile(r"(?<![0-9])[0-9]{1,3}(\.[0-9]{1,3}){3}(?![0-9])")
+
+
+def attaques_valides(x) -> list[dict] | None:
+    """Liste `attaques` du banc, validée champ par champ ; None si elle est mal formée (jamais d'adresse IP)."""
+    if not isinstance(x, list) or len(x) > ATTAQUES_MAX:
+        return None
+    out = []
+    for a in x:
+        if not (isinstance(a, dict) and set(a) == {"proto", "port", "signature", "flux"}
+                and a["proto"] in ("tcp", "udp") and type(a["port"]) is int and 0 <= a["port"] <= 65535
+                and type(a["flux"]) is int and 0 <= a["flux"] < 2**31 and isinstance(a["signature"], str)
+                and _RE_SIGNATURE.fullmatch(a["signature"]) and not _RE_IPV4.search(a["signature"])):
+            return None
+        out.append({k: a[k] for k in ("proto", "port", "signature", "flux")})
+    return out
 
 
 def resume(banc: Path, cle: str, lire_json) -> dict | None:
@@ -329,9 +348,12 @@ def resume(banc: Path, cle: str, lire_json) -> dict | None:
     out = {"etat": "rapport", "passage": r.get("session"), "t": r.get("t"), "issue": d.get("issue"),
            "appels": d.get("appels"), "flux": len(d.get("flux") or []), "charges": len(d.get("charges") or []),
            "zip_sha256": (r.get("origine") or {}).get("empreinte")}
-    res = lire_json(banc / "rapports" / f"{cle}.resume.json", {}, 4096)
+    res = lire_json(banc / "rapports" / f"{cle}.resume.json", {}, 8192)
     if isinstance(res, dict):
         out.update({k: res[k] for k in RESUME_CLES if isinstance(res.get(k), int)})
+        att = attaques_valides(res.get("attaques"))
+        if att:
+            out["attaques"] = att
         if isinstance(res.get("site"), str) and RE_SITE.fullmatch(res["site"]):
             out["site"] = res["site"]   # site d'origine de l'attaque (#4489), posé par la box d'analyse
     return out
@@ -348,5 +370,13 @@ def agreger(resumes: list[dict]) -> dict | None:
         for k in ("contacts", "c2", "catalogue", "charges", "flux"):
             if isinstance(r.get(k), int):
                 out[k] = out.get(k, 0) + r[k]
+    att: dict[tuple, int] = {}
+    for r in resumes:
+        for a in r.get("attaques") or []:
+            k = (a["proto"], a["port"], a["signature"])
+            att[k] = att.get(k, 0) + a["flux"]
+    if att:
+        out["attaques"] = [{"proto": k[0], "port": k[1], "signature": k[2], "flux": n}
+                           for k, n in sorted(att.items(), key=lambda kv: (-kv[1], kv[0]))[:ATTAQUES_MAX]]
     out["dernier"] = max((r.get("t") or "" for r in resumes), default=None)
     return out
