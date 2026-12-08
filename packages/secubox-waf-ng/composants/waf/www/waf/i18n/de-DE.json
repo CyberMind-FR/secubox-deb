@@ -2082,5 +2082,18 @@
   "captures.banc.etapes": "{e} wiederholte(r) Schritt(e), {o} Ausgabe-Byte(s)",
   "captures.banc.score": "Aggressivität {s}/100",
   "captures.banc.kev": "{n} CVE im KEV-Katalog",
-  "captures.banc.cibles": "angegriffene Geräte"
+  "captures.banc.cibles": "angegriffene Geräte",
+  "captures.p.rapports": "Berichte",
+  "captures.rap.note": "Tages- und Wochenblätter als PDF (jeden Abend um 23:55 abgelegt: 30 Tage, 12 Wochen) und ein ausführlicher Bericht pro Akteur, wenn der Prüfstand genug Material hat. Jede Zahl stammt aus einer Messung, jede CVE und Technik ist belegt; keine IP-Adresse.",
+  "captures.rap.prepa": "Bericht wird erstellt … neuer Versuch in 20 s.",
+  "captures.rap.long": "Bericht wird noch erstellt: in einigen Minuten erneut versuchen.",
+  "captures.rap.absent": "Bericht nicht verfügbar ({s}).",
+  "captures.rap.acteur": "PDF-Bericht",
+  "captures.rap.acteur_t": "Ausführlicher Akteursbericht: Urteil, Exploits, CVE, ATT&CK-Techniken, Schutzhinweise",
+  "captures.rap.jour": "Tagesblatt",
+  "captures.rap.semaine": "Wochenblatt",
+  "captures.rap.acteurs": "{n} Akteur(e) mit ausführlichem Bericht",
+  "captures.rap.archives_jour": "Archivierte Tage",
+  "captures.rap.archives_semaine": "Archivierte Wochen (Datum des letzten Tages)",
+  "captures.rap.aucune": "noch keine"
 }

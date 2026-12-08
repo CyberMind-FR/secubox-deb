@@ -86,3 +86,23 @@ def test_analyse_du_banc_4574():
     for k in ("captures.banc.score", "captures.banc.kev", "captures.banc.cibles"):
         for lg in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
             assert k in json.loads((WWW / "i18n" / f"{lg}.json").read_text(encoding="utf-8")), (k, lg)
+
+
+def test_rapports_pdf_4574():
+    """Fiches du jour et de la semaine, archives, bouton « Rapport PDF » des seuls acteurs qui ont assez de matière."""
+    assert 'id="rapports"' in PAGE and "aget('rapports')" in PAGE and "rapportsTab(r[3])" in PAGE
+    assert "boutonPdf(sha)" in PAGE and "boutonPdf(c.id)" in PAGE
+    bp = PAGE[PAGE.index("function boutonPdf("):PAGE.index("function boutonFiche(")]
+    assert "/^([0-9a-f]{64}|[0-9a-f]{16})$/.test(cle)" in bp and "!RAP.eligibles[cle]" in bp
+    fp = PAGE[PAGE.index("function fichePdf("):PAGE.index("function boutonPdf(")]
+    assert "periode!=='jour'&&periode!=='semaine'" in fp and "/^\\d{4}-\\d{2}-\\d{2}$/.test(d)" in fp
+    tel = PAGE[PAGE.index("function pdfTelecharger("):PAGE.index("function fichePdf(")]
+    assert "r.status===202" in tel and "essai<8" in tel and "Authorization" in tel and "innerHTML" not in tel
+    cles = ("captures.p.rapports", "captures.rap.note", "captures.rap.prepa", "captures.rap.long", "captures.rap.absent",
+            "captures.rap.acteur", "captures.rap.acteur_t", "captures.rap.jour", "captures.rap.semaine",
+            "captures.rap.acteurs", "captures.rap.archives_jour", "captures.rap.archives_semaine", "captures.rap.aucune")
+    for lg in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
+        cat = json.loads((WWW / "i18n" / f"{lg}.json").read_text(encoding="utf-8"))
+        for k in cles:
+            assert k in cat and cat[k].strip(), (k, lg)
+        assert cat["captures.rap.acteurs"].count("{n}") == 1 and cat["captures.rap.absent"].count("{s}") == 1
