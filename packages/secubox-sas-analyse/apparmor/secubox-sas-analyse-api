@@ -59,6 +59,12 @@ profile secubox-sas-analyse-api {
   /var/lib/secubox-sas-analyse/banc/file/* rw,
   /var/lib/secubox-sas-analyse/banc/rapports/ r,
   /var/lib/secubox-sas-analyse/banc/rapports/* rw,
+  # Analyseur automatique : sessions RÉDUITES en file (servies puis retirées), état du rattrapage (lecture).
+  /var/lib/secubox-sas-analyse/banc/sessions/ r,
+  /var/lib/secubox-sas-analyse/banc/sessions/* rw,
+  /var/lib/secubox-sas-analyse/banc/auto.json r,
+  # Catalogue des charges collectées (nom de fichier → sha256) pour le rejeu des sessions.
+  /data/secubox/sas/echantillons/historique.jsonl r,
   /data/secubox/sas/echantillons/*.zip r,
   /data/secubox/sas/sites/*/echantillons/*.zip r,
   /etc/secubox-comptes-service/ r,

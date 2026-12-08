@@ -67,9 +67,9 @@ def _ouvrir_racine(racine: str) -> int:
     return fd
 
 
-def audit(racine: str, resultat: str, valeur: str) -> None:
+def audit(racine: str, resultat: str, valeur: str, action: str = "banc-autoriser") -> None:
     ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "sas-analyse",
-                        "action": "banc-autoriser", "resultat": resultat, "valeur": valeur},
+                        "action": action, "resultat": resultat, "valeur": valeur},
                        ensure_ascii=False, separators=(",", ":"))
     chemin = os.path.join(racine, AUDIT)
     os.makedirs(os.path.dirname(chemin), mode=0o755, exist_ok=True)

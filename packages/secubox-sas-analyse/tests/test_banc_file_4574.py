@@ -53,7 +53,10 @@ def test_gardes_des_routes_du_banc():
     g = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
     for p in ("/banc/file", "/banc/echantillon/{sha}.zip", "/banc/rapport"):
         assert main.require_sas_banc in g[p] and require_jwt not in g[p], p
-    assert require_jwt in g["/banc/mettre-en-file"] and require_jwt in g["/banc/rapports/{sha}"]
+    for p in ("/banc/session/{ident}", "/banc/catalogue"):
+        assert main.require_sas_banc in g[p] and require_jwt not in g[p], p
+    assert require_jwt in g["/banc/mettre-en-file"] and require_jwt in g["/banc/rapports/{cle}"]
+    assert require_jwt in g["/banc/auto"]
 
 
 def test_routes_du_banc_refusees_sans_jeton():
@@ -75,7 +78,7 @@ def test_mise_en_file_geste_admin(client):
     assert c.post("/banc/mettre-en-file", json={"sha256": "a" * 64}, headers=GESTE).status_code == 404  # inconnu
     assert c.post("/banc/mettre-en-file", json={"sha256": SHA}, headers=GESTE).json() == {"etat": "en_file"}
     assert c.post("/banc/mettre-en-file", json={"sha256": SHA}, headers=GESTE).json() == {"etat": "deja_en_file"}
-    assert c.get("/banc/file").json() == {"file": [SHA]}
+    assert c.get("/banc/file").json() == {"file": [{"type": "echantillon", "id": SHA}]}
     assert "sas_banc_mise_en_file" in (tmp / "audit.log").read_text()
     assert c.get("/resultats").json()["resultats"][SHA]["banc"] == {"etat": "en_file"}
 
@@ -128,5 +131,5 @@ def test_rapport_mal_scelle_ou_invalide_refuse(client, abimer):
         corps["echantillon"] = "XYZ"
     r = c.post("/banc/rapport", content=json.dumps(corps))
     assert r.status_code in (400, 422)
-    assert c.get("/banc/file").json() == {"file": [SHA]}
+    assert c.get("/banc/file").json() == {"file": [{"type": "echantillon", "id": SHA}]}
     assert not (tmp / "etat/banc/rapports" / f"{SHA}.json").exists()

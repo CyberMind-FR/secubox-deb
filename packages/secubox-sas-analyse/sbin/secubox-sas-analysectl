@@ -3,19 +3,51 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""secubox-sas-analysectl banc-autoriser FICHIER|- (#4574) : ROOT, reconnaît la clé publique Ed25519 du banc
-simulateur (compte de service sas-banc), écrite atomiquement dans /etc/secubox-comptes-service/sas-banc/<kid>.pub,
-auditée. Essai (tests) : SECUBOX_SAS_ANALYSE_ESSAI=<racine>, refusé sous root."""
+"""secubox-sas-analysectl (ROOT), banc simulateur (#4574) :
+  banc-autoriser FICHIER|-   reconnaît la clé publique Ed25519 du banc (compte de service sas-banc), écrite
+                             atomiquement dans /etc/secubox-comptes-service/sas-banc/<kid>.pub, auditée.
+  banc-rattrapage            rejoue TOUTES les attaques archivées (sessions avec commandes, échantillons), de la plus
+                             ancienne : demande auditée, exécutée par le passage d'analyse (file bornée, rechargée au
+                             fil des passages, rapports déjà reçus sautés).
+Essai (tests) : SECUBOX_SAS_ANALYSE_ESSAI=<racine>, refusé sous root."""
 import os
+import pwd
+import subprocess
 import sys
 
 sys.path.insert(0, "/usr/lib/secubox/sas-analyse")
-from sas_analyse import cle_banc  # noqa: E402
+from sas_analyse import cle_banc, rattrapage  # noqa: E402
+
+USAGE = "usage : secubox-sas-analysectl banc-autoriser FICHIER|- | banc-rattrapage"
+
+
+def _rattrapage(racine: str, essai: bool) -> int:
+    uid = gid = None
+    if not essai:
+        try:
+            pw = pwd.getpwnam("secubox-sas-analyse")
+            uid, gid = pw.pw_uid, pw.pw_gid
+        except KeyError:
+            print("utilisateur secubox-sas-analyse absent", file=sys.stderr)
+            return 1
+    try:
+        r = rattrapage.demander(racine, os.environ.get("SUDO_USER") or "root", uid, gid)
+    except rattrapage.Refus as e:
+        print(f"refusé : {e}", file=sys.stderr)
+        return 1
+    if r == "deja_demande":
+        print("rattrapage déjà demandé : il sera pris au prochain passage d'analyse")
+        return 0
+    if not essai:
+        subprocess.run(["systemctl", "start", "--no-block", "secubox-sas-analyse.service"], check=False, timeout=30)
+    print("rattrapage demandé : toutes les attaques archivées repasseront au banc, la plus ancienne d'abord")
+    return 0
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] != "banc-autoriser":
-        print("usage : secubox-sas-analysectl banc-autoriser FICHIER|-", file=sys.stderr)
+    if not argv or argv[0] not in ("banc-autoriser", "banc-rattrapage") \
+            or len(argv) != (2 if argv[0] == "banc-autoriser" else 1):
+        print(USAGE, file=sys.stderr)
         return 2
     racine, uid = "/", 0
     essai = os.environ.get("SECUBOX_SAS_ANALYSE_ESSAI")
@@ -27,6 +59,8 @@ def main(argv):
     elif os.geteuid() != 0:
         print("root requis", file=sys.stderr)
         return 1
+    if argv[0] == "banc-rattrapage":
+        return _rattrapage(racine, bool(essai))
     try:
         if argv[1] == "-":
             pem = sys.stdin.buffer.read(cle_banc.TAILLE_MAX + 1)

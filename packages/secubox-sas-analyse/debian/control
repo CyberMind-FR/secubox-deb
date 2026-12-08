@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: secubox-sas-analyse
 Architecture: all
-Depends: ${misc:Depends}, secubox-sas-telnet (>= 0.7.0), python3 (>= 3.11), python3-cryptography, python3-yara, python3-fastapi, python3-uvicorn, file, upx-ucl, apparmor, adduser, secubox-core (>= 1.8.60)
+Depends: ${misc:Depends}, secubox-sas-telnet (>= 0.7.0), python3 (>= 3.11), python3-cryptography, python3-yara, python3-fastapi, python3-uvicorn, file, upx-ucl, apparmor, adduser, secubox-core (>= 1.8.61)
 Suggests: clamav
 Description: SecuBox sas telnet — analyse des échantillons collectés
  Analyse locale d'abord, rien ne sort : contenu des zips AES déchiffré en mémoire, passé à ClamAV (clamscan par

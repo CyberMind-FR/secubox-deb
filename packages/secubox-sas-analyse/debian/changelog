@@ -1,3 +1,23 @@
+secubox-sas-analyse (0.1.16-1~trixie1) trixie; urgency=medium
+
+  * Analyseur automatique du banc (sas_analyse/banc_auto.py), actif par défaut (banc_auto = true) : à chaque
+    passage, chaque échantillon collecté (ELF ou script) et chaque session du sas avec commandes sont mis en file,
+    le plus ancien d'abord, audités (sas_banc_mise_en_file_auto). File bornée (banc_auto_en_file = 20) rechargée à
+    mesure que le banc la consomme ; éléments automatiques non traités retirés après 48 h (audité). Sessions
+    envoyées RÉDUITES (début + commandes : ni adresse source, ni identifiants tentés, ni réponses). Scripts de
+    commandes identiques passés une seule fois ; rapports déjà reçus jamais redemandés.
+  * Rattrapage de toutes les attaques archivées : secubox-sas-analysectl banc-rattrapage (root, audité), et une
+    fois automatiquement à la montée de version (postinst, tant que banc/auto.json n'existe pas) ; curseur repris
+    au fil des passages.
+  * API : GET /banc/file rend [{type: echantillon|session, id}] ; GET /banc/session/<id> (en file seulement) et
+    GET /banc/catalogue (nom de charge → sha256) pour le compte sas-banc ; le zip d'une charge du catalogue est
+    servi tant qu'une session est en file ; POST /banc/rapport accepte {session, evenement[, resume]} et un résumé
+    de décomptes (contacts, c2, catalogue, sortie_octets, etapes), contrat HoneyEvent inchangé ; GET /banc/auto
+    (require_jwt). Résumé du banc rattaché à <sha256>.json et aux campagnes (campagnes.json).
+  * Routes maillées :8799 : /banc/session/<id> et /banc/catalogue. Depends : secubox-core (>= 1.8.61) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:53:15 +0100
+
 secubox-sas-analyse (0.1.15-1~trixie1) trixie; urgency=medium
 
   * secubox-sas-analysectl banc-autoriser FICHIER|- (root) : clé publique Ed25519 du banc validée, recodée, écrite

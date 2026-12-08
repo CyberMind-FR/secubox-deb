@@ -23,3 +23,12 @@ vt_par_jour = 500
 vt_par_passage = 20
 abuse_par_passage = 60
 urls_par_echantillon = 5
+
+# Analyseur automatique du banc simulateur (#4574) : chaque échantillon collecté (ELF ou script) et chaque session du
+# sas avec commandes sont mis en file pour le banc (gk6), qui les tire par le maillage. Les sessions partent RÉDUITES
+# (commandes seules, sans adresse source ni identifiants). false : seule la mise en file manuelle reste.
+banc_auto = true
+# Éléments automatiques en file au plus (la file est rechargée à chaque passage, à mesure que le banc la consomme).
+banc_auto_en_file = 20
+# Un élément automatique non traité après ce délai (heures) est retiré de la file (refusé par le banc, banc arrêté).
+banc_auto_expiration_h = 48

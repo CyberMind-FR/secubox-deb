@@ -18,11 +18,15 @@
                     de l'empreinte) ; auditée ; exécutée par sbx-sas-analyse qui relit le réglage.
 Banc simulateur (#4574) — modèle TIRÉ par le banc (gk6), cette box n'écrit jamais sur lui :
   POST /banc/mettre-en-file  geste d'administrateur (require_jwt, X-SBX-Geste: 1) : met en file un échantillon déjà
-                             connu (sha256) ; aucune mise en file automatique.
-  GET  /banc/file            empreintes en attente        } compte de service Ed25519 `sas-banc` (méthode + chemin
-  GET  /banc/echantillon/<sha256>.zip  zip « infected »  } exact, jeton à usage unique, clé privée sur le banc),
-  POST /banc/rapport         événement banc_rapport scellé } publiées sur l'écouteur maillé :8799 seulement.
-  GET  /banc/rapports/<sha256>  rapport reçu (require_jwt) ; /resultats porte `banc` par empreinte.
+                             connu (sha256). Analyseur automatique : sas_analyse.banc_auto (passage d'analyse) met en
+                             file chaque échantillon et chaque session avec commandes, file bornée, rattrapage.
+  GET  /banc/file            éléments en attente [{type: echantillon|session, id}]   } compte de service Ed25519
+  GET  /banc/echantillon/<sha256>.zip  zip « infected » (en file, ou au catalogue    } `sas-banc` (méthode + chemin
+                             d'une session en file)                                  } exact, jeton à usage unique,
+  GET  /banc/session/<id>    session RÉDUITE (début + commandes) en file seulement   } clé privée sur le banc),
+  GET  /banc/catalogue       charges collectées par nom de fichier → sha256          } publiées sur l'écouteur
+  POST /banc/rapport         événement banc_rapport scellé (+ résumé de décomptes)   } maillé :8799 seulement.
+  GET  /banc/rapports/<sha256|s-<id>>  rapport reçu (require_jwt) ; /resultats porte `banc` par empreinte.
 Cette API ne lit jamais de clé : elles ne sont passées qu'au passage d'analyse (LoadCredential).
 """
 from __future__ import annotations
@@ -40,7 +44,7 @@ from pydantic import BaseModel
 from secubox_core.auth import require_jwt, require_lecture
 from secubox_core.compte_service import garde_compte_service
 
-from sas_analyse import honeyevent
+from sas_analyse import banc_auto, honeyevent
 
 #: #4574 : le banc simulateur tire la file et renvoie ses rapports par le maillage.
 require_sas_banc = garde_compte_service("sas-banc")
@@ -286,19 +290,54 @@ def _connu(sha: str) -> Path | None:
     return None
 
 
-def _en_file(sha: str) -> bool:
-    return (_banc() / "file" / sha).is_file()
+def _en_file(cle: str) -> bool:
+    p = _banc() / "file" / cle
+    return p.is_file() and not p.is_symlink()
 
 
-def _etat_banc(sha: str) -> dict | None:
-    """Champ `banc` du résultat par empreinte : en file, ou rapport reçu (résumé) ; None sinon."""
-    r = _json(_banc() / "rapports" / f"{sha}.json", None, 64 * 1024)
-    if isinstance(r, dict) and isinstance(r.get("donnees"), dict):
-        d = r["donnees"]
-        return {"etat": "rapport", "passage": r.get("session"), "t": r.get("t"), "issue": d.get("issue"),
-                "appels": d.get("appels"), "zip_sha256": (r.get("origine") or {}).get("empreinte"),
-                "lien": f"/api/v1/sas-analyse/banc/rapports/{sha}"}
-    return {"etat": "en_file"} if _en_file(sha) else None
+def _etat_banc(cle: str) -> dict | None:
+    """Champ `banc` d'un échantillon (ou d'une session) : en file, ou rapport reçu (résumé) ; None sinon."""
+    r = banc_auto.resume(_banc(), cle, _json)
+    if r is not None:
+        return r | {"lien": f"/api/v1/sas-analyse/banc/rapports/{cle}"}
+    return {"etat": "en_file"} if _en_file(cle) else None
+
+
+RE_SESSION = banc_auto.RE_SESSION
+RE_CLE = re.compile(r"[0-9a-f]{64}|s-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}")
+CATALOGUE_MAX = 2000
+NOM_CHARGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+RESUME_MAX = 2**31
+
+
+def _catalogue() -> dict[str, str]:
+    """Nom de fichier demandé par le chargeur (fin de l'URL) → sha256 d'une charge COLLECTÉE et connue ici. Le plus
+    récent l'emporte ; borné."""
+    out: dict[str, str] = {}
+    try:
+        fd = os.open(ECHANTILLONS / "historique.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return out
+    with os.fdopen(fd, "rb") as f:
+        for i, brut in enumerate(f):
+            if i >= 50000:
+                break
+            try:
+                d = json.loads(brut)
+            except ValueError:
+                continue
+            if not isinstance(d, dict) or not isinstance(d.get("sha256"), str) or not SHA.fullmatch(d["sha256"]):
+                continue
+            nom = str(d.get("url") or "").split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+            if NOM_CHARGE.fullmatch(nom) and ".." not in nom:
+                out.pop(nom, None)
+                out[nom] = d["sha256"]
+    out = {n: s for n, s in out.items() if _connu(s) is not None}
+    return dict(list(out.items())[-CATALOGUE_MAX:])
+
+
+def _sessions_en_file() -> bool:
+    return any(n.startswith("s-") for n in banc_auto.en_file(_banc()))
 
 
 def _ecrire_atomique(p: Path, b: bytes) -> None:
@@ -340,22 +379,50 @@ def banc_mettre_en_file(d: MiseEnFile, request: Request, utilisateur=Depends(req
 
 @app.get("/banc/file", dependencies=[Depends(require_sas_banc)])
 def banc_file():
-    """Empreintes en attente, la plus ancienne d'abord (aucun paramètre : le jeton ne lie que le chemin)."""
+    """Éléments en attente, le plus ancien d'abord : [{type: echantillon|session, id}] (aucun paramètre : le jeton ne
+    lie que le chemin)."""
     d = _banc() / "file"
     try:
         noms = [(e.stat(follow_symlinks=False).st_mtime, e.name) for e in os.scandir(d)
-                if SHA.fullmatch(e.name) and e.is_file(follow_symlinks=False)]
+                if RE_CLE.fullmatch(e.name) and e.is_file(follow_symlinks=False)]
     except OSError:
         noms = []
-    return {"file": [n for _, n in sorted(noms)[:BANC_FILE_MAX]]}
+    return {"file": [{"type": "session", "id": n[2:]} if n.startswith("s-") else {"type": "echantillon", "id": n}
+                     for _, n in sorted(noms)[:BANC_FILE_MAX]]}
+
+
+@app.get("/banc/session/{ident}", dependencies=[Depends(require_sas_banc)])
+def banc_session(ident: str):
+    """Session RÉDUITE (début + commandes, ni adresse ni identifiants tentés) d'une session EN FILE seulement."""
+    if not RE_SESSION.fullmatch(ident):
+        raise HTTPException(400, "session invalide")
+    if not _en_file("s-" + ident):
+        raise HTTPException(404, "session non en file")
+    try:
+        fd = os.open(_banc() / "sessions" / f"{ident}.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as f:
+            corps = f.read(banc_auto.SESSION_MAX + 1)
+    except OSError:
+        raise HTTPException(404, "session absente") from None
+    if len(corps) > banc_auto.SESSION_MAX:
+        raise HTTPException(413, "session trop grosse")
+    return Response(corps, media_type="application/x-ndjson")
+
+
+@app.get("/banc/catalogue", dependencies=[Depends(require_sas_banc)])
+def banc_catalogue():
+    """Charges déjà collectées, par nom de fichier (fin de l'URL) : le banc les remet au chargeur rejoué."""
+    return {"catalogue": _catalogue()}
 
 
 @app.get("/banc/echantillon/{sha}.zip", dependencies=[Depends(require_sas_banc)])
 def banc_echantillon(sha: str):
-    """Zip AES « infected » d'un échantillon EN FILE seulement (404 sinon), servi tel quel, jamais déchiffré ici."""
+    """Zip AES « infected » d'un échantillon EN FILE, ou du catalogue tant qu'une session est en file (404 sinon),
+    servi tel quel, jamais déchiffré ici."""
     if not SHA.fullmatch(sha):
         raise HTTPException(400, "empreinte invalide")
-    p = _connu(sha) if _en_file(sha) else None
+    permis = _en_file(sha) or (_sessions_en_file() and sha in _catalogue().values())
+    p = _connu(sha) if permis else None
     if p is None:
         raise HTTPException(404, "échantillon non en file")
     return _zip(p, ARCHIVE_MAX, f"{sha}.zip", "fichier malveillant, zip chiffre (mot de passe infected)")
@@ -363,19 +430,34 @@ def banc_echantillon(sha: str):
 
 @app.post("/banc/rapport")
 async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
-    """Événement `banc_rapport` scellé d'un passage (corps ≤ 16 Kio, borné par la garde) ; l'échantillon doit être
-    en file. Conforme au contrat HoneyEvent (empreinte comprise) ou refusé (422). Range, retire de la file, audite."""
+    """Événement `banc_rapport` scellé d'un passage (corps ≤ 16 Kio, borné par la garde) ; l'échantillon ou la session
+    doit être en file. Conforme au contrat HoneyEvent (empreinte comprise) ou refusé (422). `resume` facultatif :
+    décomptes entiers (contacts, c2, catalogue, sortie_octets, etapes), hors sceau, gardés à côté. Range, retire de la
+    file, audite."""
     try:
         corps = json.loads(await request.body())
     except ValueError:
         raise HTTPException(422, "JSON attendu") from None
-    if not isinstance(corps, dict) or set(corps) != {"echantillon", "evenement"}:
-        raise HTTPException(422, "corps attendu : {echantillon, evenement}")
-    sha, ev = corps["echantillon"], corps["evenement"]
-    if not isinstance(sha, str) or not SHA.fullmatch(sha):
-        raise HTTPException(400, "empreinte invalide")
-    if not _en_file(sha):
-        raise HTTPException(404, "échantillon non en file")
+    cles = set(corps) - {"resume"} if isinstance(corps, dict) else set()
+    if cles not in ({"echantillon", "evenement"}, {"session", "evenement"}):
+        raise HTTPException(422, "corps attendu : {echantillon|session, evenement[, resume]}")
+    ev = corps["evenement"]
+    if "session" in corps:
+        ident = corps["session"]
+        if not isinstance(ident, str) or not RE_SESSION.fullmatch(ident):
+            raise HTTPException(400, "session invalide")
+        sha, cle = None, "s-" + ident
+    else:
+        sha = corps["echantillon"]
+        if not isinstance(sha, str) or not SHA.fullmatch(sha):
+            raise HTTPException(400, "empreinte invalide")
+        ident, cle = None, sha
+    resume = corps.get("resume", {})
+    if not isinstance(resume, dict) or set(resume) - set(banc_auto.RESUME_CLES) or not all(
+            type(v) is int and 0 <= v < RESUME_MAX for v in resume.values()):
+        raise HTTPException(422, "resume : décomptes entiers attendus")
+    if not _en_file(cle):
+        raise HTTPException(404, "échantillon non en file" if sha else "session non en file")
     erreurs = honeyevent.valider(ev)
     if not erreurs and ev.get("type") != "banc_rapport":
         erreurs = ["type banc_rapport attendu"]
@@ -385,21 +467,53 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     if not erreurs and not (isinstance(o, dict) and o.get("format") == BANC_FORMAT_ZIP):
         erreurs = ["origine banc-zip/1 attendue"]
     if erreurs:
-        _auditer("sas_banc_rapport_refuse", sha256=sha, raison=erreurs[0][:120])
+        _auditer("sas_banc_rapport_refuse", sha256=sha, session=ident, raison=erreurs[0][:120])
         raise HTTPException(422, "événement refusé : " + erreurs[0][:120])
     r = _banc() / "rapports"
-    _auditer("sas_banc_rapport", sha256=sha, passage=ev["session"], empreinte=ev["empreinte"],
+    # Site d'origine (#4489) : connu de CETTE box (mise en file automatique), jamais déclaré par le banc.
+    site = banc_auto.lire_etat(_banc(), _json)["origines"].get(cle)
+    _auditer("sas_banc_rapport", sha256=sha, session=ident, site=site, passage=ev["session"], empreinte=ev["empreinte"],
              compte=compte.get("sub") if isinstance(compte, dict) else None)
-    _ecrire_atomique(r / f"{sha}.json", honeyevent.canonique(ev))
-    (_banc() / "file" / sha).unlink(missing_ok=True)
+    _ecrire_atomique(r / f"{cle}.json", honeyevent.canonique(ev))
+    _ecrire_atomique(r / f"{cle}.resume.json",
+                     json.dumps(resume | ({"site": site} if site else {}), sort_keys=True).encode())
+    (_banc() / "file" / cle).unlink(missing_ok=True)
+    if ident:
+        (_banc() / "sessions" / f"{ident}.jsonl").unlink(missing_ok=True)
     return {"etat": "recu", "empreinte": ev["empreinte"]}
 
 
-@app.get("/banc/rapports/{sha}", dependencies=[Depends(require_jwt)])
-def banc_rapport_lu(sha: str):
-    if not SHA.fullmatch(sha):
+@app.get("/banc/rapports/{cle}", dependencies=[Depends(require_jwt)])
+def banc_rapport_lu(cle: str):
+    if not RE_CLE.fullmatch(cle):
         raise HTTPException(400, "empreinte invalide")
-    r = _json(_banc() / "rapports" / f"{sha}.json", None, 64 * 1024)
+    r = _json(_banc() / "rapports" / f"{cle}.json", None, 64 * 1024)
     if not isinstance(r, dict):
         raise HTTPException(404, "rapport absent")
     return r
+
+
+@app.get("/banc/auto", dependencies=[Depends(require_jwt)])
+def banc_auto_etat(limite: int = 200):
+    """Analyseur automatique (#4574) : file, progression du rattrapage, derniers rapports de sessions rejouées."""
+    limite = max(1, min(limite, 1000))
+    e = banc_auto.lire_etat(_banc(), _json)
+    file = banc_auto.en_file(_banc())
+    try:
+        noms = sorted((n[2:-5] for n in os.listdir(_banc() / "rapports")
+                       if n.startswith("s-") and n.endswith(".json") and not n.endswith(".resume.json")
+                       and RE_SESSION.fullmatch(n[2:-5])), reverse=True)[:limite]
+    except OSError:
+        noms = []
+    return {"actif": _conf_banc_auto(), "curseur": e["curseur"] or None, "rattrapage": e.get("rattrapage"),
+            "fini": e["fini"], "en_file": len(file), "sessions_en_file": sum(1 for n in file if n.startswith("s-")),
+            "echantillons_vus": len(e["echantillons"]), "scripts_distincts": len(e["signatures"]),
+            "sessions": {i: _etat_banc("s-" + i) for i in noms}}
+
+
+def _conf_banc_auto() -> bool:
+    try:
+        with open(CONF, "rb") as f:
+            return tomllib.load(f).get("banc_auto", True) is not False
+    except (OSError, tomllib.TOMLDecodeError):
+        return True
