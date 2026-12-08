@@ -66,6 +66,9 @@ clone_ok() {
     && [ "$(stat -c %u "$CL/$1/config")" = 0 ] || { echo "clone $1 : propriétaire inattendu" >&2; exit 1; }
 }
 # lxc-attach dans le clone, environnement vidé ; « invite » : uid/gid 1000. exec : flux et signaux (SIGTERM) directs.
+# #4574 : l'échantillon démarre dans /tmp du clone (tmpfs inscriptible, relevé en fin de passage), comme après le
+# « cd /tmp » d'un attaquant ; lancé depuis / (non inscriptible), un chargeur n'enregistrait pas le robot téléchargé.
+DANS_TMP='cd /tmp || exit 1; exec "$0" "$@"'
 attacher() {
   n=$1; qui=$2; shift 2
   if [ "$qui" = invite ]; then exec lxc-attach -P "$CL" -n "$n" --clear-env -u 1000 -g 1000 -- "$@"; fi
@@ -138,14 +141,14 @@ case "$verbe" in
     [ $# -eq 2 ] && nom_ok "$1" || usage
     clone_ok "$1"
     case "$2" in
-      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" invite "/usr/bin/qemu-$2-static" -strace /tmp/banc/x ;;
+      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace /tmp/banc/x ;;
       sh)
         case "$(uname -m)" in
           aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;
         esac
         # /usr/lib/banc/<h>/sh -> qemu-<h>-static : le processus s'appelle « sh » (voir secubox-sas-banc-prep).
-        if [ -n "$h" ]; then attacher "$1" invite "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x; fi
-        attacher "$1" invite /bin/busybox sh /tmp/banc/x
+        if [ -n "$h" ]; then attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x; fi
+        attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" /bin/busybox sh /tmp/banc/x
         ;;
       *) usage ;;
     esac
