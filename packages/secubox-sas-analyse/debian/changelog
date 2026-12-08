@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.21-1~trixie1) trixie; urgency=medium
+
+  * /banc/echantillon sert une charge du catalogue dès qu'un élément quelconque est en file (script chargeur compris), plus seulement une session (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 16:10:00 +0100
+
 secubox-sas-analyse (0.1.20-1~trixie1) trixie; urgency=medium
 
   * Rapports PDF (fpdf2, aspect Aurora sombre) : fiche du jour, fiche de la semaine (tendances sur la semaine

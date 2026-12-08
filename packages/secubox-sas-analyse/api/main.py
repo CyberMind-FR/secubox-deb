@@ -424,11 +424,12 @@ def banc_catalogue():
 
 @app.get("/banc/echantillon/{sha}.zip", dependencies=[Depends(require_sas_banc)])
 def banc_echantillon(sha: str):
-    """Zip AES « infected » d'un échantillon EN FILE, ou du catalogue tant qu'une session est en file (404 sinon),
+    """Zip AES « infected » d'un échantillon EN FILE, ou du catalogue tant qu'une session ou un échantillon est en file
+    (un script chargeur rejoué tire les robots qu'il nomme, #4574) (404 sinon),
     servi tel quel, jamais déchiffré ici."""
     if not SHA.fullmatch(sha):
         raise HTTPException(400, "empreinte invalide")
-    permis = _en_file(sha) or (_sessions_en_file() and sha in _catalogue().values())
+    permis = _en_file(sha) or (bool(banc_auto.en_file(_banc())) and sha in _catalogue().values())
     p = _connu(sha) if permis else None
     if p is None:
         raise HTTPException(404, "échantillon non en file")
