@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+// Package puits : le puits du banc simulateur HG-06 (#4574), seule chose joignable depuis br-banc. Il ment au DNS,
+// relaie les téléchargements (GET HTTP/HTTPS, RETR FTP, RRQ TFTP — et eux seuls) vers des adresses PUBLIQUES, dans le
+// quota du passage, en les rangeant en zip AES `infected`, et accepte/journalise tout le reste sans jamais le relayer.
+// La sûreté prime : toute sortie passe par Puits.composer / Puits.composerUDP, qui revérifient l'adresse.
+package puits
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Valeurs du banc (Tâche 1 pour les ports, contrôleur pour les quotas).
+const (
+	AdresseBanc   = "10.101.0.1"
+	ChargesMax    = 5
+	TailleMax     = 20 << 20 // 20 Mo par charge
+	DebitMax      = 1 << 20  // 1 Mo/s par passage
+	DelaiRelais   = 30 * time.Second
+	HorsPassage   = "hors-passage"
+	LignesMax     = 20000 // lignes de journal par passage (inondation : le reste est compté, pas écrit)
+	ConnexionsMax = 256   // flux TCP simultanés par écouteur
+)
+
+// Ports : ports dédiés du puits (redirection nft de la Tâche 1).
+type Ports struct{ DNS, HTTP, HTTPS, FTP, TFTP, Autre int }
+
+// PortsBanc : DNS 53→15353, 80→18080, 443→18443, 21→12121, 69/udp→16969, tout autre→19999.
+var PortsBanc = Ports{DNS: 15353, HTTP: 18080, HTTPS: 18443, FTP: 12121, TFTP: 16969, Autre: 19999}
+
+// Ligne : une ligne de flux.jsonl (mêmes clés et verdicts que banc_rapport, Tâche 2).
+type Ligne struct {
+	T       string `json:"t"`
+	Proto   string `json:"proto"`
+	Dest    string `json:"dest"`
+	Port    int    `json:"port"`
+	Octets  int64  `json:"octets"`
+	Verdict string `json:"verdict"` // relaye | puits | refuse
+}
+
+// Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.
+type Puits struct {
+	Adresse string // seule adresse d'écoute ; jamais non spécifiée
+	Ports   Ports
+	Etat    string // /var/lib/secubox-sas-banc
+	Run     string // /run/secubox-sas-banc
+	// PortsAmont : ports des serveurs réels (80, 443, 21, 69) ; remplacés par les tests.
+	PortsAmont map[string]int
+	Debit      int64
+	Resoudre   func(ctx context.Context, hote string) ([]netip.Addr, error)
+	Garde      func(netip.Addr) bool
+	// Composer / ComposerUDP : seules sorties réseau du puits (adresse déjà vérifiée, revérifiée au connect).
+	Composer    func(ctx context.Context, ip netip.Addr, port int) (net.Conn, error)
+	ComposerUDP func() (net.PacketConn, error)
+
+	mu       sync.Mutex
+	etats    map[string]*etatPassage
+	memoDNS  map[netip.Addr]memo
+	pasv     map[string]*attentePASV
+	fermes   []func() error
+	Lies     map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
+	tlsConf  *tls.Config
+	pretPose bool
+}
+
+type memo struct {
+	nom string
+	t   time.Time
+}
+
+type etatPassage struct {
+	charges int
+	lignes  int
+	debit   *debit
+	jmu     sync.Mutex
+}
+
+var (
+	ErrAdresseEcoute = errors.New("adresse d'écoute refusée (jamais non spécifiée)")
+	ErrRefuse        = errors.New("relais refusé")
+)
+
+// Nouveau : puits avec les valeurs du banc.
+func Nouveau(adresse, etat, run string) *Puits {
+	return &Puits{Adresse: adresse, Ports: PortsBanc, Etat: etat, Run: run, Debit: DebitMax,
+		PortsAmont: map[string]int{"http": 80, "https": 443, "ftp": 21, "tftp": 69}}
+}
+
+func (p *Puits) init() {
+	if p.etats == nil {
+		p.etats = map[string]*etatPassage{}
+		p.memoDNS = map[netip.Addr]memo{}
+		p.pasv = map[string]*attentePASV{}
+		p.Lies = map[string]net.Addr{}
+	}
+	if p.Garde == nil {
+		p.Garde = Permise
+	}
+	if p.Resoudre == nil {
+		p.Resoudre = resoudreSysteme
+	}
+	if p.Composer == nil {
+		p.Composer = p.composerReel
+	}
+	if p.ComposerUDP == nil {
+		p.ComposerUDP = func() (net.PacketConn, error) { return net.ListenPacket("udp4", ":0") }
+	}
+	if p.Debit <= 0 {
+		p.Debit = DebitMax
+	}
+}
+
+var idPassage = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
+// Passage : identifiant courant lu dans <Run>/passage (écrit par l'orchestrateur, Tâche 4) ; HorsPassage sinon.
+func (p *Puits) Passage() string {
+	b, err := os.ReadFile(filepath.Join(p.Run, "passage"))
+	if err != nil {
+		return HorsPassage
+	}
+	id := strings.TrimSpace(string(b))
+	if !idPassage.MatchString(id) || strings.Contains(id, "..") || id == HorsPassage {
+		return HorsPassage
+	}
+	return id
+}
+
+func (p *Puits) etat(id string) *etatPassage {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	e := p.etats[id]
+	if e == nil {
+		// Un seul passage courant à la fois : l'état des autres est oublié (pas de croissance sans fin).
+		for k := range p.etats {
+			if k != HorsPassage {
+				delete(p.etats, k)
+			}
+		}
+		e = &etatPassage{debit: &debit{taux: p.Debit}}
+		p.etats[id] = e
+	}
+	return e
+}
+
+// reserver : prend une des ChargesMax places du passage ; faux = quota atteint (ou hors passage).
+func (p *Puits) reserver(id string) bool {
+	if id == HorsPassage {
+		return false
+	}
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.charges >= ChargesMax {
+		return false
+	}
+	e.charges++
+	return true
+}
+
+func (p *Puits) dossier(id string) string { return filepath.Join(p.Etat, "passages", id) }
+
+// assainir : dest imprimable, sans guillemet ni barre oblique inverse, borné à 512 octets.
+func assainir(s string) string {
+	b := make([]byte, 0, min(len(s), 512))
+	for i := 0; i < len(s) && len(b) < 512; i++ {
+		c := s[i]
+		if c < 0x21 || c > 0x7e || c == '"' || c == '\\' {
+			c = '?'
+		}
+		b = append(b, c)
+	}
+	return string(b)
+}
+
+// Journaliser : une ligne par flux dans passages/<id>/flux.jsonl (au plus LignesMax).
+func (p *Puits) Journaliser(id, proto, dest string, port int, octets int64, verdict string) {
+	e := p.etat(id)
+	e.jmu.Lock()
+	defer e.jmu.Unlock()
+	if e.lignes >= LignesMax {
+		return
+	}
+	e.lignes++
+	l := Ligne{T: time.Now().UTC().Format(time.RFC3339Nano), Proto: proto, Dest: assainir(dest), Port: port,
+		Octets: octets, Verdict: verdict}
+	b, err := json.Marshal(l)
+	if err != nil {
+		return
+	}
+	d := p.dossier(id)
+	if err := os.MkdirAll(d, 0o750); err != nil {
+		return
+	}
+	f, err := os.OpenFile(filepath.Join(d, "flux.jsonl"), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o640)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	f.Write(append(b, '\n'))
+}
+
+// noterDNS / nomRecent : dernier nom demandé par un clone (pour FTP/TFTP vers une adresse menteuse ou inconnue).
+func (p *Puits) noterDNS(client netip.Addr, nom string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.memoDNS) > 4096 {
+		p.memoDNS = map[netip.Addr]memo{}
+	}
+	p.memoDNS[client.Unmap()] = memo{nom: nom, t: time.Now()}
+}
+
+func (p *Puits) nomRecent(client netip.Addr) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	m, ok := p.memoDNS[client.Unmap()]
+	if !ok || time.Since(m.t) > 2*time.Minute {
+		return ""
+	}
+	return m.nom
+}
+
+func adresseDe(a net.Addr) netip.Addr {
+	if ap, err := netip.ParseAddrPort(a.String()); err == nil {
+		return ap.Addr().Unmap()
+	}
+	return netip.Addr{}
+}

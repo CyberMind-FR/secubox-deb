@@ -3,13 +3,35 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-# SecuBox-Deb :: banc simulateur (#4574). Paquet sans compilation.
+# SecuBox-Deb :: banc simulateur (#4574). Puits Go statique (bibliothèque standard seule, aucune dépendance externe),
+# construit sans réseau : GOPROXY=off, -mod=vendor (aucun module à vendoriser).
+export DH_VERBOSE = 1
+export GOOS = linux
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+GOARCH_amd64 = amd64
+GOARCH_arm64 = arm64
+export GOARCH = $(or $(GOARCH_$(DEB_HOST_ARCH)),$(DEB_HOST_ARCH))
+export CGO_ENABLED = 0
+export GOPROXY = off
+export GOFLAGS = -mod=vendor
+export GOTOOLCHAIN = local
+export GOCACHE = $(CURDIR)/_gocache
+export GOPATH  = $(CURDIR)/_gopath
 R = debian/secubox-sas-banc
 
 %:
 	dh $@
 
+override_dh_auto_build:
+	go build -trimpath -ldflags=-s -o sbx-banc-puits ./cmd/sbx-banc-puits
+
+override_dh_auto_test:
+	GOARCH= go test ./...
+
 override_dh_auto_install:
+	install -D -m 0755 sbx-banc-puits $(R)/usr/sbin/sbx-banc-puits
+	install -D -m 0644 apparmor/sbx-banc-puits $(R)/etc/apparmor.d/sbx-banc-puits
+	install -D -m 0644 systemd/secubox-sas-banc-puits.service $(R)/lib/systemd/system/secubox-sas-banc-puits.service
 	install -D -m 0755 sbin/secubox-sas-banc-prep $(R)/usr/sbin/secubox-sas-banc-prep
 	install -D -m 0644 nft/secubox-sas-banc.nft $(R)/usr/share/secubox-sas-banc/secubox-sas-banc.nft
 	install -D -m 0644 lxc/commun.conf $(R)/usr/share/secubox-sas-banc/commun.conf
@@ -23,3 +45,11 @@ override_dh_auto_install:
 
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start
+
+override_dh_strip:
+override_dh_dwz:
+override_dh_shlibdeps:
+
+override_dh_clean:
+	dh_clean sbx-banc-puits
+	rm -rf _gocache _gopath

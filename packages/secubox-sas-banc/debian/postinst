@@ -16,6 +16,18 @@ if [ "$1" = "configure" ]; then
     # Veth non privilégié : un seul sur br-banc.
     grep -q '^secubox-sas-banc veth br-banc' /etc/lxc/lxc-usernet 2>/dev/null \
       || echo 'secubox-sas-banc veth br-banc 1' >> /etc/lxc/lxc-usernet
+    install -d -o secubox-sas-banc -g secubox-sas-banc -m 0750 /var/lib/secubox-sas-banc
+    if [ -d /run/systemd/system ]; then
+      if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r /etc/apparmor.d/sbx-banc-puits || echo "secubox-sas-banc : profil AppArmor du puits non chargé" >&2
+      fi
+      systemctl daemon-reload || true
+      systemctl enable secubox-sas-banc-puits.service || true
+      # Le puits ne lie que 10.101.0.1 : démarré seulement si br-banc la porte (secubox-sas-banc-prep).
+      if ip -4 addr show dev br-banc 2>/dev/null | grep -q 'inet 10\.101\.0\.1/'; then
+        systemctl restart secubox-sas-banc-puits.service || echo "secubox-sas-banc : puits non démarré" >&2
+      fi
+    fi
 fi
 #DEBHELPER#
 exit 0

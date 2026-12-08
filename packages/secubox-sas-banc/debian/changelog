@@ -1,3 +1,16 @@
+secubox-sas-banc (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 3 : puits Go sbx-banc-puits, lié à 10.101.0.1 seulement (15353 udp+tcp,
+    18080, 18443, 12121, 16969/udp, 19999 tcp+udp), pose /run/secubox-sas-banc/puits-pret après les écouteurs.
+    DNS menteur (A → 10.101.0.1) ; relais des seuls GET HTTP/HTTPS (TLS terminé par un certificat autosigné),
+    RETR FTP passif et RRQ TFTP vers des adresses publiques vérifiées après résolution, à chaque redirection et
+    au connect ; 5 charges, 20 Mo par charge, 1 Mo/s par passage ; zip AES-256 « infected » par empreinte ;
+    POST/PUT et tout corps jamais relayés ; tout autre flux accepté et journalisé (flux.jsonl) ; sans passage
+    courant, aucun relais. Unité secubox-sas-banc-puits.service durcie (aucune capacité, IPAddressDeny) et
+    profil AppArmor sbx-banc-puits (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:00:00 +0100
+
 secubox-sas-banc (0.1.0-1~trixie1) trixie; urgency=medium
 
   * Banc simulateur HG-06 (#4574), tâche 1 : modèle LXC sas-banc-modele (lecture seule, 256 Mo, 128 processus),

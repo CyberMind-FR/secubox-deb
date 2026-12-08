@@ -49,4 +49,29 @@ ouvrir explicitement `iifname br-banc ip daddr 10.101.0.1` pour ces 6 ports (et 
 - `secubox-sas-banc-prep [--suppression] [--essai RACINE]` : préparation idempotente ; `--essai` écrit sous RACINE
   sans aucun accès système (tests).
 
-Tests : `pytest packages/secubox-sas-banc/tests -q`. Puits, orchestrateur et rapports : tâches suivantes.
+## Puits `sbx-banc-puits` (Tâche 3, 0.2.0)
+
+Unité `secubox-sas-banc-puits.service` (User `secubox-sas-banc`, aucune capacité, `IPAddressDeny` des plages privées,
+AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non spécifiée refusée), pose
+`/run/secubox-sas-banc/puits-pret` une fois les 6 écouteurs liés, le retire à l'arrêt.
+
+- Passage courant : `/run/secubox-sas-banc/passage` (identifiant `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, écrit par la
+  Tâche 4). Absent ou invalide : passage `hors-passage`, **aucun relais**.
+- DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
+  sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue.
+- Relayés, et eux seuls : GET HTTP (18080) et HTTPS (18443, TLS terminé par un certificat autosigné généré au
+  démarrage, puis HTTPS réel vers l'hôte SNI/Host), RETR FTP passif (12121), RRQ TFTP (16969). Résolution par le
+  puits ; toutes les adresses doivent être IPv4 publiques (jamais privé, boucle locale, lien local, multidiffusion,
+  CGNAT, 10.101.0.0/24) ; connexion à l'adresse vérifiée, revérifiée au connect et à chaque redirection (5 au plus).
+- Quotas par passage : 5 charges, 20 Mo par charge (au-delà : charge refusée, rien remis, connexion fermée sans
+  réponse), 1 Mo/s. Cible refusée : ne consomme pas le quota.
+- POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
+- Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
+  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP elle n'est pas disponible (`dest` = `inconnu`, port 0).
+- Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
+  `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
+  20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de
+  passe `infected`, lisible par `sas_analyse/zipae.py`).
+
+Tests : `pytest packages/secubox-sas-banc/tests -q` ; puits : `cd packages/secubox-sas-banc && GOFLAGS=-mod=vendor
+go test ./...` (faux résolveur et serveurs httptest, aucun accès Internet). Orchestrateur et rapports : tâches suivantes.

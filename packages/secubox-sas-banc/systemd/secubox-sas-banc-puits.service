@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Puits du banc simulateur HG-06 (#4574) : seule chose joignable depuis br-banc. Écoute sur 10.101.0.1 SEULEMENT
+# (15353 udp+tcp, 18080, 18443, 12121, 16969/udp, 19999 tcp+udp), pose /run/secubox-sas-banc/puits-pret une fois les
+# écouteurs liés (contrat AssertPathExists de secubox-sas-banc@.service) et le retire à l'arrêt. Ports > 1024 : aucune
+# capacité. Relais (GET, RETR, RRQ) vers des adresses publiques seulement : garde logicielle + IPAddressDeny noyau.
+[Unit]
+Description=SecuBox banc simulateur — puits et relais de téléchargement
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=secubox-sas-banc
+Group=secubox-sas-banc
+AppArmorProfile=sbx-banc-puits
+# br-banc (posé par secubox-sas-banc-prep) doit porter 10.101.0.1 avant de lier : sinon échec et nouvel essai.
+ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.101.0.1 -etat /var/lib/secubox-sas-banc -run /run/secubox-sas-banc
+ExecStopPost=/bin/rm -f /run/secubox-sas-banc/puits-pret
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=secubox-sas-banc
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=secubox-sas-banc
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Noyau (eBPF) : aucune sortie vers les plages privées, en plus de la garde logicielle. Exceptions : le banc
+# (écoute, réponses aux clones) et le résolveur local 127.0.0.1 (DNS unique vers la box).
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+IPAddressAllow=10.101.0.0/24 127.0.0.1/32
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027
+# 5 charges de 20 Mo au plus en mémoire par passage.
+MemoryMax=192M
+Environment=GOMEMLIMIT=150MiB
+CPUQuota=25%
+NoExecPaths=/var/lib/secubox-sas-banc /run/secubox-sas-banc
+
+[Install]
+WantedBy=multi-user.target
