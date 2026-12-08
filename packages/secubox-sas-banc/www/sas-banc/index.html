@@ -68,8 +68,8 @@
   .lecteur{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
   .lecteur .titre b{display:block} .lecteur .titre small{color:var(--doux);font-size:.8rem;overflow-wrap:anywhere}
   .commandes{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .commandes button{min-width:44px;min-height:44px}
-  .frise{display:flex;gap:3px;padding:8px 0} .frise button{flex:1;min-width:4px;min-height:12px;height:12px;padding:0;border:0;border-radius:3px;background:#24304f}
-  .frise button.fait{background:var(--bleu)} .frise button.cour{background:var(--orange)} .frise button.err{background:var(--rouge)}
+  .frise{display:flex;gap:3px;padding:8px 0} #frise>button{flex:1;min-width:4px;min-height:12px;height:12px;padding:0;margin:0;border:0;border-radius:3px;background:#24304f;box-shadow:none}
+  #frise>button.fait{background:var(--bleu)} #frise>button.cour{background:var(--orange)} #frise>button.err{background:var(--rouge)}
   .colonnes{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
   @container a (min-width:1100px){.colonnes{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
   .etapes{display:grid;gap:2px;max-height:330px;overflow:auto}
