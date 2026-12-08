@@ -1,3 +1,19 @@
+secubox-sas-banc (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 4 : orchestrateur sbx-banc-passer (sous secubox-sas-banc). Durée 60-120 s
+    (90 par défaut) ; arch par lecture d'octets (ELF arm/aarch64/mips/mipsel/i386/x86_64, script sh), refus
+    arch_inconnue sans clone ; un seul passage (verrou) ; nettoyage au démarrage des clones orphelins et des
+    temporaires du puits ; preuve d'isolement du banc (table nft, forward drop, aucun masquerade, br-banc,
+    puits-pret) sinon refus audité ; clone instantané overlay SANS démarrage (jamais lxc-copy -e), démarré par
+    l'unité vérifiée ; échantillon copié en /tmp/banc/x (0555) du clone, exécuté par l'invité sous
+    qemu-<arch>-static -strace (strace borné à 16 Mo) ; pcap tcpdump sur la veth (16 Mo) ; processus de l'invité
+    tués, tmpfs relevé (tar lu en flux) et couche haute hachés ; arrêt, destruction, identifiant de passage
+    effacé même en erreur ; rapport.json.
+  * secubox-sas-banc-verifie --copie : la config vérifiée est une copie root lue par lxc-start -f (fenêtre
+    entre vérification et lecture fermée) ; secubox-sas-bancctl (verbes fixes, sudoers étroit) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.2.0-1~trixie1) trixie; urgency=medium
 
   * Banc simulateur HG-06 (#4574), tâche 3 : puits Go sbx-banc-puits, lié à 10.101.0.1 seulement (15353 udp+tcp,

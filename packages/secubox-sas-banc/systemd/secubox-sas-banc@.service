@@ -2,8 +2,10 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-# Clone éphémère du banc (#4574) : `systemctl start secubox-sas-banc@<nom>` ; le clone <nom> doit avoir été créé par
-# `lxc-copy -e -P /data/lxc/sas-banc-clones -n sas-banc-modele -N <nom>` (Tâche 4). Non privilégié : User=secubox-sas-banc,
+# Clone éphémère du banc (#4574) : `secubox-sas-bancctl demarrer <nom>` ; le clone <nom> est créé SANS démarrage par
+# `lxc-copy -P /data/lxc -n sas-banc-modele -p /data/lxc/sas-banc-clones -N <nom> -s -B overlay` (jamais `-e`).
+# La config vérifiée est une COPIE root (/run/secubox-sas-banc-verifie/<nom>.conf) : lxc-start ne lit qu'elle (-f).
+# Non privilégié : User=secubox-sas-banc,
 # plage subuid/subgid à son nom, /etc/lxc/lxc-usernet pour le veth sur br-banc. Delegate=yes : cgroup2 (memory.max, pids.max)
 # délégué à l'utilisateur. Pas de NoNewPrivileges (newuidmap est setuid). AssertPathExists : jamais de clone tant que le
 # puits (écouteurs 10.101.0.1 : 15353, 18080, 18443, 12121, 16969, 19999) n'a pas posé /run/secubox-sas-banc/puits-pret.
@@ -17,9 +19,10 @@ Type=simple
 User=secubox-sas-banc
 Group=secubox-sas-banc
 Delegate=yes
-ExecStartPre=+/usr/sbin/secubox-sas-banc-verifie /data/lxc/sas-banc-clones/%i/config
-ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i
+ExecStartPre=+/usr/sbin/secubox-sas-banc-verifie /data/lxc/sas-banc-clones/%i/config --copie /run/secubox-sas-banc-verifie/%i.conf
+ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secubox-sas-banc-verifie/%i.conf
 ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/sas-banc-clones -n %i
+ExecStopPost=+/bin/rm -f /run/secubox-sas-banc-verifie/%i.conf
 TimeoutStopSec=15
 PrivateTmp=yes
 ProtectHome=yes

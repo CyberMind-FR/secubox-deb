@@ -1,0 +1,307 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+# Tests de l'orchestrateur sbx-banc-passer (#4574, HG-06 tâche 4) : faux lxc-*, faux qemu (via lxc-attach), faux sudo
+# dans un PATH temporaire, racine substituée ; aucun accès système réel.
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+PKG = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PKG))
+from sas_banc import passage  # noqa: E402
+from sas_banc.clone import Chemins, ErreurBanc  # noqa: E402
+
+FAUX = Path(__file__).with_name("faux_banc.py")
+ELF_ARM = b"\x7fELF\x01\x01\x01" + b"\x00" * 9 + b"\x02\x00" + (40).to_bytes(2, "little") + b"\x00" * 40
+ORPHELIN = "banc-20261201000000-deadbeef"
+
+
+@pytest.fixture
+def banc(tmp_path, monkeypatch):
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    for n in ("lxc-copy", "lxc-info", "lxc-attach", "sudo"):
+        (bin_ / n).symlink_to(FAUX)
+    FAUX.chmod(0o755)
+    racine = tmp_path / "racine"
+    (racine / "run/secubox-sas-banc").mkdir(parents=True)
+    (racine / "run/secubox-sas-banc/puits-pret").touch()
+    (racine / "data/lxc/sas-banc-clones").mkdir(parents=True)
+    faux = tmp_path / "faux"
+    faux.mkdir()
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+    monkeypatch.setenv("FAUX_DIR", str(faux))
+    monkeypatch.setenv("FAUX_RACINE", str(racine))
+    monkeypatch.setattr(passage, "ECHELLE", 0.02)
+    ech = tmp_path / "echantillon"
+    ech.write_bytes(ELF_ARM)
+
+    class B:
+        c = Chemins(racine)
+        echantillon = ech
+
+        @staticmethod
+        def appels():
+            f = faux / "appels.jsonl"
+            return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+
+        @staticmethod
+        def sudo():
+            return [a["args"][2:] for a in B.appels() if a["cmd"] == "sudo"]
+
+    return B
+
+
+def test_arch_elf_connues():
+    from sas_banc.arch import detecter_arch
+
+    def elf(machine, classe, donnees):
+        ordre = "little" if donnees == 1 else "big"
+        return b"\x7fELF" + bytes([classe, donnees, 1]) + b"\x00" * 9 + b"\x02\x00" + machine.to_bytes(2, ordre)
+
+    assert detecter_arch(elf(40, 1, 1)) == "arm"
+    assert detecter_arch(elf(183, 2, 1)) == "aarch64"
+    assert detecter_arch(elf(8, 1, 2)) == "mips"
+    assert detecter_arch(elf(8, 1, 1)) == "mipsel"
+    assert detecter_arch(elf(3, 1, 1)) == "i386"
+    assert detecter_arch(elf(62, 2, 1)) == "x86_64"
+    assert detecter_arch(b"#!/bin/sh\nwget x\n") == "sh"
+    assert detecter_arch(elf(40, 1, 2)) is None  # ARM gros-boutiste : pas d'émulateur
+    assert detecter_arch(elf(8, 2, 2)) is None  # mips64
+    assert detecter_arch(elf(20, 1, 2)) is None  # PowerPC
+    assert detecter_arch(b"MZ\x90\x00") is None and detecter_arch(b"") is None and detecter_arch(b"\x7fELF") is None
+
+
+def test_arch_inconnue_refus_sans_clone(banc):
+    banc.echantillon.write_bytes(b"MZ\x90\x00" + b"\x00" * 100)
+    with pytest.raises(ErreurBanc) as e:
+        passage.passer(banc.echantillon, 90, banc.c)
+    assert e.value.raison == "arch_inconnue"
+    assert not any(a["cmd"] in ("lxc-copy", "lxc-attach") for a in banc.appels())
+    assert ["audit", "banc_refus", "-", "arch_inconnue"] in banc.sudo()
+
+
+def test_duree_bornee_60_120(banc):
+    for d in (59, 121, 0, -5, True, "90"):
+        with pytest.raises(ValueError):
+            passage.passer(banc.echantillon, d, banc.c)
+    assert banc.appels() == []
+    assert passage.verifier_duree(60) == 60 and passage.verifier_duree(120) == 120
+    assert passage.main([str(banc.echantillon), "--duree", "30"]) == 2
+
+
+def test_echeance_tue_le_clone_et_ecrit_rapport(banc, monkeypatch):
+    monkeypatch.setenv("FAUX_QEMU", "boucle")
+    dossier = passage.passer(banc.echantillon, 60, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert r["echeance"] is True and r["code_sortie"] is None and r["erreur"] is None
+    assert r["clone_detruit"] is True
+    nom = "banc-" + r["id"]
+    attaches = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-attach"]
+    tue = [a for a in attaches if a[-4:] == ["/bin/busybox", "kill", "-9", "-1"]]
+    assert tue and tue[0][tue[0].index("-u") + 1] == "1000"  # tous les processus de l'invité
+    s = banc.sudo()
+    assert s.index(["arreter", nom]) < s.index(["detruire", nom])
+    assert ["capture-debut", r["id"], "vethab12cd"] in s and ["capture-fin", r["id"]] in s
+
+
+def test_passage_nominal_invite_qemu_strace(banc):
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert r["arch"] == "arm" and r["code_sortie"] == 0 and r["sha256"] == hashlib.sha256(ELF_ARM).hexdigest()
+    att = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-attach"]
+    q = [a for a in att if "/usr/bin/qemu-arm-static" in a][0]
+    assert q[q.index("--") + 1:] == ["/usr/bin/qemu-arm-static", "-strace", "/tmp/banc/x"]
+    assert "-u" in q and "--clear-env" in q
+    copie = [a for a in att if a[a.index("--") + 1:][:3] == ["/bin/busybox", "sh", "-c"]][0]
+    assert "chmod 0555 /tmp/banc/x" in copie[-1] and "-u" not in copie
+    assert (dossier / "strace.txt").read_text().startswith("123 open")
+    assert not banc.c.passage_courant.exists()
+
+
+def test_clone_orphelin_nettoye_au_demarrage(banc):
+    (banc.c.clones / ORPHELIN).mkdir()
+    (banc.c.clones / "autre-chose").mkdir()
+    passage.passer(banc.echantillon, 90, banc.c)
+    s = banc.sudo()
+    assert ["detruire", ORPHELIN] in s and ["arreter", ORPHELIN] in s
+    assert s.index(["detruire", ORPHELIN]) < s.index(["preuve"])
+    assert not any(x[1:] == ["autre-chose"] for x in s)
+
+
+def test_temporaires_puits_nettoyes(banc):
+    ch = banc.c.passages / "20261201000000-deadbeef/charges"
+    ch.mkdir(parents=True)
+    for n in (".tmp-clair-123", ".tmp-zip-456", "abc.zip"):
+        (ch / n).write_bytes(b"x")
+    banc.c.passage_courant.write_text("20261201000000-deadbeef\n")
+    banc.echantillon.write_bytes(b"MZ")  # arch refusée : le nettoyage (sous verrou) ne se fait pas
+    with pytest.raises(ErreurBanc):
+        passage.passer(banc.echantillon, 90, banc.c)
+    assert (ch / ".tmp-clair-123").exists()  # arch refusée avant le verrou : rien touché
+    banc.echantillon.write_bytes(ELF_ARM)
+    passage.passer(banc.echantillon, 90, banc.c)
+    assert sorted(p.name for p in ch.iterdir()) == ["abc.zip"]
+
+
+def test_preuve_echouee_pas_de_passage(banc, monkeypatch):
+    monkeypatch.setenv("FAUX_SUDO_ECHEC", "preuve")
+    with pytest.raises(ErreurBanc) as e:
+        passage.passer(banc.echantillon, 90, banc.c)
+    assert e.value.raison == "preuve_isolement"
+    assert not any(a["cmd"] == "lxc-copy" for a in banc.appels())
+    assert ["audit", "banc_refus", "-", "preuve_isolement"] in banc.sudo()
+    monkeypatch.delenv("FAUX_SUDO_ECHEC")
+    banc.c.puits_pret.unlink()  # puits absent : refus sans même demander la preuve
+    with pytest.raises(ErreurBanc):
+        passage.passer(banc.echantillon, 90, banc.c)
+    assert not any(a["cmd"] == "lxc-copy" for a in banc.appels())
+
+
+def test_diff_tmpfs_liste_fichiers_sha256(banc):
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    f = {(x["zone"], x["chemin"]): x for x in json.loads((dossier / "rapport.json").read_text())["fichiers"]}
+    assert f[("tmpfs", "/tmp/drop.bin")]["sha256"] == hashlib.sha256(b"charge-deposee").hexdigest()
+    assert ("tmpfs", "/tmp/banc/x") not in f  # l'échantillon lui-même n'est pas un fichier produit
+    assert f[("rootfs", "/etc/trace")]["sha256"] == hashlib.sha256(b"ecrit-par-le-clone").hexdigest()
+
+
+def test_lxc_copy_e_jamais_utilise(banc):
+    passage.passer(banc.echantillon, 90, banc.c)
+    copies = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-copy"]
+    assert len(copies) == 1
+    a = copies[0]
+    assert "-e" not in a and "--ephemeral" not in a
+    assert a[a.index("-B") + 1] == "overlay" and "-s" in a and a[a.index("-n") + 1] == "sas-banc-modele"
+    # le démarrage passe par l'unité vérifiée (ctl), jamais par lxc-start direct
+    assert not any(x["cmd"] == "lxc-start" for x in banc.appels())
+    src = "\n".join(p.read_text() for p in (PKG / "sas_banc").glob("*.py"))
+    assert '"-e"' not in src and "--ephemeral" not in src
+
+
+def test_passage_efface_en_erreur(banc, monkeypatch):
+    monkeypatch.setenv("FAUX_COPY_ECHEC", "1")
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert r["erreur"] == "clone_echec"
+    copie = [a for a in banc.appels() if a["cmd"] == "lxc-copy"][0]
+    assert copie["passage"] == r["id"]  # écrit pendant le passage, lu par le puits
+    assert not banc.c.passage_courant.exists()
+    assert ["detruire", "banc-" + r["id"]] in banc.sudo()
+    assert ["audit", "banc_passage", r["id"], "erreur_clone_echec"] in banc.sudo()
+
+
+def test_un_seul_passage_a_la_fois(banc):
+    import fcntl
+    fd = os.open(banc.c.verrou, os.O_RDWR | os.O_CREAT)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    try:
+        with pytest.raises(ErreurBanc) as e:
+            passage.passer(banc.echantillon, 90, banc.c)
+        assert e.value.raison == "passage_en_cours"
+        assert banc.sudo() == []  # pas de nettoyage d'un passage vivant
+    finally:
+        os.close(fd)
+
+
+def test_strace_borne(banc, monkeypatch):
+    monkeypatch.setattr(passage, "MAX_STRACE", 1000)
+    monkeypatch.setenv("FAUX_QEMU", "gros")
+    dossier = passage.passer(banc.echantillon, 90, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert (dossier / "strace.txt").stat().st_size == 1000
+    assert r["strace"] == {"octets": 1000, "tronque": True}
+
+
+# --- ctl root et garde de config -----------------------------------------------------------------------------------
+
+CTL = PKG / "sbin" / "secubox-sas-bancctl"
+VERIFIE = PKG / "sbin" / "secubox-sas-banc-verifie"
+TABLE_OK = """table inet secubox_sas_banc {
+	chain forward {
+		type filter hook forward priority -200; policy drop;
+		iifname "br-banc" counter drop
+	}
+}"""
+
+
+def _ctl(tmp_path, *args, table=TABLE_OK, nft_rc=0):
+    r = tmp_path / "essai"
+    (r / "bin").mkdir(parents=True, exist_ok=True)
+    (r / "run/secubox-sas-banc").mkdir(parents=True, exist_ok=True)
+    (r / "table").write_text(table)
+    (r / "bin/nft").write_text(f"#!/bin/sh\ncat '{r}/table'; exit {nft_rc}\n")
+    (r / "bin/ip").write_text("#!/bin/sh\necho '    inet 10.101.0.1/24 scope global br-banc'\n")
+    for n in ("nft", "ip"):
+        (r / "bin" / n).chmod(0o755)
+    env = dict(os.environ, SECUBOX_SAS_BANC_ESSAI=str(r))
+    p = subprocess.run([str(CTL), *args], capture_output=True, text=True, env=env)
+    audit = r / "var/log/secubox/audit.log"
+    return p, (audit.read_text() if audit.exists() else ""), r
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
+def test_preuve_banc_refuse_sans_table(tmp_path):
+    p, audit, r = _ctl(tmp_path, "preuve", nft_rc=1, table="")
+    assert p.returncode == 1 and "preuve_table_absente" in audit
+    (r / "run/secubox-sas-banc/puits-pret").touch()
+    p, _, _ = _ctl(tmp_path, "preuve")
+    assert p.returncode == 0, p.stderr
+    p, audit, _ = _ctl(tmp_path, "preuve", table=TABLE_OK.replace("}\n}", "\t\tmasquerade\n\t}\n}"))
+    assert p.returncode == 1 and "preuve_masquerade_present" in audit
+    p, audit, _ = _ctl(tmp_path, "preuve", table=TABLE_OK.replace("policy drop", "policy accept"))
+    assert p.returncode == 1 and "preuve_forward_non_drop" in audit
+    (r / "run/secubox-sas-banc/puits-pret").unlink()
+    p, audit, _ = _ctl(tmp_path, "preuve")
+    assert p.returncode == 1 and "preuve_puits_absent" in audit
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
+def test_ctl_arguments_stricts(tmp_path):
+    for args in (["demarrer", "x"], ["demarrer", "banc-../../x"], ["detruire", "banc-20261201000000-DEADBEEF"],
+                 ["capture-debut", "20261201000000-deadbeef", "eth0"], ["audit", "autre", "-", "x"],
+                 ["audit", "banc_refus", "-", "Raison Libre"], ["sh"], ["preuve", "en-trop"],
+                 ["demarrer", "banc-20261201000000-deadbeef", "en-trop"]):
+        p, _, _ = _ctl(tmp_path, *args)
+        assert p.returncode == 2, args
+    p, audit, _ = _ctl(tmp_path, "audit", "banc_passage", "20261201000000-deadbeef", "fini")
+    assert p.returncode == 0 and '"event":"banc_passage"' in audit
+
+
+def test_sudoers_verbes_fixes():
+    s = (PKG / "debian" / "secubox-sas-banc.sudoers").read_text()
+    lignes = [x for x in s.splitlines() if x.strip() and not x.startswith("#")]
+    assert not any(" ALL=(root) NOPASSWD: ALL" in x or x.rstrip().endswith("bancctl") for x in lignes)
+    assert "secubox-sas-bancctl preuve" in s and "bancctl demarrer banc-*" in s
+
+
+def test_config_verifiee_copiee_puis_lancee(tmp_path):
+    inc = "lxc.include = /usr/share/secubox-sas-banc/commun.conf"
+    low = "/data/lxc/sas-banc-modele/rootfs"
+    conf = tmp_path / "banc-20261201000000-deadbeef" / "config"
+    conf.parent.mkdir()
+    conf.write_text(f"{inc}\nlxc.uts.name = banc\nlxc.rootfs.path = overlay:{low}:/data/lxc/sas-banc-clones/c/delta0\n")
+    copie = tmp_path / "verifie" / "banc-20261201000000-deadbeef.conf"
+    audit = tmp_path / "audit.log"
+    p = subprocess.run([str(VERIFIE), str(conf), "--copie", str(copie), "--audit", str(audit)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    avant = copie.read_text()
+    assert avant == conf.read_text() and oct(copie.stat().st_mode & 0o777) == "0o644"
+    # TOCTOU : la config du clone modifiée APRÈS vérification n'atteint pas lxc-start, qui lit la copie
+    conf.write_text(conf.read_text() + "lxc.apparmor.profile = unconfined\n")
+    assert copie.read_text() == avant
+    unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
+    assert "--copie /run/secubox-sas-banc-verifie/%i.conf" in unite
+    assert "ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secubox-sas-banc-verifie/%i.conf" in unite
+    # config refusée : aucune copie publiée, aucun temporaire laissé
+    copie.unlink()
+    p = subprocess.run([str(VERIFIE), str(conf), "--copie", str(copie), "--audit", str(audit)], capture_output=True, text=True)
+    assert p.returncode == 1 and not copie.exists() and list(copie.parent.iterdir()) == []

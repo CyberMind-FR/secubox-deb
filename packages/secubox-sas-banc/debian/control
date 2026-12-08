@@ -13,7 +13,7 @@ Rules-Requires-Root: no
 
 Package: secubox-sas-banc
 Architecture: any
-Depends: ${misc:Depends}, ${shlibs:Depends}, lxc, nftables, iproute2, busybox-static, qemu-user-static, apparmor, adduser, sudo, uidmap, bridge-utils | iproute2, secubox-core (>= 1.8.59)
+Depends: ${misc:Depends}, ${shlibs:Depends}, lxc, nftables, iproute2, busybox-static, qemu-user-static, apparmor, adduser, sudo, uidmap, bridge-utils | iproute2, tcpdump, python3, util-linux, secubox-core (>= 1.8.59)
 Description: SecuBox banc simulateur — exécution d'échantillons capturés dans des LXC éphémères isolés
  Modèle LXC « sas-banc-modele » (rootfs busybox et émulateurs qemu-user statiques, lecture seule) et pont br-banc
  10.101.0.0/24 sans route vers Internet : nftables DEFAULT DROP, redirection de tout flux sortant vers le puits
@@ -22,3 +22,5 @@ Description: SecuBox banc simulateur — exécution d'échantillons capturés da
  relais des seuls téléchargements (GET HTTP/HTTPS, RETR FTP, RRQ TFTP) vers des adresses publiques, 5 charges de
  20 Mo au plus par passage à 1 Mo/s, rangées en zip AES « infected » ; tout autre flux accepté et journalisé,
  jamais relayé.
+ Orchestrateur sbx-banc-passer : un échantillon par clone éphémère (instantané overlay, démarré par l'unité
+ vérifiée), exécuté sous qemu-user -strace par l'invité, capture pcap, relevé des fichiers produits, puis destruction.

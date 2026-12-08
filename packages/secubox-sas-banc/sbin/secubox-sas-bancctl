@@ -1,0 +1,96 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-sas-bancctl VERBE [ARG...] — seules actions ROOT du banc (#4574), appelées par sbx-banc-passer (utilisateur
+# secubox-sas-banc) via sudoers étroit. Verbes FIXES, arguments validés par motif strict :
+#   preuve                     preuve d'isolement du banc : table inet secubox_sas_banc chargée, forward en policy drop,
+#                              aucun masquerade/snat, br-banc porte 10.101.0.1, puits-pret présent (sinon rc 1 + audit)
+#   demarrer NOM | arreter NOM unité secubox-sas-banc@NOM (vérification root de la config, copie lue par lxc-start)
+#   detruire NOM               arrêt puis lxc-destroy du clone NOM, copie vérifiée retirée
+#   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
+#   capture-fin ID             arrêt de cette capture
+#   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage)
+# NOM = banc-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_SAS_BANC_ESSAI=<racine>, refusé sous root.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+R=""
+if [ -n "${SECUBOX_SAS_BANC_ESSAI:-}" ]; then
+  [ "$(id -u)" -ne 0 ] || { echo "mode essai refusé sous root" >&2; exit 2; }
+  R=$SECUBOX_SAS_BANC_ESSAI; PATH=$R/bin:$PATH
+fi
+CLONES=$R/data/lxc/sas-banc-clones
+PASSAGES=$R/var/lib/secubox-sas-banc/passages
+RUNP=$R/run/secubox-sas-banc
+ETAT=$R/run/secubox-sas-bancctl
+VERIF=$R/run/secubox-sas-banc-verifie
+AUDIT=$R/var/log/secubox/audit.log
+MAX_PCAP=16777216
+
+usage() { echo "usage : $0 preuve|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
+id_ok()   { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
+nom_ok()  { case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
+veth_ok() { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+journal() {
+  install -d -m 0755 "$(dirname "$AUDIT")"
+  printf '{"ts":"%s","event":"%s","passage":"%s","raison":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT"
+}
+
+[ $# -ge 1 ] || usage
+verbe=$1; shift
+case "$verbe" in
+  preuve)
+    [ $# -eq 0 ] || usage
+    raison=""
+    t=$(nft list table inet secubox_sas_banc 2>/dev/null) || raison=table_absente
+    if [ -z "$raison" ]; then
+      printf '%s\n' "$t" | grep -Eq 'hook forward .*policy drop;' || raison=forward_non_drop
+      ! printf '%s\n' "$t" | grep -Eq 'masquerade|snat' || raison=masquerade_present
+    fi
+    [ -n "$raison" ] || [ -e "$RUNP/puits-pret" ] || raison=puits_absent
+    [ -n "$raison" ] || ip -4 addr show dev br-banc 2>/dev/null | grep -q 'inet 10\.101\.0\.1/24' || raison=pont_absent
+    if [ -n "$raison" ]; then journal banc_refus - "preuve_$raison"; echo "preuve échouée : $raison" >&2; exit 1; fi
+    ;;
+  demarrer|arreter)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    [ "$verbe" = demarrer ] && a=start || a=stop
+    systemctl "$a" "secubox-sas-banc@$1.service"
+    ;;
+  detruire)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    systemctl stop "secubox-sas-banc@$1.service" 2>/dev/null || true
+    rm -f "$VERIF/$1.conf"
+    if [ -d "$CLONES/$1" ]; then lxc-destroy -P "$CLONES" -n "$1" -f; fi
+    [ ! -e "$CLONES/$1" ] || { echo "clone $1 non détruit" >&2; exit 1; }
+    ;;
+  capture-debut)
+    [ $# -eq 2 ] && id_ok "$1" && veth_ok "$2" || usage
+    d=$PASSAGES/$1
+    [ -d "$d" ] && [ ! -L "$d" ] && [ ! -e "$d/flux.pcap" ] || { echo "passage $1 invalide" >&2; exit 1; }
+    [ "$(sed -n 's/^INTERFACE=//p' "$R/sys/class/net/$2/master/uevent" 2>/dev/null)" = br-banc ] \
+      || { echo "$2 n'est pas un port de br-banc" >&2; exit 1; }
+    install -d -m 0700 "$ETAT"
+    # -Z : le fichier est ouvert APRÈS l'abandon des droits ; prlimit borne sa taille (SIGXFSZ au-delà).
+    setsid prlimit --fsize=$MAX_PCAP tcpdump -n -s 0 -U -i "$2" -Z secubox-sas-banc -w "$d/flux.pcap" \
+      </dev/null >/dev/null 2>&1 &
+    echo $! > "$ETAT/$1.pid"
+    ;;
+  capture-fin)
+    [ $# -eq 1 ] && id_ok "$1" || usage
+    f=$ETAT/$1.pid
+    [ -f "$f" ] || exit 0
+    pid=$(cat "$f"); rm -f "$f"
+    case "$pid" in ''|*[!0-9]*) exit 1 ;; esac
+    c=$(cat "$R/proc/$pid/comm" 2>/dev/null || true)
+    case "$c" in tcpdump|prlimit) kill -TERM "$pid" 2>/dev/null || true ;; esac
+    ;;
+  audit)
+    [ $# -eq 3 ] || usage
+    case "$1" in banc_refus|banc_passage) ;; *) usage ;; esac
+    [ "$2" = - ] || id_ok "$2" || usage
+    printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+    journal "$1" "$2" "$3"
+    ;;
+  *) usage ;;
+esac

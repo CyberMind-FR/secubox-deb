@@ -4,3 +4,12 @@
 # See LICENCE-CMSD-1.0.md for terms.
 # Isolement L2 du port du clone (hook lxc.net.0.script.up) : seule commande root accordée, un seul argument validé.
 secubox-sas-banc ALL=(root) NOPASSWD: /usr/sbin/secubox-sas-banc-isole veth*
+# Orchestrateur sbx-banc-passer (Tâche 4) : verbes FIXES de secubox-sas-bancctl ; chaque argument est revalidé par motif
+# strict dans le ctl (le joker sudoers n'est qu'une première barrière). Jamais de sudo générique.
+Cmnd_Alias SBX_BANC_CTL = /usr/sbin/secubox-sas-bancctl preuve, \
+  /usr/sbin/secubox-sas-bancctl demarrer banc-*, /usr/sbin/secubox-sas-bancctl arreter banc-*, \
+  /usr/sbin/secubox-sas-bancctl detruire banc-*, /usr/sbin/secubox-sas-bancctl capture-debut * veth*, \
+  /usr/sbin/secubox-sas-bancctl capture-fin *, /usr/sbin/secubox-sas-bancctl audit banc_refus *, \
+  /usr/sbin/secubox-sas-bancctl audit banc_passage *
+Defaults!SBX_BANC_CTL env_reset, !setenv
+secubox-sas-banc ALL=(root) NOPASSWD: SBX_BANC_CTL
