@@ -120,3 +120,14 @@ def test_fichier_cache_garde_son_point():
             tar.addfile(ti, io.BytesIO(b"z"))
     b.seek(0)
     assert sorted(x["chemin"] for x in tmpfs_depuis_tar(b)) == ["/tmp/.i", "/tmp/x/.y"]
+
+
+def test_strace_separee_de_la_sortie():
+    txt = "5 openat(AT_FDCWD,\"/x\",O_RDONLY) = 3\nConnecting to h\n = 0\n5 --- SIGCHLD ---\nok\n"
+    assert rejeu.separer_strace(txt) == ("Connecting to h\nok\n", 3)
+
+
+def test_rejeu_sous_le_nom_sh():
+    ctl = (PKG / "sbin/secubox-sas-bancctl").read_text()
+    assert 'attacher "$1" invite "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x' in ctl
+    assert 'ln -sfn "/usr/bin/qemu-$a-static" "$ROOTFS/usr/lib/banc/$a/sh"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
