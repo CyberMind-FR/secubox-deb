@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -118,8 +119,8 @@ func (p *Puits) Lancer() error {
 	shs.SetKeepAlivesEnabled(false)
 	go p.servirDNSUDP(dnsU, a)
 	go p.servirDNSTCP(dnsT, a)
-	go sh.Serve(h)
-	go shs.Serve(tls.NewListener(hs, p.tlsConf))
+	go sh.Serve(borne(h))
+	go shs.Serve(tls.NewListener(borne(hs), p.tlsConf))
 	go p.accepter(f, p.servirFTP)
 	go p.servirTFTP(t)
 	go p.servirAutreTCP(autT)
@@ -148,4 +149,42 @@ func (p *Puits) Fermer() {
 		f()
 	}
 	p.fermes = nil
+}
+
+// ecouteurBorne : au plus ConnexionsMax connexions ouvertes ; le surplus est fermé aussitôt (comme accepter).
+type ecouteurBorne struct {
+	net.Listener
+	sem chan struct{}
+}
+
+type connBornee struct {
+	net.Conn
+	une sync.Once
+	sem chan struct{}
+}
+
+func (c *connBornee) Close() error {
+	c.une.Do(func() { <-c.sem })
+	return c.Conn.Close()
+}
+
+func borne(ln net.Listener) net.Listener { return borneN(ln, ConnexionsMax) }
+
+func borneN(ln net.Listener, n int) net.Listener {
+	return &ecouteurBorne{Listener: ln, sem: make(chan struct{}, n)}
+}
+
+func (l *ecouteurBorne) Accept() (net.Conn, error) {
+	for {
+		c, err := l.Listener.Accept()
+		if err != nil {
+			return nil, err
+		}
+		select {
+		case l.sem <- struct{}{}:
+			return &connBornee{Conn: c, sem: l.sem}, nil
+		default:
+			c.Close()
+		}
+	}
 }

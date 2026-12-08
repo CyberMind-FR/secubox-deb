@@ -45,7 +45,10 @@ type banc struct {
 	dns     map[string][]netip.Addr
 }
 
-func nouveauBanc(t *testing.T, passage string) *banc {
+func nouveauBanc(t *testing.T, passage string) *banc { return nouveauBancAvec(t, passage, nil) }
+
+// nouveauBancAvec : prep règle le puits AVANT Lancer (aucune écriture concurrente des goroutines d'écoute).
+func nouveauBancAvec(t *testing.T, passage string, prep func(*banc)) *banc {
 	t.Helper()
 	b := &banc{dns: map[string][]netip.Addr{}}
 	p := Nouveau("127.0.0.1", t.TempDir(), t.TempDir())
@@ -69,6 +72,9 @@ func nouveauBanc(t *testing.T, passage string) *banc {
 		os.WriteFile(filepath.Join(p.Run, "passage"), []byte(passage+"\n"), 0o644)
 	}
 	b.p = p
+	if prep != nil {
+		prep(b)
+	}
 	if err := p.Lancer(); err != nil {
 		t.Fatal(err)
 	}
@@ -378,13 +384,25 @@ func dechiffrerAE(t *testing.T, z []byte) (string, []byte) {
 func TestZipInfectedRelisible(t *testing.T) {
 	b := nouveauBanc(t, "p-zip")
 	clair := append([]byte("\x7fELF"), bytes.Repeat([]byte("mirai"), 1000)...)
-	h, err := b.p.ranger("p-zip", clair)
+	c, err := b.p.relayer(context.Background(), "p-zip", b.p.etat("p-zip"), func(_ context.Context, w io.Writer) error {
+		_, err := w.Write(clair)
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	remis, _ := io.ReadAll(c.f)
+	c.fermer()
+	if !bytes.Equal(remis, clair) {
+		t.Fatal("charge remise différente")
+	}
 	s := sha256.Sum256(clair)
-	if h != hex.EncodeToString(s[:]) {
+	h := hex.EncodeToString(s[:])
+	if c.sha != h {
 		t.Fatal("empreinte")
+	}
+	if m, _ := filepath.Glob(filepath.Join(b.p.Etat, "passages", "p-zip", "charges", ".tmp-*")); len(m) != 0 {
+		t.Fatalf("temporaires restants : %v", m)
 	}
 	chemin := filepath.Join(b.p.Etat, "passages", "p-zip", "charges", h+".zip")
 	z, err := os.ReadFile(chemin)
@@ -481,6 +499,7 @@ func TestRelaisRefuseAdressesPrivees(t *testing.T) {
 	b.p.Garde = boucleLocaleAdmise
 	for _, loc := range []string{"http://10.0.0.5/y", "http://prive.test/y", "http://192.168.1.1:8080/y", "ftp://1.2.3.4/y",
 		"http://[fd00::1]/y"} {
+		b.p.etats = map[string]*etatPassage{} // quota remis : on vise la garde, pas le quota
 		srv := httptest.NewServer(http.RedirectHandler(loc, http.StatusFound))
 		b.amont(srv, "http")
 		b.dns["redir.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
@@ -492,7 +511,6 @@ func TestRelaisRefuseAdressesPrivees(t *testing.T) {
 			t.Fatalf("redirection %s : %d sorties", loc, b.sorties.Load()-avant)
 		}
 		srv.Close()
-		b.p.etats = map[string]*etatPassage{} // quota remis : on vise la garde, pas le quota
 	}
 	// La garde du connect refuse aussi une adresse privée (défense en profondeur).
 	p := Nouveau("127.0.0.1", t.TempDir(), t.TempDir())

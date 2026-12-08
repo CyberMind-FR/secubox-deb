@@ -13,8 +13,8 @@ import (
 	"syscall"
 )
 
-// origDst : destination d'origine d'un flux TCP redirigé par nft (SO_ORIGINAL_DST, IPv4).
-func origDst(c net.Conn) (netip.AddrPort, error) {
+// origDstSys : destination d'origine d'un flux TCP redirigé par nft (SO_ORIGINAL_DST, IPv4).
+func origDstSys(c net.Conn) (netip.AddrPort, error) {
 	tc, ok := c.(*net.TCPConn)
 	if !ok {
 		return netip.AddrPort{}, errOrigDst

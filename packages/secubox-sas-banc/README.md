@@ -59,12 +59,21 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   Tâche 4). Absent ou invalide : passage `hors-passage`, **aucun relais**.
 - DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
   sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue.
-- Relayés, et eux seuls : GET HTTP (18080) et HTTPS (18443, TLS terminé par un certificat autosigné généré au
-  démarrage, puis HTTPS réel vers l'hôte SNI/Host), RETR FTP passif (12121), RRQ TFTP (16969). Résolution par le
-  puits ; toutes les adresses doivent être IPv4 publiques (jamais privé, boucle locale, lien local, multidiffusion,
-  CGNAT, 10.101.0.0/24) ; connexion à l'adresse vérifiée, revérifiée au connect et à chaque redirection (5 au plus).
-- Quotas par passage : 5 charges, 20 Mo par charge (au-delà : charge refusée, rien remis, connexion fermée sans
-  réponse), 1 Mo/s. Cible refusée : ne consomme pas le quota.
+- Relayés, et eux seuls : GET HTTP (18080, port d'origine conservé s'il est connu, ex. 8080) et HTTPS (18443, TLS
+  terminé par un certificat autosigné généré au démarrage, puis HTTPS réel vers l'hôte SNI/Host, certificat distant
+  non vérifié), RETR FTP passif (12121), RRQ TFTP (16969). Résolution par le puits, seules les IPv4 (A) retenues
+  (AAAA ignorée) et toutes publiques (jamais privé, boucle locale, lien local, multidiffusion, CGNAT,
+  10.101.0.0/24) ; connexion à l'adresse vérifiée, revérifiée au connect et à chaque redirection (5 au plus).
+- Quotas par passage : la place est prise AVANT toute résolution (toute tentative compte, même refusée) :
+  5 charges, 20 Mo par charge (au-delà : charge refusée, rien remis, connexion fermée sans réponse), 1 Mo/s,
+  10 résolutions DNS réelles au plus (toutes causes), un seul relais à la fois (attente ≤ 30 s, sinon refus).
+  La charge est écrite en flux dans un temporaire du passage, le zip est construit en flux : jamais en mémoire.
+- Sortie vers le tiers normalisée : User-Agent fixe `Wget/1.21`, aucun en-tête du clone, chemin+requête
+  ≤ 1024 octets, USER/PASS FTP ≤ 64 octets chacun (sinon puits).
+- **Risque résiduel accepté** : un GET relayé porte des données choisies par le malware (nom d'hôte, chemin,
+  identifiants FTP, et le nom résolu jusqu'au serveur DNS autoritaire). Ce canal est borné à 5 places × 6 requêtes
+  (redirections comprises) par passage, ≤ 1024 octets de chemin chacune, et 10 résolutions.
+- HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
 - POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
 - Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
   Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP elle n'est pas disponible (`dest` = `inconnu`, port 0).

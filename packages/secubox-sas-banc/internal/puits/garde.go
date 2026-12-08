@@ -79,9 +79,13 @@ func resoudreSysteme(ctx context.Context, hote string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", hote)
 }
 
-// cible : résout (par le puits) et rend UNE adresse permise ; toutes les adresses doivent l'être (un mélange
-// public/privé est le signe d'un rebinding). La connexion se fait ensuite à CETTE adresse, jamais au nom.
-func (p *Puits) cible(ctx context.Context, hote string) (netip.Addr, error) {
+// ResolutionsMax : résolutions DNS réelles par passage, toutes causes (chaque résolution d'un nom choisi par le
+// malware atteint le serveur autoritaire de ce nom : canal borné). Au-delà : refus sans résoudre.
+const ResolutionsMax = 10
+
+// cible : résout (par le puits) et rend UNE adresse permise. Seules les IPv4 (A) sont retenues ; toutes doivent être
+// publiques (un mélange public/privé est le signe d'un rebinding). La connexion se fait ensuite à CETTE adresse.
+func (p *Puits) cible(ctx context.Context, e *etatPassage, hote string) (netip.Addr, error) {
 	hote = strings.ToLower(strings.TrimSuffix(hote, "."))
 	if !nomValide(hote) {
 		return netip.Addr{}, ErrRefuse
@@ -92,22 +96,32 @@ func (p *Puits) cible(ctx context.Context, hote string) (netip.Addr, error) {
 		}
 		return a.Unmap(), nil
 	}
+	p.mu.Lock()
+	if e.resolutions >= ResolutionsMax {
+		p.mu.Unlock()
+		return netip.Addr{}, ErrRefuse
+	}
+	e.resolutions++
+	p.mu.Unlock()
 	ips, err := p.Resoudre(ctx, hote)
-	if err != nil || len(ips) == 0 {
+	if err != nil {
 		return netip.Addr{}, ErrRefuse
 	}
 	var choix netip.Addr
 	for _, a := range ips {
 		a = a.Unmap()
+		if !a.Is4() {
+			continue // AAAA ignorée : le banc ne relaie qu'en IPv4
+		}
 		if !p.Garde(a) {
 			return netip.Addr{}, ErrRefuse
 		}
-		if !choix.IsValid() && a.Is4() {
+		if !choix.IsValid() {
 			choix = a
 		}
 	}
 	if !choix.IsValid() {
-		choix = ips[0].Unmap()
+		return netip.Addr{}, ErrRefuse
 	}
 	return choix, nil
 }
@@ -161,26 +175,22 @@ func (d *debit) attendre(ctx context.Context, n int) error {
 
 var ErrTropGrand = errors.New("charge au-delà de 20 Mo")
 
-// lireBorne : lit au débit du passage, au plus max octets ; au-delà : ErrTropGrand et rien n'est rendu.
-func lireBorne(ctx context.Context, r io.Reader, d *debit, max int64) ([]byte, error) {
-	var out []byte
-	buf := make([]byte, 32<<10)
-	for {
-		n, err := r.Read(buf)
-		if n > 0 {
-			if int64(len(out)+n) > max {
-				return nil, ErrTropGrand
-			}
-			out = append(out, buf[:n]...)
-			if e := d.attendre(ctx, n); e != nil {
-				return nil, e
-			}
-		}
-		if err == io.EOF {
-			return out, nil
-		}
-		if err != nil {
-			return nil, err
-		}
+// ecrivainBorne : écrit au débit du passage, au plus TailleMax octets (au-delà : ErrTropGrand, la charge est jetée).
+type ecrivainBorne struct {
+	ctx context.Context
+	w   io.Writer
+	d   *debit
+	n   int64
+}
+
+func (b *ecrivainBorne) Write(x []byte) (int, error) {
+	if b.n+int64(len(x)) > TailleMax {
+		return 0, ErrTropGrand
 	}
+	n, err := b.w.Write(x)
+	b.n += int64(n)
+	if err != nil {
+		return n, err
+	}
+	return n, b.d.attendre(b.ctx, n)
 }

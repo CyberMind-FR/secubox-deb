@@ -4,7 +4,9 @@ secubox-sas-banc (0.2.0-1~trixie1) trixie; urgency=medium
     18080, 18443, 12121, 16969/udp, 19999 tcp+udp), pose /run/secubox-sas-banc/puits-pret après les écouteurs.
     DNS menteur (A → 10.101.0.1) ; relais des seuls GET HTTP/HTTPS (TLS terminé par un certificat autosigné),
     RETR FTP passif et RRQ TFTP vers des adresses publiques vérifiées après résolution, à chaque redirection et
-    au connect ; 5 charges, 20 Mo par charge, 1 Mo/s par passage ; zip AES-256 « infected » par empreinte ;
+    au connect (IPv4 seules) ; place du quota prise avant toute résolution, 10 résolutions, 5 charges, 20 Mo
+    par charge, 1 Mo/s et un relais à la fois par passage ; charge et zip AES-256 « infected » écrits en flux ;
+    sortie normalisée (User-Agent fixe, chemin ≤ 1024 octets, identifiants FTP ≤ 64 octets) ;
     POST/PUT et tout corps jamais relayés ; tout autre flux accepté et journalisé (flux.jsonl) ; sans passage
     courant, aucun relais. Unité secubox-sas-banc-puits.service durcie (aucune capacité, IPAddressDeny) et
     profil AppArmor sbx-banc-puits (ref #4574).

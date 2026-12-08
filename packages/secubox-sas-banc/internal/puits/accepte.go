@@ -23,7 +23,7 @@ const (
 func (p *Puits) servirAutreTCP(ln net.Listener) {
 	p.accepter(ln, func(c net.Conn) {
 		dest, port := "inconnu", 0
-		if ap, err := origDst(c); err == nil {
+		if ap, err := p.OrigDst(c); err == nil {
 			// Connexion de données FTP passive (redirigée ici par nft) : remise à la session qui l'attend.
 			if a := p.prendrePASV(adresseDe(c.RemoteAddr()), int(ap.Port())); a != nil {
 				a.conn <- c // tampon de 1, une seule remise par attente

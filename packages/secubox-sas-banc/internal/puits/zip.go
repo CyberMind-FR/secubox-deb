@@ -7,7 +7,7 @@ package puits
 
 import (
 	"archive/zip"
-	"bytes"
+	"context"
 	"crypto/aes"
 	"crypto/hmac"
 	"crypto/rand"
@@ -15,8 +15,10 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // MotDePasse : convention des échanges d'échantillons malveillants (empêche l'exécution ou l'analyse accidentelle).
@@ -44,81 +46,122 @@ func pbkdf2SHA1(mdp, sel []byte, iter, n int) []byte {
 	return out[:n]
 }
 
-// chiffrerAE : WinZip AES-256 (AE-2) — PBKDF2-HMAC-SHA1 1000 tours, AES-CTR à compteur petit-boutiste dès 1,
-// HMAC-SHA1 tronqué à 10 octets.
-func chiffrerAE(clair []byte) ([]byte, error) {
+// zipper : zip WinZip AES-256 (AE-2, une entrée <nom> stockée, méthode 99) écrit EN FLUX dans w depuis src (taille
+// octets, lu dès le début) : jamais la charge entière en mémoire.
+func zipper(w io.Writer, nom string, src io.ReaderAt, taille int64) error {
 	sel := make([]byte, 16)
 	if _, err := rand.Read(sel); err != nil {
-		return nil, err
+		return err
 	}
 	k := pbkdf2SHA1([]byte(MotDePasse), sel, 1000, 66)
 	bc, err := aes.NewCipher(k[:32])
 	if err != nil {
-		return nil, err
+		return err
 	}
-	chiffre := make([]byte, len(clair))
-	var ctr, flux [16]byte
-	for i := 0; i < len(clair); i += 16 {
-		binary.LittleEndian.PutUint64(ctr[:8], uint64(i/16+1))
-		bc.Encrypt(flux[:], ctr[:])
-		for j := i; j < i+16 && j < len(clair); j++ {
-			chiffre[j] = clair[j] ^ flux[j-i]
-		}
-	}
-	m := hmac.New(sha1.New, k[32:64])
-	m.Write(chiffre)
-	return append(append(append(sel, k[64:66]...), chiffre...), m.Sum(nil)[:10]...), nil
-}
-
-// ZipInfected : une entrée <nom> stockée puis chiffrée (méthode 99, AE-2, force 3 = AES-256).
-func ZipInfected(nom string, clair []byte) ([]byte, error) {
-	charge, err := chiffrerAE(clair)
-	if err != nil {
-		return nil, err
-	}
-	extra := []byte{0x01, 0x99, 7, 0, 2, 0, 'A', 'E', 3, 0, 0}
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	fh := &zip.FileHeader{Name: nom, Method: 99, Flags: 0x1, Extra: extra, CompressedSize64: uint64(len(charge)),
-		UncompressedSize64: uint64(len(clair))}
+	extra := []byte{0x01, 0x99, 7, 0, 2, 0, 'A', 'E', 3, 0, 0} // id 0x9901, AE-2, « AE », AES-256, méthode réelle 0
+	zw := zip.NewWriter(w)
+	fh := &zip.FileHeader{Name: nom, Method: 99, Flags: 0x1, Extra: extra,
+		CompressedSize64: uint64(16 + 2 + taille + 10), UncompressedSize64: uint64(taille)}
 	fh.SetMode(0o400)
 	f, err := zw.CreateRaw(fh)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := f.Write(charge); err != nil {
-		return nil, err
+	if _, err := f.Write(append(append([]byte(nil), sel...), k[64:66]...)); err != nil {
+		return err
 	}
-	if err := zw.Close(); err != nil {
-		return nil, err
+	m := hmac.New(sha1.New, k[32:64])
+	buf := make([]byte, 32<<10) // multiple de 16 : le compteur CTR continue d'un morceau à l'autre
+	var ctr, flux [16]byte
+	bloc := uint64(1)
+	for off := int64(0); off < taille; {
+		n, err := src.ReadAt(buf[:min(int64(len(buf)), taille-off)], off)
+		if n == 0 && err != nil {
+			return err
+		}
+		for i := 0; i < n; i += 16 {
+			binary.LittleEndian.PutUint64(ctr[:8], bloc)
+			bloc++
+			bc.Encrypt(flux[:], ctr[:])
+			for j := i; j < i+16 && j < n; j++ {
+				buf[j] ^= flux[j-i]
+			}
+		}
+		m.Write(buf[:n])
+		if _, err := f.Write(buf[:n]); err != nil {
+			return err
+		}
+		off += int64(n)
 	}
-	return buf.Bytes(), nil
+	if _, err := f.Write(m.Sum(nil)[:10]); err != nil {
+		return err
+	}
+	return zw.Close()
 }
 
-// ranger : charges/<sha256>.zip du passage (entrée nommée par l'empreinte : le nom distant n'est jamais un chemin).
-// Écriture atomique ; rend l'empreinte.
-func (p *Puits) ranger(id string, clair []byte) (string, error) {
-	s := sha256.Sum256(clair)
-	h := hex.EncodeToString(s[:])
-	z, err := ZipInfected(h, clair)
-	if err != nil {
-		return "", err
+// charge : contenu relayé, en clair dans un fichier temporaire du passage (NoExecPaths), le temps de le remettre.
+type charge struct {
+	f      *os.File
+	taille int64
+	sha    string
+}
+
+func (c *charge) fermer() {
+	c.f.Close()
+	os.Remove(c.f.Name())
+}
+
+// AttenteRelais : un seul téléchargement relayé à la fois par passage ; au-delà de cette attente, refus.
+var AttenteRelais = 30 * time.Second
+
+// relayer : télécharge EN FLUX (débit et plafond du passage) vers un fichier temporaire, range
+// charges/<sha256>.zip (écrit en flux, atomique), puis rend la charge prête à être remise (à fermer par l'appelant).
+func (p *Puits) relayer(ctx context.Context, id string, e *etatPassage, telecharger func(context.Context, io.Writer) error) (*charge, error) {
+	select {
+	case e.seul <- struct{}{}:
+	case <-time.After(AttenteRelais):
+		return nil, ErrRefuse
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
+	defer func() { <-e.seul }()
+	ctx, annule := context.WithTimeout(ctx, DelaiRelais)
+	defer annule()
 	d := filepath.Join(p.dossier(id), "charges")
 	if err := os.MkdirAll(d, 0o750); err != nil {
-		return "", err
+		return nil, err
 	}
-	f, err := os.CreateTemp(d, ".tmp-*")
+	f, err := os.CreateTemp(d, ".tmp-clair-*")
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	defer os.Remove(f.Name())
-	if _, err := f.Write(z); err != nil {
-		f.Close()
-		return "", err
+	c := &charge{f: f}
+	h := sha256.New()
+	eb := &ecrivainBorne{ctx: ctx, w: io.MultiWriter(f, h), d: e.debit}
+	if err := telecharger(ctx, eb); err != nil {
+		c.fermer()
+		return nil, err
 	}
-	if err := f.Close(); err != nil {
-		return "", err
+	c.taille, c.sha = eb.n, hex.EncodeToString(h.Sum(nil))
+	z, err := os.CreateTemp(d, ".tmp-zip-*")
+	if err != nil {
+		c.fermer()
+		return nil, err
 	}
-	return h, os.Rename(f.Name(), filepath.Join(d, h+".zip"))
+	defer os.Remove(z.Name())
+	err = zipper(z, c.sha, f, c.taille)
+	if e2 := z.Close(); err == nil {
+		err = e2
+	}
+	if err == nil {
+		err = os.Rename(z.Name(), filepath.Join(d, c.sha+".zip"))
+	}
+	if err == nil {
+		_, err = f.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		c.fermer()
+		return nil, err
+	}
+	return c, nil
 }

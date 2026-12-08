@@ -66,6 +66,8 @@ type Puits struct {
 	// Composer / ComposerUDP : seules sorties réseau du puits (adresse déjà vérifiée, revérifiée au connect).
 	Composer    func(ctx context.Context, ip netip.Addr, port int) (net.Conn, error)
 	ComposerUDP func() (net.PacketConn, error)
+	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
+	OrigDst func(net.Conn) (netip.AddrPort, error)
 
 	mu       sync.Mutex
 	etats    map[string]*etatPassage
@@ -83,10 +85,12 @@ type memo struct {
 }
 
 type etatPassage struct {
-	charges int
-	lignes  int
-	debit   *debit
-	jmu     sync.Mutex
+	charges     int
+	resolutions int
+	lignes      int
+	seul        chan struct{} // un relais à la fois
+	debit       *debit
+	jmu         sync.Mutex
 }
 
 var (
@@ -119,6 +123,9 @@ func (p *Puits) init() {
 	if p.ComposerUDP == nil {
 		p.ComposerUDP = func() (net.PacketConn, error) { return net.ListenPacket("udp4", ":0") }
 	}
+	if p.OrigDst == nil {
+		p.OrigDst = origDstSys
+	}
 	if p.Debit <= 0 {
 		p.Debit = DebitMax
 	}
@@ -150,7 +157,7 @@ func (p *Puits) etat(id string) *etatPassage {
 				delete(p.etats, k)
 			}
 		}
-		e = &etatPassage{debit: &debit{taux: p.Debit}}
+		e = &etatPassage{debit: &debit{taux: p.Debit}, seul: make(chan struct{}, 1)}
 		p.etats[id] = e
 	}
 	return e

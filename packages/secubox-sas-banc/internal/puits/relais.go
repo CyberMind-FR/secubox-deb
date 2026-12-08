@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -23,16 +24,22 @@ type cleConn struct{}
 // RedirectionsMax : redirections suivies dans une même charge (même contrôle à chaque saut).
 const RedirectionsMax = 5
 
-// telechargerHTTP : GET vers schema://hote/chemin, adresse vérifiée à chaque saut, au débit du passage, ≤ TailleMax.
-// Rend (code, corps, url finale).
-func (p *Puits) telechargerHTTP(ctx context.Context, e *etatPassage, schema, hote string, port int, chemin, agent string) (int, []byte, error) {
+// Ce qui sort vers le tiers est borné et normalisé : User-Agent fixe, aucun en-tête du clone, chemin+requête bornés.
+const (
+	AgentFixe = "Wget/1.21"
+	CheminMax = 1024
+)
+
+// telechargerHTTP : GET vers schema://hote:port/chemin, adresse vérifiée à chaque saut, écrit EN FLUX dans w.
+// Rend le code HTTP final (seul 200 produit une charge).
+func (p *Puits) telechargerHTTP(ctx context.Context, e *etatPassage, w io.Writer, schema, hote string, port int, chemin string) (int, error) {
 	for saut := 0; saut <= RedirectionsMax; saut++ {
-		if schema != "http" && schema != "https" {
-			return 0, nil, ErrRefuse
+		if schema != "http" && schema != "https" || len(chemin) > CheminMax || !strings.HasPrefix(chemin, "/") {
+			return 0, ErrRefuse
 		}
-		ip, err := p.cible(ctx, hote)
+		ip, err := p.cible(ctx, e, hote)
 		if err != nil {
-			return 0, nil, err
+			return 0, err
 		}
 		tr := &http.Transport{
 			Proxy: nil,
@@ -41,59 +48,57 @@ func (p *Puits) telechargerHTTP(ctx context.Context, e *etatPassage, schema, hot
 			// Charge hostile de toute façon : l'authenticité du serveur n'apporte rien (souvent IP nue ou autosigné).
 			TLSClientConfig:        &tls.Config{ServerName: hote, InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, //nolint:gosec
 			DisableKeepAlives:      true,
-			ForceAttemptHTTP2:      false,
+			DisableCompression:     true,
 			TLSNextProto:           map[string]func(string, *tls.Conn) http.RoundTripper{},
 			ResponseHeaderTimeout:  15 * time.Second,
 			MaxResponseHeaderBytes: 32 << 10,
 		}
 		u := &url.URL{Scheme: schema, Host: net.JoinHostPort(hote, strconv.Itoa(port)), Path: "/"}
-		if pu, err := url.Parse(chemin); err == nil && strings.HasPrefix(chemin, "/") {
-			u.Path, u.RawPath, u.RawQuery = pu.Path, pu.RawPath, pu.RawQuery
-		}
 		if (schema == "http" && port == 80) || (schema == "https" && port == 443) {
 			u.Host = hote
 		}
+		if pu, err := url.ParseRequestURI(chemin); err == nil {
+			u.Path, u.RawPath, u.RawQuery = pu.Path, pu.RawPath, pu.RawQuery
+		} else {
+			return 0, ErrRefuse
+		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 		if err != nil {
-			return 0, nil, ErrRefuse
+			return 0, ErrRefuse
 		}
-		if agent == "" {
-			agent = "Wget"
-		}
-		req.Header.Set("User-Agent", agent)
-		req.Header.Set("Accept", "*/*")
+		req.Header = http.Header{"User-Agent": {AgentFixe}, "Accept": {"*/*"}}
 		cl := &http.Client{Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		resp, err := cl.Do(req)
 		if err != nil {
-			return 0, nil, err
+			return 0, err
 		}
 		if resp.StatusCode >= 300 && resp.StatusCode < 400 && resp.Header.Get("Location") != "" {
 			loc, err := u.Parse(resp.Header.Get("Location"))
 			resp.Body.Close()
 			if err != nil || loc.User != nil {
-				return 0, nil, ErrRefuse
+				return 0, ErrRefuse
 			}
 			schema, hote, chemin = loc.Scheme, loc.Hostname(), loc.RequestURI()
 			port = p.PortsAmont[schema]
 			if loc.Port() != "" {
 				port, _ = strconv.Atoi(loc.Port())
 				if !PortAmontAdmis(port) {
-					return 0, nil, ErrRefuse
+					return 0, ErrRefuse
 				}
 			}
 			continue
 		}
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
-			return resp.StatusCode, nil, nil
+			return resp.StatusCode, nil
 		}
 		if resp.ContentLength > TailleMax {
-			return 0, nil, ErrTropGrand
+			return 0, ErrTropGrand
 		}
-		corps, err := lireBorne(ctx, resp.Body, e.debit, TailleMax)
-		return http.StatusOK, corps, err
+		_, err = io.Copy(w, resp.Body)
+		return http.StatusOK, err
 	}
-	return 0, nil, ErrRefuse
+	return 0, ErrRefuse
 }
 
 // couper : la requête reste sans réponse (quota, taille, adresse refusée) : connexion fermée sans rien remettre.
@@ -107,6 +112,8 @@ func couper(w http.ResponseWriter) {
 	panic(http.ErrAbortHandler)
 }
 
+var errCode = errors.New("code amont")
+
 // gestionnaire : HTTP (schema "http") ou HTTPS terminé par le puits (schema "https").
 func (p *Puits) gestionnaire(schema string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -119,10 +126,14 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 		if hote == "" && r.TLS != nil {
 			hote = strings.ToLower(r.TLS.ServerName)
 		}
-		portOrig := map[string]int{"http": 80, "https": 443}[schema]
+		portDefaut := map[string]int{"http": 80, "https": 443}[schema]
+		portOrig, portAmont := portDefaut, p.PortsAmont[schema]
 		if c, ok := r.Context().Value(cleConn{}).(net.Conn); ok {
-			if ap, err := origDst(c); err == nil {
+			if ap, err := p.OrigDst(c); err == nil && !p.estLePuits(ap) {
 				portOrig = int(ap.Port())
+				if portOrig != portDefaut && PortAmontAdmis(portOrig) {
+					portAmont = portOrig // ex. 8080 : la charge est demandée au bon port
+				}
 				if hote == "" {
 					hote = ap.Addr().String()
 				}
@@ -137,45 +148,53 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			io.WriteString(w, "OK\n")
 			return
 		}
-		if id == HorsPassage {
+		if id == HorsPassage || hote == "" {
 			p.Journaliser(id, schema, dest, portOrig, 0, "puits")
 			http.Error(w, "indisponible", http.StatusServiceUnavailable)
 			return
 		}
-		if hote == "" {
-			p.Journaliser(id, schema, dest, portOrig, 0, "puits")
-			http.NotFound(w, r)
-			return
-		}
-		ctx, annule := context.WithTimeout(r.Context(), DelaiRelais)
-		defer annule()
-		// Cible privée ou irrésoluble : refusée sans consommer le quota (revérifiée à chaque saut et au connect).
-		if _, err := p.cible(ctx, hote); err != nil || !p.reserver(id) {
+		// La place est prise AVANT toute résolution : chaque tentative, même refusée, compte dans les 5.
+		if len(r.URL.RequestURI()) > CheminMax || !p.reserver(id) {
 			p.Journaliser(id, schema, dest, portOrig, 0, "refuse")
 			couper(w)
 			return
 		}
-		code, corps, err := p.telechargerHTTP(ctx, p.etat(id), schema, hote, p.PortsAmont[schema], r.URL.RequestURI(), r.UserAgent())
+		e := p.etat(id)
+		code := 0
+		c, err := p.relayer(r.Context(), id, e, func(ctx context.Context, out io.Writer) error {
+			var err error
+			code, err = p.telechargerHTTP(ctx, e, out, schema, hote, portAmont, r.URL.RequestURI())
+			if err == nil && code != http.StatusOK {
+				return errCode
+			}
+			return err
+		})
+		if errors.Is(err, errCode) {
+			p.Journaliser(id, schema, dest, portOrig, 0, "relaye")
+			w.WriteHeader(code)
+			return
+		}
 		if err != nil {
 			p.Journaliser(id, schema, dest, portOrig, 0, "refuse")
 			couper(w)
 			return
 		}
-		if code != http.StatusOK {
-			p.Journaliser(id, schema, dest, portOrig, 0, "relaye")
-			w.WriteHeader(code)
-			return
-		}
-		if _, err := p.ranger(id, corps); err != nil {
-			p.Journaliser(id, schema, dest, portOrig, 0, "refuse")
-			couper(w)
-			return
-		}
-		p.Journaliser(id, schema, dest, portOrig, int64(len(corps)), "relaye")
+		defer c.fermer()
+		p.Journaliser(id, schema, dest, portOrig, c.taille, "relaye")
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Length", strconv.Itoa(len(corps)))
-		w.Write(corps)
+		w.Header().Set("Content-Length", strconv.FormatInt(c.taille, 10))
+		io.Copy(w, c.f)
 	})
+}
+
+// estLePuits : SO_ORIGINAL_DST rend l'écouteur lui-même quand le flux n'a pas été redirigé.
+func (p *Puits) estLePuits(ap netip.AddrPort) bool {
+	for _, a := range p.Lies {
+		if a.String() == ap.String() {
+			return true
+		}
+	}
+	return false
 }
 
 func (p *Puits) serveurHTTP(schema string) *http.Server {
@@ -190,6 +209,9 @@ func (p *Puits) serveurHTTP(schema string) *http.Server {
 		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
 			if tc, ok := c.(*tls.Conn); ok {
 				c = tc.NetConn()
+			}
+			if cb, ok := c.(*connBornee); ok {
+				c = cb.Conn // SO_ORIGINAL_DST se lit sur la socket TCP réelle
 			}
 			return context.WithValue(ctx, cleConn{}, c)
 		},

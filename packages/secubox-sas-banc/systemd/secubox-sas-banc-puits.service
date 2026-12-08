@@ -44,7 +44,7 @@ ProtectProc=invisible
 RestrictAddressFamilies=AF_INET AF_UNIX
 # Noyau (eBPF) : aucune sortie vers les plages privées, en plus de la garde logicielle. Exceptions : le banc
 # (écoute, réponses aux clones) et le résolveur local 127.0.0.1 (DNS unique vers la box).
-IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+IPAddressDeny=localhost link-local multicast 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 240.0.0.0/4
 IPAddressAllow=10.101.0.0/24 127.0.0.1/32
 RestrictNamespaces=yes
 RestrictRealtime=yes
@@ -55,7 +55,7 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources @mount
 UMask=0027
-# 5 charges de 20 Mo au plus en mémoire par passage.
+# Charges écrites en flux sur disque, un relais à la fois par passage : la mémoire reste bornée.
 MemoryMax=192M
 Environment=GOMEMLIMIT=150MiB
 CPUQuota=25%

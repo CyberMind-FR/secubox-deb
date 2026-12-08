@@ -25,6 +25,9 @@ import (
 // autre verbe de transfert vont au puits (journalisés, refusés). La connexion de données PASV vise un port haut de
 // 10.101.0.1, que nft redirige vers l'acceptant (19999) : il la remet ici par SO_ORIGINAL_DST.
 
+// IdentFTPMax : USER/PASS relayés au tiers seulement jusqu'à cette longueur.
+const IdentFTPMax = 64
+
 type attentePASV struct {
 	conn chan net.Conn
 	fini chan struct{}
@@ -62,7 +65,7 @@ func (p *Puits) oublierPASV(client netip.Addr, port int) {
 // cibleFTP : destination d'origine si elle n'est pas le puits lui-même (le DNS ment), sinon le dernier nom demandé.
 func (p *Puits) cibleFTP(c net.Conn) string {
 	client := adresseDe(c.RemoteAddr())
-	if ap, err := origDst(c); err == nil {
+	if ap, err := p.OrigDst(c); err == nil {
 		puits, _ := netip.ParseAddr(p.Adresse)
 		if ap.Addr() != puits && !ap.Addr().IsLoopback() {
 			return ap.Addr().String()
@@ -138,41 +141,42 @@ func (p *Puits) servirFTP(c net.Conn) {
 				continue
 			}
 			a := att
-			p.oublierPASV(client, attPort)
 			att = nil
-			if id == HorsPassage || hote == "" {
+			// L'attente reste inscrite le temps que la connexion de données arrive (l'acceptant la retire).
+			defer p.oublierPASV(client, attPort)
+			// Identifiants transmis au tiers seulement s'ils sont courts (canal borné) ; sinon au puits.
+			if id == HorsPassage || hote == "" || len(user) > IdentFTPMax || len(pass) > IdentFTPMax {
 				p.Journaliser(id, "ftp", dest, 21, 0, "puits")
 				rep("550 Indisponible")
 				close(a.fini)
 				continue
 			}
-			if !p.reserver(id) {
+			if len(fichier) > CheminMax || !p.reserver(id) {
 				p.Journaliser(id, "ftp", dest, 21, 0, "refuse")
 				close(a.fini)
 				return // sans réponse
 			}
-			ctx, annule := context.WithTimeout(context.Background(), DelaiRelais)
-			corps, err := p.telechargerFTP(ctx, p.etat(id), hote, user, pass, fichier)
-			annule()
-			if err == nil {
-				_, err = p.ranger(id, corps)
-			}
+			e := p.etat(id)
+			ch, err := p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
+				return p.telechargerFTP(ctx, e, out, hote, user, pass, fichier)
+			})
 			if err != nil {
 				p.Journaliser(id, "ftp", dest, 21, 0, "refuse")
 				close(a.fini)
 				return // sans réponse
 			}
-			p.Journaliser(id, "ftp", dest, 21, int64(len(corps)), "relaye")
+			p.Journaliser(id, "ftp", dest, 21, ch.taille, "relaye")
 			rep("150 Ouverture")
 			select {
 			case dc := <-a.conn:
 				dc.SetWriteDeadline(time.Now().Add(DelaiRelais))
-				dc.Write(corps)
+				io.Copy(dc, ch.f)
 				dc.Close()
 				rep("226 Transfert termine")
 			case <-time.After(10 * time.Second):
 				rep("425 Pas de connexion de donnees")
 			}
+			ch.fermer()
 			close(a.fini)
 		case "QUIT":
 			rep("221 Au revoir")
@@ -211,14 +215,14 @@ func ftpLire(r *bufio.Reader) (int, string, error) {
 
 // telechargerFTP : client FTP passif vers l'adresse vérifiée ; la connexion de données vise TOUJOURS la même adresse
 // que le contrôle (l'adresse annoncée par PASV est ignorée : pas de rebond FTP).
-func (p *Puits) telechargerFTP(ctx context.Context, e *etatPassage, hote, user, pass, fichier string) ([]byte, error) {
-	ip, err := p.cible(ctx, hote)
+func (p *Puits) telechargerFTP(ctx context.Context, e *etatPassage, out io.Writer, hote, user, pass, fichier string) error {
+	ip, err := p.cible(ctx, e, hote)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	cc, err := p.composer(ctx, ip, p.PortsAmont["ftp"])
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer cc.Close()
 	if dl, ok := ctx.Deadline(); ok {
@@ -244,41 +248,42 @@ func (p *Puits) telechargerFTP(ctx context.Context, e *etatPassage, hote, user, 
 		return "", fmt.Errorf("FTP %d", code)
 	}
 	if _, err := cmd("", 220); err != nil {
-		return nil, err
+		return err
 	}
 	if _, err := cmd("USER "+user, 230, 331); err != nil {
-		return nil, err
+		return err
 	}
 	if _, err := cmd("PASS "+pass, 230, 202); err != nil {
-		return nil, err
+		return err
 	}
 	if _, err := cmd("TYPE I", 200); err != nil {
-		return nil, err
+		return err
 	}
 	msg, err := cmd("PASV", 227)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	o, f := strings.IndexByte(msg, '('), strings.IndexByte(msg, ')')
 	if o < 0 || f < o {
-		return nil, ErrRefuse
+		return ErrRefuse
 	}
 	ch := strings.Split(msg[o+1:f], ",")
 	if len(ch) != 6 {
-		return nil, ErrRefuse
+		return ErrRefuse
 	}
 	p1, _ := strconv.Atoi(ch[4])
 	p2, _ := strconv.Atoi(ch[5])
 	dc, err := p.composer(ctx, ip, p1<<8|p2)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer dc.Close()
 	if dl, ok := ctx.Deadline(); ok {
 		dc.SetDeadline(dl)
 	}
 	if _, err := cmd("RETR "+fichier, 150, 125); err != nil {
-		return nil, err
+		return err
 	}
-	return lireBorne(ctx, dc, e.debit, TailleMax)
+	_, err = io.Copy(out, dc)
+	return err
 }

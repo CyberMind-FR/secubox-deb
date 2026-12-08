@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"io"
 	"net"
 	"net/netip"
 	"strings"
@@ -96,28 +97,28 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 		pc.WriteTo(tftpErreur(1, "introuvable"), de)
 		return
 	}
-	if !p.reserver(id) {
+	if len(fichier) > CheminMax || !p.reserver(id) {
 		p.Journaliser(id, "tftp", dest, 69, 0, "refuse")
 		return // sans réponse
 	}
-	ctx, annule := context.WithTimeout(context.Background(), DelaiRelais)
-	corps, err := p.telechargerTFTP(ctx, p.etat(id), hote, fichier)
-	annule()
-	if err == nil {
-		_, err = p.ranger(id, corps)
-	}
+	e := p.etat(id)
+	c, err := p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
+		return p.telechargerTFTP(ctx, e, out, hote, fichier)
+	})
 	if err != nil {
 		p.Journaliser(id, "tftp", dest, 69, 0, "refuse")
 		return
 	}
-	p.Journaliser(id, "tftp", dest, 69, int64(len(corps)), "relaye")
-	for bloc := 1; ; bloc++ {
+	defer c.fermer()
+	p.Journaliser(id, "tftp", dest, 69, c.taille, "relaye")
+	donnees := make([]byte, 512)
+	for bloc := int64(1); ; bloc++ {
 		debut := (bloc - 1) * 512
-		if debut > len(corps) || bloc > 0xffff {
+		if debut > c.taille || bloc > 0xffff {
 			return
 		}
-		fin := min(debut+512, len(corps))
-		pkt := append([]byte{0, 3, byte(bloc >> 8), byte(bloc)}, corps[debut:fin]...)
+		n, _ := c.f.ReadAt(donnees[:min(512, c.taille-debut)], debut)
+		pkt := append([]byte{0, 3, byte(bloc >> 8), byte(bloc)}, donnees[:n]...)
 		recu := false
 		for essai := 0; essai < 4 && !recu; essai++ {
 			pc.WriteTo(pkt, de)
@@ -126,7 +127,7 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 			for {
 				select {
 				case a := <-ch:
-					if len(a) >= 4 && binary.BigEndian.Uint16(a) == 4 && int(binary.BigEndian.Uint16(a[2:])) == bloc {
+					if len(a) >= 4 && binary.BigEndian.Uint16(a) == 4 && int64(binary.BigEndian.Uint16(a[2:])) == bloc {
 						recu = true
 						break attente
 					}
@@ -135,24 +136,24 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 				}
 			}
 		}
-		if !recu || fin-debut < 512 {
+		if !recu || n < 512 {
 			return
 		}
 	}
 }
 
 // telechargerTFTP : RRQ octet vers l'adresse vérifiée ; réponses acceptées seulement de cette adresse.
-func (p *Puits) telechargerTFTP(ctx context.Context, e *etatPassage, hote, fichier string) ([]byte, error) {
-	ip, err := p.cible(ctx, hote)
+func (p *Puits) telechargerTFTP(ctx context.Context, e *etatPassage, out io.Writer, hote, fichier string) error {
+	ip, err := p.cible(ctx, e, hote)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if !p.Garde(ip) {
-		return nil, ErrRefuse
+		return ErrRefuse
 	}
 	pc, err := p.ComposerUDP()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer pc.Close()
 	if dl, ok := ctx.Deadline(); ok {
@@ -161,16 +162,15 @@ func (p *Puits) telechargerTFTP(ctx context.Context, e *etatPassage, hote, fichi
 	serveur := &net.UDPAddr{IP: ip.AsSlice(), Port: p.PortsAmont["tftp"]}
 	rrq := append(append(append([]byte{0, 1}, fichier...), 0), "octet\x00"...)
 	if _, err := pc.WriteTo(rrq, serveur); err != nil {
-		return nil, err
+		return err
 	}
-	var out []byte
 	var tid int
 	attendu := uint16(1)
 	tampon := make([]byte, 4+512)
 	for {
 		n, src, err := pc.ReadFrom(tampon)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		u, ok := src.(*net.UDPAddr)
 		if !ok || n < 4 {
@@ -181,7 +181,7 @@ func (p *Puits) telechargerTFTP(ctx context.Context, e *etatPassage, hote, fichi
 		}
 		switch binary.BigEndian.Uint16(tampon[:2]) {
 		case 5:
-			return nil, ErrRefuse
+			return ErrRefuse
 		case 3:
 		default:
 			continue
@@ -190,16 +190,12 @@ func (p *Puits) telechargerTFTP(ctx context.Context, e *etatPassage, hote, fichi
 			continue
 		}
 		tid = u.Port
-		if len(out)+n-4 > TailleMax {
-			return nil, ErrTropGrand
-		}
-		out = append(out, tampon[4:n]...)
-		if err := e.debit.attendre(ctx, n-4); err != nil {
-			return nil, err
+		if _, err := out.Write(tampon[4:n]); err != nil { // borne et débit portés par l'écrivain
+			return err
 		}
 		pc.WriteTo([]byte{0, 4, byte(attendu >> 8), byte(attendu)}, u)
 		if n < 4+512 {
-			return out, nil
+			return nil
 		}
 		attendu++
 	}
