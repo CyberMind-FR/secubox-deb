@@ -7,11 +7,15 @@ package collecte
 
 import (
 	"archive/zip"
+	"bytes"
+	"compress/flate"
 	"crypto/aes"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha1"
 	"encoding/binary"
+	"errors"
+	"hash/crc32"
 	"io"
 )
 
@@ -86,4 +90,106 @@ func EcrireZip(w io.Writer, nom string, clair []byte) error {
 		return err
 	}
 	return zw.Close()
+}
+
+// Erreurs de lecture d'un zip AES (#4574, import manuel).
+var (
+	ErrZip        = errors.New("zip illisible")
+	ErrZipEntrees = errors.New("une seule entrée attendue")
+	ErrZipAES     = errors.New("entrée non chiffrée en WinZip AES")
+	ErrMotDePasse = errors.New("mot de passe refusé")
+	ErrZipAuth    = errors.New("authentification AES en échec")
+)
+
+// paramsAE : (version AE, force, méthode réelle) du champ 0x9901.
+func paramsAE(extra []byte) (int, int, uint16, bool) {
+	for i := 0; i+4 <= len(extra); {
+		id, n := binary.LittleEndian.Uint16(extra[i:]), int(binary.LittleEndian.Uint16(extra[i+2:]))
+		if id == 0x9901 && n >= 7 && i+4+7 <= len(extra) {
+			d := extra[i+4:]
+			if d[2] != 'A' || d[3] != 'E' {
+				return 0, 0, 0, false
+			}
+			return int(binary.LittleEndian.Uint16(d)), int(d[4]), binary.LittleEndian.Uint16(d[5:]), true
+		}
+		i += 4 + n
+	}
+	return 0, 0, 0, false
+}
+
+// LireZip : zip WinZip AES (AE-1/AE-2, AES-128/192/256, stocké ou deflate) à UNE seule entrée, mot de passe
+// MotDePasse, déchiffré EN MÉMOIRE seulement (jamais écrit), plafonné à TailleMax. Jumeau de sas_banc/zipae.py.
+// Le nom de l'entrée est rendu pour information, jamais utilisé comme chemin.
+func LireZip(donnees []byte) (string, []byte, error) {
+	zr, err := zip.NewReader(bytes.NewReader(donnees), int64(len(donnees)))
+	if err != nil {
+		return "", nil, ErrZip
+	}
+	if len(zr.File) != 1 {
+		return "", nil, ErrZipEntrees
+	}
+	f := zr.File[0]
+	if f.Method != 99 {
+		return "", nil, ErrZipAES
+	}
+	if f.UncompressedSize64 > TailleMax || f.CompressedSize64 > TailleMax+64 {
+		return "", nil, ErrTropGrand
+	}
+	ver, force, methode, ok := paramsAE(f.Extra)
+	if !ok || force < 1 || force > 3 || (methode != 0 && methode != 8) {
+		return "", nil, ErrZipAES
+	}
+	r, err := f.OpenRaw()
+	if err != nil {
+		return "", nil, ErrZip
+	}
+	brut, err := io.ReadAll(io.LimitReader(r, TailleMax+65))
+	if err != nil || uint64(len(brut)) != f.CompressedSize64 {
+		return "", nil, ErrZip
+	}
+	nsel, ncle := [4]int{0, 8, 12, 16}[force], [4]int{0, 16, 24, 32}[force]
+	if len(brut) < nsel+2+10 {
+		return "", nil, ErrZip
+	}
+	sel, pwv, chiffre, mac := brut[:nsel], brut[nsel:nsel+2], brut[nsel+2:len(brut)-10], brut[len(brut)-10:]
+	k := pbkdf2SHA1([]byte(MotDePasse), sel, 1000, 2*ncle+2)
+	if !hmac.Equal(k[2*ncle:], pwv) {
+		return "", nil, ErrMotDePasse
+	}
+	m := hmac.New(sha1.New, k[ncle:2*ncle])
+	m.Write(chiffre)
+	if !hmac.Equal(m.Sum(nil)[:10], mac) {
+		return "", nil, ErrZipAuth
+	}
+	bc, err := aes.NewCipher(k[:ncle])
+	if err != nil {
+		return "", nil, ErrZip
+	}
+	clair := make([]byte, len(chiffre))
+	var ctr, flux [16]byte
+	for i := 0; i < len(chiffre); i += 16 {
+		binary.LittleEndian.PutUint64(ctr[:8], uint64(i/16+1))
+		bc.Encrypt(flux[:], ctr[:])
+		for j := i; j < i+16 && j < len(chiffre); j++ {
+			clair[j] = chiffre[j] ^ flux[j-i]
+		}
+	}
+	if methode == 8 {
+		fr := flate.NewReader(bytes.NewReader(clair))
+		clair, err = io.ReadAll(io.LimitReader(fr, TailleMax+1))
+		fr.Close()
+		if err != nil {
+			return "", nil, ErrZip
+		}
+		if len(clair) > TailleMax {
+			return "", nil, ErrTropGrand
+		}
+	}
+	if uint64(len(clair)) != f.UncompressedSize64 {
+		return "", nil, ErrZip
+	}
+	if ver == 1 && crc32.ChecksumIEEE(clair) != f.CRC32 {
+		return "", nil, ErrZip
+	}
+	return f.Name, clair, nil
 }

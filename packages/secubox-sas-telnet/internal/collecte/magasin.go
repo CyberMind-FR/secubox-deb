@@ -77,6 +77,19 @@ type Ligne struct {
 	// #4463 : EVID repris tel quel ; Precedent = empreinte du maillon du Honeypot (sha256 de sa ligne de journal).
 	Evid      string `json:"evid,omitempty"`
 	Precedent string `json:"precedent,omitempty"`
+	// #4574 : collecte par rebond — sha256 du script parent dont le texte nommait cette cible (profondeur 1).
+	// Arch vaut alors l'architecture de l'en-tête ELF obtenu (vide si ce n'est pas un ELF).
+	RebondDe string `json:"rebond_de,omitempty"`
+	// #4574 : campagne de l'hôte de la session (déjà liée à la fiche par Lier), reprise sur la ligne.
+	Campagne string `json:"campagne,omitempty"`
+	// #4574 : import manuel — origine « manuel » et compte de l'administrateur (SUDO_USER ou utilisateur).
+	Origine    string `json:"origine,omitempty"`
+	ImportePar string `json:"importe_par,omitempty"`
+}
+
+func shaDe(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:])
 }
 
 // TypeDe : nature d'après les premiers octets, sans jamais interpréter le contenu.

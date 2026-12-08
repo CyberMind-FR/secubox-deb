@@ -6,6 +6,7 @@
 package collecte
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/tls"
@@ -16,7 +17,9 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/textproto"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -48,7 +51,7 @@ func controle(_ string, adresse string, _ syscall.RawConn) error {
 		return ErrAdresse
 	}
 	p := int(ap.Port())
-	if !PortTCPAdmis(p) && p != 69 {
+	if !PortTCPAdmis(p) && p != 69 && p != 21 {
 		return ErrAdresse
 	}
 	return nil
@@ -113,9 +116,12 @@ func Recolter(ctx context.Context, c Cible) (Resultat, error) {
 	}
 	var r Resultat
 	for _, ip := range ips {
-		if c.Schema == "tftp" {
+		switch c.Schema {
+		case "tftp":
 			r, err = tftp(ctx, ip, c.Chemin)
-		} else {
+		case "ftp":
+			r, err = ftpRetr(ctx, ip, c.Port, c.Chemin)
+		default:
 			r, err = httpGet(ctx, ip, c)
 		}
 		if err == nil || r.Code != 0 || ctx.Err() != nil || errors.Is(err, ErrTropGrand) {
@@ -187,6 +193,9 @@ func portDe(schema, p string) int {
 	return n
 }
 
+// portTFTP : 69 ; remplacé seulement par les tests (serveur local sur un port libre).
+var portTFTP = 69
+
 // tftp : RRQ en mode octet, réponses acceptées seulement de l'adresse vérifiée ; le port de transfert du serveur est
 // fixé par son premier bloc (RFC 1350).
 func tftp(ctx context.Context, ip netip.Addr, fichier string) (Resultat, error) {
@@ -202,7 +211,7 @@ func tftp(ctx context.Context, ip netip.Addr, fichier string) (Resultat, error) 
 	if dl, ok := ctx.Deadline(); ok {
 		pc.SetDeadline(dl)
 	}
-	serveur := &net.UDPAddr{IP: ip.AsSlice(), Port: 69}
+	serveur := &net.UDPAddr{IP: ip.AsSlice(), Port: portTFTP}
 	rrq := append(append(append([]byte{0, 1}, fichier...), 0), "octet\x00"...)
 	if _, err := pc.WriteTo(rrq, serveur); err != nil {
 		return Resultat{IP: ip.String()}, err
@@ -238,4 +247,125 @@ func tftp(ctx context.Context, ip netip.Addr, fichier string) (Resultat, error) 
 		}
 		attendu++
 	}
+}
+
+// ftpRetr : RETR anonyme en mode binaire et passif (#4574), comme « ftpget -u anonymous -p anonymous ». Le canal de
+// données va TOUJOURS à l'adresse vérifiée du canal de contrôle (l'adresse annoncée par PASV est ignorée : pas de
+// rebond FXP vers un tiers) et sur un port haut ; les deux connexions passent par la même garde. Aucun identifiant du
+// robot n'est rejoué. Réponses de contrôle bornées à 64 Kio, données à 20 Mo, délai du contexte.
+func ftpRetr(ctx context.Context, ip netip.Addr, port int, chemin string) (Resultat, error) {
+	r := Resultat{IP: ip.String()}
+	if strings.ContainsAny(chemin, "\r\n\x00") || chemin == "" {
+		return r, errors.New("chemin FTP refusé")
+	}
+	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: controleConnexion}
+	ctrl, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(ip.String(), strconv.Itoa(port)))
+	if err != nil {
+		return r, err
+	}
+	defer ctrl.Close()
+	if dl, ok := ctx.Deadline(); ok {
+		ctrl.SetDeadline(dl)
+	}
+	tp := textproto.NewReader(bufio.NewReader(io.LimitReader(ctrl, 64<<10)))
+	// echange : envoie une commande (vide = lire l'accueil) et rend le code et le message.
+	echange := func(cmd string, attendus ...int) (int, string, error) {
+		if cmd != "" {
+			if _, err := io.WriteString(ctrl, cmd+"\r\n"); err != nil {
+				return 0, "", err
+			}
+		}
+		code, msg, err := tp.ReadResponse(0)
+		if err != nil && code == 0 {
+			return 0, "", err
+		}
+		for _, a := range attendus {
+			if code/100 == a/100 && (a%100 == 0 || code == a) {
+				return code, msg, nil
+			}
+		}
+		return code, msg, fmt.Errorf("ftp %q : réponse %d", strings.Fields(cmd + " accueil")[0], code)
+	}
+	if code, _, err := echange("", 200); err != nil {
+		r.Code = code
+		return r, err
+	}
+	code, _, err := echange("USER anonymous", 230, 331)
+	if err != nil {
+		r.Code = code
+		return r, err
+	}
+	if code == 331 {
+		if code, _, err := echange("PASS anonymous@", 200); err != nil {
+			r.Code = code
+			return r, err
+		}
+	}
+	if code, _, err := echange("TYPE I", 200); err != nil {
+		r.Code = code
+		return r, err
+	}
+	pdonnees := 0
+	if _, msg, err := echange("EPSV", 229); err == nil {
+		pdonnees = portEPSV(msg)
+	} else if ip.Is4() {
+		if _, msg, err := echange("PASV", 227); err == nil {
+			pdonnees = portPASV(msg)
+		}
+	}
+	if pdonnees < 1024 || pdonnees > 65535 {
+		return r, errors.New("ftp : port de données refusé")
+	}
+	donnees, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(ip.String(), strconv.Itoa(pdonnees)))
+	if err != nil {
+		return r, err
+	}
+	defer donnees.Close()
+	if dl, ok := ctx.Deadline(); ok {
+		donnees.SetDeadline(dl)
+	}
+	if code, _, err := echange("RETR "+chemin, 100); err != nil {
+		r.Code = code
+		return r, err
+	}
+	contenu, err := lireBorne(donnees)
+	if err != nil {
+		return r, err
+	}
+	donnees.Close()
+	if code, _, err := echange("", 200); err != nil {
+		r.Code = code
+		return r, err
+	}
+	echange("QUIT", 200)
+	r.Code, r.Contenu = 200, contenu
+	return r, nil
+}
+
+// portEPSV : « 229 Entering Extended Passive Mode (|||port|) ».
+func portEPSV(msg string) int {
+	i, j := strings.Index(msg, "(|||"), strings.LastIndex(msg, "|)")
+	if i < 0 || j <= i+4 {
+		return 0
+	}
+	n, _ := strconv.Atoi(msg[i+4 : j])
+	return n
+}
+
+// portPASV : « 227 Entering Passive Mode (h1,h2,h3,h4,p1,p2) » ; l'adresse h1-h4 est ignorée.
+func portPASV(msg string) int {
+	i, j := strings.Index(msg, "("), strings.LastIndex(msg, ")")
+	if i < 0 || j <= i {
+		return 0
+	}
+	p := strings.Split(msg[i+1:j], ",")
+	if len(p) != 6 {
+		return 0
+	}
+	a, e1 := strconv.Atoi(strings.TrimSpace(p[4]))
+	b, e2 := strconv.Atoi(strings.TrimSpace(p[5]))
+	if e1 != nil || e2 != nil || a < 0 || a > 255 || b < 0 || b > 255 {
+		return 0
+	}
+	return a<<8 | b
 }

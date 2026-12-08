@@ -4,7 +4,8 @@
 // See LICENCE-CMSD-1.0.md for terms.
 
 // Package collecte : collecteur des charges des robots, HORS du sas (#4428). Il ne fait qu'UNE chose : rejouer un GET
-// HTTP(S) ou un RRQ TFTP vers une URL notée en session, vers une adresse publique, et ranger le résultat chiffré.
+// HTTP(S), un RRQ TFTP ou un RETR FTP anonyme (#4574) vers une URL notée en session ou lue dans un script collecté
+// (collecte par rebond, profondeur 1), vers une adresse publique, et ranger le résultat chiffré.
 // Rien n'est jamais exécuté ; le brut ne touche jamais le disque.
 package collecte
 
@@ -48,7 +49,7 @@ func Permise(a netip.Addr) bool {
 // Cible : URL admise, décomposée.
 type Cible struct {
 	URL    string
-	Schema string // http, https, tftp
+	Schema string // http, https, tftp, ftp (anonyme, #4574)
 	Hote   string
 	Port   int
 	Chemin string
@@ -61,7 +62,7 @@ var (
 	ErrHote   = errors.New("hôte refusé")
 )
 
-// PortsHTTP : ports bas admis pour HTTP(S) ; TFTP : 69 seulement.
+// PortsHTTP : ports bas admis pour HTTP(S) ; TFTP : 69 seulement ; FTP : 21 ou un port haut (#4574).
 var PortsHTTP = map[int]bool{80: true, 443: true, 8080: true}
 
 // PortTCPAdmis : 80, 443, 8080 et tout port haut 1024-65535 (les chargeurs Mirai écoutent sur des ports hauts,
@@ -83,7 +84,7 @@ func Analyser(brut string) (Cible, error) {
 	if u.RawQuery != "" {
 		c.Chemin += "?" + u.RawQuery
 	}
-	defaut := map[string]int{"http": 80, "https": 443, "tftp": 69}[c.Schema]
+	defaut := map[string]int{"http": 80, "https": 443, "tftp": 69, "ftp": 21}[c.Schema]
 	if defaut == 0 {
 		return Cible{}, ErrSchema
 	}
@@ -95,7 +96,9 @@ func Analyser(brut string) (Cible, error) {
 		}
 		c.Port = n
 	}
-	if (c.Schema == "tftp" && c.Port != 69) || (c.Schema != "tftp" && !PortTCPAdmis(c.Port)) {
+	switch {
+	case c.Schema == "tftp" && c.Port != 69, c.Schema == "ftp" && c.Port != 21 && !PortTCPAdmis(c.Port),
+		c.Schema != "tftp" && c.Schema != "ftp" && !PortTCPAdmis(c.Port):
 		return Cible{}, ErrPort
 	}
 	if c.Hote == "" || len(c.Hote) > 253 || strings.ContainsAny(c.Hote, " %/\\@") {
@@ -104,9 +107,10 @@ func Analyser(brut string) (Cible, error) {
 	if a, err := netip.ParseAddr(c.Hote); err == nil && !Permise(a) {
 		return Cible{}, ErrHote
 	}
-	if c.Schema == "tftp" {
+	if c.Schema == "tftp" || c.Schema == "ftp" {
+		// Chemin relatif tel que le client du robot l'envoie ; jamais de fin de ligne (injection de commande FTP).
 		c.Chemin = strings.TrimPrefix(u.Path, "/")
-		if c.Chemin == "" || len(c.Chemin) > 255 {
+		if c.Chemin == "" || len(c.Chemin) > 255 || strings.ContainsAny(c.Chemin, "\r\n\x00") {
 			return Cible{}, ErrSchema
 		}
 	}
