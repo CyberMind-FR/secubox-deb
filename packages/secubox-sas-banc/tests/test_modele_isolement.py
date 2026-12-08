@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[1]
-CONFIG = (PKG / "lxc" / "config.in").read_text()
+CONFIG = (PKG / "lxc" / "commun.conf").read_text() + (PKG / "lxc" / "config.in").read_text()
 NFT = (PKG / "nft" / "secubox-sas-banc.nft").read_text()
 PREP = PKG / "sbin" / "secubox-sas-banc-prep"
 
@@ -140,7 +140,7 @@ def test_prep_idempotent(tmp_path):
     assert _arbre(tmp_path) == avant
     cfg = tmp_path / "data/lxc/sas-banc-modele/config"
     assert cfg.is_file()
-    assert "lxc.net.0.link = br-banc" in cfg.read_text()
+    assert "lxc.include = /usr/share/secubox-sas-banc/commun.conf" in cfg.read_text()
     rootfs = tmp_path / "data/lxc/sas-banc-modele/rootfs"
     for p in [rootfs, *rootfs.rglob("*")]:
         if not p.is_symlink():
@@ -150,3 +150,61 @@ def test_prep_idempotent(tmp_path):
 def test_prep_refuse_option_inconnue(tmp_path):
     r = subprocess.run([str(PREP), "--bidon"], capture_output=True, text=True)
     assert r.returncode == 2
+
+
+VERIFIE = PKG / "sbin" / "secubox-sas-banc-verifie"
+INC = "lxc.include = /usr/share/secubox-sas-banc/commun.conf"
+LOWER = "/data/lxc/sas-banc-modele/rootfs"
+
+
+def _verifie(tmp_path, lignes):
+    conf = tmp_path / "clone1" / "config"
+    conf.parent.mkdir(exist_ok=True)
+    conf.write_text("\n".join(lignes) + "\n")
+    audit = tmp_path / "audit.log"
+    r = subprocess.run([str(VERIFIE), str(conf), "--audit", str(audit)], capture_output=True, text=True)
+    return r, audit.read_text() if audit.exists() else ""
+
+
+BASE = [INC, "lxc.uts.name = banc", f"lxc.rootfs.path = overlay:{LOWER}:/data/lxc/sas-banc-clones/clone1/delta0",
+        "lxc.net.0.hwaddr = 02:5a:54:00:00:01"]
+
+
+def test_verifie_config_conforme_acceptee(tmp_path):
+    r, audit = _verifie(tmp_path, ["# commentaire", ""] + BASE)
+    assert r.returncode == 0, r.stderr
+    assert audit == ""
+    # le modèle lui-même est conforme
+    r, _ = _verifie(tmp_path, (PKG / "lxc" / "config.in").read_text().splitlines())
+    assert r.returncode == 0, r.stderr
+
+
+def test_verifie_refuse_toute_autre_cle(tmp_path):
+    for extra in ("lxc.net.0.type = none", "lxc.seccomp.profile =", "lxc.cgroup2.memory.max = max",
+                  "lxc.mount.entry = /etc etc none bind 0 0", "lxc.net.1.type = phys", "lxc.cap.keep =",
+                  "lxc.include = /tmp/autre.conf", "lxc.apparmor.profile = unconfined"):
+        r, audit = _verifie(tmp_path, BASE + [extra])
+        assert r.returncode == 1, extra
+        assert '"event":"banc_refus"' in audit and '"clone":"clone1"' in audit
+
+
+def test_verifie_refuse_include_absent_ou_rootfs_hors_modele(tmp_path):
+    r, audit = _verifie(tmp_path, BASE[1:])
+    assert r.returncode == 1 and "banc_refus" in audit
+    for rootfs in ("lxc.rootfs.path = dir:/", "lxc.rootfs.path = dir:/data/lxc/autre/rootfs",
+                   f"lxc.rootfs.path = overlay:{LOWER}:/data/lxc/sas-banc-clones/../x",
+                   f"lxc.rootfs.path = overlay:/:/data/lxc/sas-banc-clones/c"):
+        r, _ = _verifie(tmp_path, [INC, "lxc.uts.name = banc", rootfs])
+        assert r.returncode == 1, rootfs
+    r, _ = _verifie(tmp_path, BASE + [INC])
+    assert r.returncode == 1  # include en double
+
+
+def test_unite_verifie_en_root_avant_demarrage():
+    unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
+    pre = [l for l in unite.splitlines() if l.startswith("ExecStartPre=")]
+    assert any(l.startswith("ExecStartPre=+/usr/sbin/secubox-sas-banc-verifie /data/lxc/sas-banc-clones/%i/config") for l in pre)
+    # la config de sécurité vit hors de portée de l'utilisateur
+    assert "lxc.cgroup2.memory.max = 256M" not in (PKG / "lxc" / "config.in").read_text()
+    assert "/usr/share/secubox-sas-banc/commun.conf" in (PKG / "lxc" / "config.in").read_text()
+    assert "/usr/share/secubox-sas-banc/commun.conf" in (PKG / "debian" / "rules").read_text()

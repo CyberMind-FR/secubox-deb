@@ -54,7 +54,7 @@ if [ -z "$RACINE" ] && ! mountpoint -q /data; then echo "/data n'est pas monté 
 SYSCTLS="net.ipv6.conf.br-banc.disable_ipv6=1 net.ipv4.conf.br-banc.arp_ignore=1 net.ipv4.conf.br-banc.arp_announce=2"
 
 # 1. Pare-feu d'abord : aucun clone sans ses drop.
-[ -r "$PARTAGE_NFT" ] && [ -r "$PARTAGE_CFG" ] || { echo "modèles introuvables" >&2; exit 1; }
+[ -r "$PARTAGE_NFT" ] && [ -r "$PARTAGE_CFG" ] && { [ -n "$RACINE" ] || [ -r "$PARTAGE/commun.conf" ]; } || { echo "modèles introuvables" >&2; exit 1; }
 if [ -z "$RACINE" ]; then
   nft -c -f "$PARTAGE_NFT"
   nft -f "$PARTAGE_NFT"

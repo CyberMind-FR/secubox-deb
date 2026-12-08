@@ -1,0 +1,51 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-sas-banc-verifie CONFIG [--audit FICHIER] — garde ROOT avant chaque démarrage d'un clone (#4574).
+# La config d'un clone est inscriptible par secubox-sas-banc : elle ne peut contenir QUE
+#   lxc.include = /usr/share/secubox-sas-banc/commun.conf   (obligatoire, exactement)
+#   lxc.uts.name = <nom>        lxc.rootfs.path = dir:|overlay: vers le modèle (couche basse) et un delta du clone
+#   lxc.net.0.hwaddr = <MAC>    (facultatif)
+# Toute autre clé, un include absent ou en double ⇒ refus (rc 1) et audit `banc_refus`. Aucun accès système en dehors du
+# fichier lu et du journal d'audit (défaut /var/log/secubox/audit.log).
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+CONF=""; AUDIT=/var/log/secubox/audit.log
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --audit) [ $# -ge 2 ] || exit 2; AUDIT=$2; shift 2 ;;
+    -*) echo "usage : $0 CONFIG [--audit FICHIER]" >&2; exit 2 ;;
+    *) [ -z "$CONF" ] || exit 2; CONF=$1; shift ;;
+  esac
+done
+[ -n "$CONF" ] || { echo "usage : $0 CONFIG [--audit FICHIER]" >&2; exit 2; }
+INC=/usr/share/secubox-sas-banc/commun.conf
+LOWER=/data/lxc/sas-banc-modele/rootfs
+CLONES=/data/lxc/sas-banc-clones
+
+refus() {
+  clone=$(printf '%s' "$(basename "$(dirname "$CONF")")" | tr -c 'A-Za-z0-9._-' '_')
+  motif=$(printf '%s' "$1" | tr -c 'A-Za-z0-9 ._:=/-' '_' | cut -c1-120)
+  printf '{"ts":"%s","event":"banc_refus","clone":"%s","raison":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$clone" "$motif" >> "$AUDIT" 2>/dev/null || true
+  echo "banc_refus : $1" >&2
+  exit 1
+}
+
+[ -f "$CONF" ] && [ ! -L "$CONF" ] || refus "config absente ou lien"
+inc=0
+while IFS= read -r ligne || [ -n "$ligne" ]; do
+  case "$ligne" in ''|'#'*) continue ;; esac
+  case "$ligne" in
+    "lxc.include = $INC") inc=$((inc+1)) ;;
+    "lxc.uts.name = "*) v=${ligne#lxc.uts.name = }; case "$v" in ''|*[!a-z0-9-]*) refus "uts.name invalide" ;; esac ;;
+    "lxc.net.0.hwaddr = "*) v=${ligne#lxc.net.0.hwaddr = }
+       case "$v" in [0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]) ;; *) refus "hwaddr invalide" ;; esac ;;
+    "lxc.rootfs.path = dir:$LOWER") ;;
+    "lxc.rootfs.path = overlay:$LOWER:$CLONES/"*) v=${ligne#*overlay:$LOWER:}
+       case "$v" in *..*|*[!A-Za-z0-9._/-]*|*:*) refus "rootfs.path invalide" ;; esac ;;
+    *) refus "cle non autorisee : ${ligne%% =*}" ;;
+  esac
+done < "$CONF"
+[ "$inc" -eq 1 ] || refus "lxc.include de commun.conf absent ou multiple"

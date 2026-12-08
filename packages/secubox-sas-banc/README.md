@@ -35,6 +35,11 @@ Cette première tâche pose le socle d'isolement.
 - Modèle en lecture seule : droits (root hôte, aucun droit d'écriture pour autrui) + couche basse de l'overlay de
   `lxc-copy -e` + tmpfs 64 Mo ; pas de `lxc.rootfs.options = ro` (refusé en espace de noms utilisateur).
 
+- Config des clones verrouillée : la sécurité (réseau, seccomp, cgroups, mounts, AppArmor, idmap) vit dans
+  `/usr/share/secubox-sas-banc/commun.conf` (root), incluse par `lxc.include`. La config d'un clone, inscriptible par
+  `secubox-sas-banc`, ne peut contenir que cet include, `lxc.uts.name`, `lxc.rootfs.path` (modèle / overlay du modèle) et
+  `lxc.net.0.hwaddr` : `ExecStartPre=+secubox-sas-banc-verifie` (root) refuse sinon et audite `banc_refus`.
+
 ## Vérification au déploiement (pare-feu principal)
 
 La table du banc accepte en entrée vers le puits, mais un `accept` ne vaut que dans sa table. Avant le premier passage,
