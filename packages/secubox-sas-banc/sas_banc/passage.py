@@ -21,6 +21,7 @@ import json
 import os
 import platform
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -53,7 +54,8 @@ def audit(evenement: str, ident: str, raison: str) -> None:
 
 
 def nettoyer(c: Chemins) -> list[str]:
-    """Restes d'un passage interrompu : clones orphelins, temporaires du puits tué, identifiant périmé."""
+    """Restes d'un passage interrompu : captures tcpdump, clones orphelins, temporaires du puits tué, identifiant."""
+    ctl("captures-orphelines", delai=30)
     vus = orphelins(c)
     for nom in vus:
         cl = Clone(c, nom)
@@ -217,7 +219,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
     clone = Clone(c, "banc-" + ident)
     rapport: dict = {"id": ident, "arch": arch, "sha256": hashlib.sha256(octets).hexdigest(), "taille": len(octets),
                      "duree": duree, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
-                     "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "erreur": None}
+                     "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
+                     "erreur": None}
     capture = False
     try:
         _ecrire_atomique(c.passage_courant, ident + "\n")
@@ -227,7 +230,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
         rapport.update(_executer(clone, arch, duree, dossier))
-        rapport["fichiers"] = _relever_tmpfs(clone) + couche_haute(clone.delta)
+        haute, tronque = couche_haute(clone.delta)
+        rapport["fichiers"] = _relever_tmpfs(clone) + haute
+        rapport["couche_haute_tronquee"] = tronque
     except ErreurBanc as e:
         rapport["erreur"] = e.raison
     except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive
@@ -252,6 +257,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("echantillon", type=Path)
     ap.add_argument("--duree", type=int, default=DUREE_DEFAUT)
     a = ap.parse_args(argv)
+
+    def _terme(signum, _frame):  # SIGTERM/SIGHUP : lever pour passer par le finally (clone détruit, id effacé)
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, _terme)
+    signal.signal(signal.SIGHUP, _terme)
     try:
         dossier = passer(a.echantillon, a.duree)
     except ValueError as e:

@@ -24,5 +24,8 @@ ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secub
 ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/sas-banc-clones -n %i
 ExecStopPost=+/bin/rm -f /run/secubox-sas-banc-verifie/%i.conf
 TimeoutStopSec=15
+# Borne absolue : un clone survit au plus 300 s (durée max 120 s + démarrage, relevé, marges), même si
+# l'orchestrateur est tué.
+RuntimeMaxSec=300
 PrivateTmp=yes
 ProtectHome=yes

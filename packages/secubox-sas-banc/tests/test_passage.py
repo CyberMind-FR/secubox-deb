@@ -305,3 +305,167 @@ def test_config_verifiee_copiee_puis_lancee(tmp_path):
     copie.unlink()
     p = subprocess.run([str(VERIFIE), str(conf), "--copie", str(copie), "--audit", str(audit)], capture_output=True, text=True)
     assert p.returncode == 1 and not copie.exists() and list(copie.parent.iterdir()) == []
+
+
+# --- correctifs de revue (C1, I1, I2, I3) --------------------------------------------------------------------------
+
+from sas_banc import detruire as dtr  # noqa: E402
+from sas_banc.diff import couche_haute  # noqa: E402
+
+NOM = "banc-20261208000000-0badcafe"
+
+
+def _clones(tmp_path):
+    c = tmp_path / "clones"
+    c.mkdir()
+    return c
+
+
+def test_detruire_lien_a_la_place_du_clone_refuse(tmp_path):
+    c = _clones(tmp_path)
+    cible = tmp_path / "precieux"
+    cible.mkdir()
+    (cible / "f").write_text("garder")
+    (c / NOM).symlink_to(cible)
+    with pytest.raises(dtr.Refus):
+        dtr.detruire(NOM, str(c), os.getuid())
+    assert (cible / "f").read_text() == "garder"
+    with pytest.raises(dtr.Refus):  # parent en lien : refus aussi
+        (tmp_path / "lienparent").symlink_to(c)
+        dtr.detruire(NOM, str(tmp_path / "lienparent"), os.getuid())
+
+
+def test_detruire_lien_dans_le_clone_supprime_le_lien_pas_sa_cible(tmp_path):
+    c = _clones(tmp_path)
+    cible = tmp_path / "precieux"
+    cible.mkdir()
+    (cible / "f").write_text("garder")
+    d = c / NOM / "delta0" / "etc"
+    d.mkdir(parents=True)
+    (d / "lien-rep").symlink_to(cible)
+    (d / "lien-fic").symlink_to(cible / "f")
+    (d / "x").write_text("y")
+    assert dtr.detruire(NOM, str(c), os.getuid()) is True
+    assert not (c / NOM).exists() and (cible / "f").read_text() == "garder"
+    assert dtr.detruire(NOM, str(c), os.getuid()) is False
+
+
+def test_detruire_config_piegee_sans_effet(tmp_path):
+    c = _clones(tmp_path)
+    victime = tmp_path / "victime"
+    victime.mkdir()
+    (victime / "f").write_text("garder")
+    marque = tmp_path / "marque"
+    crochet = tmp_path / "crochet.sh"
+    crochet.write_text(f"#!/bin/sh\ntouch {marque}\n")
+    crochet.chmod(0o755)
+    (c / NOM).mkdir()
+    (c / NOM / "config").write_text(f"lxc.hook.destroy = {crochet}\nlxc.rootfs.path = dir:{victime}\n")
+    assert dtr.detruire(NOM, str(c), os.getuid())
+    assert not marque.exists() and (victime / "f").read_text() == "garder"
+    # le ctl root n'appelle aucun outil LXC pour détruire
+    code = [x for x in (PKG / "sbin/secubox-sas-bancctl").read_text().splitlines() if not x.lstrip().startswith("#")]
+    assert not any("lxc-destroy" in x for x in code)
+    assert any("secubox-sas-banc-detruire" in x for x in code)
+
+
+def test_detruire_proprietaire_inattendu_ou_nom_invalide(tmp_path):
+    c = _clones(tmp_path)
+    (c / NOM).mkdir()
+    with pytest.raises(dtr.Refus):
+        dtr.detruire(NOM, str(c), os.getuid() + 1)
+    assert (c / NOM).exists()
+    for n in ("../x", "banc-x", "banc-20261208000000-0badcafe/.."):
+        with pytest.raises(dtr.Refus):
+            dtr.detruire(n, str(c), os.getuid())
+
+
+def test_verifie_lien_refuse_sans_contenu(tmp_path):
+    secret = tmp_path / "shadow"
+    secret.write_text("root:SECRET-XYZ:1:0\n")
+    conf = tmp_path / "clone1" / "config"
+    conf.parent.mkdir()
+    conf.symlink_to(secret)
+    audit = tmp_path / "audit.log"
+    p = subprocess.run([str(VERIFIE), str(conf), "--audit", str(audit)], capture_output=True, text=True)
+    assert p.returncode == 1 and "SECRET" not in audit.read_text() + p.stderr
+    conf.unlink()
+    inc = "lxc.include = /usr/share/secubox-sas-banc/commun.conf"
+    for ligne, attendu in (("lxc.hook.pre-start = /SECRET-XYZ", "ligne 2 : cle non autorisee ou valeur invalide : lxc.hook.pre-start"),
+                           ("SECRET-XYZ:$1$abc", "ligne 2 : cle illisible")):
+        conf.write_text(f"{inc}\n{ligne}\n")
+        audit.unlink(missing_ok=True)
+        p = subprocess.run([str(VERIFIE), str(conf), "--audit", str(audit)], capture_output=True, text=True)
+        a = audit.read_text()
+        assert p.returncode == 1 and attendu in a and "SECRET" not in a + p.stderr
+    conf.write_text(inc + "\n" + "#" * 20000 + "\n")  # > 16 Kio
+    p = subprocess.run([str(VERIFIE), str(conf), "--audit", str(audit)], capture_output=True, text=True)
+    assert p.returncode == 1
+
+
+def test_couche_haute_bornee(tmp_path):
+    d = tmp_path / "delta0"
+    (d / "a").mkdir(parents=True)
+    for i in range(20):
+        (d / "a" / f"f{i}").write_bytes(b"x" * 100)
+    res, t = couche_haute(d, max_entrees=10)
+    assert t == "entrees"
+    res, t = couche_haute(d, max_octets=550)
+    assert t == "octets" and sum(1 for x in res if x.get("sha256")) == 5
+    res, t = couche_haute(d, delai=-1)
+    assert t == "delai"
+    res, t = couche_haute(d)
+    assert t is None and len(res) == 20
+
+
+def test_rapport_signale_troncature(banc, monkeypatch):
+    import sas_banc.diff as diffmod
+    monkeypatch.setattr(diffmod, "MAX_ENTREES", 1)
+    monkeypatch.setattr(passage, "couche_haute", lambda d: diffmod.couche_haute(d, max_entrees=1))
+    r = json.loads((passage.passer(banc.echantillon, 90, banc.c) / "rapport.json").read_text())
+    assert r["couche_haute_tronquee"] == "entrees"
+
+
+def test_prep_retire_repertoires_ouverts_a_tous(tmp_path):
+    vt = tmp_path / "data/lxc/sas-banc-modele/rootfs/var/tmp"
+    vt.mkdir(parents=True)
+    vt.chmod(0o1777)
+    p = subprocess.run([str(PKG / "sbin/secubox-sas-banc-prep"), "--essai", str(tmp_path)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    assert not vt.stat().st_mode & 0o022
+
+
+def test_unite_runtime_max_et_captures_orphelines(banc):
+    unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
+    assert "RuntimeMaxSec=300" in unite
+    passage.passer(banc.echantillon, 90, banc.c)
+    s = banc.sudo()
+    assert s.index(["captures-orphelines"]) < s.index(["preuve"])
+    assert "bancctl captures-orphelines" in (PKG / "debian/secubox-sas-banc.sudoers").read_text()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
+def test_ctl_captures_orphelines_ciblees(tmp_path):
+    _, _, r = _ctl(tmp_path, "audit", "banc_passage", "-", "fini")
+    etat = r / "run/secubox-sas-bancctl"
+    etat.mkdir(parents=True)
+    bon, autre = "20261208000000-0badcafe", "20261208000001-0badcafe"
+    procs = {}
+    for ident, chemin in ((bon, f"{r}/var/lib/secubox-sas-banc/passages/{bon}/flux.pcap"), (autre, "/ailleurs.pcap")):
+        pr = subprocess.Popen(["sleep", "30"])
+        procs[ident] = pr
+        (etat / f"{ident}.pid").write_text(f"{pr.pid}\n")
+        pd = r / "proc" / str(pr.pid)
+        pd.mkdir(parents=True)
+        (pd / "comm").write_text("tcpdump\n")
+        (pd / "cmdline").write_bytes(b"\0".join([b"tcpdump", b"-w", chemin.encode()]) + b"\0")
+    p, _, _ = _ctl(tmp_path, "captures-orphelines")
+    assert p.returncode == 0, p.stderr
+    try:
+        assert procs[bon].wait(timeout=5) == -15
+        assert procs[autre].poll() is None  # pid noté mais pas une capture de ce passage : épargné
+        assert not list(etat.iterdir())
+    finally:
+        for pr in procs.values():
+            pr.kill()
+            pr.wait()

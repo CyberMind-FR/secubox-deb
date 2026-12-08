@@ -11,6 +11,10 @@ secubox-sas-banc (0.3.0-1~trixie1) trixie; urgency=medium
     effacé même en erreur ; rapport.json.
   * secubox-sas-banc-verifie --copie : la config vérifiée est une copie root lue par lxc-start -f (fenêtre
     entre vérification et lecture fermée) ; secubox-sas-bancctl (verbes fixes, sudoers étroit) (ref #4574).
+  * Revue : destruction root sans outil LXC (secubox-sas-banc-detruire, par descripteurs, sans suivre de lien) ;
+    verifie réécrite en Python (O_NOFOLLOW, ≤ 16 Kio, aucun contenu refusé dans l'audit) ; modèle sans
+    répertoire ouvert à tous et parcours de la couche haute borné ; RuntimeMaxSec=300, SIGTERM nettoyé,
+    captures tcpdump orphelines arrêtées au démarrage (ref #4574).
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:00:00 +0100
 

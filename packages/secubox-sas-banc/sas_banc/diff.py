@@ -13,10 +13,14 @@ import hashlib
 import os
 import stat
 import tarfile
+import time
 from pathlib import Path
 from typing import IO
 
 MAX_FICHIERS = 2000
+MAX_ENTREES = 100_000
+MAX_OCTETS = 256 << 20
+DELAI_COUCHE = 30.0
 _BLOC = 1 << 16
 
 
@@ -26,19 +30,33 @@ def _nom(chemin: str) -> str:
     return propre[:512]
 
 
-def _sha256_flux(f: IO[bytes]) -> str:
+def _sha256_flux(f: IO[bytes], limite: int | None = None) -> str:
     h = hashlib.sha256()
+    lu = 0
     for bloc in iter(lambda: f.read(_BLOC), b""):
         h.update(bloc)
+        lu += len(bloc)
+        if limite is not None and lu > limite:  # fichier grossi depuis lstat : on s'arrête
+            break
     return h.hexdigest()
 
 
-def couche_haute(delta: Path) -> list[dict]:
-    """Fichiers de la couche haute de l'overlay (écrits par le clone), sans suivre aucun lien."""
+def couche_haute(delta: Path, max_entrees: int = MAX_ENTREES, max_octets: int = MAX_OCTETS,
+                 delai: float = DELAI_COUCHE) -> tuple[list[dict], str | None]:
+    """Fichiers de la couche haute de l'overlay, sans suivre aucun lien. Bornes : entrées vues (répertoires compris),
+    octets hachés cumulés, durée. Renvoie (fichiers, raison de troncature ou None)."""
     res: list[dict] = []
     if not delta.is_dir():
-        return res
+        return res, None
+    fin = time.monotonic() + delai
+    entrees = 0
+    octets = 0
     for racine, dossiers, fichiers in os.walk(delta, followlinks=False):
+        entrees += len(dossiers) + len(fichiers)
+        if entrees > max_entrees:
+            return res, "entrees"
+        if time.monotonic() > fin:
+            return res, "delai"
         for nom in sorted(fichiers):
             p = Path(racine) / nom
             rel = "/" + str(p.relative_to(delta))
@@ -48,18 +66,25 @@ def couche_haute(delta: Path) -> list[dict]:
                 continue
             entree = {"zone": "rootfs", "chemin": _nom(rel), "taille": st.st_size}
             if stat.S_ISREG(st.st_mode):
+                if octets + st.st_size > max_octets:
+                    entree["sha256"] = None
+                    res.append(entree)
+                    return res, "octets"
+                octets += st.st_size
                 try:
                     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
                     with os.fdopen(fd, "rb") as f:
-                        entree["sha256"] = _sha256_flux(f)
+                        entree["sha256"] = _sha256_flux(f, max_octets)
                 except OSError:
                     entree["sha256"] = None
             else:
                 entree["type"] = "autre"
             res.append(entree)
             if len(res) >= MAX_FICHIERS:
-                return res
-    return res
+                return res, "fichiers"
+            if time.monotonic() > fin:
+                return res, "delai"
+    return res, None
 
 
 def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset()) -> list[dict]:

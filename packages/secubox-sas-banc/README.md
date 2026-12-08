@@ -118,11 +118,23 @@ bornes, 3 `arch_inconnue`.
 7. Fichiers produits, relevés AVANT l'arrêt : tmpfs `/tmp` par `busybox tar -c` dans le clone, lu en flux et haché
    (rien n'est extrait, 80 Mo et 30 s au plus ; l'échantillon exclu) ; couche haute de l'overlay
    (`<clone>/delta0`) parcourue sans suivre les liens. Liste `{zone, chemin, taille, sha256}` dans le rapport.
-8. Arrêt (`lxc-stop -k` par l'unité), destruction (`lxc-destroy -f`, copie vérifiée retirée), `rapport.json`, audit
-   `banc_passage`.
+8. Arrêt (`lxc-stop -k` par l'unité, sous secubox-sas-banc), destruction par `secubox-sas-banc-detruire` (root,
+   **aucun outil LXC** : root ne lit jamais la config d'un clone, `lxc.hook.destroy`/`rootfs.path` piégés restent
+   sans effet ; suppression par descripteurs sans suivre aucun lien, refus si le clone est un lien, a un autre
+   propriétaire que secubox-sas-banc ou contient un montage), `rapport.json`, audit `banc_passage`.
+9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=300` sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
+   nettoyage ; au démarrage suivant, `bancctl captures-orphelines` (seuls les pid notés, et seulement un tcpdump
+   écrivant `passages/<id>/flux.pcap`), clones orphelins, temporaires du puits.
+
+Couche haute bornée : le modèle n'a aucun répertoire inscriptible par autrui (prep retire `go-w` puis vérifie ;
+seul le tmpfs `/tmp` de 64 Mo l'est) ; son parcours s'arrête à 100 000 entrées, 256 Mo hachés ou 30 s, et le rapport
+le signale (`couche_haute_tronquee`).
+
+Garde `secubox-sas-banc-verifie` (Python) : ouverture unique `O_NOFOLLOW`, fichier régulier ≤ 16 Kio, et l'audit ne
+porte jamais le contenu d'une ligne refusée (numéro de ligne, clé si elle a la forme `lxc.*`, sinon « cle illisible »).
 
 Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `demarrer|arreter|detruire banc-*`,
-`capture-debut ID veth*`, `capture-fin ID`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
+`capture-debut ID veth*`, `capture-fin ID`, `captures-orphelines`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
 strict ; `env_reset`.
 
 À valider sur gk6 (non fait) : `lxc-copy -s -B overlay` en non privilégié, `lxc-attach -u/-g` (lxc ≥ 4), lecture de

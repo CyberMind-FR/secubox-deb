@@ -9,7 +9,8 @@ secubox-sas-banc ALL=(root) NOPASSWD: /usr/sbin/secubox-sas-banc-isole veth*
 Cmnd_Alias SBX_BANC_CTL = /usr/sbin/secubox-sas-bancctl preuve, \
   /usr/sbin/secubox-sas-bancctl demarrer banc-*, /usr/sbin/secubox-sas-bancctl arreter banc-*, \
   /usr/sbin/secubox-sas-bancctl detruire banc-*, /usr/sbin/secubox-sas-bancctl capture-debut * veth*, \
-  /usr/sbin/secubox-sas-bancctl capture-fin *, /usr/sbin/secubox-sas-bancctl audit banc_refus *, \
+  /usr/sbin/secubox-sas-bancctl capture-fin *, \
+  /usr/sbin/secubox-sas-bancctl captures-orphelines, /usr/sbin/secubox-sas-bancctl audit banc_refus *, \
   /usr/sbin/secubox-sas-bancctl audit banc_passage *
 Defaults!SBX_BANC_CTL env_reset, !setenv
 secubox-sas-banc ALL=(root) NOPASSWD: SBX_BANC_CTL

@@ -86,6 +86,9 @@ printf 'root:x:0:0::/nonexistent:/nonexistent\nbanc:x:1000:1000::/nonexistent:/n
 printf 'root:x:0:\nbanc:x:1000:\n' > "$ROOTFS/etc/group"
 chmod 0644 "$ROOTFS/etc/passwd" "$ROOTFS/etc/group"
 if [ -n "$manquants" ] && [ -z "$RACINE" ]; then echo "binaires manquants :$manquants" >&2; exit 1; fi
+# Couche haute bornée (#4574, I2) : aucun répertoire ouvert à tous dans le modèle (ni /var/tmp, ni /dev/shm…) ; seul le
+# tmpfs /tmp de 64 Mo est inscriptible par l'invité. Le bit w d'autrui (et du groupe) est retiré, puis vérifié.
+find "$ROOTFS" ! -type l -perm /022 -exec chmod go-w {} +
 test -z "$(find "$ROOTFS" -perm /022 ! -type l)" || { echo "rootfs inscriptible : refus" >&2; exit 1; }
 
 # Clones éphémères : lxcpath propre, à l'utilisateur dédié (non privilégié, unité secubox-sas-banc@.service).

@@ -8,9 +8,12 @@
 #   preuve                     preuve d'isolement du banc : table inet secubox_sas_banc chargée, forward en policy drop,
 #                              aucun masquerade/snat, br-banc porte 10.101.0.1, puits-pret présent (sinon rc 1 + audit)
 #   demarrer NOM | arreter NOM unité secubox-sas-banc@NOM (vérification root de la config, copie lue par lxc-start)
-#   detruire NOM               arrêt puis lxc-destroy du clone NOM, copie vérifiée retirée
+#   detruire NOM               arrêt par l'unité (lxc-stop sous secubox-sas-banc), copie vérifiée retirée, puis
+#                              suppression par descripteurs (secubox-sas-banc-detruire) : root ne lit JAMAIS la config
+#                              d'un clone, aucun outil LXC en root (lxc.hook.destroy, rootfs.path piégés sans effet)
 #   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
-#   capture-fin ID             arrêt de cette capture
+#   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
+#   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
 #   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage)
 # NOM = banc-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_SAS_BANC_ESSAI=<racine>, refusé sous root.
 set -eu
@@ -20,7 +23,6 @@ if [ -n "${SECUBOX_SAS_BANC_ESSAI:-}" ]; then
   [ "$(id -u)" -ne 0 ] || { echo "mode essai refusé sous root" >&2; exit 2; }
   R=$SECUBOX_SAS_BANC_ESSAI; PATH=$R/bin:$PATH
 fi
-CLONES=$R/data/lxc/sas-banc-clones
 PASSAGES=$R/var/lib/secubox-sas-banc/passages
 RUNP=$R/run/secubox-sas-banc
 ETAT=$R/run/secubox-sas-bancctl
@@ -35,6 +37,18 @@ veth_ok() { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
   printf '{"ts":"%s","event":"%s","passage":"%s","raison":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT"
+}
+
+# Arrêt ciblé : seul le pid noté pour CE passage, et seulement s'il est un tcpdump écrivant passages/ID/flux.pcap.
+arreter_capture() {
+  f=$ETAT/$1.pid
+  [ -f "$f" ] || return 0
+  pid=$(cat "$f"); rm -f "$f"
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  c=$(cat "$R/proc/$pid/comm" 2>/dev/null || true)
+  l=$(tr '\0' ' ' < "$R/proc/$pid/cmdline" 2>/dev/null || true)
+  case "$c" in tcpdump|prlimit) ;; *) return 0 ;; esac
+  case "$l" in *" $PASSAGES/$1/flux.pcap"*) kill -TERM "$pid" 2>/dev/null || true ;; esac
 }
 
 [ $# -ge 1 ] || usage
@@ -61,8 +75,8 @@ case "$verbe" in
     [ $# -eq 1 ] && nom_ok "$1" || usage
     systemctl stop "secubox-sas-banc@$1.service" 2>/dev/null || true
     rm -f "$VERIF/$1.conf"
-    if [ -d "$CLONES/$1" ]; then lxc-destroy -P "$CLONES" -n "$1" -f; fi
-    [ ! -e "$CLONES/$1" ] || { echo "clone $1 non détruit" >&2; exit 1; }
+    if systemctl is-active --quiet "secubox-sas-banc@$1.service"; then echo "clone $1 encore actif" >&2; exit 1; fi
+    secubox-sas-banc-detruire "$1"
     ;;
   capture-debut)
     [ $# -eq 2 ] && id_ok "$1" && veth_ok "$2" || usage
@@ -78,12 +92,16 @@ case "$verbe" in
     ;;
   capture-fin)
     [ $# -eq 1 ] && id_ok "$1" || usage
-    f=$ETAT/$1.pid
-    [ -f "$f" ] || exit 0
-    pid=$(cat "$f"); rm -f "$f"
-    case "$pid" in ''|*[!0-9]*) exit 1 ;; esac
-    c=$(cat "$R/proc/$pid/comm" 2>/dev/null || true)
-    case "$c" in tcpdump|prlimit) kill -TERM "$pid" 2>/dev/null || true ;; esac
+    arreter_capture "$1"
+    ;;
+  captures-orphelines)
+    [ $# -eq 0 ] || usage
+    [ -d "$ETAT" ] || exit 0
+    for f in "$ETAT"/*.pid; do
+      [ -f "$f" ] || continue
+      i=$(basename "$f" .pid)
+      id_ok "$i" && arreter_capture "$i"
+    done
     ;;
   audit)
     [ $# -eq 3 ] || usage

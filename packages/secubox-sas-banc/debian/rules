@@ -43,6 +43,7 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-sas-banc@.service $(R)/lib/systemd/system/secubox-sas-banc@.service
 	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-banc/seccomp
 	install -D -m 0755 sbin/secubox-sas-bancctl $(R)/usr/sbin/secubox-sas-bancctl
+	install -D -m 0755 sbin/secubox-sas-banc-detruire $(R)/usr/sbin/secubox-sas-banc-detruire
 	install -D -m 0755 sbin/sbx-banc-passer $(R)/usr/sbin/sbx-banc-passer
 	install -d $(R)/usr/lib/secubox/sas-banc/sas_banc
 	install -m 0644 sas_banc/*.py $(R)/usr/lib/secubox/sas-banc/sas_banc/
