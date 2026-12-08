@@ -1,0 +1,11 @@
+{
+  "id": "sas-banc",
+  "name": "Labo d'analyses — banc",
+  "icon": "🧪",
+  "path": "/sas-banc/",
+  "api": "/api/v1/sas-banc/",
+  "category": "wall",
+  "order": 475,
+  "description": "Passages du banc simulateur : rejeu pas à pas, strace en direct, attaques piégées par le puits",
+  "theme": "bouclier"
+}

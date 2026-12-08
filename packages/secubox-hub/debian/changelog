@@ -1,3 +1,10 @@
+secubox-hub (1.13.30-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : entrée « sas-banc » (Labo d'analyses du banc simulateur) rangée dans l'espace surveillance
+    (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:00:00 +0100
+
 secubox-hub (1.13.29-1~trixie1) trixie; urgency=medium
 
   * Favicon de l'admin = le vrai dé SecuBox qui tourne : bande PNG 16 images 32x32, GIF animé de secours,

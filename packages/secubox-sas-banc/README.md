@@ -188,6 +188,10 @@ témoin complet, règle du pare-feu principal pour br-banc.
   | `GET /passages/{id}` | `require_lecture` | données de l'événement, destinations des flux masquées |
   | `GET /passages/{id}.zip` | `require_jwt` | zip complet du passage |
   | `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | demande un tour de file maintenant |
+  | `GET /passages/en-cours` | `require_lecture` | passage en cours : id, type, début, durée, `ecoule_s`, `reste_s`, commandes prévues masquées (0.7.0) |
+  | `GET /passages/{id}/analyse` | `require_lecture` | groupes contacts/c2, fichiers, sortie, scénario du rejeu, adresses masquées (0.7.0) |
+  | `GET /passages/{id}/direct?strace=N&sortie=N` | `require_lecture` | suite bornée (64 Kio par flux) de `strace.txt` et `sortie.txt`, lignes complètes, adresses masquées, groupes c2 (0.7.0) |
+  | `GET /passages/{id}/flux.pcap` | `require_jwt` | capture brute du passage fini (16 Mio au plus) (0.7.0) |
 
 Bac à sable de `secubox-sas-banc-file.service` (#4574, revue finale) : AppArmor ENFORCE `secubox-sas-banc-file`
 (interpréteur `ix` ; `sudo`, `lxc-copy`, `lxc-info`, `lxc-attach`, `newuidmap`/`newgidmap` en `Ux` ; aucun shell ; état
@@ -243,3 +247,21 @@ Le rapport part en `{echantillon|session, evenement, resume}` ; `resume` = déco
 `sortie_octets`, `etapes`), hors sceau ; depuis 0.6.2 `contacts` et `c2` sont les totaux réels (`contacts_total`,
 `c2_total`) et `attaques` (si non vide) liste au plus 10 `{proto, port, signature, flux}` tirés de `c2_groupes`,
 flux décroissants, signature ASCII imprimable de 120 caractères au plus, sans adresse IP ni en-tête Host. Session sans commande : refusée localement (`file-refuses.json`, clé `s-<id>`).
+
+## Page « Labo d'analyses » (0.7.0)
+
+`https://admin.<box>/sas-banc/` (vhost d'administration, déjà derrière HAProxy → sbxwaf → nginx ; root statique
+`/usr/share/secubox/www/sas-banc/`, API par `/etc/nginx/secubox-routes.d/sas-banc.conf` inchangé ; aucune route sbxwaf
+propre : la page n'a pas de vhost à elle). Menu : `menu.d/475-sas-banc.json` (catégorie `wall`, espace surveillance).
+- Tuiles du jour (heure du navigateur) avec 24 barres horaires tirées de la liste : passages, bots vivants
+  (`contacts_total > 0`), flux d'attaque piégés (`c2_total`), contacts, sessions rejouées. File d'attente, rattrapage
+  des archives et site de capture ne sont pas connus du banc : non affichés.
+- Lecteur : frise et étapes de `scenario.json`, lecture/pause/précédent/suivant côté page ; tranche du strace de
+  l'étape (repère : ouverture de `/tmp/.rejeu/<n>.out` par le script du rejeu) ; les lignes de strace des processus
+  de l'étape restent dans le zip (`strace_lignes`).
+- Direct : `depart.json` (écrit par l'orchestrateur au début du passage) + `/passages/en-cours` ; la page relit
+  `/direct` toutes les 1,5 s depuis son décalage (sondage borné plutôt que SSE : rien de long à tenir à travers
+  HAProxy, sbxwaf et nginx, et l'unité de l'API garde un seul worker). Pastille « EN DIRECT écoulé / durée ».
+- Adresses : toute IPv4/IPv6 (≥ 3 « : ») des textes servis en lecture devient `<ip>` ; une heure `hh:mm:ss` reste lisible.
+  Zip, pcap et le geste « Tour de file » (confirmé dans la page) : administrateur seulement.
+- `?demo=1` : données fictives, aucun geste ; `?embed=1` : sans menu, hauteur postée (`sbxVue`, onglet `sas-banc`).

@@ -26,7 +26,11 @@ def test_api_gardes():
     gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
     assert require_lecture in gardes["/passages"] and require_lecture in gardes["/passages/{ident}"]
     assert require_jwt in gardes["/passages/{ident}.zip"] and require_jwt in gardes["/passer"]
-    assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer"}
+    assert require_lecture in gardes["/passages/en-cours"] and require_lecture in gardes["/passages/{ident}/analyse"]
+    assert require_lecture in gardes["/passages/{ident}/direct"] and require_jwt in gardes["/passages/{ident}/flux.pcap"]
+    assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
+                                         "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
+                                         "/passages/{ident}/flux.pcap"}
 
 
 def test_passer_sans_jeton_refuse():
@@ -47,6 +51,7 @@ def client(tmp_path, monkeypatch):
     (tmp_path / "run").mkdir()
     monkeypatch.setattr(main, "PASSAGES", tmp_path / "passages")
     monkeypatch.setattr(main, "RUN", tmp_path / "run")
+    main._CACHE_RESUME.clear()
     main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
     main.app.dependency_overrides[require_lecture] = lambda: {"sub": "lecteur"}
     yield TestClient(main.app), tmp_path
