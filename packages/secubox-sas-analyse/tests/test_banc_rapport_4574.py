@@ -58,6 +58,14 @@ def test_banc_rapport_bornes_acceptees():
     assert h.valider(ev) == []  # passage sans réseau ni fichier : rapport valide
 
 
+def test_banc_rapport_listes_trop_longues():
+    """Les listes de 257 éléments sont bâties ici, pas dans le JSON commun (fichier allégé)."""
+    for k in ("fichiers", "flux", "charges"):
+        ev = copy.deepcopy(EXEMPLE)
+        ev["donnees"][k] = ev["donnees"][k][:1] * 257
+        assert h.valider(ev) != []
+
+
 def test_banc_rapport_nombre_d_elements():
     """256 éléments par liste, 257 refusé. Testé sur le validateur de champ : l'événement entier reste borné à
     TAILLE_MAX (16 Kio), plus étroit que 3 × 256 éléments."""

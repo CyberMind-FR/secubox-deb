@@ -56,7 +56,7 @@ func TestBancRapportRefuse(t *testing.T) {
 	var regles []regleInvalide
 	d := json.NewDecoder(strings.NewReader(string(lireSchema(t, "banc_rapport.invalides.json"))))
 	d.UseNumber()
-	if err := d.Decode(&regles); err != nil || len(regles) < 25 {
+	if err := d.Decode(&regles); err != nil || len(regles) < 30 {
 		t.Fatalf("invalides illisibles : %v (%d)", err, len(regles))
 	}
 	for _, r := range regles {
@@ -78,7 +78,12 @@ func TestBancRapportRefuse(t *testing.T) {
 				}
 			case json.Number:
 				n, _ := k.Int64()
-				cible = cible.([]any)[n]
+				l := cible.([]any)
+				if derniere {
+					l[n] = r.Valeur
+				} else {
+					cible = l[n]
+				}
 			}
 		}
 		if e := Valider(ev); len(e) == 0 {
@@ -108,6 +113,23 @@ func TestBancRapportBornes(t *testing.T) {
 	dn["duree_s"], dn["fichiers"], dn["flux"], dn["charges"] = json.Number("0"), []any{}, []any{}, []any{}
 	if e := Valider(ev); len(e) != 0 {
 		t.Fatalf("rapport vide refusé : %v", e)
+	}
+}
+
+// Listes de 257 éléments bâties ici (pas dans le JSON commun).
+func TestBancRapportListesTropLongues(t *testing.T) {
+	for _, k := range []string{"fichiers", "flux", "charges"} {
+		ev := exemple(t)
+		dn := ev["donnees"].(map[string]any)
+		x := dn[k].([]any)[0]
+		l := make([]any, 257)
+		for i := range l {
+			l[i] = x
+		}
+		dn[k] = l
+		if e := Valider(ev); len(e) == 0 {
+			t.Errorf("%s : 257 éléments acceptés", k)
+		}
 	}
 }
 
