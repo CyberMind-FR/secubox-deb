@@ -221,5 +221,11 @@
  "dmz.b.reexaminer": "Erneut prüfen",
  "dmz.conf.reexaminer": "„{nom}“ jetzt erneut prüfen? Ablehnungsgrund: {motif}. Der Name wird wieder Kandidat, DNS-Prüfung und Zertifikat werden sofort erneut versucht; die Aktion wird in audit.log protokolliert.",
  "dmz.reex.prochaine": "nächster automatischer Versuch: {date}",
- "dmz.ev.reexamen": "Name erneut geprüft"
+ "dmz.ev.reexamen": "Name erneut geprüft",
+ "dmz.b.modifier": "Bearbeiten",
+ "dmz.edit.titre0": "Weiterleitung bearbeiten",
+ "dmz.edit.titre": "„{id}“ bearbeiten ({type})",
+ "dmz.edit.verifier": "Prüfen und speichern",
+ "dmz.edit.note": "Der Typ lässt sich nicht ändern (löschen, dann hinzufügen). Status (aktiv oder getrennt) und Geltungsbereich bleiben erhalten; die gesamte Einstellung wird vom Controller neu geprüft, die vorherige bleibt erhalten (Rückgängig), die Aktion wird in audit.log protokolliert.",
+ "dmz.conf.editer": "„{id}“ bearbeiten? Typ, Status (aktiv oder getrennt) und Geltungsbereich bleiben erhalten; die gesamte Einstellung wird neu geprüft (vorherige Version bleibt erhalten), die Werte davor und danach werden in audit.log geschrieben, dann angewendet."
 }

@@ -80,7 +80,7 @@ actif = true
 | `etat` | état JSON |
 | `retirer` | retire tout (garde publique gardée, vide) |
 | `releve` | relevé LECTURE SEULE pour la page : compteurs et ensembles nftables, sondes TCP des destinations, certificats, journal des menaces (WAF, AuthWatch, 24 h, sans adresse de client), audit de la DMZ |
-| `modifier <acteur>` | geste JSON sur l'entrée standard : `ajouter` (`nom`/`http_port`/`dnat`, arrive coupée), `activer`, `couper`, `mode` ; double tampon (ombre, validation entière, copie dans `/var/lib/secubox-dmz/precedents/`, remplacement atomique), audité |
+| `modifier <acteur>` | geste JSON sur l'entrée standard : `ajouter` (`nom`/`http_port`/`dnat`, arrive coupée), `editer` (champs d'une redirection existante, #4597 : type, état et portée gardés ; audit `champs_avant`/`champs_apres`), `activer`, `couper`, `mode` ; double tampon (ombre, validation entière, copie dans `/var/lib/secubox-dmz/precedents/`, remplacement atomique), audité |
 | `revenir <acteur>` | remet la dernière version gardée, auditée |
 | `reexaminer <acteur> <nom>` | nom refusé remis en candidat (sans attendre 6 h), audit `dmz_reexamen`, examen lancé (#4558) |
 
@@ -93,11 +93,11 @@ actif = true
 | Route | Garde | Rôle |
 |---|---|---|
 | `GET /releve` | `require_lecture` | dernier relevé (cache, tâche de fond 60 s) et mini-séries 24 h ; lecteur non administrateur : agrégats seulement |
-| `POST /modifier` | `require_jwt` | `{"geste": "ajouter"\|"activer"\|"couper"\|"mode", ...}` ; `ajouter` : `type` `nom` (`noms`, `protocole`, `port`, `cible`, `verifier_certificat`), `http_port` ou `dnat` |
+| `POST /modifier` | `require_jwt` | `{"geste": "ajouter"\|"editer"\|"activer"\|"couper"\|"mode", ...}` ; `editer` : `id` + au moins un champ parmi `description`, `destination`, `port`, `port_destination`, `ports`, `noms`, `protocole`, `cible`, `verifier_certificat` (seulement ceux du type de la redirection ; `type`, `mode`, `portee` refusés, entrée web non modifiable ici ; refus du contrôleur renvoyé en 409, réglage inchangé) ; `ajouter` : `type` `nom` (`noms`, `protocole`, `port`, `cible`, `verifier_certificat`), `http_port` ou `dnat` |
 | `POST /revenir` | `require_jwt` | retour à la version précédente |
 | `POST /reexaminer` `{"nom": ...}` | `require_jwt` | réexamen immédiat d'un nom refusé (#4558) |
 
 Sudoers `/etc/sudoers.d/secubox-dmz` : `releve`, `modifier *`, `revenir *`, `reexaminer * *` seulement.
 
-Non repris de la maquette : modifier la destination d'une redirection (dans le fichier), « passer le WAF en blocage »
+Non repris de la maquette : changer le type d'une redirection (supprimer puis ajouter), modifier l'entrée web (dans le fichier), « passer le WAF en blocage »
 (réglage du WAF), liste noire partagée, AuthWatch par redirection (le courrier s'authentifie sur la destination).
