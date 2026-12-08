@@ -92,6 +92,11 @@ if [ -x "$BB" ]; then install -m 0755 "$BB" "$ROOTFS/bin/busybox"; else manquant
 for a in $ARCHS; do
   q=$RACINE/usr/bin/qemu-$a-static
   if [ -x "$q" ]; then install -m 0755 "$q" "$ROOTFS/usr/bin/qemu-$a-static"; else manquants="$manquants qemu-$a-static"; fi
+  # Émulateur lancé SOUS LE NOM « sh » (comm = sh, comme le shell telnet d'un vrai appareil) : les routines
+  # « tueuses de concurrents » des chargeurs épargnent sh/ash/telnetd et tuaient qemu-<arch>-st, donc le rejeu
+  # lui-même (constaté sur gk6, #4574).
+  install -d -m 0755 "$ROOTFS/usr/lib/banc/$a"
+  ln -sfn "/usr/bin/qemu-$a-static" "$ROOTFS/usr/lib/banc/$a/sh"
 done
 printf 'root:x:0:0::/nonexistent:/nonexistent\nbanc:x:1000:1000::/nonexistent:/nonexistent\n' > "$ROOTFS/etc/passwd"
 printf 'root:x:0:\nbanc:x:1000:\n' > "$ROOTFS/etc/group"

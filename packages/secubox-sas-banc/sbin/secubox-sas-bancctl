@@ -143,7 +143,8 @@ case "$verbe" in
         case "$(uname -m)" in
           aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;
         esac
-        if [ -n "$h" ]; then attacher "$1" invite "/usr/bin/qemu-$h-static" -strace /bin/busybox sh /tmp/banc/x; fi
+        # /usr/lib/banc/<h>/sh -> qemu-<h>-static : le processus s'appelle « sh » (voir secubox-sas-banc-prep).
+        if [ -n "$h" ]; then attacher "$1" invite "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x; fi
         attacher "$1" invite /bin/busybox sh /tmp/banc/x
         ;;
       *) usage ;;

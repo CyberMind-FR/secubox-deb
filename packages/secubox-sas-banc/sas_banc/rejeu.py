@@ -16,6 +16,7 @@ pendant l'étape. C'est le format qu'une interface « lecture / pause / pas à p
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -23,6 +24,19 @@ ETAPES_MAX = 400
 COMMANDE_MAX = 16 << 10
 SESSION_MAX = 8 << 20
 REP = "/tmp/.rejeu"
+# Lignes de qemu -strace mêlées à la sortie d'erreur de l'étape (« PID appel(…) », « = retour ») : séparées.
+_STRACE = re.compile(r"^(\d+ [a-z_0-9]+\(.*| = .*|\d+ --- .*|\d+ \+\+\+ .*)$")
+
+
+def separer_strace(texte: str) -> tuple[str, int]:
+    """(sortie sans les lignes de strace, nombre de lignes de strace retirées)."""
+    garde, n = [], 0
+    for ligne in texte.splitlines(keepends=True):
+        if _STRACE.match(ligne.rstrip("\n")):
+            n += 1
+        else:
+            garde.append(ligne)
+    return "".join(garde), n
 
 
 class SessionInvalide(ValueError):
@@ -105,7 +119,8 @@ def scenario(info: dict, sorties: dict[str, bytes], flux: list[dict], repere: tu
         e = {"n": c["n"], "commande": c["commande"], "t_session": c.get("t"), "jouee": "debut" in m,
              "debut": _horodater(m["debut"], repere) if "debut" in m else None,
              "fin": _horodater(m["fin"], repere) if "fin" in m else None, "code": m.get("code"),
-             "sortie": sorties.get(f"{c['n']}.out", b"").decode("utf-8", "replace"), "flux": []}
+             "flux": []}
+        e["sortie"], e["strace_lignes"] = separer_strace(sorties.get(f"{c['n']}.out", b"").decode("utf-8", "replace"))
         if "debut" in m:
             d = repere[0] + (m["debut"] - repere[1])
             f_ = repere[0] + (m.get("fin", m["debut"] + 3600) - repere[1])
