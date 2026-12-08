@@ -354,14 +354,26 @@ def suivre_campagnes(plan: list) -> None:
             r["banc"] = b
             ecrire_json(ANALYSE / f"{sha}.json", r)
     camps = campagnes.campagnes(hote, hist, resultats, plan)
-    camp_sessions: dict[str, list[str]] = {}
+    # #4574 : une session n'est rejouée qu'une fois par script (signature des commandes) ; les autres sessions du
+    # même robot, et celles sorties de l'index des 2000 dernières, se rattachent au passage par cette signature.
+    signatures = banc_auto.lire_etat(banc, lire_json).get("signatures") or {}
+    camp_sessions: dict[str, set[str]] = {}
     for s in hote.get("sessions") or []:
-        if isinstance(s, dict) and isinstance(s.get("campagne"), str) and isinstance(s.get("id"), str) \
-                and banc_auto.RE_SESSION.fullmatch(s["id"]):
-            camp_sessions.setdefault(s["campagne"], []).append(s["id"])
-    for c in camps:  # #4574 : passages au banc de la campagne (échantillons et sessions rejouées)
+        if not (isinstance(s, dict) and isinstance(s.get("campagne"), str) and isinstance(s.get("id"), str)
+                and banc_auto.RE_SESSION.fullmatch(s["id"])):
+            continue
+        cles = camp_sessions.setdefault(s["campagne"], set())
+        cles.add(s["id"])
+        cmds = [x for x in (s.get("commandes") or []) if isinstance(x, str) and x.strip()]
+        if cmds:
+            rep = signatures.get(banc_auto.signature(
+                [{"commande": x[:banc_auto.COMMANDE_MAX]} for x in cmds[:banc_auto.COMMANDES_MAX]]))
+            if isinstance(rep, str) and banc_auto.RE_SESSION.fullmatch(rep):
+                cles.add(rep)
+    for c in camps:  # #4574 : passages au banc de la campagne (échantillons et sessions rejouées), chacun une fois
         res = [banc_auto.resume(banc, x, lire_json) for x in c.get("sha256") or []]
-        res += [banc_auto.resume(banc, banc_auto.cle_session(i), lire_json) for i in camp_sessions.get(c["id"], [])[:500]]
+        res += [banc_auto.resume(banc, banc_auto.cle_session(i), lire_json)
+                for i in sorted(camp_sessions.get(c["id"], set()))[:500]]
         b = banc_auto.agreger(res)
         if b:
             c["banc"] = b

@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.17-1~trixie1) trixie; urgency=medium
+
+  * Campagnes rattachées aux passages du banc par la signature du script (sessions dédoublonnées ou hors index) ; types d'attaque réels de la charge (`attaques`) reçus, validés et agrégés (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 12:06:24 +0100
+
 secubox-sas-analyse (0.1.16-1~trixie1) trixie; urgency=medium
 
   * Analyseur automatique du banc (sas_analyse/banc_auto.py), actif par défaut (banc_auto = true) : à chaque
