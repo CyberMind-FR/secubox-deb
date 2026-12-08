@@ -67,6 +67,11 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 | `GET /scripts/<sha256>.zip` | `require_jwt` | script + `RAPPORT.md`, zip AES « infected » (#4519) |
 | `GET /archives/<sha256>.zip` | `require_jwt` | binaire + `RAPPORT.md` (fiche de suivi), zip AES « infected » (#4519) |
 | `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
+| `POST /banc/mettre-en-file` | `require_jwt` | met en file du banc un échantillon connu `{sha256}`, en-tête `X-SBX-Geste: 1`, audité (#4574) |
+| `GET /banc/file` | compte de service `sas-banc` | empreintes en attente, la plus ancienne d'abord (#4574) |
+| `GET /banc/echantillon/<sha256>.zip` | compte de service `sas-banc` | zip AES « infected » d'un échantillon EN FILE (404 sinon) (#4574) |
+| `POST /banc/rapport` | compte de service `sas-banc` | `{echantillon, evenement}` : `banc_rapport` scellé, `origine` `banc-zip/1` ; validé (422 sinon), rangé, retiré de la file, audité (#4574) |
+| `GET /banc/rapports/<sha256>` | `require_jwt` | rapport reçu du banc ; `/resultats` porte `banc` (`en_file` ou `rapport` + lien) par empreinte (#4574) |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
 
@@ -117,3 +122,42 @@ Contrat d'événement commun à tous les leurres : `docs/sas/HONEYEVENT.md`. Bib
 JSONL du sas, des lignes `sbx-authwatch` et de `preuve.json`) ; schéma `/usr/share/secubox/sas-analyse/honeyevent-1.schema.json`.
 Jumeau Go : `secubox-sas-telnet/honeyevent`. Aucune API ni aucun fichier écrit ne change dans ce lot.
 `python3 -I -m sas_analyse.honeyevent {sas|authwatch|preuve|valider} <fichier> [site]` (lecture seule).
+
+**`banc_rapport` (#4574)** : rapport d'un passage au banc simulateur. `donnees` = `arch` (arm, aarch64, mips, mipsel,
+i386, x86_64, sh), `duree_s` (0-120), `issue` (fin, echeance, erreur), `appels` (entier >= 0), `fichiers`
+`[{chemin, sha256, taille}]`, `flux` `[{proto, dest, port, octets, verdict}]` (proto tcp, udp, dns, http, https, ftp, tftp ;
+verdict relaye, puits, refuse), `charges` `[{sha256, evid, url_assainie}]`. Listes de 256 éléments au plus, chaînes de
+512 octets au plus, tous les champs requis, aucune clé en plus ; l'événement entier reste borné à 16 Kio. Exemple commun
+`schema/banc_rapport.exemple.json` et cas invalides `schema/banc_rapport.invalides.json`, lus par les tests Go et Python.
+
+## Banc simulateur : file tirée par le banc (#4574)
+
+Modèle TIRÉ : le banc (gk6) initie tout, cette box ne lui écrit jamais. Mise en file par geste d'administrateur
+seulement (aucune mise en file automatique). Les trois routes du compte de service Ed25519 `sas-banc` (méthode +
+chemin exact, trois routes fermées par `secubox_core.compte_service.ROUTES_PERMISES`, jeton à usage unique, audience =
+cette box) sont publiées sur l'écouteur maillé :8799 de l'annuaire (`/etc/nginx/secubox-mesh.d/sas-analyse.conf`,
+10.10.0.0/24). Corps du rapport ≤ 16 Kio (garde commune, non assouplie) : l'événement seul ; le zip complet du passage
+reste sur le banc (son SHA-256 est dans `origine.empreinte`). La réponse (zip d'échantillon) n'est bornée ni par la
+garde ni par nginx (`proxy_buffering off`).
+
+Stockage : `/var/lib/secubox-sas-analyse/banc/file/<sha256>` (vide), `banc/rapports/<sha256>.json`.
+
+Autoriser la clé publique du banc (root, sur cette box ; clé imprimée par `secubox-sas-bancctl cle-file` sur gk6) :
+`secubox-sas-analysectl banc-autoriser banc.pub` (ou `-` pour l'entrée standard). Le ctl lit 4 Kio au plus, refuse
+toute clé qui n'est pas une clé PUBLIQUE Ed25519, la recode, puis l'écrit atomiquement (temporaire `O_EXCL|O_NOFOLLOW`
+puis renommage par descripteurs) en `/etc/secubox-comptes-service/sas-banc/<kid>.pub`, l'emplacement que lit
+`secubox_core.compte_service` (kid = SHA-256 du DER SubjectPublicKeyInfo ; dossiers 0755 et fichier 0644 à root,
+ouverts sans suivre de lien ; 4 clés au plus). Chaque décision est écrite dans `audit.log` (`banc-autoriser`,
+`applique` | `deja` | `refuse`, le kid ou le motif, jamais la clé). Pas de redémarrage de l'API : la garde relit le
+dossier à la requête suivante. Retrait : supprimer le fichier `<kid>.pub` (geste root, non outillé).
+
+**Limite (rapport non lié à l'échantillon).** Le rapport reçu du banc n'est PAS lié cryptographiquement à l'échantillon
+envoyé : le jeton du compte `sas-banc` signe le corps de la requête, pas l'association « ce zip a donné ce rapport », et
+l'empreinte portée par `origine` est celle du zip du PASSAGE, resté sur le banc. Un gk6 compromis (clé privée du compte
+de service) PEUT donc : attribuer un rapport fabriqué à n'importe quel échantillon EN FILE (le rapport est validé
+contre le schéma `banc_rapport`, borné à 16 Kio, mais son contenu est celui que le banc déclare) et, ce faisant, le
+RETIRER de la file ; lire (télécharger en zip AES) les échantillons en file. Il NE PEUT PAS : mettre un échantillon en
+file (geste d'administrateur, `require_jwt`) ; viser un échantillon hors file (404) ; atteindre une autre route que les
+trois de `ROUTES_PERMISES` (méthode et chemin exacts) ; rejouer un jeton (usage unique, une minute) ; dépasser 16 Kio
+par rapport ; écrire ailleurs que dans `banc/rapports/` ; agir sur une autre box (audience). Un rapport de banc est
+donc une indication, jamais une preuve : les verdicts de cette box (YARA, règles) n'en dépendent pas.

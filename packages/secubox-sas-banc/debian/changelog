@@ -1,0 +1,76 @@
+secubox-sas-banc (0.4.1-1~trixie1) trixie; urgency=medium
+
+  * Revue finale #4574 : root n'écrit plus « sysctl.voulu » dans /run/secubox-sas-banc (répertoire de
+    secubox-sas-banc) ; prep --reseau pose aussi /run/secubox-sas-bancctl et /run/secubox-sas-banc-verifie (root).
+  * secubox-sas-banc-prep.service (oneshot, RemainAfterExit, After/PartOf/ReloadPropagatedFrom nftables.service) :
+    table nft + br-banc + sysctls à chaque démarrage ; puits Requires/BindsTo prep, StartLimit 5/10 min ; clone
+    Requisite/BindsTo puits ; prep --suppression sans lxc-ls root. L'orchestrateur refait la preuve d'isolement
+    juste avant de démarrer le clone.
+  * prerm : arrêt de la file, des clones secubox-sas-banc@*, des captures (captures-orphelines), puis API, puits, prep.
+  * secubox-sas-banc-file.service durci : AppArmor enforce secubox-sas-banc-file, ProtectSystem=strict +
+    ReadWritePaths, PrivateDevices, IPAddressDeny=any + IPAddressAllow=10.10.0.0/24, RestrictAddressFamilies.
+  * Puits : purge des .tmp-clair-* et .tmp-zip-* au démarrage. verifie : répertoire du clone ouvert
+    O_DIRECTORY|O_NOFOLLOW, config par openat (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:00:00 +0100
+
+secubox-sas-banc (0.4.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 5 : rapport de chaque passage, HoneyEvent banc_rapport scellé
+    (rapport.jsonl), listes tronquées pour tenir sous 16 Kio enveloppé (charges, puis flux relayés, puis fichiers,
+    puis autres flux) ; rapport complet, trace, pcap, flux et charges dans passage-<id>.zip (AES « infected »), dont
+    le SHA-256 est porté par origine (banc-zip/1). honeyevent.py et zipae.py copiés de secubox-sas-analyse (test
+    d'identité octet pour octet).
+  * File tirée de la box d'analyse par le maillage (compte de service Ed25519 sas-banc, trois routes, clé privée
+    par LoadCredential, secubox-sas-bancctl cle-file) : secubox-sas-banc-file.{service,timer,path}, un échantillon
+    par tour, verrou de la file + verrou de l'orchestrateur, renvoi des rapports non acceptés.
+  * API locale /api/v1/sas-banc/ (socket /run/secubox/sas-banc.sock, AppArmor secubox-sas-banc-api) : passages et
+    passage (require_lecture, destinations masquées), zip (require_jwt), passer (require_jwt, geste).
+  * Depends : secubox-core (>= 1.8.60), python3-fastapi, python3-uvicorn, python3-cryptography, openssl (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 05:29:14 +0100
+
+secubox-sas-banc (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 4 : orchestrateur sbx-banc-passer (sous secubox-sas-banc). Durée 60-120 s
+    (90 par défaut) ; arch par lecture d'octets (ELF arm/aarch64/mips/mipsel/i386/x86_64, script sh), refus
+    arch_inconnue sans clone ; un seul passage (verrou) ; nettoyage au démarrage des clones orphelins et des
+    temporaires du puits ; preuve d'isolement du banc (table nft, forward drop, aucun masquerade, br-banc,
+    puits-pret) sinon refus audité ; clone instantané overlay SANS démarrage (jamais lxc-copy -e), démarré par
+    l'unité vérifiée ; échantillon copié en /tmp/banc/x (0555) du clone, exécuté par l'invité sous
+    qemu-<arch>-static -strace (strace borné à 16 Mo) ; pcap tcpdump sur la veth (16 Mo) ; processus de l'invité
+    tués, tmpfs relevé (tar lu en flux) et couche haute hachés ; arrêt, destruction, identifiant de passage
+    effacé même en erreur ; rapport.json.
+  * secubox-sas-banc-verifie --copie : la config vérifiée est une copie root lue par lxc-start -f (fenêtre
+    entre vérification et lecture fermée) ; secubox-sas-bancctl (verbes fixes, sudoers étroit) (ref #4574).
+  * Revue : destruction root sans outil LXC (secubox-sas-banc-detruire, par descripteurs, sans suivre de lien) ;
+    verifie réécrite en Python (O_NOFOLLOW, ≤ 16 Kio, aucun contenu refusé dans l'audit) ; modèle sans
+    répertoire ouvert à tous et parcours de la couche haute borné ; RuntimeMaxSec=300, SIGTERM nettoyé,
+    captures tcpdump orphelines arrêtées au démarrage (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:00:00 +0100
+
+secubox-sas-banc (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 3 : puits Go sbx-banc-puits, lié à 10.101.0.1 seulement (15353 udp+tcp,
+    18080, 18443, 12121, 16969/udp, 19999 tcp+udp), pose /run/secubox-sas-banc/puits-pret après les écouteurs.
+    DNS menteur (A → 10.101.0.1) ; relais des seuls GET HTTP/HTTPS (TLS terminé par un certificat autosigné),
+    RETR FTP passif et RRQ TFTP vers des adresses publiques vérifiées après résolution, à chaque redirection et
+    au connect (IPv4 seules) ; place du quota prise avant toute résolution, 10 résolutions, 5 charges, 20 Mo
+    par charge, 1 Mo/s et un relais à la fois par passage ; charge et zip AES-256 « infected » écrits en flux ;
+    sortie normalisée (User-Agent fixe, chemin ≤ 1024 octets, identifiants FTP ≤ 64 octets) ;
+    POST/PUT et tout corps jamais relayés ; tout autre flux accepté et journalisé (flux.jsonl) ; sans passage
+    courant, aucun relais. Unité secubox-sas-banc-puits.service durcie (aucune capacité, IPAddressDeny) et
+    profil AppArmor sbx-banc-puits (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:00:00 +0100
+
+secubox-sas-banc (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 1 : modèle LXC sas-banc-modele (lecture seule, 256 Mo, 128 processus),
+    pont br-banc 10.101.0.1/24 et table nft inet secubox_sas_banc (forward DROP, redirection vers le puits, aucun
+    masquerade), préparation idempotente secubox-sas-banc-prep ; redirection vers des ports dédiés du puits
+    (15353, 18080, 18443, 12121, 16969, 19999), port du clone isolé, ARP restreint, LXC non privilégié sous
+    secubox-sas-banc (unité secubox-sas-banc@.service, sudoers étroit) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 10:00:00 +0100

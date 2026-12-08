@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Modèle LXC « sas-banc-modele » (#4574) : rien que les clés autorisées pour un clone (voir secubox-sas-banc-verifie).
+# Racine en LECTURE SEULE par la propriété (root hôte) ; le clone (`lxc-copy -s -B overlay`, jamais `-e`) la prend en couche basse d'overlay.
+lxc.include = /usr/share/secubox-sas-banc/commun.conf
+lxc.uts.name = banc
+lxc.rootfs.path = dir:/data/lxc/sas-banc-modele/rootfs

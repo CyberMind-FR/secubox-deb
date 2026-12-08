@@ -69,9 +69,10 @@ Une ligne JSON par événement (JSONL), UTF-8, objet fermé (aucune autre clé) 
 | `refus` | `quoi` 64, `detail` 512 | `quoi` |
 | `preuve_isolement` | `prouve` booléen, `essais`, `fuites` entiers | `prouve`, `essais`, `fuites` |
 | `troncature` | — | — |
+| `banc_rapport` (#4574) | `arch` ∈ arm·aarch64·mips·mipsel·i386·x86_64·sh, `duree_s` 0-120, `issue` ∈ fin·echeance·erreur, `appels` entier ≥ 0, `fichiers` ≤ 256 × `{chemin 512, sha256 64 hex, taille}`, `flux` ≤ 256 × `{proto ∈ tcp·udp·dns·http·https·ftp·tftp, dest 512, port, octets, verdict ∈ relaye·puits·refuse}`, `charges` ≤ 256 × `{sha256 64 hex, evid, url_assainie 512}` | tous |
 
 `telechargement_annonce` et `charge_recue` sont définis pour HG-02 (émission native, collecteur) ; les adaptateurs v1
-laissent les URL annoncées dans `commande.donnees.ioc`, comme l'ancien format. Ajouter un type ou une clé = **v2**.
+laissent les URL annoncées dans `commande.donnees.ioc`, comme l'ancien format. Ajouter un type reste en v1 si les validateurs anciens le rejettent sans casser la chaîne (ajout tolérant) ; changer la forme d'un type existant, ou ajouter une clé à un type existant, = **v2**. Exemple : `banc_rapport` (#4574) est un ajout tolérant.
 
 ## 4. Taille et échappement
 

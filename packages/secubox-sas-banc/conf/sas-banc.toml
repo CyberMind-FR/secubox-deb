@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Banc simulateur (#4574) : box d'analyse dont la file est tirée par le maillage. Aucun secret ici (la clé privée du
+# compte de service sas-banc est dans /etc/secubox-comptes-service-prive/sas-banc/, `secubox-sas-bancctl cle-file`).
+# Section absente ou invalide : aucun tirage.
+#
+# [analyse]
+# nom = "gk2"            # nom court de la box d'analyse (audience du jeton)
+# adresse = "10.10.0.1"  # son adresse sur le maillage 10.10.0.0/24

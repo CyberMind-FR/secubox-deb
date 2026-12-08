@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Puits du banc (#4574) : écoute et relais IPv4, écrit journaux et zips des passages ; n'exécute RIEN.
+#include <tunables/global>
+
+profile sbx-banc-puits /usr/sbin/sbx-banc-puits {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet dgram,
+  network unix stream,
+  network unix dgram,
+
+  /usr/sbin/sbx-banc-puits mr,
+  /run/secubox-sas-banc/ r,
+  /run/secubox-sas-banc/passage r,
+  /run/secubox-sas-banc/puits-pret rw,
+  /run/secubox-sas-banc/.puits-pret.tmp rw,
+  /var/lib/secubox-sas-banc/ r,
+  /var/lib/secubox-sas-banc/passages/ rw,
+  /var/lib/secubox-sas-banc/passages/** rw,
+  @{PROC}/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  deny /** x,
+}

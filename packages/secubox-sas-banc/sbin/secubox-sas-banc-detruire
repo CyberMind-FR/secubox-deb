@@ -1,0 +1,12 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-sas-banc-detruire banc-<id> (#4574) : appelé en root par secubox-sas-bancctl detruire, jamais d'outil LXC."""
+import sys
+
+sys.path.insert(0, "/usr/lib/secubox/sas-banc")
+from sas_banc.detruire import main  # noqa: E402
+
+sys.exit(main())

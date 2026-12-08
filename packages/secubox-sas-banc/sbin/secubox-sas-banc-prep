@@ -1,0 +1,112 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-sas-banc-prep — préparation ROOT du banc simulateur (#4574, HG-06).
+#   (sans argument) table nft vérifiée puis chargée, pont br-banc 10.101.0.1/24 sans IPv6, modèle LXC sas-banc-modele
+#                   (rootfs busybox + qemu-*-static, propriété root hôte) régénéré. Tout échec ⇒ pas de banc.
+#   --reseau        table nft + pont + sysctls seulement (unité secubox-sas-banc-prep.service, à chaque démarrage et à
+#                   chaque redémarrage/rechargement de nftables.service) ; le modèle n'est pas reconstruit.
+#   --suppression   retire la table et le pont (refusé si un clone tourne).
+#   --essai RACINE  mode test : tout est écrit sous RACINE, AUCUN accès système (ni nft, ni ip, ni sysctl), sans root.
+# Idempotent : deux passes donnent le même arbre.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+RACINE=""
+SUPPR=0
+RESEAU=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --essai) [ $# -ge 2 ] || { echo "usage : $0 [--suppression] [--essai RACINE]" >&2; exit 2; }
+             RACINE=${2%/}; shift 2 ;;
+    --suppression) SUPPR=1; shift ;;
+    --reseau) RESEAU=1; shift ;;
+    *) echo "usage : $0 [--reseau|--suppression] [--essai RACINE]" >&2; exit 2 ;;
+  esac
+done
+
+PARTAGE=${PARTAGE:-/usr/share/secubox-sas-banc}
+if [ -n "$RACINE" ]; then
+  # Hors installation : les modèles viennent du dépôt.
+  ici=$(cd "$(dirname "$0")" && pwd)
+  PARTAGE_NFT=$ici/../nft/secubox-sas-banc.nft
+  PARTAGE_CFG=$ici/../lxc/config.in
+else
+  PARTAGE_NFT=$PARTAGE/secubox-sas-banc.nft
+  PARTAGE_CFG=$PARTAGE/lxc.conf.in
+fi
+LXCP=$RACINE/data/lxc
+MODELE=$LXCP/sas-banc-modele
+ROOTFS=$MODELE/rootfs
+ARCHS="arm aarch64 mips mipsel i386 x86_64"
+
+if [ "$SUPPR" = 1 ]; then
+  if [ -z "$RACINE" ]; then
+    # Jamais lxc-ls en root : il chargerait la config d'un clone, écrite par secubox-sas-banc. L'état des unités suffit.
+    if [ -n "$(systemctl list-units --plain --no-legend --state=active,activating,deactivating 'secubox-sas-banc@*.service' 2>/dev/null)" ]; then
+      echo "un clone tourne : refus" >&2; exit 1
+    fi
+    nft delete table inet secubox_sas_banc 2>/dev/null || true
+    ip link del br-banc 2>/dev/null || true
+  fi
+  exit 0
+fi
+
+
+# Réglages du pont : l'hôte ne répond en ARP que pour l'adresse du puits (arp_ignore/announce), IPv6 coupé.
+SYSCTLS="net.ipv6.conf.br-banc.disable_ipv6=1 net.ipv4.conf.br-banc.arp_ignore=1 net.ipv4.conf.br-banc.arp_announce=2"
+
+# 1. Pare-feu d'abord : aucun clone sans ses drop.
+[ -r "$PARTAGE_NFT" ] || { echo "table nft introuvable" >&2; exit 1; }
+if [ -z "$RACINE" ]; then
+  nft -c -f "$PARTAGE_NFT"
+  nft -f "$PARTAGE_NFT"
+  # 2. Pont sans IPv6 ; un pont préexistant ne porte aucun port (aucun clone en cours à ce stade).
+  ip link show br-banc >/dev/null 2>&1 || ip link add br-banc type bridge
+  if [ -n "$(ip -br link show master br-banc 2>/dev/null)" ]; then echo "br-banc porte déjà des ports : refus" >&2; exit 1; fi
+  sysctl -qw $SYSCTLS
+  ip addr replace 10.101.0.1/24 dev br-banc
+  ip link set br-banc up
+  # Répertoires d'état ROOT du ctl et de la garde (jamais dans /run/secubox-sas-banc, qui appartient à secubox-sas-banc :
+  # aucune écriture root par chemin là-dedans). Posés ici pour que la file, sous ProtectSystem=strict, les trouve.
+  install -d -m 0700 -o root -g root /run/secubox-sas-bancctl
+  install -d -m 0755 -o root -g root /run/secubox-sas-banc-verifie
+fi
+# (#4574, revue finale) Plus aucune trace « sysctl.voulu » : root n'écrit rien dans /run/secubox-sas-banc.
+[ "$RESEAU" = 0 ] || exit 0
+
+# /data doit être un vrai montage (sinon la racine se remplirait en silence).
+if [ -z "$RACINE" ] && ! mountpoint -q /data; then echo "/data n'est pas monté : refus" >&2; exit 1; fi
+[ -r "$PARTAGE_CFG" ] && { [ -n "$RACINE" ] || [ -r "$PARTAGE/commun.conf" ]; } || { echo "modèles introuvables" >&2; exit 1; }
+
+# 3. Rootfs : busybox + émulateurs statiques, propriété du root de l'hôte, jamais inscriptible par autrui.
+install -d -m 0755 "$LXCP" "$MODELE" "$ROOTFS" "$ROOTFS/bin" "$ROOTFS/usr/bin" "$ROOTFS/etc" "$ROOTFS/dev" \
+  "$ROOTFS/proc" "$ROOTFS/sys" "$ROOTFS/tmp"
+chmod 0755 "$ROOTFS/tmp"   # le tmpfs de 64 Mo se monte dessus ; le répertoire nu n'est jamais inscriptible
+manquants=""
+BB=$RACINE/usr/bin/busybox
+[ -x "$BB" ] || BB=$RACINE/bin/busybox
+if [ -x "$BB" ]; then install -m 0755 "$BB" "$ROOTFS/bin/busybox"; else manquants="$manquants busybox"; fi
+for a in $ARCHS; do
+  q=$RACINE/usr/bin/qemu-$a-static
+  if [ -x "$q" ]; then install -m 0755 "$q" "$ROOTFS/usr/bin/qemu-$a-static"; else manquants="$manquants qemu-$a-static"; fi
+done
+printf 'root:x:0:0::/nonexistent:/nonexistent\nbanc:x:1000:1000::/nonexistent:/nonexistent\n' > "$ROOTFS/etc/passwd"
+printf 'root:x:0:\nbanc:x:1000:\n' > "$ROOTFS/etc/group"
+chmod 0644 "$ROOTFS/etc/passwd" "$ROOTFS/etc/group"
+if [ -n "$manquants" ] && [ -z "$RACINE" ]; then echo "binaires manquants :$manquants" >&2; exit 1; fi
+# Couche haute bornée (#4574, I2) : aucun répertoire ouvert à tous dans le modèle (ni /var/tmp, ni /dev/shm…) ; seul le
+# tmpfs /tmp de 64 Mo est inscriptible par l'invité. Le bit w d'autrui (et du groupe) est retiré, puis vérifié.
+find "$ROOTFS" ! -type l -perm /022 -exec chmod go-w {} +
+test -z "$(find "$ROOTFS" -perm /022 ! -type l)" || { echo "rootfs inscriptible : refus" >&2; exit 1; }
+
+# Clones éphémères : lxcpath propre, à l'utilisateur dédié (non privilégié, unité secubox-sas-banc@.service).
+install -d -m 0755 "$LXCP/sas-banc-clones"
+if [ -z "$RACINE" ]; then chown secubox-sas-banc:secubox-sas-banc "$LXCP/sas-banc-clones"; fi
+
+# 4. Configuration du modèle régénérée (aucun gabarit à substituer : valeurs figées).
+cp "$PARTAGE_CFG" "$MODELE/config.tmp"
+mv -f "$MODELE/config.tmp" "$MODELE/config"
+chmod 0644 "$MODELE/config"

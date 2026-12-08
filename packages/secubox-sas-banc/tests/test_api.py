@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""API locale du banc (#4574) : gardes, lecture sans adresse, zip admin, demande de tour par geste."""
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+PKG = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PKG))
+sys.path.insert(0, str(PKG.parents[1] / "common"))
+from secubox_core.auth import require_jwt, require_lecture  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("sas_banc_api", PKG / "api" / "main.py")
+main = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(main)
+ID = "20261208100000-0123abcd"
+
+
+def test_api_gardes():
+    gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
+    assert require_lecture in gardes["/passages"] and require_lecture in gardes["/passages/{ident}"]
+    assert require_jwt in gardes["/passages/{ident}.zip"] and require_jwt in gardes["/passer"]
+    assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer"}
+
+
+def test_passer_sans_jeton_refuse():
+    c = TestClient(main.app)
+    assert c.post("/passer", headers={"X-SBX-Geste": "1"}).status_code == 401
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    d = tmp_path / "passages" / ID
+    d.mkdir(parents=True)
+    (d / "rapport.json").write_text(json.dumps({"id": ID, "sha256": "e" * 64, "arch": "arm"}))
+    (d / "rapport.jsonl").write_text(json.dumps({"session": "banc-" + ID, "empreinte": "f" * 64,
+                                                "origine": {"format": "banc-zip/1", "empreinte": "c" * 64},
+                                                "donnees": {"issue": "fin", "appels": 3, "fichiers": [], "charges": [],
+                                                            "flux": [{"dest": "203.0.113.7", "port": 80}]}}))
+    (d / f"passage-{ID}.zip").write_bytes(b"PKzip")
+    (tmp_path / "run").mkdir()
+    monkeypatch.setattr(main, "PASSAGES", tmp_path / "passages")
+    monkeypatch.setattr(main, "RUN", tmp_path / "run")
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    main.app.dependency_overrides[require_lecture] = lambda: {"sub": "lecteur"}
+    yield TestClient(main.app), tmp_path
+    main.app.dependency_overrides.clear()
+
+
+def test_lecture_sans_adresse(client):
+    c, _ = client
+    (p,) = c.get("/passages").json()["passages"]
+    assert p["id"] == ID and p["n_flux"] == 1 and p["zip"] is True
+    r = c.get(f"/passages/{ID}")
+    assert "203.0.113.7" not in r.text and r.json()["zip_sha256"] == "c" * 64
+    assert c.get("/passages/x").status_code == 400
+    assert c.get("/passages/20261208100000-00000000").status_code == 404
+
+
+def test_zip_et_passer(client):
+    c, tmp = client
+    assert c.get(f"/passages/{ID}.zip").content == b"PKzip"
+    assert c.post("/passer").status_code == 400
+    assert c.post("/passer", headers={"X-SBX-Geste": "1"}).json() == {"etat": "demande"}
+    assert json.loads((tmp / "run" / "demande-file").read_text()) == {"acteur": "admin"}

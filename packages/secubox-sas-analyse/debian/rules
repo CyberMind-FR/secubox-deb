@@ -12,6 +12,7 @@ override_dh_auto_test:
 
 override_dh_auto_install:
 	install -D -m 0755 sbin/sbx-sas-analyse $(R)/usr/sbin/sbx-sas-analyse
+	install -D -m 0755 sbin/secubox-sas-analysectl $(R)/usr/sbin/secubox-sas-analysectl
 	install -d $(R)/usr/lib/secubox/sas-analyse/sas_analyse $(R)/usr/lib/secubox/sas-analyse/api
 	install -m 0644 sas_analyse/*.py $(R)/usr/lib/secubox/sas-analyse/sas_analyse/
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-analyse/api/
@@ -25,6 +26,7 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-sas-analyse.timer $(R)/lib/systemd/system/secubox-sas-analyse.timer
 	install -D -m 0644 systemd/secubox-sas-analyse-api.service $(R)/lib/systemd/system/secubox-sas-analyse-api.service
 	install -D -m 0644 nginx/sas-analyse.conf $(R)/etc/nginx/secubox-routes.d/sas-analyse.conf
+	install -D -m 0644 nginx/sas-analyse-maillage.conf $(R)/usr/share/secubox-sas-analyse/sas-analyse-maillage.conf
 
 override_dh_fixperms:
 	dh_fixperms -X etc/secubox/sas-analyse.toml

@@ -1,0 +1,49 @@
+{
+ "version": 1,
+ "id": "0123456789abcdef01234567",
+ "t": "2026-12-08T10:00:00Z",
+ "capteur": {
+  "nom": "sas-banc",
+  "protocole": "banc",
+  "port": 0,
+  "site": "gk6"
+ },
+ "session": "banc-0001",
+ "type": "banc_rapport",
+ "donnees": {
+  "arch": "mipsel",
+  "duree_s": 90,
+  "issue": "fin",
+  "appels": 1234,
+  "fichiers": [
+   {
+    "chemin": "/tmp/.x/payload",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "taille": 4096
+   }
+  ],
+  "flux": [
+   {
+    "proto": "http",
+    "dest": "203.0.113.7",
+    "port": 80,
+    "octets": 512,
+    "verdict": "relaye"
+   },
+   {
+    "proto": "tcp",
+    "dest": "198.51.100.9",
+    "port": 23,
+    "octets": 60,
+    "verdict": "puits"
+   }
+  ],
+  "charges": [
+   {
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "evid": "EVID-TEST-20261208-0123456789ab",
+    "url_assainie": "hxxp://203.0.113.7/bot.mpsl"
+   }
+  ]
+ }
+}

@@ -1,0 +1,197 @@
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+-->
+
+# secubox-sas-banc
+
+Banc simulateur HG-06 (#4574) : exécute les échantillons capturés par le sas dans des clones LXC éphémères.
+Cette première tâche pose le socle d'isolement.
+
+- Modèle LXC `sas-banc-modele` sous `/data/lxc` : rootfs busybox + `qemu-{arm,aarch64,mips,mipsel,i386,x86_64}-static`,
+  lecture seule par la propriété (root hôte), tmpfs 64 Mo, 256 Mo de mémoire, 128 processus, AppArmor, seccomp.
+- Pont `br-banc` 10.101.0.1/24 ; table nft `inet secubox_sas_banc` : forward DROP, aucun masquerade. La redirection ne
+  vise JAMAIS les ports de l'hôte mais des ports DÉDIÉS du puits (Tâche 3 : écouteurs liés à 10.101.0.1 seulement) :
+
+  | Flux du clone | Port du puits (10.101.0.1) |
+  |---|---|
+  | DNS 53 (udp+tcp) | 15353 |
+  | HTTP 80 | 18080 |
+  | HTTPS 443 | 18443 |
+  | FTP 21/tcp | 12121 |
+  | TFTP 69/udp | 16969 |
+  | tout autre TCP/UDP | 19999 |
+
+  En entrée depuis br-banc, seuls ces 6 ports de 10.101.0.1 sont acceptés ; tout le reste (autres ports et adresses de
+  l'hôte, IPv6, ping) est jeté et compté. Le clone ne démarre pas tant que `/run/secubox-sas-banc/puits-pret` (posé par le
+  puits) n'existe pas (AssertPathExists de l'unité).
+- Isolement L2 : le port veth de chaque clone est mis en `isolated on` (hook `lxc.net.0.script.up` → `sudo
+  secubox-sas-banc-isole`, sudoers limité à `veth*`) ; `prep` pose `arp_ignore=1`, `arp_announce=2` et coupe l'IPv6 sur br-banc.
+- Non privilégié : conteneur lancé par `secubox-sas-banc` (`secubox-sas-banc@.service`, `Delegate=yes`), subuid/subgid
+  `secubox-sas-banc:1325000:2000`, `/etc/lxc/lxc-usernet`. Clone SANS démarrage par
+  `lxc-copy -P /data/lxc -n sas-banc-modele -p /data/lxc/sas-banc-clones -N <nom> -s -B overlay`, puis démarrage par
+  l'unité vérifiée (`secubox-sas-bancctl demarrer <nom>`). **Jamais `lxc-copy -e`** : il démarre le clone lui-même,
+  sans la garde root.
+- Modèle en lecture seule : droits (root hôte, aucun droit d'écriture pour autrui) + couche basse de l'overlay de
+  l'instantané (`-s -B overlay`) + tmpfs 64 Mo ; pas de `lxc.rootfs.options = ro` (refusé en espace de noms utilisateur).
+
+- Config des clones verrouillée : la sécurité (réseau, seccomp, cgroups, mounts, AppArmor, idmap) vit dans
+  `/usr/share/secubox-sas-banc/commun.conf` (root), incluse par `lxc.include`. La config d'un clone, inscriptible par
+  `secubox-sas-banc`, ne peut contenir que cet include, `lxc.uts.name`, `lxc.rootfs.path` (modèle / overlay du modèle) et
+  `lxc.net.0.hwaddr` : `ExecStartPre=+secubox-sas-banc-verifie … --copie /run/secubox-sas-banc-verifie/<nom>.conf`
+  (root) refuse sinon et audite `banc_refus`. La config est d'abord COPIÉE dans ce répertoire root, c'est la copie qui
+  est vérifiée puis publiée (0644), et `lxc-start -f` ne lit qu'elle : modifier la config du clone après vérification
+  reste sans effet (fenêtre fermée). La copie est retirée en `ExecStopPost`.
+
+## Vérification au déploiement (pare-feu principal)
+
+La table du banc accepte en entrée vers le puits, mais un `accept` ne vaut que dans sa table. Avant le premier passage,
+vérifier que le pare-feu principal (nftables DEFAULT DROP de la box) ne jette pas `br-banc` en entrée vers ces ports :
+`nft list ruleset | grep -n br-banc`, puis un essai depuis un clone : le port 19999 de 10.101.0.1 doit répondre. Sinon
+ouvrir explicitement `iifname br-banc ip daddr 10.101.0.1` pour ces 6 ports (et eux seuls).
+- `secubox-sas-banc-prep [--reseau|--suppression] [--essai RACINE]` : préparation idempotente ; `--essai` écrit sous
+  RACINE sans aucun accès système (tests). Sans argument : réseau + modèle LXC (geste d'installation) ; `--reseau` :
+  table nft, br-banc, sysctls et répertoires root `/run/secubox-sas-bancctl`, `/run/secubox-sas-banc-verifie`
+  seulement. Root n'écrit rien dans `/run/secubox-sas-banc` (répertoire de `secubox-sas-banc`).
+- `secubox-sas-banc-prep.service` (oneshot, `RemainAfterExit`, activée) lance `prep --reseau` à chaque démarrage, après
+  `nftables.service` ; `PartOf=nftables.service` (un redémarrage de nftables, qui vide le jeu de règles, la relance) et
+  `ReloadPropagatedFrom=nftables.service`. Ordre explicite : prep → puits (`Requires` + `BindsTo` : prep tombe ⇒ puits
+  arrêté ; `StartLimitBurst=5` en 10 min) → clone (`Requisite` + `BindsTo` sur le puits). Un br-banc qui porte déjà
+  des ports fait échouer prep (refus voulu) : un redémarrage de nftables pendant un passage arrête donc le clone.
+- prerm : minuteur et demande de file, tour de file, clones `secubox-sas-banc@*`, captures (`bancctl
+  captures-orphelines`), API, puits, prep ; postrm (remove) retire ensuite table et pont.
+
+## Puits `sbx-banc-puits` (Tâche 3, 0.2.0)
+
+Unité `secubox-sas-banc-puits.service` (User `secubox-sas-banc`, aucune capacité, `IPAddressDeny` des plages privées,
+AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non spécifiée refusée), pose
+`/run/secubox-sas-banc/puits-pret` une fois les 6 écouteurs liés, le retire à l'arrêt. Au démarrage, purge les
+`passages/*/charges/.tmp-clair-*` et `.tmp-zip-*` d'un puits tué (fichiers réguliers seulement, aucun lien suivi).
+
+- Passage courant : `/run/secubox-sas-banc/passage` (identifiant `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, écrit par la
+  Tâche 4). Absent ou invalide : passage `hors-passage`, **aucun relais**.
+- DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
+  sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue.
+- Relayés, et eux seuls : GET HTTP (18080, port d'origine conservé s'il est connu, ex. 8080) et HTTPS (18443, TLS
+  terminé par un certificat autosigné généré au démarrage, puis HTTPS réel vers l'hôte SNI/Host, certificat distant
+  non vérifié), RETR FTP passif (12121), RRQ TFTP (16969). Résolution par le puits, seules les IPv4 (A) retenues
+  (AAAA ignorée) et toutes publiques (jamais privé, boucle locale, lien local, multidiffusion, CGNAT,
+  10.101.0.0/24) ; connexion à l'adresse vérifiée, revérifiée au connect et à chaque redirection (5 au plus).
+- Quotas par passage : la place est prise AVANT toute résolution (toute tentative compte, même refusée) :
+  5 charges, 20 Mo par charge (au-delà : charge refusée, rien remis, connexion fermée sans réponse), 1 Mo/s,
+  10 résolutions DNS réelles au plus (toutes causes), un seul relais à la fois (attente ≤ 30 s, sinon refus).
+  La charge est écrite en flux dans un temporaire du passage, le zip est construit en flux : jamais en mémoire.
+- Sortie vers le tiers normalisée : User-Agent fixe `Wget/1.21`, aucun en-tête du clone, chemin+requête
+  ≤ 1024 octets, USER/PASS FTP ≤ 64 octets chacun (sinon puits).
+- **Risque résiduel accepté** : un GET relayé porte des données choisies par le malware (nom d'hôte, chemin,
+  identifiants FTP, et le nom résolu jusqu'au serveur DNS autoritaire). Ce canal est borné à 5 places × 6 requêtes
+  (redirections comprises) par passage, ≤ 1024 octets de chemin chacune, et 10 résolutions.
+- HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
+- POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
+- Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
+  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP elle n'est pas disponible (`dest` = `inconnu`, port 0).
+- Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
+  `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
+  20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de
+  passe `infected`, lisible par `sas_analyse/zipae.py`).
+
+Tests : `pytest packages/secubox-sas-banc/tests -q` ; puits : `cd packages/secubox-sas-banc && GOFLAGS=-mod=vendor
+go test ./...` (faux résolveur et serveurs httptest, aucun accès Internet). Rapports : tâche suivante.
+
+## Orchestrateur `sbx-banc-passer` (Tâche 4, 0.3.0)
+
+`sudo -u secubox-sas-banc sbx-banc-passer <echantillon> [--duree 90]` (refusé sous root) : affiche le chemin de
+`/var/lib/secubox-sas-banc/passages/<id>/rapport.json`. Codes : 0 passage complet, 1 erreur/refus, 2 durée hors
+bornes, 3 `arch_inconnue`.
+
+1. Durée 60-120 s. Échantillon lu en octets seulement (≤ 32 Mo), jamais exécuté ni ouvert autrement sur l'hôte ;
+   arch par en-tête ELF (`arm`, `aarch64`, `mips`, `mipsel`, `i386`, `x86_64`) ou `#!` (`sh`). Inconnue : refus
+   `arch_inconnue` audité, aucun clone.
+2. Verrou `/run/secubox-sas-banc/passage.verrou` : un seul passage. Sous verrou, nettoyage des restes d'un passage
+   interrompu : clones `banc-*` orphelins (arrêt + destruction), `charges/.tmp-clair-*` et `.tmp-zip-*` d'un puits
+   tué, identifiant périmé.
+3. Preuve d'isolement **du banc** (celle de sas-telnet, `secubox-sas-telnetctl preuve-isolement`, ne couvre que le
+   conteneur du sas, pas `br-banc`) : `secubox-sas-bancctl preuve` exige la table `inet secubox_sas_banc` chargée,
+   forward en `policy drop`, aucun `masquerade`/`snat`, 10.101.0.1/24 sur br-banc, `puits-pret` présent. Sinon
+   refus `preuve_isolement` (audit `banc_refus`), aucun clone. La preuve est REFAITE juste avant le démarrage du clone
+   (après sa création) : échec ⇒ clone jamais démarré, détruit, rapport `erreur = preuve_isolement`.
+4. Identifiant `AAAAMMJJhhmmss-<8 hex>` écrit dans `/run/secubox-sas-banc/passage` (lu par le puits), effacé en fin
+   de passage **même en erreur**. Clone `banc-<id>` créé sans démarrage puis démarré par l'unité vérifiée.
+5. Échantillon copié par stdin dans le **tmpfs** du clone : `/tmp/banc/x`, mode 0555, au root du clone (le rootfs est
+   en lecture seule par la propriété : `/banc/x` n'y est pas inscriptible). Capture `tcpdump` sur la veth du clone
+   côté hôte → `flux.pcap` (root via le ctl, `-Z secubox-sas-banc`, 16 Mo au plus par `prlimit --fsize`).
+6. Exécution par l'invité (uid/gid 1000, `--clear-env`) : `qemu-<arch>-static -strace /tmp/banc/x` (script :
+   `qemu-<arch hôte>-static -strace /bin/busybox sh /tmp/banc/x`). La trace (stderr) va dans `strace.txt`, coupée à
+   16 Mo (la suite est lue et jetée). À l'échéance, l'attache est tuée ; dans tous les cas `kill -9 -1` sous l'uid
+   de l'invité tue ensuite tous ses processus (forks compris).
+7. Fichiers produits, relevés AVANT l'arrêt : tmpfs `/tmp` par `busybox tar -c` dans le clone, lu en flux et haché
+   (rien n'est extrait, 80 Mo et 30 s au plus ; l'échantillon exclu) ; couche haute de l'overlay
+   (`<clone>/delta0`) parcourue sans suivre les liens. Liste `{zone, chemin, taille, sha256}` dans le rapport.
+8. Arrêt (`lxc-stop -k` par l'unité, sous secubox-sas-banc), destruction par `secubox-sas-banc-detruire` (root,
+   **aucun outil LXC** : root ne lit jamais la config d'un clone, `lxc.hook.destroy`/`rootfs.path` piégés restent
+   sans effet ; suppression par descripteurs sans suivre aucun lien, refus si le clone est un lien, a un autre
+   propriétaire que secubox-sas-banc ou contient un montage), `rapport.json`, audit `banc_passage`.
+9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=300` sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
+   nettoyage ; au démarrage suivant, `bancctl captures-orphelines` (seuls les pid notés, et seulement un tcpdump
+   écrivant `passages/<id>/flux.pcap`), clones orphelins, temporaires du puits.
+
+Couche haute bornée : le modèle n'a aucun répertoire inscriptible par autrui (prep retire `go-w` puis vérifie ;
+seul le tmpfs `/tmp` de 64 Mo l'est) ; son parcours s'arrête à 100 000 entrées, 256 Mo hachés ou 30 s, et le rapport
+le signale (`couche_haute_tronquee`).
+
+Garde `secubox-sas-banc-verifie` (Python) : ouverture unique `O_NOFOLLOW`, fichier régulier ≤ 16 Kio, et l'audit ne
+porte jamais le contenu d'une ligne refusée (numéro de ligne, clé si elle a la forme `lxc.*`, sinon « cle illisible »).
+
+Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `demarrer|arreter|detruire banc-*`,
+`capture-debut ID veth*`, `capture-fin ID`, `captures-orphelines`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
+strict ; `env_reset`.
+
+À valider sur gk6 (non fait) : `lxc-copy -s -B overlay` en non privilégié, `lxc-attach -u/-g` (lxc ≥ 4), lecture de
+`delta0` par secubox-sas-banc (propriété mappée), règle du pare-feu principal pour br-banc.
+
+## Rapport, file et liaison avec la box d'analyse (Tâche 5, 0.4.0)
+
+- **Rapport** (`sas_banc/rapport.py`) : après chaque passage tiré, `rapport.jsonl` = HoneyEvent `banc_rapport` scellé
+  (`capteur` `sas-banc/banc`, `session` `banc-<id>`, `appels` = lignes `<pid> appel(` de `strace.txt`, `flux` de
+  `flux.jsonl`, `charges` de `charges/<sha256>.zip` avec `evid` `EVID-<jour>-<sha[:12]>`, `issue` fin/echeance/erreur).
+  Listes TRONQUÉES pour que l'événement enveloppé `{echantillon, evenement}` tienne sous 16 Kio (borne du compte de
+  service) : charges, puis flux relayés, puis fichiers, puis autres flux. `passage-<id>.zip` (AES « infected ») :
+  `rapport.json` complet (listes entières, `couche_haute_tronquee`, décompte de troncature, pièces omises), `strace.txt`,
+  `flux.jsonl`, `flux.pcap`, charges ; 32 Mo de clair au plus. Son SHA-256 est dans `origine` (`banc-zip/1`).
+  `honeyevent.py` et `zipae.py` sont des COPIES de secubox-sas-analyse (le banc tourne sans lui) ; un test exige
+  l'identité octet pour octet.
+- **File** (`sas_banc/file.py`, `sbx-banc-file`, `secubox-sas-banc-file.service`) : minuterie 5 min ou demande de
+  l'API (`secubox-sas-banc-file.path`). Un tour : renvoi des rapports non acceptés, `GET /banc/file`, UNE empreinte,
+  `GET /banc/echantillon/<sha>.zip`, déchiffrement en mémoire, empreinte revérifiée, échantillon 0400 dans
+  `/var/lib/secubox-sas-banc/entrants/` le temps du passage, `passer`, rapport, `POST /banc/rapport`. Verrou de la file
+  + verrou de l'orchestrateur : un passage à la fois. Passage en cours ou isolement non prouvé : reporté ; arch
+  inconnue, zip invalide, empreinte fausse : refusé localement (`file-refuses.json`), plus jamais tiré.
+- **Liaison** : compte de service Ed25519 `sas-banc` (secubox-core ≥ 1.8.60), clé privée sur le banc seulement
+  (`secubox-sas-bancctl cle-file`, root, imprime la clé publique ; sur la box d'analyse :
+  `secubox-sas-analysectl banc-autoriser FICHIER|-`, secubox-sas-analyse ≥ 0.1.15, écrit et audité), remise par
+  `LoadCredential`. `/etc/secubox/sas-banc.toml` : `[analyse] nom = "gk2"`, `adresse = "10.10.0.x"` (maillage).
+- **API locale** (`/run/secubox/sas-banc.sock`, `/api/v1/sas-banc/`) :
+
+  | Route | Garde | Rôle |
+  |---|---|---|
+  | `GET /passages` | `require_lecture` | résumé des passages (aucune adresse) |
+  | `GET /passages/{id}` | `require_lecture` | données de l'événement, destinations des flux masquées |
+  | `GET /passages/{id}.zip` | `require_jwt` | zip complet du passage |
+  | `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | demande un tour de file maintenant |
+
+Bac à sable de `secubox-sas-banc-file.service` (#4574, revue finale) : AppArmor ENFORCE `secubox-sas-banc-file`
+(interpréteur `ix` ; `sudo`, `lxc-copy`, `lxc-info`, `lxc-attach`, `newuidmap`/`newgidmap` en `Ux` ; aucun shell ; état
+et clones jamais exécutables), `ProtectSystem=strict` + `ReadWritePaths` (`/var/lib/secubox-sas-banc`,
+`/run/secubox-sas-banc`, `/data/lxc/sas-banc-clones`, `/var/log/secubox`, `-/run/secubox-sas-bancctl`,
+`-/run/secubox-sas-banc-verifie`, `-/run/sudo`), `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `ProtectKernelModules`,
+`ProtectKernelLogs`, `ProtectClock`, `RestrictRealtime`, `RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK AF_PACKET`,
+`IPAddressDeny=any` + `IPAddressAllow=10.10.0.0/24`. Non posables (détail dans l'unité) : `NoNewPrivileges` et
+`CapabilityBoundingSet` (sudo, newuidmap setuid, enfants root du ctl), `RestrictNamespaces` (setns de lxc-attach),
+`ProtectControlGroups`/`ProtectKernelTunables` (cgroup délégué du clone), `MemoryDenyWriteExecute`/`SystemCallFilter`/
+`LockPersonality` (hérités par l'invité via lxc-attach : qemu-user exige W+X).
+
+À valider sur gk6 (non fait) : le tour de file sous ce bac à sable (verrous LXC d'un utilisateur sans `$HOME`,
+`lxc-attach` sous `PrivateDevices`, profil AppArmor en enforce : surveiller `journalctl -k | grep DENIED` au premier
+passage), joignabilité de :8799 de gk2 depuis gk6.

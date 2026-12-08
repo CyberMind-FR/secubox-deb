@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Rapport d'un passage du banc (#4574) : HoneyEvent `banc_rapport` scellé (`rapport.jsonl`) + `passage-<id>.zip`.
+
+L'événement tient sous le plafond de 16 Kio du contrat ET, enveloppé (`{"echantillon", "evenement"}`), sous la borne
+de corps du compte de service `sas-banc` (16 Kio, `secubox_core.compte_service.TAILLE_MAX_CORPS`) : les listes sont
+TRONQUÉES, le plus significatif d'abord gardé (charges, puis flux relayés, puis fichiers, puis autres flux). Le
+rapport complet (listes entières, `couche_haute_tronquee`, ce qui a été tronqué) va dans le zip AES « infected »,
+qui reste sur le banc ; l'événement porte son SHA-256 dans `origine` (`banc-zip/1`).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import honeyevent as h
+from . import zipae
+
+CORPS_MAX = 16 * 1024          # = compte_service.TAILLE_MAX_CORPS (garde commune, non assouplie)
+FORMAT_ZIP = "banc-zip/1"
+FLUX_LIGNES_MAX = 20000
+STRACE_LIGNE = re.compile(rb"^[0-9]+ [a-z_][a-z0-9_]*\(")
+ZIP_CLAIR_MAX = 32 << 20       # contenu clair mis dans le zip ; au-delà, pièces omises (listées)
+_RE_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+_RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
+
+
+def enveloppe(echantillon: str, ev: dict) -> bytes:
+    """Corps du POST /banc/rapport : forme canonique (celle que mesure la borne)."""
+    return h.canonique({"echantillon": echantillon, "evenement": ev})
+
+
+# Place de l'enveloppe autour de l'événement (clés, empreinte de l'échantillon, accolades), mesurée.
+_ENVELOPPE = len(enveloppe("0" * 64, {})) - 2
+LIMITE_EV = min(h.TAILLE_MAX, CORPS_MAX - _ENVELOPPE) - h.MARGE_SCEAU
+
+
+def _t(s) -> datetime | None:
+    try:
+        return datetime.strptime(str(s), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _lire(p: Path, maxi: int) -> bytes | None:
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        return f.read(maxi)
+
+
+def compter_appels(p: Path) -> int:
+    """Appels système de la trace qemu -strace (« <pid> nom(... ») ; lue en flux."""
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return 0
+    with os.fdopen(fd, "rb") as f:
+        return sum(1 for ligne in f if STRACE_LIGNE.match(ligne))
+
+
+def lire_flux(p: Path) -> list[dict]:
+    """Lignes de flux.jsonl du puits conformes au vocabulaire de banc_rapport ; les autres ignorées."""
+    out = []
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return out
+    with os.fdopen(fd, "rb") as f:
+        for n, brut in enumerate(f):
+            if n >= FLUX_LIGNES_MAX:
+                break
+            try:
+                x = json.loads(brut)
+            except ValueError:
+                continue
+            if not isinstance(x, dict):
+                continue
+            m = {"proto": x.get("proto"), "dest": h.assainir(str(x.get("dest", "")), h.BANC_CHAINE),
+                 "port": x.get("port"), "octets": x.get("octets"), "verdict": x.get("verdict")}
+            if m["proto"] in h.BANC_PROTOS and m["verdict"] in h.BANC_VERDICTS and h._entier(m["port"], 0, 65535) \
+                    and h._entier(m["octets"], 0, 2**53):
+                out.append(m)
+    return out
+
+
+def lire_charges(d: Path, jour: str) -> list[dict]:
+    try:
+        noms = sorted(os.listdir(d))
+    except OSError:
+        return []
+    return [{"sha256": m.group(1), "evid": f"EVID-{jour}-{m.group(1)[:12]}", "url_assainie": ""}
+            for m in map(_RE_CHARGE.fullmatch, noms) if m]
+
+
+def _fichiers(r: dict) -> list[dict]:
+    out = []
+    for x in r.get("fichiers") or []:
+        if isinstance(x, dict) and isinstance(x.get("sha256"), str) and h.RE_SHA.fullmatch(x["sha256"]) \
+                and h._entier(x.get("taille"), 0, 2**53):
+            out.append({"chemin": h.assainir(str(x.get("chemin", "")), h.BANC_CHAINE), "sha256": x["sha256"],
+                        "taille": x["taille"]})
+    return out
+
+
+def tronquer(ev: dict, charges: list, flux: list, fichiers: list) -> dict:
+    """Remplit les listes de l'événement, le plus significatif d'abord, tant qu'il tient sous LIMITE_EV (et 256
+    éléments par liste). Rend le décompte de ce qui est gardé/omis."""
+    d = ev["donnees"]
+    d["charges"], d["flux"], d["fichiers"] = [], [], []
+    relayes = [f for f in flux if f["verdict"] == "relaye"]
+    autres = [f for f in flux if f["verdict"] != "relaye"]
+    plein = set()
+    for cle, liste in (("charges", charges), ("flux", relayes), ("fichiers", fichiers), ("flux", autres)):
+        for x in liste:
+            if cle in plein or len(d[cle]) >= h.BANC_LISTE_MAX:
+                break
+            d[cle].append(x)
+            if len(h.canonique(ev)) > LIMITE_EV:
+                d[cle].pop()
+                plein.add(cle)
+                break
+    return {k: {"total": n, "garde": len(d[k])} for k, n in
+            (("charges", len(charges)), ("flux", len(flux)), ("fichiers", len(fichiers)))}
+
+
+def construire(dossier: Path, site: str) -> tuple[dict, bytes, dict]:
+    """(événement scellé, zip AES, rapport complet) d'un répertoire de passage. Lève ValueError si rapport.json
+    est absent ou illisible."""
+    brut = _lire(dossier / "rapport.json", 1 << 20)
+    r = json.loads(brut) if brut else None
+    if not isinstance(r, dict) or not _RE_ID.fullmatch(str(r.get("id"))) or r.get("arch") not in h.BANC_ARCHS:
+        raise ValueError("rapport.json illisible")
+    debut, fin = _t(r.get("debut")), _t(r.get("fin"))
+    duree = int((fin - debut).total_seconds()) if debut and fin else 0
+    issue = "erreur" if r.get("erreur") else ("echeance" if r.get("echeance") else "fin")
+    jour = (debut or datetime.now(timezone.utc)).strftime("%Y%m%d")
+    flux = lire_flux(dossier / "flux.jsonl")
+    charges = lire_charges(dossier / "charges", jour)
+    fichiers = _fichiers(r)
+    ev = {"version": h.VERSION, "id": h.nouvel_id(),
+          "t": r.get("fin") if fin else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          "capteur": {"nom": "sas-banc", "protocole": "banc", "port": 0, "site": site if h.RE_SITE.fullmatch(site or "")
+                      else "inconnu"},
+          "session": "banc-" + r["id"], "type": "banc_rapport",
+          "donnees": {"arch": r["arch"], "duree_s": max(0, min(duree, h.BANC_DUREE_MAX)), "issue": issue,
+                      "appels": compter_appels(dossier / "strace.txt"), "fichiers": [], "flux": [], "charges": []}}
+    troncature = tronquer(ev, charges, flux, fichiers)
+    complet = dict(r, banc={"appels": ev["donnees"]["appels"], "issue": issue, "flux": flux, "charges": charges,
+                            "fichiers": fichiers, "troncature": troncature})
+    z, _ = _zip(dossier, complet)
+    ev["origine"] = {"format": FORMAT_ZIP, "empreinte": hashlib.sha256(z).hexdigest()}
+    h.sceller([ev])
+    erreurs = h.valider(ev)
+    if erreurs:
+        raise ValueError("événement non conforme : " + "; ".join(erreurs[:3]))
+    return ev, z, complet
+
+
+def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
+    entrees, total, omis = [], 0, []
+    pieces = [("strace.txt", dossier / "strace.txt"), ("flux.jsonl", dossier / "flux.jsonl"),
+              ("flux.pcap", dossier / "flux.pcap")]
+    pieces += [(f"charges/{c['sha256']}.zip", dossier / "charges" / f"{c['sha256']}.zip")
+               for c in complet["banc"]["charges"]]
+    for nom, p in pieces:
+        try:
+            taille = os.stat(p, follow_symlinks=False).st_size
+        except OSError:
+            continue
+        if total + taille > ZIP_CLAIR_MAX:
+            omis.append(nom)
+            continue
+        b = _lire(p, taille + 1)
+        if b is None or len(b) > taille:
+            omis.append(nom)
+            continue
+        entrees.append((nom, b))
+        total += len(b)
+    complet["banc"]["omis_du_zip"] = omis
+    rapport = json.dumps(complet, ensure_ascii=False, indent=1).encode()
+    return zipae.ecrire([("rapport.json", rapport)] + entrees), omis
+
+
+def _ecrire(p: Path, b: bytes, mode: int = 0o640) -> None:
+    tmp = p.with_name(f".{p.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(tmp, p)
+
+
+def ecrire(dossier: Path, site: str) -> dict:
+    """Écrit rapport.jsonl et passage-<id>.zip dans le répertoire du passage ; rend l'événement scellé."""
+    ev, z, _ = construire(dossier, site)
+    _ecrire(dossier / f"passage-{dossier.name}.zip", z)
+    _ecrire(dossier / "rapport.jsonl", h.canonique(ev) + b"\n")
+    return ev
