@@ -40,6 +40,7 @@
   .pan{border:1px solid var(--trait2);border-radius:14px;padding:13px 15px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
   .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
   button{font:inherit;color:var(--texte);min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--trait2);background:transparent;cursor:pointer;font-size:.85rem;text-align:left}
+  .rapports{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .rapports .grp-r{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%} .rapports small{color:var(--doux)}
   button:hover{border-color:var(--cyan)} button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(41,182,246,.14)}
   :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
@@ -109,6 +110,9 @@
     <p class="bandeau err" id="echEchec" hidden></p>
     <p class="note" data-i18n="captures.ech.avertissement">Fichier malveillant, zip chiffré AES-256 (mot de passe « infected ») : ne jamais l'ouvrir hors d'un poste d'analyse.</p>
     <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.origine">Origine</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table></section>
+  <section class="pan" id="rapPan"><h2><span aria-hidden="true">📄</span> <span data-i18n="captures.p.rapports">Rapports</span></h2>
+    <p class="note" data-i18n="captures.rap.note">Fiches PDF du jour et de la semaine (rangées chaque soir à 23:55 : 30 jours, 12 semaines) et rapport détaillé par acteur quand le banc a assez de matière. Chaque chiffre vient d'une mesure, chaque CVE et technique est référencée ; aucune adresse IP.</p>
+    <div class="rapports" id="rapports"></div></section>
   <section class="pan" id="anaPan"><h2><span aria-hidden="true">🔬</span> <span data-i18n="captures.p.analyse">Analyse des échantillons</span> <i id="anaEtat"></i></h2>
     <p class="note" data-i18n="captures.ana.note">Analyse locale d'abord (ClamAV, YARA, en-tête ELF), en mémoire, jamais exécutée ; réputation par empreinte seulement : le fichier ne sort jamais sans partage explicite.</p>
     <p class="note" id="anaServices"></p>
@@ -452,7 +456,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       if(dz&&dz.yara&&dz.yara.etat==='detecte')yv=(yv&&yv!==ETATS_ANA('aucune')?yv+' · ':'')+T("captures.ana.decompresse","décompressé : {r}",{r:(dz.yara.regles||[]).map(function(m){return m.regle;}).join(', ')});
       add(tb,add(cree('tr'),add(cree('td','mono',sha.slice(0,16)+'…'),liensEmpreinte(sha),
         fa?add(cree('div'),em(cleFamille(fa.nom)),document.createTextNode(' '+T("captures.ana.famille","{f} · {s} · {n} indice(s) technique(s), {e} source(s) externe(s)",{f:fa.nom||'—',s:fa.statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer"),n:nb((fa.indices_techniques||[]).length),e:nb((fa.sources_externes||[]).length)}))):null,
-        lo.upx&&lo.upx.pinfo_nul?cree('div',null,T("captures.ana.upx","UPX p_info nuls : réparé, décompression {e}",{e:ETATS_ANA(lo.upx.etat)})):null,rb,bancTxt(r.banc)),cree('td',null,elf),cree('td',null,cv),cree('td',null,yv||INCONNU()),vtc,mbc,uhc,pc));});
+        lo.upx&&lo.upx.pinfo_nul?cree('div',null,T("captures.ana.upx","UPX p_info nuls : réparé, décompression {e}",{e:ETATS_ANA(lo.upx.etat)})):null,rb,boutonPdf(sha),bancTxt(r.banc)),cree('td',null,elf),cree('td',null,cv),cree('td',null,yv||INCONNU()),vtc,mbc,uhc,pc));});
     if(!shas.length){var z=cree('td','vide',T("captures.ana.vide","Aucun résultat d'analyse."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
   // Rapport SOC (#4468) : Markdown sans adresse IP, téléchargé avec le jeton, jamais affiché en HTML.
   // Banc simulateur (#4574) : résumé du passage (échantillon) ou des passages (campagne), décomptes seuls.
@@ -497,7 +501,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function suivi(d){var tb=vide(el('suivi')),l=(d&&d.campagnes)||[];
     l.slice(0,100).forEach(function(c){var e=ETATS_CAMP[c.etat]||ETATS_CAMP.observee,ic=cree('span','em',e[0]);ic.setAttribute('aria-hidden','true');
       var ech=cree('td','mono');(c.sha256||[]).slice(0,5).forEach(function(x){add(ech,add(cree('div'),cree('span',null,x.slice(0,12)+'…'),liensEmpreinte(x)));});
-      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement),boutonDossier(c.dossier)),
+      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement),boutonDossier(c.dossier),boutonPdf(c.id)),
         add(cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),bancTxt(c.banc)),
         cree('td',null,nb(c.sessions)),cree('td',null,nb(c.sources)),ech,
         cree('td','mono',(c.evids||[]).slice(0,3).join(', ')+((c.evids||[]).length>3?' +'+((c.evids||[]).length-3):'')||'—'),
@@ -505,7 +509,32 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     ((d&&d.regroupements_chargeur)||[]).slice(0,50).forEach(function(r){var z=cree('td',null,T("captures.suivi.chargeur","chargeur sans campagne liée"));z.colSpan=6;
       add(tb,add(cree('tr'),add(cree('td'),cree('span','em','📦')),add(cree('td','mono'),cree('div',null,r.nom),boutonArchi(r),boutonDossier(r.dossier)),z));});
     if(!l.length){var z=cree('td','vide',T("captures.camp.aucune","Aucune campagne."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
-  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes')]).then(function(r){analyseTab(r[0],r[1]);suivi(r[2]);});}
+  // Rapports PDF (#4574) : générés hors de l'API (sbx-sas-rapports) ; 202 = en préparation, nouvel essai automatique.
+  // Chemins bâtis ici depuis des valeurs validées (période, date AAAA-MM-JJ, sha256 ou campagne), jeton en en-tête.
+  var RAP={eligibles:{}};
+  function pdfTelecharger(chemin,nom,essai){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;essai=essai||0;
+    fetch(API_ANA+chemin,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
+      if(r.status===202){if(essai<8){erreur(T("captures.rap.prepa","Rapport en préparation… nouvel essai dans 20 s."));setTimeout(function(){pdfTelecharger(chemin,nom,essai+1);},20000);}
+        else erreur(T("captures.rap.long","Rapport toujours en préparation : réessayer dans quelques minutes."));return null;}
+      if(!r.ok){erreur(T("captures.rap.absent","Rapport indisponible ({s}).",{s:r.status}));return null;}return r.blob();}).then(function(b){
+      if(!b)return;erreur('');var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();a.remove();})
+      .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
+  function fichePdf(periode,d){if(periode!=='jour'&&periode!=='semaine')return;var ok=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+    pdfTelecharger('rapports/fiche?periode='+periode+(ok?'&date='+d:''),'sas-fiche-'+periode+'-'+(ok?d:'courante')+'.pdf');}
+  function boutonPdf(cle){if(typeof cle!=='string'||!/^([0-9a-f]{64}|[0-9a-f]{16})$/.test(cle)||!RAP.eligibles[cle])return null;
+    var b=cree('button',null,'📄 '+T("captures.rap.acteur","Rapport PDF"));b.type='button';
+    b.title=T("captures.rap.acteur_t","Rapport d'acteur détaillé : verdict, exploits, CVE, techniques ATT&CK, conseils de protection");
+    b.addEventListener('click',function(){pdfTelecharger('rapports/acteur/'+cle+'.pdf','sas-acteur-'+cle.slice(0,16)+'.pdf');});return b;}
+  function boutonFiche(texte,periode,d){var b=cree('button',null,texte);b.type='button';b.addEventListener('click',function(){fichePdf(periode,d);});return b;}
+  function rapportsTab(d){RAP.eligibles={};((d&&d.acteurs_eligibles)||[]).forEach(function(k){if(typeof k==='string')RAP.eligibles[k]=true;});
+    var box=vide(el('rapports'));
+    add(box,boutonFiche('📄 '+T("captures.rap.jour","Fiche du jour"),'jour'),boutonFiche('📄 '+T("captures.rap.semaine","Fiche de la semaine"),'semaine'),
+      cree('small',null,T("captures.rap.acteurs","{n} acteur(s) avec un rapport détaillé",{n:nb(Object.keys(RAP.eligibles).length)})));
+    [['jour',T("captures.rap.archives_jour","Jours archivés")],['semaine',T("captures.rap.archives_semaine","Semaines archivées (date du dernier jour)")]].forEach(function(g){
+      var l=((d&&d[g[0]])||[]).filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(x.cle);}),z=cree('div','grp-r');add(z,cree('small',null,g[1]+' :'));
+      l.slice(0,g[0]==='jour'?30:12).forEach(function(x){add(z,boutonFiche(x.cle,g[0],x.cle));});
+      if(!l.length)add(z,cree('small',null,T("captures.rap.aucune","aucune pour l'instant")));add(box,z);});}
+  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes'),aget('rapports')]).then(function(r){rapportsTab(r[3]);analyseTab(r[0],r[1]);suivi(r[2]);});}
 
   // Catalogue des modules du leurre (#4525) : rendu générique, un interrupteur par module ; un nouveau leurre
   // déclaré côté API apparaît ici sans changer la page.

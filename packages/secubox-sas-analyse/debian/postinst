@@ -25,6 +25,10 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/banc \
       /var/lib/secubox-sas-analyse/banc/file /var/lib/secubox-sas-analyse/banc/rapports \
       /var/lib/secubox-sas-analyse/banc/sessions
+    # #4574 : rapports PDF (fiches, rapports d'acteur) et demandes de l'API, traitées par sbx-sas-rapports.
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/rapports \
+      /var/lib/secubox-sas-analyse/rapports/jour /var/lib/secubox-sas-analyse/rapports/semaine \
+      /var/lib/secubox-sas-analyse/rapports/acteurs /var/lib/secubox-sas-analyse/rapports/demandes
     # #4574 : analyseur automatique. Rattrapage UNIQUE de toutes les attaques archivées à la première installation
     # de l'analyseur (pas encore d'état auto.json) : demande auditée, exécutée par le passage d'analyse, au fil de
     # l'eau (file bornée). Jamais redemandé ensuite : secubox-sas-analysectl banc-rattrapage pour le refaire.
@@ -44,10 +48,12 @@ case "$1" in
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse || echo "secubox-sas-analyse : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse-api || echo "secubox-sas-analyse : profil de l'API non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-rapports || echo "secubox-sas-analyse : profil des rapports non chargé" >&2
     fi
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
       systemctl enable --now secubox-sas-analyse.timer >/dev/null 2>&1 || true
+      systemctl enable --now secubox-sas-rapports.path secubox-sas-rapports-planifie.timer >/dev/null 2>&1 || true
       systemctl enable secubox-sas-analyse-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-analyse-api.service || echo "secubox-sas-analyse : API non démarrée" >&2
       # Premier passage en tâche de fond : jamais bloquant pour dpkg.

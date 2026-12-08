@@ -2082,5 +2082,18 @@
   "captures.banc.etapes": "{e} passo/i rieseguito/i, {o} byte di uscita",
   "captures.banc.score": "aggressività {s}/100",
   "captures.banc.kev": "{n} CVE nel catalogo KEV",
-  "captures.banc.cibles": "dispositivi presi di mira"
+  "captures.banc.cibles": "dispositivi presi di mira",
+  "captures.p.rapports": "Rapporti",
+  "captures.rap.note": "Schede PDF del giorno e della settimana (archiviate ogni sera alle 23:55: 30 giorni, 12 settimane) e rapporto dettagliato per attore quando il banco ha materiale sufficiente. Ogni cifra viene da una misura, ogni CVE e tecnica è referenziata; nessun indirizzo IP.",
+  "captures.rap.prepa": "Rapporto in preparazione… nuovo tentativo tra 20 s.",
+  "captures.rap.long": "Rapporto ancora in preparazione: riprovare tra qualche minuto.",
+  "captures.rap.absent": "Rapporto non disponibile ({s}).",
+  "captures.rap.acteur": "Rapporto PDF",
+  "captures.rap.acteur_t": "Rapporto dettagliato dell'attore: verdetto, exploit, CVE, tecniche ATT&CK, consigli di protezione",
+  "captures.rap.jour": "Scheda del giorno",
+  "captures.rap.semaine": "Scheda della settimana",
+  "captures.rap.acteurs": "{n} attore/i con rapporto dettagliato",
+  "captures.rap.archives_jour": "Giorni archiviati",
+  "captures.rap.archives_semaine": "Settimane archiviate (data dell'ultimo giorno)",
+  "captures.rap.aucune": "nessuna per ora"
 }

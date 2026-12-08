@@ -27,6 +27,12 @@ Banc simulateur (#4574) — modèle TIRÉ par le banc (gk6), cette box n'écrit 
   GET  /banc/catalogue       charges collectées par nom de fichier → sha256          } publiées sur l'écouteur
   POST /banc/rapport         événement banc_rapport scellé (+ résumé de décomptes)   } maillé :8799 seulement.
   GET  /banc/rapports/<sha256|s-<id>>  rapport reçu (require_jwt) ; /resultats porte `banc` par empreinte.
+Rapports PDF (#4574) — générés par sbx-sas-rapports (unité bornée en mémoire), JAMAIS dans ce processus :
+  GET  /rapports                          fiches rangées (30 jours, 12 semaines), rapports d'acteur en cache et
+                                          acteurs qui ont assez de matière (require_jwt)
+  GET  /rapports/fiche?periode=jour|semaine&date=AAAA-MM-JJ   le PDF s'il est à jour, sinon demande déposée et
+                                          202 « en_preparation » (require_jwt)
+  GET  /rapports/acteur/<sha256|campagne>.pdf  idem ; 404 si l'acteur n'a pas assez de matière (require_jwt)
 Cette API ne lit jamais de clé : elles ne sont passées qu'au passage d'analyse (LoadCredential).
 """
 from __future__ import annotations
@@ -39,12 +45,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from secubox_core.auth import require_jwt, require_lecture
 from secubox_core.compte_service import garde_compte_service
 
-from sas_analyse import banc_auto, honeyevent
+from sas_analyse import banc_auto, honeyevent, rapports_depot, rapports_pdf
 
 #: #4574 : le banc simulateur tire la file et renvoie ses rapports par le maillage.
 require_sas_banc = garde_compte_service("sas-banc")
@@ -527,3 +534,51 @@ def _conf_banc_auto() -> bool:
             return tomllib.load(f).get("banc_auto", True) is not False
     except (OSError, tomllib.TOMLDecodeError):
         return True
+
+
+# ── Rapports PDF (#4574) ─────────────────────────────────────────────────────────────────────────────────────
+def _rapports() -> Path:
+    return ETAT / "rapports"
+
+
+def _pdf_ou_demande(genre: str, cle: str, nom: str) -> Response:
+    """Le PDF rangé s'il est à jour ; sinon une demande pour sbx-sas-rapports et 202. Un PDF périmé (période en
+    cours, analyse plus récente) n'est jamais servi."""
+    racine = _rapports()
+    if rapports_depot.a_jour(racine, genre, cle):
+        b = rapports_depot.lire(racine, genre, cle)
+        if b is not None:
+            return Response(b, media_type="application/pdf", headers={
+                "Content-Disposition": f'attachment; filename="{nom}"', "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff"})
+    try:
+        rapports_depot.demander(racine, genre, cle)
+    except OSError:
+        raise HTTPException(503, "demande de rapport impossible") from None
+    return JSONResponse({"etat": "en_preparation", "reessayer_s": 20}, status_code=202,
+                        headers={"Retry-After": "20", "Cache-Control": "no-store"})
+
+
+@app.get("/rapports", dependencies=[Depends(require_jwt)])
+def rapports_liste():
+    return rapports_depot.lister(_rapports()) | {"acteurs_eligibles": rapports_pdf.acteurs_eligibles()[:500]}
+
+
+@app.get("/rapports/fiche", dependencies=[Depends(require_jwt)])
+def rapports_fiche(periode: str = "jour", date: str = ""):
+    if periode not in ("jour", "semaine"):
+        raise HTTPException(400, "période invalide (jour ou semaine)")
+    aujourd_hui = datetime.now(rapports_pdf.fuseau()).date()
+    d = rapports_depot.date_valide(date, aujourd_hui) if date else aujourd_hui
+    if d is None:
+        raise HTTPException(400, "date invalide (AAAA-MM-JJ, ni future ni plus vieille que 400 jours)")
+    return _pdf_ou_demande(periode, d.isoformat(), f"sas-fiche-{periode}-{d.isoformat()}.pdf")
+
+
+@app.get("/rapports/acteur/{cle}.pdf", dependencies=[Depends(require_jwt)])
+def rapports_acteur(cle: str):
+    if not rapports_depot.cle_valide("acteurs", cle):
+        raise HTTPException(400, "clé invalide (sha256 ou campagne de 16 caractères hexadécimaux)")
+    if rapports_pdf.source_acteur(cle) is None:
+        raise HTTPException(404, "acteur inconnu ou sans assez de matière pour un rapport")
+    return _pdf_ou_demande("acteurs", cle, f"sas-acteur-{cle[:16]}.pdf")

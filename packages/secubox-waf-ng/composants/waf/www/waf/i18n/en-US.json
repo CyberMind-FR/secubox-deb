@@ -2082,5 +2082,18 @@
   "captures.banc.etapes": "{e} replayed step(s), {o} output byte(s)",
   "captures.banc.score": "aggressiveness {s}/100",
   "captures.banc.kev": "{n} CVE(s) in the KEV catalog",
-  "captures.banc.cibles": "targeted devices"
+  "captures.banc.cibles": "targeted devices",
+  "captures.p.rapports": "Reports",
+  "captures.rap.note": "Daily and weekly PDF sheets (filed every evening at 23:55: 30 days, 12 weeks) and a detailed report per actor when the bench has enough material. Every figure comes from a measurement, every CVE and technique is referenced; no IP address.",
+  "captures.rap.prepa": "Report being prepared… retrying in 20 s.",
+  "captures.rap.long": "Report still being prepared: try again in a few minutes.",
+  "captures.rap.absent": "Report unavailable ({s}).",
+  "captures.rap.acteur": "PDF report",
+  "captures.rap.acteur_t": "Detailed actor report: verdict, exploits, CVEs, ATT&CK techniques, protection advice",
+  "captures.rap.jour": "Daily sheet",
+  "captures.rap.semaine": "Weekly sheet",
+  "captures.rap.acteurs": "{n} actor(s) with a detailed report",
+  "captures.rap.archives_jour": "Archived days",
+  "captures.rap.archives_semaine": "Archived weeks (date of the last day)",
+  "captures.rap.aucune": "none yet"
 }

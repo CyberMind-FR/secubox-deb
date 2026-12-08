@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Lance secubox-sas-rapports.service dès qu'une demande est déposée par l'API (#4574).
+[Unit]
+Description=SecuBox sas telnet — demandes de rapports PDF
+
+[Path]
+PathExistsGlob=/var/lib/secubox-sas-analyse/rapports/demandes/*
+Unit=secubox-sas-rapports.service
+
+[Install]
+WantedBy=paths.target

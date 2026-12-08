@@ -1,3 +1,12 @@
+secubox-waf-ng (1.76.36-1~trixie1) trixie; urgency=medium
+
+  * Captures : bloc « 📄 Rapports » (fiche du jour, fiche de la semaine, jours et semaines archivés) et bouton
+    « 📄 Rapport PDF » à côté de chaque échantillon ou campagne qui a assez de matière (liste fournie par
+    secubox-sas-analyse 0.1.20) ; téléchargement avec le jeton, nouvel essai automatique pendant la préparation
+    (202) ; catalogues en-US, en-GB, de-DE, es-ES, it-IT (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 13:50:53 +0100
+
 secubox-waf-ng (1.76.35-1~trixie1) trixie; urgency=medium
 
   * Captures : couche analyste du banc par échantillon et par campagne, verdict mesuré, agressivité /100, KEV,

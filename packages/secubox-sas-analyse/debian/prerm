@@ -6,11 +6,14 @@
 set -e
 case "$1" in
   remove|upgrade|deconfigure)
-    systemctl stop secubox-sas-analyse.timer secubox-sas-analyse.service secubox-sas-analyse-api.service >/dev/null 2>&1 || true
+    systemctl stop secubox-sas-analyse.timer secubox-sas-analyse.service secubox-sas-analyse-api.service \
+      secubox-sas-rapports.path secubox-sas-rapports.service secubox-sas-rapports-planifie.timer \
+      secubox-sas-rapports-planifie.service >/dev/null 2>&1 || true
     ;;
 esac
 if [ "$1" = "remove" ]; then
-  systemctl disable secubox-sas-analyse.timer secubox-sas-analyse-api.service >/dev/null 2>&1 || true
+  systemctl disable secubox-sas-analyse.timer secubox-sas-analyse-api.service secubox-sas-rapports.path \
+    secubox-sas-rapports-planifie.timer >/dev/null 2>&1 || true
 fi
 #DEBHELPER#
 exit 0
