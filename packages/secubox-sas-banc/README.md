@@ -139,3 +139,36 @@ strict ; `env_reset`.
 
 À valider sur gk6 (non fait) : `lxc-copy -s -B overlay` en non privilégié, `lxc-attach -u/-g` (lxc ≥ 4), lecture de
 `delta0` par secubox-sas-banc (propriété mappée), règle du pare-feu principal pour br-banc.
+
+## Rapport, file et liaison avec la box d'analyse (Tâche 5, 0.4.0)
+
+- **Rapport** (`sas_banc/rapport.py`) : après chaque passage tiré, `rapport.jsonl` = HoneyEvent `banc_rapport` scellé
+  (`capteur` `sas-banc/banc`, `session` `banc-<id>`, `appels` = lignes `<pid> appel(` de `strace.txt`, `flux` de
+  `flux.jsonl`, `charges` de `charges/<sha256>.zip` avec `evid` `EVID-<jour>-<sha[:12]>`, `issue` fin/echeance/erreur).
+  Listes TRONQUÉES pour que l'événement enveloppé `{echantillon, evenement}` tienne sous 16 Kio (borne du compte de
+  service) : charges, puis flux relayés, puis fichiers, puis autres flux. `passage-<id>.zip` (AES « infected ») :
+  `rapport.json` complet (listes entières, `couche_haute_tronquee`, décompte de troncature, pièces omises), `strace.txt`,
+  `flux.jsonl`, `flux.pcap`, charges ; 32 Mo de clair au plus. Son SHA-256 est dans `origine` (`banc-zip/1`).
+  `honeyevent.py` et `zipae.py` sont des COPIES de secubox-sas-analyse (le banc tourne sans lui) ; un test exige
+  l'identité octet pour octet.
+- **File** (`sas_banc/file.py`, `sbx-banc-file`, `secubox-sas-banc-file.service`) : minuterie 5 min ou demande de
+  l'API (`secubox-sas-banc-file.path`). Un tour : renvoi des rapports non acceptés, `GET /banc/file`, UNE empreinte,
+  `GET /banc/echantillon/<sha>.zip`, déchiffrement en mémoire, empreinte revérifiée, échantillon 0400 dans
+  `/var/lib/secubox-sas-banc/entrants/` le temps du passage, `passer`, rapport, `POST /banc/rapport`. Verrou de la file
+  + verrou de l'orchestrateur : un passage à la fois. Passage en cours ou isolement non prouvé : reporté ; arch
+  inconnue, zip invalide, empreinte fausse : refusé localement (`file-refuses.json`), plus jamais tiré.
+- **Liaison** : compte de service Ed25519 `sas-banc` (secubox-core ≥ 1.8.60), clé privée sur le banc seulement
+  (`secubox-sas-bancctl cle-file`, root, imprime la clé publique à autoriser sur la box d'analyse), remise par
+  `LoadCredential`. `/etc/secubox/sas-banc.toml` : `[analyse] nom = "gk2"`, `adresse = "10.10.0.x"` (maillage).
+- **API locale** (`/run/secubox/sas-banc.sock`, `/api/v1/sas-banc/`) :
+
+  | Route | Garde | Rôle |
+  |---|---|---|
+  | `GET /passages` | `require_lecture` | résumé des passages (aucune adresse) |
+  | `GET /passages/{id}` | `require_lecture` | données de l'événement, destinations des flux masquées |
+  | `GET /passages/{id}.zip` | `require_jwt` | zip complet du passage |
+  | `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | demande un tour de file maintenant |
+
+À valider sur gk6 (non fait) : le tour de file sous `secubox-sas-banc-file.service` (sudo et lxc-attach exigent
+`NoNewPrivileges=no`, pas d'`IPAddressDeny` posé pour ne pas gêner les clones ; profil AppArmor du tour non écrit,
+comme l'orchestrateur), joignabilité de :8799 de gk2 depuis gk6.

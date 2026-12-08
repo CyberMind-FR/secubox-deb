@@ -21,6 +21,9 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-telnet /data/secubox/sas/analyse
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/demandes
+    # #4574 : file et rapports du banc simulateur (gk6 tire, cette box ne lui écrit jamais).
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/banc \
+      /var/lib/secubox-sas-analyse/banc/file /var/lib/secubox-sas-analyse/banc/rapports
     chown root:secubox-sas-analyse /etc/secubox/sas-analyse.toml
     chmod 0640 /etc/secubox/sas-analyse.toml
     # Emplacements des clés, créés VIDES seulement s'ils manquent (jamais lus ni réécrits ici) : systemd refuse
@@ -43,6 +46,17 @@ case "$1" in
       # Premier passage en tâche de fond : jamais bloquant pour dpkg.
       systemctl start --no-block secubox-sas-analyse.service || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+        systemctl reload nginx >/dev/null 2>&1 || true
+      fi
+    fi
+    # #4574 : routes du banc sur l'écouteur maillé :8799 de secubox-annuaire (secubox-mesh.d). Sans annuaire : rien
+    # n'est posé. Refusé par nginx -t : retiré.
+    if [ -d /etc/nginx/secubox-mesh.d ] && [ ! -L /etc/nginx/secubox-mesh.d ]; then
+      install -m 0644 -o root -g root /usr/share/secubox-sas-analyse/sas-analyse-maillage.conf /etc/nginx/secubox-mesh.d/sas-analyse.conf
+      if command -v nginx >/dev/null 2>&1 && ! nginx -t >/dev/null 2>&1; then
+        rm -f /etc/nginx/secubox-mesh.d/sas-analyse.conf
+        echo "secubox-sas-analyse : routes maillées du banc refusées par nginx -t, retirées" >&2
+      elif [ -d /run/systemd/system ]; then
         systemctl reload nginx >/dev/null 2>&1 || true
       fi
     fi

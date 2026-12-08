@@ -6,7 +6,8 @@
 """Comptes de service par clé Ed25519 (#3716) : `ai-ban`, l'IA qui bannit sur gk2 ; `ai-filtres` (#3732), l'IA qui pose
 des filtres du WAF (portée `waf-filtres`, clés et jetons à part : aucun jeton ne vaut pour l'autre compte) ; `garde`
 (#3794), secubox-garde qui bannit une adresse publique (portée `garde-ban`) ; `ai-lecture` (#3720), l'IA de gk3 qui LIT
-les routes du WAF de gk2 (portée `waf-lecture`, GET seulement).
+les routes du WAF de gk2 (portée `waf-lecture`, GET seulement) ; `sas-banc` (#4574), le banc simulateur (gk6) qui tire
+la file d'échantillons de la box d'analyse et lui renvoie ses rapports (trois routes fermées, `ROUTES_PERMISES`).
 
 CE N'EST PAS UN COMPTE DE SECUBOX-AUTH, NI UNE SESSION. Sur le modèle du porteur délégué du pilotage (#3126 L5) :
 
@@ -80,10 +81,18 @@ COMPTES_SERVICE = {"ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "g
                    # #4183 : la posture de sécurité de la box (secubox-security-posture, utilisateur dédié) lit ses voisins.
                    "posture-lecture": "posture-lecture",
                    # #4489 : la box d'analyse (gk2) LIT les captures du sas telnet d'un site (remontée par le maillage).
-                   "sas-lecture": "sas-lecture"}
+                   "sas-lecture": "sas-lecture",
+                   # #4574 : le banc simulateur (gk6, clé privée sur lui seul) tire la file d'échantillons de la box
+                   # d'analyse et lui renvoie le rapport d'un passage (événement HoneyEvent seul, ≤ TAILLE_MAX_CORPS).
+                   "sas-banc": "sas-banc"}
 #: Comptes dont le jeton est lié à la méthode et au chemin exact de la requête (#3720), et leurs méthodes permises.
 COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": frozenset({"GET"}),
-                        "sas-lecture": frozenset({"GET"})}
+                        "sas-lecture": frozenset({"GET"}), "sas-banc": frozenset({"GET", "POST"})}
+#: Comptes restreints à une liste FERMÉE de routes (méthode, chemin exact vu par l'API) : en plus de la liaison du jeton
+#: à la requête, `frapper_jeton` refuse de frapper et la garde refuse (401 `route`) toute autre route (#4574).
+ROUTES_PERMISES = {"sas-banc": (("GET", re.compile(r"/banc/file")),
+                                ("GET", re.compile(r"/banc/echantillon/[0-9a-f]{64}\.zip")),
+                                ("POST", re.compile(r"/banc/rapport")))}
 _TAILLE_MAX_CHEMIN = 1024
 DUREE_MAX_S = 60
 DERIVE_S = 5
@@ -281,6 +290,13 @@ def _chemin_valide(chemin: Any) -> bool:
             and not any(c in chemin for c in "?#") and chemin.isprintable())
 
 
+def _route_permise(compte: str, methode: Any, chemin: Any) -> bool:
+    routes = ROUTES_PERMISES.get(compte)
+    if routes is None:
+        return True
+    return isinstance(chemin, str) and any(m == methode and r.fullmatch(chemin) for m, r in routes)
+
+
 def frapper_jeton(cle_privee_pem: bytes, compte: str, aud: str, corps: bytes, maintenant: float,
                   duree_s: int = 30, methode: Optional[str] = None, chemin: Optional[str] = None) -> str:
     """Le jeton d'UNE requête (côté box de l'IA ; gk2 n'a jamais la clé privée). Lève ValueError sur un compte hors
@@ -294,6 +310,8 @@ def frapper_jeton(cle_privee_pem: bytes, compte: str, aud: str, corps: bytes, ma
             raise ValueError(f"méthode {methode!r} non permise au compte {compte!r}")
         if not _chemin_valide(chemin):
             raise ValueError(f"chemin {chemin!r} : chemin absolu exact attendu, sans chaîne de requête")
+        if not _route_permise(compte, methode, chemin):
+            raise ValueError(f"route {methode} {chemin!r} non permise au compte {compte!r}")
     elif methode is not None or chemin is not None:
         raise ValueError(f"le compte {compte!r} ne lie ni méthode ni chemin")
     if not _entier(duree_s) or not 0 < duree_s <= DUREE_MAX_S:
@@ -370,6 +388,8 @@ def _verifier_avant_corps(compte: str, jeton: str, maintenant: float, methode: O
             raise RefusCompteService(401, "methode")
         if not _chemin_valide(p.get("chemin")) or not _egal(p.get("chemin"), chemin):
             raise RefusCompteService(401, "chemin")
+        if not _route_permise(compte, methode, chemin):
+            raise RefusCompteService(401, "route")
     iat, exp, nbf = p.get("iat"), p.get("exp"), p.get("nbf")
     if not _entier(iat) or not _entier(exp) or (nbf is not None and not _entier(nbf)):
         raise RefusCompteService(401, "reclamations")

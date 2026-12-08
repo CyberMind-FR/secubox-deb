@@ -16,6 +16,13 @@
   POST /partage     DEMANDE d'envoi d'un échantillon à MalwareBazaar (require_jwt) : refusée tant que
                     partage_echantillons = false ; double confirmation (en-tête de geste + 12 premiers caractères
                     de l'empreinte) ; auditée ; exécutée par sbx-sas-analyse qui relit le réglage.
+Banc simulateur (#4574) — modèle TIRÉ par le banc (gk6), cette box n'écrit jamais sur lui :
+  POST /banc/mettre-en-file  geste d'administrateur (require_jwt, X-SBX-Geste: 1) : met en file un échantillon déjà
+                             connu (sha256) ; aucune mise en file automatique.
+  GET  /banc/file            empreintes en attente        } compte de service Ed25519 `sas-banc` (méthode + chemin
+  GET  /banc/echantillon/<sha256>.zip  zip « infected »  } exact, jeton à usage unique, clé privée sur le banc),
+  POST /banc/rapport         événement banc_rapport scellé } publiées sur l'écouteur maillé :8799 seulement.
+  GET  /banc/rapports/<sha256>  rapport reçu (require_jwt) ; /resultats porte `banc` par empreinte.
 Cette API ne lit jamais de clé : elles ne sont passées qu'au passage d'analyse (LoadCredential).
 """
 from __future__ import annotations
@@ -31,6 +38,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from secubox_core.auth import require_jwt, require_lecture
+from secubox_core.compte_service import garde_compte_service
+
+from sas_analyse import honeyevent
+
+#: #4574 : le banc simulateur tire la file et renvoie ses rapports par le maillage.
+require_sas_banc = garde_compte_service("sas-banc")
 
 app = FastAPI(title="secubox-sas-analyse", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -111,6 +124,7 @@ def resultats(limite: int = 500):
         if n.endswith(".json") and SHA.fullmatch(n[:-5]):
             r = _json(ANALYSE / n, None)
             if isinstance(r, dict):
+                r["banc"] = _etat_banc(n[:-5])
                 out[n[:-5]] = r
     return {"resultats": out}
 
@@ -250,3 +264,142 @@ def partage(d: Demande, request: Request, utilisateur=Depends(require_jwt)):
         json.dump({"sha256": d.sha256, "utilisateur": nom,
                    "t": datetime.now(timezone.utc).isoformat(timespec="seconds")}, f)
     return {"etat": "demande", "public": True}
+
+
+# --- Banc simulateur (#4574) -------------------------------------------------------------------------------------------
+BANC_FORMAT_ZIP = "banc-zip/1"
+BANC_FILE_MAX = 1000
+
+
+def _banc() -> Path:
+    return ETAT / "banc"
+
+
+def _connu(sha: str) -> Path | None:
+    """Zip AES de l'échantillon, local ou remonté d'un site (#4489) ; None s'il n'est pas connu."""
+    p = ECHANTILLONS / f"{sha}.zip"
+    if p.is_file() and not p.is_symlink():
+        return p
+    for q in sorted(SITES.glob(f"*/echantillons/{sha}.zip")):
+        if q.is_file() and not q.is_symlink():
+            return q
+    return None
+
+
+def _en_file(sha: str) -> bool:
+    return (_banc() / "file" / sha).is_file()
+
+
+def _etat_banc(sha: str) -> dict | None:
+    """Champ `banc` du résultat par empreinte : en file, ou rapport reçu (résumé) ; None sinon."""
+    r = _json(_banc() / "rapports" / f"{sha}.json", None, 64 * 1024)
+    if isinstance(r, dict) and isinstance(r.get("donnees"), dict):
+        d = r["donnees"]
+        return {"etat": "rapport", "passage": r.get("session"), "t": r.get("t"), "issue": d.get("issue"),
+                "appels": d.get("appels"), "zip_sha256": (r.get("origine") or {}).get("empreinte"),
+                "lien": f"/api/v1/sas-analyse/banc/rapports/{sha}"}
+    return {"etat": "en_file"} if _en_file(sha) else None
+
+
+def _ecrire_atomique(p: Path, b: bytes) -> None:
+    tmp = p.with_name(f".{p.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(tmp, p)
+
+
+class MiseEnFile(BaseModel):
+    sha256: str
+
+
+@app.post("/banc/mettre-en-file")
+def banc_mettre_en_file(d: MiseEnFile, request: Request, utilisateur=Depends(require_jwt)):
+    nom = utilisateur.get("sub") if isinstance(utilisateur, dict) else str(utilisateur)
+    if request.headers.get("X-SBX-Geste") != "1":
+        raise HTTPException(400, "geste requis")
+    if not SHA.fullmatch(d.sha256):
+        raise HTTPException(400, "empreinte invalide")
+    if _connu(d.sha256) is None:
+        raise HTTPException(404, "échantillon inconnu")
+    f = _banc() / "file"
+    if _en_file(d.sha256):
+        return {"etat": "deja_en_file"}
+    try:
+        if len(os.listdir(f)) >= BANC_FILE_MAX:
+            raise HTTPException(409, "file du banc pleine")
+    except FileNotFoundError:
+        raise HTTPException(503, "file du banc absente") from None
+    _auditer("sas_banc_mise_en_file", sha256=d.sha256, utilisateur=nom)
+    try:
+        os.close(os.open(f / d.sha256, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640))
+    except FileExistsError:
+        return {"etat": "deja_en_file"}
+    return {"etat": "en_file"}
+
+
+@app.get("/banc/file", dependencies=[Depends(require_sas_banc)])
+def banc_file():
+    """Empreintes en attente, la plus ancienne d'abord (aucun paramètre : le jeton ne lie que le chemin)."""
+    d = _banc() / "file"
+    try:
+        noms = [(e.stat(follow_symlinks=False).st_mtime, e.name) for e in os.scandir(d)
+                if SHA.fullmatch(e.name) and e.is_file(follow_symlinks=False)]
+    except OSError:
+        noms = []
+    return {"file": [n for _, n in sorted(noms)[:BANC_FILE_MAX]]}
+
+
+@app.get("/banc/echantillon/{sha}.zip", dependencies=[Depends(require_sas_banc)])
+def banc_echantillon(sha: str):
+    """Zip AES « infected » d'un échantillon EN FILE seulement (404 sinon), servi tel quel, jamais déchiffré ici."""
+    if not SHA.fullmatch(sha):
+        raise HTTPException(400, "empreinte invalide")
+    p = _connu(sha) if _en_file(sha) else None
+    if p is None:
+        raise HTTPException(404, "échantillon non en file")
+    return _zip(p, ARCHIVE_MAX, f"{sha}.zip", "fichier malveillant, zip chiffre (mot de passe infected)")
+
+
+@app.post("/banc/rapport")
+async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
+    """Événement `banc_rapport` scellé d'un passage (corps ≤ 16 Kio, borné par la garde) ; l'échantillon doit être
+    en file. Conforme au contrat HoneyEvent (empreinte comprise) ou refusé (422). Range, retire de la file, audite."""
+    try:
+        corps = json.loads(await request.body())
+    except ValueError:
+        raise HTTPException(422, "JSON attendu") from None
+    if not isinstance(corps, dict) or set(corps) != {"echantillon", "evenement"}:
+        raise HTTPException(422, "corps attendu : {echantillon, evenement}")
+    sha, ev = corps["echantillon"], corps["evenement"]
+    if not isinstance(sha, str) or not SHA.fullmatch(sha):
+        raise HTTPException(400, "empreinte invalide")
+    if not _en_file(sha):
+        raise HTTPException(404, "échantillon non en file")
+    erreurs = honeyevent.valider(ev)
+    if not erreurs and ev.get("type") != "banc_rapport":
+        erreurs = ["type banc_rapport attendu"]
+    if not erreurs and ("empreinte" not in ev or "precedent" in ev):
+        erreurs = ["événement scellé seul attendu"]
+    o = ev.get("origine") if isinstance(ev, dict) else None
+    if not erreurs and not (isinstance(o, dict) and o.get("format") == BANC_FORMAT_ZIP):
+        erreurs = ["origine banc-zip/1 attendue"]
+    if erreurs:
+        _auditer("sas_banc_rapport_refuse", sha256=sha, raison=erreurs[0][:120])
+        raise HTTPException(422, "événement refusé : " + erreurs[0][:120])
+    r = _banc() / "rapports"
+    _auditer("sas_banc_rapport", sha256=sha, passage=ev["session"], empreinte=ev["empreinte"],
+             compte=compte.get("sub") if isinstance(compte, dict) else None)
+    _ecrire_atomique(r / f"{sha}.json", honeyevent.canonique(ev))
+    (_banc() / "file" / sha).unlink(missing_ok=True)
+    return {"etat": "recu", "empreinte": ev["empreinte"]}
+
+
+@app.get("/banc/rapports/{sha}", dependencies=[Depends(require_jwt)])
+def banc_rapport_lu(sha: str):
+    if not SHA.fullmatch(sha):
+        raise HTTPException(400, "empreinte invalide")
+    r = _json(_banc() / "rapports" / f"{sha}.json", None, 64 * 1024)
+    if not isinstance(r, dict):
+        raise HTTPException(404, "rapport absent")
+    return r

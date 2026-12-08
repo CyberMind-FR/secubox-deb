@@ -5,6 +5,8 @@
 # See LICENCE-CMSD-1.0.md for terms.
 set -e
 if [ -d /run/systemd/system ]; then
+    systemctl stop secubox-sas-banc-file.timer secubox-sas-banc-file.path secubox-sas-banc-file.service \
+      secubox-sas-banc-api.service 2>/dev/null || true
     systemctl stop secubox-sas-banc-puits.service 2>/dev/null || true
 fi
 rm -f /run/secubox-sas-banc/puits-pret

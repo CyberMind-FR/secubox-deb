@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4574 — un tour de la file du banc : tire UNE empreinte de la box d'analyse (/etc/secubox/sas-banc.toml) par le
+# maillage, la passe (sbx-banc-passer, verrou partagé : un passage à la fois), renvoie le rapport (événement seul).
+# Jeton sas-banc signé par la clé privée remise par LoadCredential (jamais lue autrement). Sans clé : ne démarre pas.
+[Unit]
+Description=SecuBox banc simulateur — tour de la file d'échantillons
+After=network-online.target secubox-sas-banc-puits.service
+ConditionPathExists=/etc/secubox-comptes-service-prive/sas-banc/sas-banc.pem
+
+[Service]
+Type=oneshot
+User=secubox-sas-banc
+Group=secubox-sas-banc
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+LoadCredential=cle:/etc/secubox-comptes-service-prive/sas-banc/sas-banc.pem
+ExecStart=/usr/sbin/sbx-banc-file
+# Box d'analyse injoignable : journalisé, l'unité ne passe pas en échec.
+SuccessExitStatus=2
+TimeoutStartSec=10min
+Nice=10
+# sudo (secubox-sas-bancctl) et lxc-attach exigent NoNewPrivileges=no : mêmes droits que sbx-banc-passer.
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0027

@@ -15,6 +15,9 @@
 #   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
 #   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
 #   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage)
+#   cle-file                   (root, HORS sudoers) crée si besoin la clé Ed25519 du compte de service sas-banc
+#                              (/etc/secubox-comptes-service-prive/sas-banc/, 0600 root, lue par LoadCredential
+#                              seulement) et imprime sa clé PUBLIQUE, à autoriser sur la box d'analyse (#4574)
 # NOM = banc-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_SAS_BANC_ESSAI=<racine>, refusé sous root.
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -109,6 +112,21 @@ case "$verbe" in
     [ "$2" = - ] || id_ok "$2" || usage
     printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     journal "$1" "$2" "$3"
+    ;;
+  cle-file)
+    [ $# -eq 0 ] || usage
+    if [ -n "$R" ] || [ "$(id -u)" -ne 0 ]; then echo "root requis" >&2; exit 1; fi
+    PRIVE=/etc/secubox-comptes-service-prive/sas-banc
+    install -d -m 0755 -o root -g root /etc/secubox-comptes-service-prive
+    install -d -m 0700 -o root -g root "$PRIVE"
+    if [ ! -e "$PRIVE/sas-banc.pem" ] && [ ! -L "$PRIVE/sas-banc.pem" ]; then
+      t=$(mktemp -d)
+      openssl genpkey -algorithm ed25519 -out "$t/k.pem"
+      install -m 0600 -o root -g root "$t/k.pem" "$PRIVE/sas-banc.pem"
+      rm -f -- "$t/k.pem"; rmdir -- "$t"
+      journal banc_cle - generee
+    fi
+    openssl pkey -in "$PRIVE/sas-banc.pem" -pubout
     ;;
   *) usage ;;
 esac

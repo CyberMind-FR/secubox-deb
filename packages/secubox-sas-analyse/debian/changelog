@@ -1,3 +1,13 @@
+secubox-sas-analyse (0.1.14-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur (#4574) : file d'échantillons TIRÉE par le banc. POST /banc/mettre-en-file (require_jwt, geste,
+    échantillon connu, audité) ; GET /banc/file, GET /banc/echantillon/<sha256>.zip (en file seulement) et
+    POST /banc/rapport (événement banc_rapport scellé, validé, audité) gardés par le compte de service sas-banc et
+    publiés sur l'écouteur maillé :8799 (secubox-mesh.d/sas-analyse.conf) ; GET /banc/rapports/<sha256>
+    (require_jwt) ; champ banc dans /resultats par empreinte. Depends : secubox-core (>= 1.8.60) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 05:29:14 +0100
+
 secubox-sas-analyse (0.1.13-1~trixie1) trixie; urgency=medium
 
   * HoneyEvent : type banc_rapport (#4574, banc simulateur HG-06), mêmes règles d'acceptation que le jumeau Go de

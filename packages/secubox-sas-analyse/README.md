@@ -67,6 +67,11 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 | `GET /scripts/<sha256>.zip` | `require_jwt` | script + `RAPPORT.md`, zip AES « infected » (#4519) |
 | `GET /archives/<sha256>.zip` | `require_jwt` | binaire + `RAPPORT.md` (fiche de suivi), zip AES « infected » (#4519) |
 | `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
+| `POST /banc/mettre-en-file` | `require_jwt` | met en file du banc un échantillon connu `{sha256}`, en-tête `X-SBX-Geste: 1`, audité (#4574) |
+| `GET /banc/file` | compte de service `sas-banc` | empreintes en attente, la plus ancienne d'abord (#4574) |
+| `GET /banc/echantillon/<sha256>.zip` | compte de service `sas-banc` | zip AES « infected » d'un échantillon EN FILE (404 sinon) (#4574) |
+| `POST /banc/rapport` | compte de service `sas-banc` | `{echantillon, evenement}` : `banc_rapport` scellé, `origine` `banc-zip/1` ; validé (422 sinon), rangé, retiré de la file, audité (#4574) |
+| `GET /banc/rapports/<sha256>` | `require_jwt` | rapport reçu du banc ; `/resultats` porte `banc` (`en_file` ou `rapport` + lien) par empreinte (#4574) |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
 
@@ -124,3 +129,20 @@ i386, x86_64, sh), `duree_s` (0-120), `issue` (fin, echeance, erreur), `appels` 
 verdict relaye, puits, refuse), `charges` `[{sha256, evid, url_assainie}]`. Listes de 256 éléments au plus, chaînes de
 512 octets au plus, tous les champs requis, aucune clé en plus ; l'événement entier reste borné à 16 Kio. Exemple commun
 `schema/banc_rapport.exemple.json` et cas invalides `schema/banc_rapport.invalides.json`, lus par les tests Go et Python.
+
+## Banc simulateur : file tirée par le banc (#4574)
+
+Modèle TIRÉ : le banc (gk6) initie tout, cette box ne lui écrit jamais. Mise en file par geste d'administrateur
+seulement (aucune mise en file automatique). Les trois routes du compte de service Ed25519 `sas-banc` (méthode +
+chemin exact, trois routes fermées par `secubox_core.compte_service.ROUTES_PERMISES`, jeton à usage unique, audience =
+cette box) sont publiées sur l'écouteur maillé :8799 de l'annuaire (`/etc/nginx/secubox-mesh.d/sas-analyse.conf`,
+10.10.0.0/24). Corps du rapport ≤ 16 Kio (garde commune, non assouplie) : l'événement seul ; le zip complet du passage
+reste sur le banc (son SHA-256 est dans `origine.empreinte`). La réponse (zip d'échantillon) n'est bornée ni par la
+garde ni par nginx (`proxy_buffering off`).
+
+Stockage : `/var/lib/secubox-sas-analyse/banc/file/<sha256>` (vide), `banc/rapports/<sha256>.json`.
+
+Autoriser la clé publique du banc (root, sur cette box ; clé imprimée par `secubox-sas-bancctl cle-file` sur gk6) :
+`openssl pkey -pubin -in banc.pub -outform DER -out p.der && install -d -m 0755 /etc/secubox-comptes-service/sas-banc
+&& install -m 0644 banc.pub /etc/secubox-comptes-service/sas-banc/$(sha256sum p.der | cut -d' ' -f1).pub`
+(dossiers et fichiers à root ; aucun verbe de ctl dédié dans cette version).

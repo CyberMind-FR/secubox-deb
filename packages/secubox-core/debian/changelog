@@ -1,3 +1,9 @@
+secubox-core (1.8.60-1~trixie1) trixie; urgency=medium
+
+  * compte de service sas-banc (GET + POST, chemin exact, trois routes fermées par ROUTES_PERMISES : /banc/file, /banc/echantillon/<sha256>.zip, /banc/rapport) : le banc simulateur tire la file de la box d'analyse et lui renvoie ses rapports ; borne du corps (16 Kio) inchangée (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 05:21:48 +0100
+
 secubox-core (1.8.59-1~trixie1) trixie; urgency=medium
 
   * compte de service sas-lecture (GET + chemin exact) : la box d'analyse lit les captures du sas telnet d'un site par le maillage (ref #4489).
