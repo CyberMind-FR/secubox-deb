@@ -2075,5 +2075,8 @@
   "captures.modules.sonde.ko": "sonda del sas: in errore",
   "captures.modules.conf.on": "Attivare il modulo {m}?",
   "captures.modules.conf.off": "Disattivare il modulo {m}?",
-  "captures.modules.aucun": "Catalogo dei moduli non disponibile."
+  "captures.modules.aucun": "Catalogo dei moduli non disponibile.",
+  "captures.banc.en_file": "banco: in coda",
+  "captures.banc.resume": "banco: {n} passaggio/i, esito {i}, {c} contatto/i, {k} flusso/i C2, {g} payload del catalogo",
+  "captures.banc.etapes": "{e} passo/i rieseguito/i, {o} byte di uscita"
 }

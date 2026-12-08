@@ -2075,5 +2075,8 @@
   "captures.modules.sonde.ko": "Sas-Sonde: fehlerhaft",
   "captures.modules.conf.on": "Modul {m} aktivieren?",
   "captures.modules.conf.off": "Modul {m} abschalten?",
-  "captures.modules.aucun": "Modulkatalog nicht verfügbar."
+  "captures.modules.aucun": "Modulkatalog nicht verfügbar.",
+  "captures.banc.en_file": "Prüfstand: in Warteschlange",
+  "captures.banc.resume": "Prüfstand: {n} Lauf/Läufe, Ergebnis {i}, {c} Kontakt(e), {k} C2-Fluss/Flüsse, {g} Katalog-Nutzlast(en)",
+  "captures.banc.etapes": "{e} wiederholte(r) Schritt(e), {o} Ausgabe-Byte(s)"
 }

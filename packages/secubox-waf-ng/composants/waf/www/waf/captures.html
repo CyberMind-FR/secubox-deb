@@ -452,9 +452,14 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       if(dz&&dz.yara&&dz.yara.etat==='detecte')yv=(yv&&yv!==ETATS_ANA('aucune')?yv+' · ':'')+T("captures.ana.decompresse","décompressé : {r}",{r:(dz.yara.regles||[]).map(function(m){return m.regle;}).join(', ')});
       add(tb,add(cree('tr'),add(cree('td','mono',sha.slice(0,16)+'…'),liensEmpreinte(sha),
         fa?add(cree('div'),em(cleFamille(fa.nom)),document.createTextNode(' '+T("captures.ana.famille","{f} · {s} · {n} indice(s) technique(s), {e} source(s) externe(s)",{f:fa.nom||'—',s:fa.statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer"),n:nb((fa.indices_techniques||[]).length),e:nb((fa.sources_externes||[]).length)}))):null,
-        lo.upx&&lo.upx.pinfo_nul?cree('div',null,T("captures.ana.upx","UPX p_info nuls : réparé, décompression {e}",{e:ETATS_ANA(lo.upx.etat)})):null,rb),cree('td',null,elf),cree('td',null,cv),cree('td',null,yv||INCONNU()),vtc,mbc,uhc,pc));});
+        lo.upx&&lo.upx.pinfo_nul?cree('div',null,T("captures.ana.upx","UPX p_info nuls : réparé, décompression {e}",{e:ETATS_ANA(lo.upx.etat)})):null,rb,bancTxt(r.banc)),cree('td',null,elf),cree('td',null,cv),cree('td',null,yv||INCONNU()),vtc,mbc,uhc,pc));});
     if(!shas.length){var z=cree('td','vide',T("captures.ana.vide","Aucun résultat d'analyse."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
   // Rapport SOC (#4468) : Markdown sans adresse IP, téléchargé avec le jeton, jamais affiché en HTML.
+  // Banc simulateur (#4574) : résumé du passage (échantillon) ou des passages (campagne), décomptes seuls.
+  function bancTxt(b){if(!b)return null;if(b.etat==='en_file')return cree('div',null,'🧪 '+T("captures.banc.en_file","banc : en file"));
+    var n=typeof b.passages==='number'?b.passages:1,iss=b.issue||Object.keys(b.issues||{}).join(', ')||'?';
+    return cree('div',null,'🧪 '+T("captures.banc.resume","banc : {n} passage(s), issue {i}, {c} contact(s), {k} flux C2, {g} charge(s) du catalogue",
+      {n:nb(n),i:iss,c:nb(b.contacts||0),k:nb(b.c2||0),g:nb(b.catalogue||0)})+(typeof b.etapes==='number'?' · '+T("captures.banc.etapes","{e} étape(s) rejouée(s), {o} octet(s) de sortie",{e:nb(b.etapes),o:nb(b.sortie_octets||0)}):''));}
   function rapportSoc(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return;var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch('/api/v1/sas-analyse/rapport/'+sha,{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
       if(!b){erreur(T("captures.ana.rapport_absent","Rapport SOC absent (prochain passage d'analyse)."));return;}
@@ -482,7 +487,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     l.slice(0,100).forEach(function(c){var e=ETATS_CAMP[c.etat]||ETATS_CAMP.observee,ic=cree('span','em',e[0]);ic.setAttribute('aria-hidden','true');
       var ech=cree('td','mono');(c.sha256||[]).slice(0,5).forEach(function(x){add(ech,add(cree('div'),cree('span',null,x.slice(0,12)+'…'),liensEmpreinte(x)));});
       add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement),boutonDossier(c.dossier)),
-        cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),
+        add(cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),bancTxt(c.banc)),
         cree('td',null,nb(c.sessions)),cree('td',null,nb(c.sources)),ech,
         cree('td','mono',(c.evids||[]).slice(0,3).join(', ')+((c.evids||[]).length>3?' +'+((c.evids||[]).length-3):'')||'—'),
         cree('td',null,date(c.premiere)+' → '+date(c.derniere))));});

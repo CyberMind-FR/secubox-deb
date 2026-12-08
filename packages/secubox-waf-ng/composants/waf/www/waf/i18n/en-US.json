@@ -2075,5 +2075,8 @@
   "captures.modules.sonde.ko": "sas probe: failing",
   "captures.modules.conf.on": "Enable module {m}?",
   "captures.modules.conf.off": "Disable module {m}?",
-  "captures.modules.aucun": "Module catalogue unavailable."
+  "captures.modules.aucun": "Module catalogue unavailable.",
+  "captures.banc.en_file": "bench: queued",
+  "captures.banc.resume": "bench: {n} run(s), outcome {i}, {c} contact(s), {k} C2 flow(s), {g} catalogue payload(s)",
+  "captures.banc.etapes": "{e} replayed step(s), {o} output byte(s)"
 }
