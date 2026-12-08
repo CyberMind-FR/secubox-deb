@@ -133,7 +133,7 @@ def test_strace_separee_de_la_sortie():
 
 def test_rejeu_sous_le_nom_sh():
     ctl = (PKG / "sbin/secubox-sas-bancctl").read_text()
-    assert 'attacher "$1" invite "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x' in ctl
+    assert 'attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x' in ctl
     assert 'ln -sfn "/usr/bin/qemu-$a-static" "$ROOTFS/usr/lib/banc/$a/sh"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
 
 
@@ -196,3 +196,10 @@ def test_rejeu_uname_du_decor(tmp_path):
     # Décor inconnu ou forgé : aucune fonction, aucun texte de la session dans le script.
     forge = rejeu.script({"decor": "m68k'; reboot; '", "commandes": [{"n": 1, "commande": "true"}]}).decode()
     assert "uname()" not in forge and "reboot" not in forge
+
+
+def test_echantillon_demarre_dans_tmp():
+    """#4574 : depuis / (non inscriptible), un chargeur ne pouvait pas enregistrer le robot téléchargé."""
+    ctl = (Path(__file__).resolve().parents[1] / "sbin" / "secubox-sas-bancctl").read_text()
+    assert "DANS_TMP='cd /tmp || exit 1; exec \"$0\" \"$@\"'" in ctl
+    assert ctl.count('-c "$DANS_TMP"') == 3

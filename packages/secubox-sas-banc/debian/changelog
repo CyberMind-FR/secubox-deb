@@ -1,3 +1,10 @@
+secubox-sas-banc (0.8.3-1~trixie1) trixie; urgency=medium
+
+  * L'échantillon démarre dans /tmp du clone : lancé depuis /, le chargeur 6d6d0ae6 recevait bien bot.aarch64 du
+    puits mais ne pouvait pas l'enregistrer (Permission denied), le robot ne s'exécutait jamais (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:15:00 +0100
+
 secubox-sas-banc (0.8.2-1~trixie1) trixie; urgency=medium
 
   * Labo : plus de flèche d'écart quand hier vaut 0 (la valeur s'affichait en double, « 65 ▲65 ») (ref #4574).
