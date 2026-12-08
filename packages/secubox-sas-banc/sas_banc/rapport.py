@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import honeyevent as h
 from . import zipae
+from .contacts import signature_propre
 
 CORPS_MAX = 16 * 1024          # = compte_service.TAILLE_MAX_CORPS (garde commune, non assouplie)
 FORMAT_ZIP = "banc-zip/1"
@@ -41,11 +42,36 @@ def enveloppe(echantillon: str | None, ev: dict, resume: dict | None = None, ses
     corps["evenement"] = ev
     if resume:
         corps["resume"] = {k: int(v) for k, v in resume.items() if k in RESUME_CLES}
+        att = attaques_propres(resume.get("attaques"))
+        if att:
+            corps["resume"]["attaques"] = att
     return h.canonique(corps)
 
 
+ATTAQUES_MAX = 10
+
+
+def attaques_propres(liste) -> list[dict]:
+    """Au plus 10 {proto, port, signature, flux} revalidés (types, bornes, signature sans IP), flux décroissants."""
+    out = []
+    for g in liste if isinstance(liste, list) else []:
+        if not isinstance(g, dict) or g.get("proto") not in ("tcp", "udp"):
+            continue
+        try:
+            port, flux = int(g.get("port")), int(g.get("flux"))
+        except (TypeError, ValueError):
+            continue
+        if 0 <= port <= 65535 and flux >= 0:
+            out.append({"proto": g["proto"], "port": port, "signature": signature_propre(g.get("signature")),
+                        "flux": min(flux, 2**31 - 1)})
+    out.sort(key=lambda g: (-g["flux"], g["port"], g["signature"]))
+    return out[:ATTAQUES_MAX]
+
+
 # Place de l'enveloppe autour de l'événement (clés, empreinte de l'échantillon, résumé au plus large), mesurée.
-_ENVELOPPE = len(enveloppe("0" * 64, {}, {k: 2**31 - 1 for k in RESUME_CLES})) - 2
+_ENVELOPPE = len(enveloppe("0" * 64, {}, {**{k: 2**31 - 1 for k in RESUME_CLES},
+                                          "attaques": [{"proto": "tcp", "port": 65535, "signature": "\"" * 120,
+                                                        "flux": 2**31 - 1}] * ATTAQUES_MAX})) - 2
 
 
 def resume(dossier: Path) -> dict:
@@ -57,7 +83,13 @@ def resume(dossier: Path) -> dict:
     except ValueError:
         r = {}
     r = r if isinstance(r, dict) else {}
-    out = {"contacts": len(r.get("contacts") or []), "c2": len(r.get("c2") or []),
+    def total(cle_total: str, cle_liste: str) -> int:
+        # #4574 : totaux réels (sans plafond) quand le rapport les porte ; sinon la longueur de la liste bornée.
+        n = len(r.get(cle_liste) or [])
+        v = r.get(cle_total)
+        return max(v, n) if isinstance(v, int) and not isinstance(v, bool) else n
+
+    out = {"contacts": total("contacts_total", "contacts"), "c2": total("c2_total", "c2"),
            "catalogue": len(r.get("catalogue") or []),
            "sortie_octets": len(str(r.get("sortie") or "").encode())}   # aperçu de la sortie de la charge
     if isinstance(r.get("rejeu"), dict):
@@ -69,7 +101,11 @@ def resume(dossier: Path) -> dict:
             etapes = []
         out["sortie_octets"] += sum(len(str(e.get("sortie") or "").encode()) for e in etapes or []
                                    if isinstance(e, dict))
-    return {k: max(0, min(v, 2**31 - 1)) for k, v in out.items()}
+    out = {k: max(0, min(v, 2**31 - 1)) for k, v in out.items()}
+    att = attaques_propres(r.get("c2_groupes"))
+    if att:
+        out["attaques"] = att  # types d'attaque réels de la charge, vus par gk2 (jamais d'adresse)
+    return out
 LIMITE_EV = min(h.TAILLE_MAX, CORPS_MAX - _ENVELOPPE) - h.MARGE_SCEAU
 
 

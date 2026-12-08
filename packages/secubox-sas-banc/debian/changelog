@@ -1,3 +1,15 @@
+secubox-sas-banc (0.6.2-1~trixie1) trixie; urgency=medium
+
+  * Rapport : contacts_groupes (tous les contacts du pcap par proto/port), c2_groupes (tous les flux de commande par
+    proto/port/signature, comptés par le puits au-delà des 200 fichiers), contacts_total et c2_total ; listes
+    bornées inchangées (ref #4574).
+  * Résumé envoyé à gk2 : totaux réels pour contacts et c2, et attaques (10 groupes c2 au plus, sans adresse).
+  * TFTP vers une adresse littérale : destination d'origine portée par la marque nft (SO_RCVMARK), relayée si
+    publique, refusée sinon (adresse_non_publique) au lieu de partir au puits.
+  * Rejeu : uname annonce la machine du décor de la session, pas celle de l'hôte.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 15:00:00 +0100
+
 secubox-sas-banc (0.6.1-1~trixie1) trixie; urgency=medium
 
   * Démons laissés vivants jusqu'à l'échéance : le bot qui se détache (Mozi) n'est plus tué à la sortie du

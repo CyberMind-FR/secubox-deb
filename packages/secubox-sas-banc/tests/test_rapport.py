@@ -105,3 +105,26 @@ def test_zip_lisible_par_l_analyse():
     spec.loader.exec_module(za)
     assert za.lire(zipae.ecrire([("x", b"abc")])) == ("x", b"abc")
     assert zipae.lire(za.ecrire([("y", b"def")])) == ("y", b"def")
+
+
+# #4574 (terrain 08/12) : le résumé envoyé à gk2 porte les totaux réels et les types d'attaque (sans adresse).
+def test_resume_totaux_reels_et_attaques(tmp_path):
+    from sas_banc import rapport as rp
+    groupes = [{"proto": "tcp", "port": 8080 + i, "signature": f"GET /a{i} HTTP/1.1 203.0.113.{i}", "flux": i}
+               for i in range(15)]
+    groupes.append({"proto": "tcp", "port": 37215, "signature": "POST /ctrlt/DeviceUpgrade_1", "flux": 900})
+    (tmp_path / "rapport.json").write_text(json.dumps({
+        "contacts": [{}] * 500, "contacts_total": 12345, "c2": [{}] * 200, "c2_total": 4321,
+        "c2_groupes": groupes, "catalogue": []}))
+    r = rp.resume(tmp_path)
+    assert r["contacts"] == 12345 and r["c2"] == 4321
+    att = r["attaques"]
+    assert len(att) == 10 and att[0] == {"proto": "tcp", "port": 37215, "signature": "POST /ctrlt/DeviceUpgrade_1",
+                                         "flux": 900}
+    assert all(set(a) == {"proto", "port", "signature", "flux"} and "203.0.113" not in a["signature"] for a in att)
+    assert [a["flux"] for a in att] == sorted((a["flux"] for a in att), reverse=True)
+    corps = json.loads(rp.enveloppe("0" * 64, {}, r))
+    assert corps["resume"]["attaques"] == att and corps["resume"]["c2"] == 4321
+    # Ancien rapport (sans totaux) : longueur des listes, pas de clé attaques.
+    (tmp_path / "rapport.json").write_text(json.dumps({"contacts": [{}] * 3, "c2": [{}]}))
+    assert rp.resume(tmp_path) == {"contacts": 3, "c2": 1, "catalogue": 0, "sortie_octets": 0}

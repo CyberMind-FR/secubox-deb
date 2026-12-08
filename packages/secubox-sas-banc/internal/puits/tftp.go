@@ -19,8 +19,9 @@ import (
 )
 
 // TFTP côté clone : seul RRQ (lecture) est relayé ; WRQ et le reste vont au puits. La destination d'origine d'un
-// datagramme redirigé n'est pas connue : la cible est le dernier nom demandé au DNS du puits par ce clone ; sans nom
-// récent, rien n'est relayé. Le transfert vers le clone part de la socket d'écoute (le conntrack de la redirection
+// datagramme redirigé arrive par la marque du paquet (origdst_linux.go) ; comme en FTP (cibleFTP), une adresse
+// d'origine autre que le puits est la cible (contrôlée ensuite par cible/Garde : ErrNonPublique…), sinon le dernier
+// nom demandé au DNS du puits par ce clone ; sans l'un ni l'autre, rien n'est relayé. Le transfert vers le clone part de la socket d'écoute (le conntrack de la redirection
 // rend la réponse comme venant du port 69 demandé ; les ACK du clone y reviennent).
 
 type sessionsTFTP struct {
@@ -48,8 +49,26 @@ func lireRRQ(b []byte) (string, bool) {
 func (p *Puits) servirTFTP(pc net.PacketConn) {
 	s := &sessionsTFTP{m: map[string]chan []byte{}}
 	buf := make([]byte, 1024)
+	oob := make([]byte, 64)
+	uc, _ := pc.(*net.UDPConn)
 	for {
-		n, de, err := pc.ReadFrom(buf)
+		var n int
+		var de net.Addr
+		var err error
+		orig := netip.Addr{}
+		if uc != nil {
+			var on int
+			var ua *net.UDPAddr
+			n, on, _, ua, err = uc.ReadMsgUDP(buf, oob)
+			if ua != nil {
+				de = ua
+			}
+			if err == nil {
+				orig, _ = p.OrigUDP(oob[:on])
+			}
+		} else {
+			n, de, err = pc.ReadFrom(buf)
+		}
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
@@ -84,13 +103,24 @@ func (p *Puits) servirTFTP(pc net.PacketConn) {
 		s.mu.Unlock()
 		go func() {
 			defer func() { s.mu.Lock(); delete(s.m, de.String()); s.mu.Unlock() }()
-			p.sessionTFTP(pc, de, ch, id, fichier)
+			p.sessionTFTP(pc, de, ch, id, fichier, orig)
 		}()
 	}
 }
 
-func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, fichier string) {
-	hote := p.nomRecent(adresseDe(de))
+// cibleTFTP : adresse d'origine si elle est connue et n'est pas le puits (le DNS ment), sinon le dernier nom demandé.
+func (p *Puits) cibleTFTP(client, orig netip.Addr) string {
+	if orig.IsValid() {
+		puits, _ := netip.ParseAddr(p.Adresse)
+		if orig.Unmap() != puits && !orig.IsLoopback() && !orig.IsUnspecified() {
+			return orig.Unmap().String()
+		}
+	}
+	return p.nomRecent(client)
+}
+
+func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, fichier string, orig netip.Addr) {
+	hote := p.cibleTFTP(adresseDe(de), orig)
 	dest := hote + "/" + strings.TrimPrefix(fichier, "/")
 	if id == HorsPassage || hote == "" {
 		p.Journaliser(id, "tftp", dest, 69, 0, "puits")

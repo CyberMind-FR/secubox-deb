@@ -145,3 +145,50 @@ def test_catalogue_nom_entier_seulement():
     assert not _nomme("i", "enable; config terminal; linuxshell")
     assert not _nomme("i", "wget http://h/.i")
     assert not _nomme("bot.arm", "wget http://h/bot.arm7")
+
+
+# #4574 (terrain 08/12) : tous les contacts regroupés par (proto, port), au-delà du plafond de la liste.
+def test_contacts_groupes_sans_plafond(tmp_path, monkeypatch):
+    from sas_banc import contacts as ct
+    monkeypatch.setattr(ct, "CONTACTS_MAX", 3)
+    paquets = [("10.101.0.2", f"203.0.113.{i}", 6, 37215, 0x02) for i in range(1, 9)]
+    paquets += [("10.101.0.2", "203.0.113.1", 6, 37215, 0x10), ("10.101.0.2", "198.51.100.1", 17, 6881, 0)]
+    f = tmp_path / "flux.pcap"
+    f.write_bytes(_pcap(paquets))
+    r = ct.analyser_pcap(f)
+    assert len(r["contacts"]) == 3 and r["contacts_total"] == 9 and r["pcap_tronque"] is False
+    g = r["contacts_groupes"]
+    assert [(x["proto"], x["port"], x["destinations"], x["paquets"], x["syn"]) for x in g] == [
+        ("tcp", 37215, 8, 9, 8), ("udp", 6881, 1, 1, 0)]
+    assert len(g[0]["exemples"]) == 5 and g[0]["premier"] <= g[0]["dernier"]
+
+
+def test_c2_groupes_relus_et_signature_sans_ip(tmp_path):
+    from sas_banc.contacts import lire_c2_groupes
+    (tmp_path / "c2_groupes.json").write_text(json.dumps({"format": "secubox-sas-banc/c2-groupes/1", "total": 4321,
+        "groupes": [{"proto": "tcp", "port": 52869, "signature": "POST /picdesc.xml Host: 203.0.113.9:52869\x01",
+                     "flux": 4000, "octets": 9, "destinations": 2, "exemples": ["203.0.113.9"]},
+                    {"proto": "icmp", "port": 0, "signature": "x", "flux": 1},
+                    {"proto": "tcp", "port": 7574, "signature": "GET /x 198.51.100.4", "flux": 321}]}))
+    g, total = lire_c2_groupes(tmp_path)
+    assert total == 4321 and [x["port"] for x in g] == [52869, 7574]
+    assert g[0]["signature"] == "POST /picdesc.xml Host: <hote>" and g[1]["signature"] == "GET /x <ip>"
+    assert lire_c2_groupes(tmp_path / "absent") == ([], None)
+
+
+# #4574 : `uname -m` du rejeu annonce la machine du décor de la session, pas celle de l'hôte.
+@pytest.mark.skipif(not Path("/usr/bin/busybox").exists() and not Path("/bin/busybox").exists(),
+                    reason="busybox absent")
+def test_rejeu_uname_du_decor(tmp_path):
+    bb = "/usr/bin/busybox" if Path("/usr/bin/busybox").exists() else "/bin/busybox"
+    info = {"session": "s", "decor": "m68k", "commandes": [{"n": 1, "commande": "uname -m"},
+                                                          {"n": 2, "commande": "echo $(uname -a)"}]}
+    x = tmp_path / "x.sh"
+    x.write_bytes(rejeu.script(info, rep=str(tmp_path / "r")))
+    subprocess.run([bb, "sh", str(x)], check=True, timeout=30)
+    assert (tmp_path / "r" / "1.out").read_text() == "m68k\n"
+    hote = subprocess.run([bb, "uname", "-m"], capture_output=True, text=True).stdout.strip()
+    assert hote not in (tmp_path / "r" / "2.out").read_text() and "m68k" in (tmp_path / "r" / "2.out").read_text()
+    # Décor inconnu ou forgé : aucune fonction, aucun texte de la session dans le script.
+    forge = rejeu.script({"decor": "m68k'; reboot; '", "commandes": [{"n": 1, "commande": "true"}]}).decode()
+    assert "uname()" not in forge and "reboot" not in forge

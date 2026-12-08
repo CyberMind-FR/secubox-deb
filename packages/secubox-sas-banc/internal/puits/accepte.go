@@ -25,7 +25,8 @@ const (
 	acceptantDelai = 20 * time.Second
 	acceptantMax   = 1 << 20
 	// C2OctetsMax / C2FichiersMax : début de chaque flux sortant vers un tiers (le plus souvent le poste de commande
-	// du botnet : enregistrement, poignée de main, identifiant du bot) gardé dans passages/<id>/c2/ (#4574).
+	// du botnet : enregistrement, poignée de main, identifiant du bot) gardé dans passages/<id>/c2/ (#4574). Au-delà de
+	// C2FichiersMax, plus aucun fichier, mais chaque flux reste compté et regroupé (groupes.go, c2_groupes.json).
 	C2OctetsMax   = 4096
 	C2FichiersMax = 200
 )
@@ -71,6 +72,19 @@ func (b *borneEcriture) Write(x []byte) (int, error) {
 	return len(x), nil
 }
 
+// tampon : garde les n premiers octets, absorbe le reste.
+type tampon struct {
+	b []byte
+	n int
+}
+
+func (t *tampon) Write(x []byte) (int, error) {
+	if r := t.n - len(t.b); r > 0 {
+		t.b = append(t.b, x[:min(r, len(x))]...)
+	}
+	return len(x), nil
+}
+
 func (p *Puits) servirAutreTCP(ln net.Listener) {
 	p.accepter(ln, func(c net.Conn) {
 		dest, port := "inconnu", 0
@@ -89,12 +103,15 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 		c.SetDeadline(time.Now().Add(acceptantDelai))
 		id := p.Passage()
 		f, nom := p.enregistrerC2(id, dest, port)
-		var sortie io.Writer = io.Discard
+		// Début de l'échange toujours gardé en mémoire (signature du groupe), même au-delà de C2FichiersMax.
+		tete := &tampon{n: SignatureOctets}
+		var sortie io.Writer = tete
 		if f != nil {
-			sortie = &borneEcriture{w: f, n: C2OctetsMax}
+			sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
 		}
 		debut := time.Now()
 		n, _ := io.Copy(sortie, io.LimitReader(c, acceptantMax))
+		p.noterC2(id, "tcp", dest, port, n, tete.b)
 		if f != nil {
 			f.Close()
 			if n == 0 {

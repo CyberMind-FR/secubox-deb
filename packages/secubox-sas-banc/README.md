@@ -76,7 +76,10 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
 - Passage courant : `/run/secubox-sas-banc/passage` (identifiant `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`, écrit par la
   Tâche 4). Absent ou invalide : passage `hors-passage`, **aucun relais**.
 - DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
-  sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue.
+  sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue. TFTP (0.6.2) : UDP ne rend
+  pas sa destination d'origine après redirection ; la table nft la copie dans la marque du paquet (chaîne
+  `marque_tftp`, `meta mark set ip daddr`, udp/69 du pont seulement) et le puits la lit (`SO_RCVMARK`, Linux ≥ 5.19) :
+  une adresse littérale est relayée si elle est publique, refusée sinon (`adresse_non_publique`).
 - Relayés, et eux seuls : GET HTTP (18080, port d'origine conservé s'il est connu, ex. 8080) et HTTPS (18443, TLS
   terminé par un certificat autosigné généré au démarrage, puis HTTPS réel vers l'hôte SNI/Host, certificat distant
   non vérifié), RETR FTP passif (12121), RRQ TFTP (16969). Résolution par le puits, seules les IPv4 (A) retenues
@@ -217,6 +220,15 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
 - Flux de commande : chaque flux TCP vers un tiers (ni DNS ni téléchargement) garde ses 4 premiers Kio dans
   `c2/<n>-<ip>_<port>.bin` (200 au plus, champ `fichier` de la ligne) ; le rapport liste `c2` et `contacts` (destinations
   d'ORIGINE, TCP et UDP, lues dans `flux.pcap` pris avant la redirection : postes de commande, pairs DHT, balayages).
+- Groupes (0.6.2, terrain du 08/12 : un Mozi vivant atteignait 500 contacts et 200 flux c2) : listes bornées gardées,
+  plus `contacts_groupes` (TOUS les contacts du pcap par `(proto, port)` : `destinations` distinctes, `paquets`,
+  `octets`, `syn`, `premier`, `dernier`, 5 `exemples`), `contacts_total`, `pcap_tronque` (200 000 paquets lus au plus),
+  et `c2_groupes` (`(proto, port, signature)`, signature = première ligne de l'échange sans version HTTP ni adresse,
+  ou `hex:` + 8 octets ; `flux`, `octets`, `destinations`, `exemples`, `premier`, `dernier`), `c2_total`. Le puits
+  compte et regroupe CHAQUE flux de l'acceptant au-delà des 200 fichiers (`passages/<id>/c2_groupes.json`, 200 groupes
+  au plus puis `(autres)`).
+- Rejeu d'une session : `uname` (fonction shell en tête du script) annonce la machine du décor de la session (table
+  figée, mêmes valeurs que les décors du sas telnet), pas celle de l'hôte.
 - `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.
 
 ## Analyseur automatique (0.6.0)
@@ -228,4 +240,6 @@ siennes et celles remontées de ses sites), y compris tout l'archivé (rattrapag
   les commandes (20 au plus) sont tirées, déchiffrées, empreinte revérifiée, posées dans `entrants/catalogue-<id>/`
   (0400) le temps du rejeu, puis effacées ; `passer(None, session=…, catalogue=…)`.
 Le rapport part en `{echantillon|session, evenement, resume}` ; `resume` = décomptes (`contacts`, `c2`, `catalogue`,
-`sortie_octets`, `etapes`), hors sceau. Session sans commande : refusée localement (`file-refuses.json`, clé `s-<id>`).
+`sortie_octets`, `etapes`), hors sceau ; depuis 0.6.2 `contacts` et `c2` sont les totaux réels (`contacts_total`,
+`c2_total`) et `attaques` (si non vide) liste au plus 10 `{proto, port, signature, flux}` tirés de `c2_groupes`,
+flux décroissants, signature ASCII imprimable de 120 caractères au plus, sans adresse IP ni en-tête Host. Session sans commande : refusée localement (`file-refuses.json`, clé `s-<id>`).

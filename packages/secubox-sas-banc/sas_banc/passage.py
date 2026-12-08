@@ -31,7 +31,7 @@ from pathlib import Path
 
 from .arch import detecter_arch
 from .clone import Chemins, Clone, ErreurBanc, ctl, orphelins
-from .contacts import contacts_pcap
+from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import tmpfs_depuis_tar
 from . import rejeu as rj
 
@@ -291,7 +291,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
     rapport: dict = {"id": ident, "arch": arch, "sha256": hashlib.sha256(octets).hexdigest(), "taille": len(octets),
                      "duree": duree, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
-                     "erreur": None, "contacts": [], "c2": [], "catalogue": []}
+                     "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
+                     "contacts_groupes": [], "c2_total": 0, "c2_groupes": []}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"])}
     capture = False
@@ -337,8 +338,11 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         rapport["fin"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         try:
             flux = _lire_flux(dossier)
-            rapport["contacts"] = contacts_pcap(dossier / "flux.pcap")
+            # Listes bornées gardées telles quelles ; groupes et totaux sans plafond (#4574, terrain 08/12).
+            rapport.update(analyser_pcap(dossier / "flux.pcap"))
             rapport["c2"] = [f for f in flux if f.get("fichier")]
+            rapport["c2_groupes"], total = lire_c2_groupes(dossier)
+            rapport["c2_total"] = max(total or 0, len(rapport["c2"]))
             if info is not None:
                 sc = rj.scenario(info, sorties, flux, repere)
                 rapport["rejeu"]["interrompu_a"] = sc["interrompu_a"]
