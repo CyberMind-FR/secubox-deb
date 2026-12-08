@@ -108,8 +108,10 @@ test -z "$(find "$ROOTFS" -perm /022 ! -type l)" || { echo "rootfs inscriptible 
 
 # Clones éphémères : lxcpath propre, à ROOT (créés par `secubox-sas-bancctl creer` : userns non privilégiés interdits
 # par le durcissement). Groupe secubox-sas-banc en lecture seule : l'orchestrateur y liste les orphelins, sans écrire.
-install -d -m 0750 "$LXCP/sas-banc-clones"
-if [ -z "$RACINE" ]; then chown root:secubox-sas-banc "$LXCP/sas-banc-clones"; chmod 0750 "$LXCP/sas-banc-clones"; fi
+# o+x seul (0751) : le root du clone (1325000) doit TRAVERSER jusqu'à sa racine (lxc-start refusait en 0750 sur gk6),
+# sans pouvoir lister ni écrire.
+install -d -m 0751 "$LXCP/sas-banc-clones"
+if [ -z "$RACINE" ]; then chown root:secubox-sas-banc "$LXCP/sas-banc-clones"; chmod 0751 "$LXCP/sas-banc-clones"; fi
 
 # 4. Configuration du modèle régénérée (aucun gabarit à substituer : valeurs figées).
 cp "$PARTAGE_CFG" "$MODELE/config.tmp"

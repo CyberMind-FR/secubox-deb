@@ -33,7 +33,7 @@ Cette première tâche pose le socle d'isolement.
   Depuis 0.4.2 (premier passage sur gk6) : le durcissement SecuBox pose `kernel.unprivileged_userns_clone = 0`, donc
   aucun outil LXC ne tourne sous `secubox-sas-banc` ; le clone est créé, lancé et attaché par ROOT, par les seuls
   verbes fixes de `secubox-sas-bancctl` (comme le conteneur de sas-telnet), sans relâcher le durcissement.
-  `/data/lxc/sas-banc-clones` : `root:secubox-sas-banc 0750`. Clone SANS démarrage par `secubox-sas-bancctl creer` :
+  `/data/lxc/sas-banc-clones` : `root:secubox-sas-banc 0751` (o+x : le root du clone traverse). Clone SANS démarrage par `secubox-sas-bancctl creer` :
   `lxc-copy -P /data/lxc -n sas-banc-modele -p /data/lxc/sas-banc-clones -N <nom> -s -B overlay`, puis démarrage par
   l'unité vérifiée (`secubox-sas-bancctl demarrer <nom>`). **Jamais `lxc-copy -e`** : il démarre le clone lui-même,
   sans la garde root.
