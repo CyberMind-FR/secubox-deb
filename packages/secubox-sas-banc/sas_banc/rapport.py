@@ -31,13 +31,45 @@ _RE_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 _RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
 
 
-def enveloppe(echantillon: str, ev: dict) -> bytes:
-    """Corps du POST /banc/rapport : forme canonique (celle que mesure la borne)."""
-    return h.canonique({"echantillon": echantillon, "evenement": ev})
+RESUME_CLES = ("contacts", "c2", "catalogue", "sortie_octets", "etapes")
 
 
-# Place de l'enveloppe autour de l'événement (clés, empreinte de l'échantillon, accolades), mesurée.
-_ENVELOPPE = len(enveloppe("0" * 64, {})) - 2
+def enveloppe(echantillon: str | None, ev: dict, resume: dict | None = None, session: str | None = None) -> bytes:
+    """Corps du POST /banc/rapport : forme canonique (celle que mesure la borne). Un échantillon OU une session
+    rejouée ; `resume` = décomptes entiers (hors sceau), facultatif."""
+    corps: dict = {"session": session} if session else {"echantillon": echantillon}
+    corps["evenement"] = ev
+    if resume:
+        corps["resume"] = {k: int(v) for k, v in resume.items() if k in RESUME_CLES}
+    return h.canonique(corps)
+
+
+# Place de l'enveloppe autour de l'événement (clés, empreinte de l'échantillon, résumé au plus large), mesurée.
+_ENVELOPPE = len(enveloppe("0" * 64, {}, {k: 2**31 - 1 for k in RESUME_CLES})) - 2
+
+
+def resume(dossier: Path) -> dict:
+    """Décomptes du passage pour la box d'analyse : contacts, flux C2, charges du catalogue remises, octets de sortie
+    des étapes rejouées, étapes. Jamais de contenu."""
+    brut = _lire(dossier / "rapport.json", 1 << 20)
+    try:
+        r = json.loads(brut) if brut else {}
+    except ValueError:
+        r = {}
+    r = r if isinstance(r, dict) else {}
+    out = {"contacts": len(r.get("contacts") or []), "c2": len(r.get("c2") or []),
+           "catalogue": len(r.get("catalogue") or []),
+           "sortie_octets": len(str(r.get("sortie") or "").encode())}   # aperçu de la sortie de la charge
+    if isinstance(r.get("rejeu"), dict):
+        out["etapes"] = int(r["rejeu"].get("etapes") or 0)
+        sc = _lire(dossier / "scenario.json", 16 << 20)
+        try:
+            etapes = json.loads(sc).get("etapes") if sc else []
+        except (ValueError, AttributeError):
+            etapes = []
+        out["sortie_octets"] += sum(len(str(e.get("sortie") or "").encode()) for e in etapes or []
+                                   if isinstance(e, dict))
+    return {k: max(0, min(v, 2**31 - 1)) for k, v in out.items()}
 LIMITE_EV = min(h.TAILLE_MAX, CORPS_MAX - _ENVELOPPE) - h.MARGE_SCEAU
 
 

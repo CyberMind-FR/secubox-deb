@@ -218,3 +218,14 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   `c2/<n>-<ip>_<port>.bin` (200 au plus, champ `fichier` de la ligne) ; le rapport liste `c2` et `contacts` (destinations
   d'ORIGINE, TCP et UDP, lues dans `flux.pcap` pris avant la redirection : postes de commande, pairs DHT, balayages).
 - `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.
+
+## Analyseur automatique (0.6.0)
+
+La box d'analyse met en file, sans geste, chaque échantillon collecté et chaque session du sas avec commandes (les
+siennes et celles remontées de ses sites), y compris tout l'archivé (rattrapage). Un tour de file prend UN élément :
+- `echantillon` : comme avant ;
+- `session` : `GET /banc/session/<id>` (commandes seules), `GET /banc/catalogue` ; les charges dont le nom paraît dans
+  les commandes (20 au plus) sont tirées, déchiffrées, empreinte revérifiée, posées dans `entrants/catalogue-<id>/`
+  (0400) le temps du rejeu, puis effacées ; `passer(None, session=…, catalogue=…)`.
+Le rapport part en `{echantillon|session, evenement, resume}` ; `resume` = décomptes (`contacts`, `c2`, `catalogue`,
+`sortie_octets`, `etapes`), hors sceau. Session sans commande : refusée localement (`file-refuses.json`, clé `s-<id>`).
