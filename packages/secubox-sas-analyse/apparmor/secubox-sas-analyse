@@ -72,6 +72,22 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /var/lib/secubox-sas-analyse/* rw,
   /var/lib/secubox-sas-analyse/demandes/ r,
   /var/lib/secubox-sas-analyse/demandes/* rw,
+  # #4574 : analyseur automatique — file du banc, sessions réduites, rapports reçus (résumés), état du rattrapage.
+  /var/lib/secubox-sas-analyse/banc/ r,
+  /var/lib/secubox-sas-analyse/banc/* rw,
+  /var/lib/secubox-sas-analyse/banc/file/ r,
+  /var/lib/secubox-sas-analyse/banc/file/* rw,
+  /var/lib/secubox-sas-analyse/banc/sessions/ rw,
+  /var/lib/secubox-sas-analyse/banc/sessions/* rw,
+  /var/lib/secubox-sas-analyse/banc/rapports/ r,
+  /var/lib/secubox-sas-analyse/banc/rapports/* r,
+  # Sessions du sas telnet (lecture seule, groupe secubox-sas-telnet) : seules les commandes en sont recopiées.
+  /var/lib/secubox-sas-telnet/capture/ r,
+  /var/lib/secubox-sas-telnet/capture/sessions/ r,
+  /var/lib/secubox-sas-telnet/capture/sessions/*.jsonl r,
+  # #4489 : sessions remontées des sites (lecture seule).
+  /data/secubox/sas/sites/*/sessions/ r,
+  /data/secubox/sas/sites/*/sessions/*.jsonl r,
   /var/log/secubox/audit.log w,
   deny /data/** x,
   # Copie de stdin par clamscan : tmpfs privé de l'unité, jamais exécutable.

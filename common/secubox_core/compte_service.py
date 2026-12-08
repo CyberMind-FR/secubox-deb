@@ -7,7 +7,7 @@
 des filtres du WAF (portée `waf-filtres`, clés et jetons à part : aucun jeton ne vaut pour l'autre compte) ; `garde`
 (#3794), secubox-garde qui bannit une adresse publique (portée `garde-ban`) ; `ai-lecture` (#3720), l'IA de gk3 qui LIT
 les routes du WAF de gk2 (portée `waf-lecture`, GET seulement) ; `sas-banc` (#4574), le banc simulateur (gk6) qui tire
-la file d'échantillons de la box d'analyse et lui renvoie ses rapports (trois routes fermées, `ROUTES_PERMISES`).
+la file d'échantillons de la box d'analyse et lui renvoie ses rapports (cinq routes fermées, `ROUTES_PERMISES`).
 
 CE N'EST PAS UN COMPTE DE SECUBOX-AUTH, NI UNE SESSION. Sur le modèle du porteur délégué du pilotage (#3126 L5) :
 
@@ -92,6 +92,9 @@ COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": fro
 #: à la requête, `frapper_jeton` refuse de frapper et la garde refuse (401 `route`) toute autre route (#4574).
 ROUTES_PERMISES = {"sas-banc": (("GET", re.compile(r"/banc/file")),
                                 ("GET", re.compile(r"/banc/echantillon/[0-9a-f]{64}\.zip")),
+                                # analyseur automatique : session du sas (commandes seules) et catalogue des charges
+                                ("GET", re.compile(r"/banc/session/[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}")),
+                                ("GET", re.compile(r"/banc/catalogue")),
                                 ("POST", re.compile(r"/banc/rapport")))}
 _TAILLE_MAX_CHEMIN = 1024
 DUREE_MAX_S = 60

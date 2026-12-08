@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import VERSION, bans, campagnes, famille, local, rapport, regroupement, reputation, scripts, zipae
-from . import archives
+from . import archives, banc_auto
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -46,7 +46,9 @@ AUDIT = Path(os.environ.get("SBX_AUDIT", "/var/log/secubox/audit.log"))
 SHA = re.compile(r"[0-9a-f]{64}")
 NOM_SITE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 DEFAUT = {"reputation": True, "partage_echantillons": False, "cache_h": 24, "vt_par_minute": 4, "vt_par_jour": 500,
-          "vt_par_passage": 20, "abuse_par_passage": 60, "urls_par_echantillon": 5}
+          "vt_par_passage": 20, "abuse_par_passage": 60, "urls_par_echantillon": 5,
+          # #4574 : analyseur automatique (chaque attaque passe au banc), file bornée rechargée à chaque passage
+          "banc_auto": True, "banc_auto_en_file": 20, "banc_auto_expiration_h": 48}
 DORMIR = time.sleep  # remplacé par les tests
 
 
@@ -309,6 +311,13 @@ def passage() -> int:
     plan = bans.calculer(ECHANTILLONS, ANALYSE, HOTE)
     ecrire_json(ANALYSE / "bans.json", {"t": rfc(maintenant()), "bans": plan})
     suivre_campagnes(plan)
+    try:  # #4574 : un échec ici ne prive jamais du reste du passage
+        # Échantillons remontés des sites (#4489) : la fiche porte le site d'origine (la locale prime et n'en a pas).
+        origines = {s: f["site"] for s, f in index.items() if isinstance(f, dict) and isinstance(f.get("site"), str)}
+        bilan["banc"] = banc_auto.alimenter(ETAT / "banc", banc_auto.passables(index, shas), conf, auditer,
+                                            lire_json, ecrire_json, sites=SITES, origines=origines)
+    except OSError as e:
+        log.warning("file automatique du banc non alimentée : %s", e)
     ecrire_json(ETAT / "quota.json", etat)
     ecrire_json(ANALYSE / "etat.json", {
         "t": rfc(maintenant()), "version": VERSION, "reputation": conf["reputation"],
@@ -338,7 +347,24 @@ def suivre_campagnes(plan: list) -> None:
         if r is not None and r.get("preuves") != pv:
             r["preuves"] = pv
             ecrire_json(ANALYSE / f"{sha}.json", r)
+    banc = ETAT / "banc"
+    for sha, r in resultats.items():  # #4574 : résumé du passage au banc, rattaché à l'échantillon
+        b = banc_auto.resume(banc, sha, lire_json)
+        if b is not None and r.get("banc") != b:
+            r["banc"] = b
+            ecrire_json(ANALYSE / f"{sha}.json", r)
     camps = campagnes.campagnes(hote, hist, resultats, plan)
+    camp_sessions: dict[str, list[str]] = {}
+    for s in hote.get("sessions") or []:
+        if isinstance(s, dict) and isinstance(s.get("campagne"), str) and isinstance(s.get("id"), str) \
+                and banc_auto.RE_SESSION.fullmatch(s["id"]):
+            camp_sessions.setdefault(s["campagne"], []).append(s["id"])
+    for c in camps:  # #4574 : passages au banc de la campagne (échantillons et sessions rejouées)
+        res = [banc_auto.resume(banc, x, lire_json) for x in c.get("sha256") or []]
+        res += [banc_auto.resume(banc, banc_auto.cle_session(i), lire_json) for i in camp_sessions.get(c["id"], [])[:500]]
+        b = banc_auto.agreger(res)
+        if b:
+            c["banc"] = b
     props = regroupement.propositions(hote, hist)
     for c in camps:  # #4519 : URL proposées, pour rattacher les charges et lister les architectures non collectées
         c["urls"] = props.get(c["id"], [])

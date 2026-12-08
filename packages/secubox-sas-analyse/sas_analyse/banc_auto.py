@@ -1,0 +1,352 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Analyseur automatique du banc (#4574) : chaque attaque capturée passe au banc simulateur (gk6), sans geste.
+
+Appelé à chaque passage de sbx-sas-analyse (utilisateur secubox-sas-analyse, jamais root). Remplit la file TIRÉE par
+le banc (<ETAT>/banc/file) avec :
+  * chaque échantillon collecté (local ou remonté d'un site), le plus ancien d'abord ;
+  * chaque session du sas telnet qui contient des commandes, la plus ancienne d'abord. Une copie RÉDUITE est posée
+    dans <ETAT>/banc/sessions/<id>.jsonl : début (session, décor, instant) et commandes seulement — jamais l'adresse
+    source, les identifiants tentés ni les réponses du leurre.
+
+Rattrapage : sans état (premier passage après la montée de version) ou sur demande (`secubox-sas-analysectl
+banc-rattrapage`, fichier <ETAT>/banc/rattrapage), TOUTES les attaques archivées sont reprises depuis la plus ancienne.
+La file reste bornée (`banc_auto_en_file`, au plus BANC_FILE_MAX) : elle est rechargée au fil des passages, à mesure
+que le banc la consomme ; le curseur (dernière session examinée) et les échantillons déjà mis en file sont gardés
+dans <ETAT>/banc/auto.json. Dédoublonnage : un élément dont le rapport est déjà reçu n'est jamais remis en file ; deux
+sessions aux commandes IDENTIQUES (même robot, même script) ne passent qu'une fois (signature des commandes).
+Chaque mise en file automatique est auditée (sas_banc_mise_en_file_auto) ; audit impossible = rien mis en file.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import re
+import time
+from pathlib import Path
+
+log = logging.getLogger("sbx-sas-analyse")
+
+SESSIONS = Path(os.environ.get("SBX_SAS_SESSIONS", "/var/lib/secubox-sas-telnet/capture/sessions"))
+RE_SITE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+RE_SESSION = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}")
+RE_FICHIER_SESSION = re.compile(r"([0-9]{8}T[0-9]{6}Z-[0-9a-f]{12})\.jsonl")
+SHA = re.compile(r"[0-9a-f]{64}")
+PREFIXE_SESSION = "s-"
+BANC_FILE_MAX = 1000
+SESSION_MAX = 8 << 20
+COMMANDES_MAX = 400
+COMMANDE_MAX = 16 << 10
+LECTURES_MAX = 3000           # sessions examinées par passage (le rattrapage avance par tranches)
+CALME_S = 600                 # une session modifiée il y a moins de 10 min est peut-être encore ouverte
+SIGNATURES_MAX = 50000
+
+
+def cle_session(ident: str) -> str:
+    return PREFIXE_SESSION + ident
+
+
+def lire_etat(banc: Path, lire_json) -> dict:
+    e = lire_json(banc / "auto.json", {}, 16 * 1024 * 1024)
+    e = e if isinstance(e, dict) else {}
+    return {"curseur": e.get("curseur") if isinstance(e.get("curseur"), str) else "",
+            "echantillons": [s for s in e.get("echantillons") or [] if isinstance(s, str) and SHA.fullmatch(s)],
+            "signatures": {k: v for k, v in (e.get("signatures") or {}).items()
+                           if isinstance(k, str) and isinstance(v, str)},
+            "rattrapage": e.get("rattrapage"), "fini": e.get("fini") is True,
+            # #4489 : sessions des sites déjà examinées (par site), site d'origine des éléments mis en file
+            "sites": {k: [i for i in v if isinstance(i, str)] for k, v in (e.get("sites") or {}).items()
+                      if isinstance(k, str) and RE_SITE.fullmatch(k) and isinstance(v, list)},
+            "origines": {k: v for k, v in (e.get("origines") or {}).items()
+                         if isinstance(k, str) and isinstance(v, str) and RE_SITE.fullmatch(v)}}
+
+
+def en_file(banc: Path) -> list[str]:
+    try:
+        return [n for n in os.listdir(banc / "file")
+                if SHA.fullmatch(n) or (n.startswith(PREFIXE_SESSION) and RE_SESSION.fullmatch(n[2:]))]
+    except OSError:
+        return []
+
+
+def rapport_recu(banc: Path, cle: str) -> bool:
+    return (banc / "rapports" / f"{cle}.json").is_file()
+
+
+def commandes(brut: bytes) -> tuple[dict, list[dict]]:
+    """(début, commandes) d'une session JSONL du sas ; champs réduits, rien d'autre n'est gardé."""
+    debut: dict = {}
+    out: list[dict] = []
+    for ligne in brut.decode("utf-8", "replace").splitlines():
+        try:
+            e = json.loads(ligne)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        if e.get("type") == "debut" and not debut:
+            debut = {"t": e.get("t"), "session": e.get("session"), "type": "debut", "decor": e.get("decor")}
+        elif e.get("type") == "commande" and isinstance(e.get("commande"), str) and e["commande"].strip():
+            out.append({"t": e.get("t"), "session": e.get("session"), "type": "commande",
+                        "commande": e["commande"][:COMMANDE_MAX]})
+            if len(out) >= COMMANDES_MAX:
+                break
+    return debut, out
+
+
+def signature(cmds: list[dict]) -> str:
+    return hashlib.sha256("\n".join(c["commande"] for c in cmds).encode()).hexdigest()
+
+
+def _lire(p: Path, maxi: int) -> bytes | None:
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        b = f.read(maxi + 1)
+    return None if len(b) > maxi else b
+
+
+def _creer(p: Path, b: bytes = b"") -> None:
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+
+
+def _ecrire(p: Path, b: bytes) -> None:
+    tmp = p.with_name(f".{p.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(tmp, p)
+
+
+TYPES_PASSABLES = ("elf-", "script")   # « donnees » (page web, texte) : rien à exécuter au banc
+
+
+def passables(index: dict, connus) -> dict[str, str]:
+    """sha256 → première vue, pour les échantillons connus exécutables au banc (ELF ou script)."""
+    out = {}
+    for sha in connus:
+        f = index.get(sha) if isinstance(index.get(sha), dict) else {}
+        if str(f.get("type") or "").startswith(TYPES_PASSABLES):
+            out[sha] = str(f.get("premiere") or "")
+    return out
+
+
+def expirer(banc: Path, maintenant: float, delai_s: int, auditer) -> int:
+    """Retire les mises en file AUTOMATIQUES restées plus de delai_s (élément refusé par le banc, banc arrêté) :
+    la file bornée ne se bouche jamais. Une mise en file manuelle n'expire pas."""
+    n = 0
+    for cle in en_file(banc):
+        p = banc / "file" / cle
+        try:
+            st = os.stat(p, follow_symlinks=False)
+        except OSError:
+            continue
+        if maintenant - st.st_mtime < delai_s or _lire(p, 16) != b"auto":
+            continue
+        try:
+            auditer("sas_banc_file_expiree", cle=cle)
+        except OSError:
+            break
+        p.unlink(missing_ok=True)
+        if cle.startswith(PREFIXE_SESSION):
+            (banc / "sessions" / f"{cle[2:]}.jsonl").unlink(missing_ok=True)
+        n += 1
+    return n
+
+
+def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lire_json, ecrire_json,
+              maintenant: float | None = None, sites: Path | None = None, origines: dict[str, str] | None = None) -> dict:
+    """Recharge la file du banc ; rend un bilan. echantillons : sha256 → première vue (passables()) ; sites : dossier
+    des captures remontées (<site>/sessions/<id>.jsonl) ; origines : sha256 → site pour les échantillons remontés."""
+    bilan = {"actif": bool(conf.get("banc_auto")), "echantillons": 0, "sessions": 0, "doublons": 0,
+             "deja_rapportes": 0, "rattrapage": False}
+    if not conf.get("banc_auto") or not (banc / "file").is_dir():
+        return bilan
+    maintenant = time.time() if maintenant is None else maintenant
+    etat = lire_etat(banc, lire_json)
+    demande = banc / "rattrapage"
+    if demande.is_file() and not demande.is_symlink():
+        d = lire_json(demande, {}, 4096) or {}
+        etat = {"curseur": "", "echantillons": [], "signatures": {}, "fini": False, "sites": {},
+                "origines": etat["origines"],
+                "rattrapage": {"demande": d.get("t"), "utilisateur": d.get("utilisateur")}}
+        demande.unlink(missing_ok=True)
+        auditer("sas_banc_rattrapage_debut", utilisateur=d.get("utilisateur"))
+        bilan["rattrapage"] = True
+    (banc / "sessions").mkdir(mode=0o750, exist_ok=True)
+    bilan["expires"] = expirer(banc, maintenant, int(conf.get("banc_auto_expiration_h") or 48) * 3600, auditer)
+    cibles = max(1, min(int(conf.get("banc_auto_en_file") or 20), BANC_FILE_MAX))
+    place = cibles - len(en_file(banc))
+    vus = set(etat["echantillons"])
+
+    def auditer_ou_arreter(**champs) -> bool:
+        try:
+            auditer("sas_banc_mise_en_file_auto", **champs)
+        except OSError:
+            return False
+        return True
+
+    # 1. Échantillons, le plus ancien d'abord (première vue), jamais deux fois.
+    for sha in sorted(echantillons, key=lambda s: (echantillons[s], s)):
+        if place <= 0:
+            break
+        if sha in vus:
+            continue
+        if rapport_recu(banc, sha) or (banc / "file" / sha).exists():
+            vus.add(sha)
+            bilan["deja_rapportes"] += 1
+            continue
+        site = (origines or {}).get(sha)
+        if not auditer_ou_arreter(sha256=sha, type="echantillon", site=site):
+            place = 0
+            break
+        try:
+            _creer(banc / "file" / sha, b"auto")
+        except FileExistsError:
+            pass
+        vus.add(sha)
+        if site:
+            etat["origines"][sha] = site
+        place -= 1
+        bilan["echantillons"] += 1
+    etat["echantillons"] = sorted(vus)
+
+    # 2. Sessions avec commandes, la plus ancienne d'abord : locales (curseur), puis celles remontées de chaque site
+    #    (#4489, ensemble des sessions examinées : une session d'un site peut arriver après une plus récente).
+    sources: list[tuple[str | None, Path]] = [(None, SESSIONS)]
+    if sites is not None:
+        try:
+            sources += [(d.name, d / "sessions") for d in sorted(sites.iterdir())
+                        if RE_SITE.fullmatch(d.name) and d.is_dir() and not d.is_symlink()]
+        except OSError:
+            pass
+    lues, restant = 0, False
+    for site, dossier in sources:
+        try:
+            noms = sorted(m.group(1) for m in map(RE_FICHIER_SESSION.fullmatch, os.listdir(dossier)) if m)
+        except OSError:
+            continue
+        vus_site = set(etat["sites"].get(site, [])) if site else None
+
+        def vu(ident: str) -> bool:
+            return ident in vus_site if site else ident <= etat["curseur"]
+
+        def marquer(ident: str) -> None:
+            if site:
+                vus_site.add(ident)
+            else:
+                etat["curseur"] = ident
+        for ident in noms:
+            if vu(ident):
+                continue
+            if place <= 0 or lues >= LECTURES_MAX:
+                restant = True
+                break
+            p = dossier / f"{ident}.jsonl"
+            try:
+                st = os.stat(p, follow_symlinks=False)
+            except OSError:
+                marquer(ident)
+                continue
+            if maintenant - st.st_mtime < CALME_S:
+                restant = True
+                if site:
+                    continue
+                break  # session locale peut-être encore ouverte : le curseur l'attend
+            lues += 1
+            brut = _lire(p, SESSION_MAX)
+            debut, cmds = commandes(brut) if brut else ({}, [])
+            cle = cle_session(ident)
+            if not cmds:
+                marquer(ident)
+                continue
+            sig = signature(cmds)
+            if sig in etat["signatures"]:
+                bilan["doublons"] += 1
+                marquer(ident)
+                continue
+            if rapport_recu(banc, cle) or (banc / "file" / cle).exists():
+                etat["signatures"][sig] = ident
+                bilan["deja_rapportes"] += 1
+                marquer(ident)
+                continue
+            if not auditer_ou_arreter(session=ident, type="session", commandes=len(cmds), decor=debut.get("decor"),
+                                      site=site):
+                restant = True
+                break
+            if debut and site:
+                debut["site"] = site
+            reduit = b"".join(json.dumps(x, ensure_ascii=False).encode() + b"\n"
+                              for x in ([debut] if debut else []) + cmds)
+            _ecrire(banc / "sessions" / f"{ident}.jsonl", reduit)
+            try:
+                _creer(banc / "file" / cle, b"auto")
+            except FileExistsError:
+                pass
+            if site:
+                etat["origines"][cle] = site
+            etat["signatures"][sig] = ident
+            marquer(ident)
+            place -= 1
+            bilan["sessions"] += 1
+        if site:
+            etat["sites"][site] = sorted(vus_site)[-SIGNATURES_MAX:]
+    if len(etat["signatures"]) > SIGNATURES_MAX:
+        etat["signatures"] = dict(list(etat["signatures"].items())[-SIGNATURES_MAX:])
+    if len(etat["origines"]) > SIGNATURES_MAX:
+        etat["origines"] = dict(list(etat["origines"].items())[-SIGNATURES_MAX:])
+    restant = restant or any(s not in vus for s in echantillons)
+    if etat.get("rattrapage") and not restant and not etat["fini"]:
+        try:
+            auditer("sas_banc_rattrapage_fin", curseur=etat["curseur"])
+        except OSError:
+            pass
+    etat["fini"] = not restant
+    bilan["restant"] = restant
+    bilan["en_file"] = len(en_file(banc))
+    ecrire_json(banc / "auto.json", etat)
+    return bilan
+
+
+# --- Résumés des rapports reçus (vue Captures, campagnes) -------------------------------------------------------------
+RESUME_CLES = ("contacts", "c2", "catalogue", "sortie_octets", "etapes")
+
+
+def resume(banc: Path, cle: str, lire_json) -> dict | None:
+    """Résumé d'un rapport reçu : issue, appels, passage, instant, et les décomptes envoyés par le banc."""
+    r = lire_json(banc / "rapports" / f"{cle}.json", None, 64 * 1024)
+    if not isinstance(r, dict) or not isinstance(r.get("donnees"), dict):
+        return None
+    d = r["donnees"]
+    out = {"etat": "rapport", "passage": r.get("session"), "t": r.get("t"), "issue": d.get("issue"),
+           "appels": d.get("appels"), "flux": len(d.get("flux") or []), "charges": len(d.get("charges") or []),
+           "zip_sha256": (r.get("origine") or {}).get("empreinte")}
+    res = lire_json(banc / "rapports" / f"{cle}.resume.json", {}, 4096)
+    if isinstance(res, dict):
+        out.update({k: res[k] for k in RESUME_CLES if isinstance(res.get(k), int)})
+        if isinstance(res.get("site"), str) and RE_SITE.fullmatch(res["site"]):
+            out["site"] = res["site"]   # site d'origine de l'attaque (#4489), posé par la box d'analyse
+    return out
+
+
+def agreger(resumes: list[dict]) -> dict | None:
+    """Résumé de campagne : nombre de passages et sommes des décomptes."""
+    resumes = [r for r in resumes if r]
+    if not resumes:
+        return None
+    out = {"passages": len(resumes), "issues": {}}
+    for r in resumes:
+        out["issues"][r.get("issue") or "?"] = out["issues"].get(r.get("issue") or "?", 0) + 1
+        for k in ("contacts", "c2", "catalogue", "charges", "flux"):
+            if isinstance(r.get(k), int):
+                out[k] = out.get(k, 0) + r[k]
+    out["dernier"] = max((r.get("t") or "" for r in resumes), default=None)
+    return out

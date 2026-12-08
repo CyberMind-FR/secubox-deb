@@ -6,11 +6,17 @@
 
 Un tour (`secubox-sas-banc-file.service`, minuterie 5 min ou demande de l'API locale) :
 1. renvoie les rapports encore non acceptés par la box d'analyse ;
-2. `GET /banc/file` → empreintes en attente ; prend la PREMIÈRE non refusée localement ;
-3. `GET /banc/echantillon/<sha256>.zip` (zip AES « infected ») ; déchiffré EN MÉMOIRE, empreinte revérifiée, écrit
-   0400 dans `entrants/` le temps du passage (jamais exécuté sur l'hôte : sbx-banc-passer le lit en octets) ;
+2. `GET /banc/file` → éléments en attente {type: echantillon|session, id} (analyseur automatique : chaque attaque
+   capturée est mise en file par la box d'analyse) ; prend le PREMIER non refusé localement ;
+3. échantillon : `GET /banc/echantillon/<sha256>.zip` (zip AES « infected ») ; déchiffré EN MÉMOIRE, empreinte
+   revérifiée, écrit 0400 dans `entrants/` le temps du passage (jamais exécuté sur l'hôte : sbx-banc-passer le lit
+   en octets) ;
+   session : `GET /banc/session/<id>` (commandes seules) + `GET /banc/catalogue` ; les charges déjà collectées dont
+   le NOM paraît dans les commandes (20 au plus) sont tirées, déchiffrées, empreinte revérifiée, posées dans un
+   catalogue temporaire remis au chargeur rejoué ;
 4. passage (`passage.passer`, verrou de l'orchestrateur : un seul passage à la fois, manuel ou tiré) ;
-5. `rapport.ecrire` puis `POST /banc/rapport` : l'événement seul (≤ 16 Kio) ; le zip complet reste sur le banc.
+5. `rapport.ecrire` puis `POST /banc/rapport` : l'événement seul (≤ 16 Kio) + le résumé de décomptes ; le zip complet
+   reste sur le banc.
 
 Transport : écouteur maillé :8799 de la box d'analyse (10.10.0.0/24), compte de service Ed25519 `sas-banc` (méthode +
 chemin exact, trois routes fermées, jeton à usage unique), clé privée par LoadCredential — comme la remontée #4489.
@@ -48,6 +54,10 @@ PORT_MAILLAGE = 8799
 MAILLAGE = ipaddress.ip_network("10.10.0.0/24")
 NOM = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
+SESSION = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
+NOM_CHARGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+SESSION_MAX = 8 << 20
+CATALOGUE_TIRE_MAX = 20
 LISTE_MAX = 256 * 1024
 ZIP_MAX = zipae.ZIP_MAX
 FILE_MAX = 1000
@@ -115,16 +125,39 @@ class Transport:
             raise Refus(f"{chemin} : réponse au-delà de {maxi} octets")
         return b
 
-    def file(self) -> list[str]:
+    def _json(self, chemin: str, maxi: int):
         try:
-            v = json.loads(self._req("GET", "/banc/file", b"", LISTE_MAX))
+            return json.loads(self._req("GET", chemin, b"", maxi))
         except ValueError:
-            raise Refus("file : réponse non JSON") from None
+            raise Refus(f"{chemin} : réponse non JSON") from None
+
+    def file(self) -> list[tuple[str, str]]:
+        """[(type, id)] : (« echantillon », sha256) ou (« session », identifiant) ; tout autre élément est ignoré."""
+        v = self._json("/banc/file", LISTE_MAX)
         f = v.get("file") if isinstance(v, dict) else None
-        return [s for s in (f if isinstance(f, list) else [])[:FILE_MAX] if isinstance(s, str) and SHA256.fullmatch(s)]
+        out = []
+        for x in (f if isinstance(f, list) else [])[:FILE_MAX]:
+            if isinstance(x, str) and SHA256.fullmatch(x):          # ancienne forme : empreinte nue
+                out.append(("echantillon", x))
+            elif isinstance(x, dict) and isinstance(x.get("id"), str):
+                if x.get("type") == "echantillon" and SHA256.fullmatch(x["id"]):
+                    out.append(("echantillon", x["id"]))
+                elif x.get("type") == "session" and SESSION.fullmatch(x["id"]):
+                    out.append(("session", x["id"]))
+        return out
 
     def echantillon(self, sha: str) -> bytes:
         return self._req("GET", f"/banc/echantillon/{sha}.zip", b"", ZIP_MAX)
+
+    def session(self, ident: str) -> bytes:
+        return self._req("GET", f"/banc/session/{ident}", b"", SESSION_MAX)
+
+    def catalogue(self) -> dict[str, str]:
+        v = self._json("/banc/catalogue", LISTE_MAX)
+        c = v.get("catalogue") if isinstance(v, dict) else None
+        return {n: s for n, s in (c if isinstance(c, dict) else {}).items()
+                if isinstance(n, str) and NOM_CHARGE.fullmatch(n) and ".." not in n
+                and isinstance(s, str) and SHA256.fullmatch(s)}
 
     def rapport(self, corps: bytes) -> None:
         self._req("POST", "/banc/rapport", corps, 64 * 1024)
@@ -161,9 +194,17 @@ def renvoyer(c: Chemins, t: Transport) -> int:
             continue
         r = _json(d / "rapport.json", {})
         ev = _json(d / "rapport.jsonl", None)
-        if not isinstance(r, dict) or not isinstance(ev, dict) or not SHA256.fullmatch(str(r.get("sha256"))):
+        if not isinstance(r, dict) or not isinstance(ev, dict):
             continue
-        t.rapport(rapport.enveloppe(r["sha256"], ev))
+        rj = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
+        if rj is not None:
+            if not SESSION.fullmatch(str(rj.get("session"))):
+                continue
+            t.rapport(rapport.enveloppe(None, ev, rapport.resume(d), session=rj["session"]))
+        elif SHA256.fullmatch(str(r.get("sha256"))):
+            t.rapport(rapport.enveloppe(r["sha256"], ev, rapport.resume(d)))
+        else:
+            continue
         (d / "envoye").touch()
         n += 1
     return n
@@ -180,8 +221,55 @@ def _ecrire_entrant(c: Chemins, sha: str, clair: bytes) -> Path:
     return p
 
 
+def _ecrire_0400(p: Path, b: bytes) -> None:
+    p.unlink(missing_ok=True)
+    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o400)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+
+
+def _vider(d: Path) -> None:
+    try:
+        for p in d.iterdir():
+            p.unlink(missing_ok=True)
+        d.rmdir()
+    except OSError:
+        pass
+
+
+def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path | None, int]:
+    """(session écrite dans entrants/, catalogue temporaire ou None, charges posées). Lève Refus/SessionInvalide."""
+    from . import rejeu as rj  # noqa: PLC0415
+    brut = t.session(ident)
+    d = c.passages.parent / "entrants"
+    d.mkdir(mode=0o700, exist_ok=True)
+    p = d / f"session-{ident}.jsonl"
+    _ecrire_0400(p, brut)
+    info = rj.lire_session(p)  # SessionInvalide si aucune commande
+    texte = "\n".join(x["commande"] for x in info["commandes"])
+    voulus = [(n, s) for n, s in t.catalogue().items() if n in texte][:CATALOGUE_TIRE_MAX]
+    if not voulus:
+        return p, None, 0
+    cat = d / f"catalogue-{ident}"
+    _vider(cat)
+    cat.mkdir(mode=0o700)
+    n = 0
+    for nom, sha in voulus:
+        try:
+            _, clair = zipae.lire(t.echantillon(sha))
+        except (Refus, zipae.ZipInvalide) as e:
+            log.info("charge %s du catalogue non tirée : %s", nom, str(e)[:100])
+            continue
+        if hashlib.sha256(clair).hexdigest() != sha:
+            continue
+        _ecrire_0400(cat / nom, clair)
+        n += 1
+    return p, cat, n
+
+
 def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
-    """Un tour de file : renvoi des rapports en attente, puis UN échantillon au plus. Rend un bilan."""
+    """Un tour de file : renvoi des rapports en attente, puis UN élément au plus (échantillon ou session rejouée).
+    Rend un bilan."""
     if passer is None:
         from .passage import passer  # noqa: PLC0415
     c.run.mkdir(parents=True, exist_ok=True)
@@ -194,9 +282,12 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
             return {"etat": "occupe"}
         bilan = {"etat": "vide", "renvoyes": renvoyer(c, t), "sha256": None}
         refuses = _refuses(c)
-        sha = next((s for s in t.file() if s not in refuses), None)
-        if sha is None:
+        el = next(((ty, i) for ty, i in t.file() if (i if ty == "echantillon" else "s-" + i) not in refuses), None)
+        if el is None:
             return bilan
+        if el[0] == "session":
+            return _tour_session(c, t, site, passer, el[1], dict(bilan, sha256=None, session=el[1]))
+        sha = el[1]
         bilan["sha256"] = sha
         z = t.echantillon(sha)
         try:
@@ -219,11 +310,40 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
         finally:
             entrant.unlink(missing_ok=True)
         ev = rapport.ecrire(Path(dossier), site)
-        t.rapport(rapport.enveloppe(sha, ev))
+        t.rapport(rapport.enveloppe(sha, ev, rapport.resume(Path(dossier))))
         (Path(dossier) / "envoye").touch()
         return dict(bilan, etat="passe", passage=Path(dossier).name)
     finally:
         os.close(fd)
+
+
+def _tour_session(c: Chemins, t: Transport, site: str, passer, ident: str, bilan: dict) -> dict:
+    from .rejeu import SessionInvalide  # noqa: PLC0415
+    cle = "s-" + ident
+    cat = None
+    entrant = c.passages.parent / "entrants" / f"session-{ident}.jsonl"
+    try:
+        try:
+            entrant, cat, n = _preparer_session(c, t, ident)
+        except SessionInvalide as e:
+            _refuser(c, cle, "session_invalide")
+            return dict(bilan, etat="refuse", raison=str(e)[:100])
+        bilan["catalogue"] = n
+        try:
+            dossier = passer(None, chemins=c, catalogue=cat, session=entrant)
+        except ErreurBanc as e:
+            if e.raison in ("arch_inconnue", "echantillon_taille", "echantillon_invalide"):
+                _refuser(c, cle, e.raison)
+                return dict(bilan, etat="refuse", raison=e.raison)
+            return dict(bilan, etat="reporte", raison=e.raison)
+    finally:
+        entrant.unlink(missing_ok=True)
+        if cat is not None:
+            _vider(cat)
+    ev = rapport.ecrire(Path(dossier), site)
+    t.rapport(rapport.enveloppe(None, ev, rapport.resume(Path(dossier)), session=ident))
+    (Path(dossier) / "envoye").touch()
+    return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
 def main() -> int:

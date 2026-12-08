@@ -23,7 +23,14 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/demandes
     # #4574 : file et rapports du banc simulateur (gk6 tire, cette box ne lui écrit jamais).
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/banc \
-      /var/lib/secubox-sas-analyse/banc/file /var/lib/secubox-sas-analyse/banc/rapports
+      /var/lib/secubox-sas-analyse/banc/file /var/lib/secubox-sas-analyse/banc/rapports \
+      /var/lib/secubox-sas-analyse/banc/sessions
+    # #4574 : analyseur automatique. Rattrapage UNIQUE de toutes les attaques archivées à la première installation
+    # de l'analyseur (pas encore d'état auto.json) : demande auditée, exécutée par le passage d'analyse, au fil de
+    # l'eau (file bornée). Jamais redemandé ensuite : secubox-sas-analysectl banc-rattrapage pour le refaire.
+    if [ ! -e /var/lib/secubox-sas-analyse/banc/auto.json ] && [ ! -e /var/lib/secubox-sas-analyse/banc/rattrapage ]; then
+      /usr/sbin/secubox-sas-analysectl banc-rattrapage >/dev/null 2>&1 || echo "secubox-sas-analyse : rattrapage du banc non demandé" >&2
+    fi
     chown root:secubox-sas-analyse /etc/secubox/sas-analyse.toml
     chmod 0640 /etc/secubox/sas-analyse.toml
     # Emplacements des clés, créés VIDES seulement s'ils manquent (jamais lus ni réécrits ici) : systemd refuse

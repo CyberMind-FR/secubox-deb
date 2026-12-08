@@ -68,10 +68,13 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 | `GET /archives/<sha256>.zip` | `require_jwt` | binaire + `RAPPORT.md` (fiche de suivi), zip AES « infected » (#4519) |
 | `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
 | `POST /banc/mettre-en-file` | `require_jwt` | met en file du banc un échantillon connu `{sha256}`, en-tête `X-SBX-Geste: 1`, audité (#4574) |
-| `GET /banc/file` | compte de service `sas-banc` | empreintes en attente, la plus ancienne d'abord (#4574) |
-| `GET /banc/echantillon/<sha256>.zip` | compte de service `sas-banc` | zip AES « infected » d'un échantillon EN FILE (404 sinon) (#4574) |
-| `POST /banc/rapport` | compte de service `sas-banc` | `{echantillon, evenement}` : `banc_rapport` scellé, `origine` `banc-zip/1` ; validé (422 sinon), rangé, retiré de la file, audité (#4574) |
-| `GET /banc/rapports/<sha256>` | `require_jwt` | rapport reçu du banc ; `/resultats` porte `banc` (`en_file` ou `rapport` + lien) par empreinte (#4574) |
+| `GET /banc/file` | compte de service `sas-banc` | éléments en attente `[{type: echantillon\|session, id}]`, le plus ancien d'abord (#4574) |
+| `GET /banc/echantillon/<sha256>.zip` | compte de service `sas-banc` | zip AES « infected » d'un échantillon EN FILE, ou d'une charge du catalogue tant qu'une session est en file (404 sinon) (#4574) |
+| `GET /banc/session/<id>` | compte de service `sas-banc` | session RÉDUITE (début + commandes ; ni adresse, ni identifiants, ni réponses) d'une session EN FILE (#4574) |
+| `GET /banc/catalogue` | compte de service `sas-banc` | charges collectées : nom de fichier (fin de l'URL) → sha256 (#4574) |
+| `POST /banc/rapport` | compte de service `sas-banc` | `{echantillon\|session, evenement[, resume]}` : `banc_rapport` scellé, `origine` `banc-zip/1` ; `resume` = décomptes entiers `contacts`, `c2`, `catalogue`, `sortie_octets`, `etapes` (hors sceau) ; validé (422 sinon), rangé avec le site d'origine, retiré de la file, audité (#4574) |
+| `GET /banc/rapports/<sha256\|s-<id>>` | `require_jwt` | rapport reçu du banc ; `/resultats` porte `banc` (`en_file` ou `rapport` + résumé + lien) par empreinte (#4574) |
+| `GET /banc/auto` | `require_jwt` | analyseur automatique : file, curseur, rattrapage, derniers rapports de sessions rejouées (#4574) |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
 
@@ -133,14 +136,35 @@ verdict relaye, puits, refuse), `charges` `[{sha256, evid, url_assainie}]`. List
 ## Banc simulateur : file tirée par le banc (#4574)
 
 Modèle TIRÉ : le banc (gk6) initie tout, cette box ne lui écrit jamais. Mise en file par geste d'administrateur
-seulement (aucune mise en file automatique). Les trois routes du compte de service Ed25519 `sas-banc` (méthode +
+ET par l'analyseur automatique (ci-dessous). Les trois routes du compte de service Ed25519 `sas-banc` (méthode +
 chemin exact, trois routes fermées par `secubox_core.compte_service.ROUTES_PERMISES`, jeton à usage unique, audience =
 cette box) sont publiées sur l'écouteur maillé :8799 de l'annuaire (`/etc/nginx/secubox-mesh.d/sas-analyse.conf`,
 10.10.0.0/24). Corps du rapport ≤ 16 Kio (garde commune, non assouplie) : l'événement seul ; le zip complet du passage
 reste sur le banc (son SHA-256 est dans `origine.empreinte`). La réponse (zip d'échantillon) n'est bornée ni par la
 garde ni par nginx (`proxy_buffering off`).
 
-Stockage : `/var/lib/secubox-sas-analyse/banc/file/<sha256>` (vide), `banc/rapports/<sha256>.json`.
+Stockage : `/var/lib/secubox-sas-analyse/banc/file/<sha256>` ou `s-<id>` (vide = manuel, `auto` = automatique), `banc/sessions/<id>.jsonl`, `banc/rapports/<clé>.json` et `<clé>.resume.json`, `banc/auto.json`.
+
+### Analyseur automatique (`sas_analyse/banc_auto.py`, actif par défaut)
+
+À chaque passage de `sbx-sas-analyse` (utilisateur dédié), la file est rechargée sans geste avec :
+- chaque échantillon collecté de type ELF ou script (local ou remonté d'un site, #4489), le plus ancien d'abord ;
+- chaque session du sas avec commandes : locales (`/var/lib/secubox-sas-telnet/capture/sessions`, curseur) et
+  remontées des sites (`/data/secubox/sas/sites/<site>/sessions`, ensemble des sessions examinées par site). Copie
+  RÉDUITE dans `banc/sessions/<id>.jsonl` : début (+ site) et commandes seulement.
+
+Bornes : `banc_auto_en_file` (20) éléments automatiques en file, rechargée à mesure que le banc consomme ; élément
+automatique non traité retiré après `banc_auto_expiration_h` (48 h, audité). Dédoublonnage : rapport déjà reçu jamais
+redemandé ; scripts de commandes identiques (même robot) passés une seule fois. Audit de chaque mise en file
+(`sas_banc_mise_en_file_auto`, avec le site) ; audit impossible = rien en file. `banc_auto = false` : seule la mise
+en file manuelle reste. Le site d'origine est gardé par CETTE box (`banc/auto.json`, `origines`) et rangé avec le
+rapport (`<clé>.resume.json`), jamais pris du banc. Résumé rattaché à `<sha256>.json` (`banc`) et aux campagnes
+(`campagnes.json`, `banc` : passages, issues, contacts, c2, catalogue) ; affiché dans la vue Captures.
+
+Rattrapage de TOUTES les attaques archivées : `secubox-sas-analysectl banc-rattrapage` (root, audité
+`banc-rattrapage`) ; fait une fois automatiquement par le postinst à la montée de version (tant que `banc/auto.json`
+n'existe pas). Exécuté par le passage d'analyse, de la plus ancienne à la plus récente, au rythme de la file bornée ;
+fin auditée (`sas_banc_rattrapage_fin`).
 
 Autoriser la clé publique du banc (root, sur cette box ; clé imprimée par `secubox-sas-bancctl cle-file` sur gk6) :
 `secubox-sas-analysectl banc-autoriser banc.pub` (ou `-` pour l'entrée standard). Le ctl lit 4 Kio au plus, refuse

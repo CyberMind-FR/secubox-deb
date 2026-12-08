@@ -1,3 +1,14 @@
+secubox-sas-banc (0.6.0-1~trixie1) trixie; urgency=medium
+
+  * Analyseur automatique : la file tirée de la box d'analyse porte des échantillons ET des sessions du sas. Une
+    session est rejouée (passer(None, session=…)) avec un catalogue temporaire des charges déjà collectées dont le
+    nom paraît dans ses commandes (GET /banc/catalogue, zips revérifiés par empreinte, 20 au plus), puis le rapport
+    part en {session, evenement, resume}. Résumé de décomptes (contacts, c2, catalogue, sortie_octets, etapes) joint
+    à chaque rapport. Un élément par tour, liste de refus locale, renvoi des rapports non acceptés inchangés.
+    Depends : secubox-core (>= 1.8.61) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:53:15 +0100
+
 secubox-sas-banc (0.5.1-1~trixie1) trixie; urgency=medium
 
   * Rejeu sur gk6 (#4574) : la routine « tueuse de concurrents » du chargeur
