@@ -221,5 +221,11 @@
  "dmz.b.reexaminer": "Reexaminar",
  "dmz.conf.reexaminer": "¿Reexaminar «{nom}» ahora? Motivo del rechazo: {motif}. El nombre vuelve a candidato y se reintentan enseguida el control DNS y el certificado; el gesto se escribe en audit.log.",
  "dmz.reex.prochaine": "próximo intento automático: {date}",
- "dmz.ev.reexamen": "Nombre reexaminado"
+ "dmz.ev.reexamen": "Nombre reexaminado",
+ "dmz.b.modifier": "Modificar",
+ "dmz.edit.titre0": "Modificar una redirección",
+ "dmz.edit.titre": "Modificar «{id}» ({type})",
+ "dmz.edit.verifier": "Verificar y guardar",
+ "dmz.edit.note": "El tipo no se puede cambiar (eliminar y añadir de nuevo). Se conservan el estado (activa o cortada) y el ámbito; el controlador revalida toda la configuración, se guarda la anterior (retroceso) y la acción se escribe en audit.log.",
+ "dmz.conf.editer": "¿Modificar «{id}»? Se conservan su tipo, su estado (activa o cortada) y su ámbito; la configuración se revalida entera (versión anterior guardada), los valores anteriores y posteriores se escriben en audit.log y se aplica."
 }

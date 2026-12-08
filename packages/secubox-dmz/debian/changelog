@@ -1,3 +1,15 @@
+secubox-dmz (0.4.2-1~trixie1) trixie; urgency=medium
+
+  * Geste « editer » (POST /api/v1/dmz/modifier, require_jwt, modèle Geste) : modifier une redirection existante
+    (description, destination, port, port_destination, ports, noms, protocole, cible, verifier_certificat, selon son
+    type). `secubox-dmzctl modifier` : double tampon (ombre, validation de tout le réglage, copie, remplacement
+    atomique), état (active ou coupée), portée et type gardés, champs revalidés comme à l'ajout, id inconnu et entrée
+    web refusés, audit dmz_modifie avec champs_avant et champs_apres (seulement les champs changés). Page : bouton
+    « Modifier » par redirection et formulaire prérempli (champs du type) ; catalogues en-US, de-DE, es-ES, it-IT
+    (ref #4597).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:30:00 +0100
+
 secubox-dmz (0.4.1-1~trixie1) trixie; urgency=medium
 
   * Verbe `secubox-dmzctl reexaminer <acteur> <nom>` : un nom refusé (DNS corrigé depuis) repasse en candidat sans

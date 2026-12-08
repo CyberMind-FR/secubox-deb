@@ -9,7 +9,7 @@
   DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/dmz/releve (require_lecture), relevé du ctl toutes les 60 s (compteurs
   nftables, sondes TCP des destinations, certificats, journal des menaces du WAF et d'AuthWatch, audit.log).
   Gestes (administrateur réel, require_jwt, confirmés dans la page) : POST /api/v1/dmz/modifier, POST /api/v1/dmz/reexaminer
-  {geste: ajouter|activer|couper|mode} (ajouter : nom, http_port ou dnat ; redirection PAR NOM #4495 : noms DNS →
+  {geste: ajouter|editer|activer|couper|mode} (ajouter : nom, http_port ou dnat ; redirection PAR NOM #4495 : noms DNS →
   cible sur un port source partagé, état DNS et certificat par nom) et POST /api/v1/dmz/revenir. Le ctl modifie le réglage par double tampon et
   audite ; secubox-dmz-appliquer applique. Aucune adresse de client affichée. Mesure absente = « — », jamais 0.
   Traduction (bêta 3) : /shared/i18n.js, catalogues /dmz/i18n/<langue>.json, français source (#4495).
@@ -122,6 +122,21 @@
     <div class="actions"><button class="prim" type="submit" data-i18n="dmz.f.verifier">Vérifier puis ajouter</button><button type="button" id="aAnnuler" data-i18n="dmz.b.annuler">Annuler</button></div>
     <div class="note" id="nNom" style="grid-column:1/-1" data-i18n="dmz.f.note_nom">Par nom : plusieurs redirections peuvent partager un même port source, le nom demandé (Host, SNI) choisit la cible ; un nom inconnu sur ce port est refusé. Chaque nom a sa route WAF ; en HTTPS, son certificat Let's Encrypt est demandé seulement quand son DNS A pointe vers l'IP publique de la box. Ports interdits : ceux déjà pris (courrier, 23, 8080, administration).</div>
     <div class="note" style="grid-column:1/-1" data-i18n="dmz.f.note_coupee">La redirection ajoutée arrive coupée : le réglage entier est revalidé par le contrôleur, l'ancien gardé (retour arrière), le geste écrit dans audit.log. Activez-la ensuite depuis son panneau.</div>
+  </form>
+  <form class="pan ajout" id="fEdit" hidden autocomplete="off">
+    <div style="grid-column:1/-1"><b id="eTitre" data-i18n="dmz.edit.titre0">Modifier une redirection</b></div>
+    <label id="eLNoms"><span data-i18n="dmz.f.noms">Nom(s) DNS</span><input id="eNoms" autocapitalize="off" spellcheck="false"></label>
+    <label id="eLProto"><span data-i18n="dmz.f.proto">Protocole du port source</span><select id="eProto"><option value="https" data-i18n="dmz.f.proto.https">HTTPS (TLS 1.3, tri par SNI)</option><option value="http" data-i18n="dmz.f.proto.http">HTTP (tri par Host)</option></select></label>
+    <label id="eLPortSrc"><span data-i18n="dmz.f.port_source">Port source</span><input id="ePortSrc" inputmode="numeric"></label>
+    <label id="eLCible"><span data-i18n="dmz.f.cible">Cible</span><input id="eCible" autocapitalize="off" spellcheck="false"></label>
+    <label id="eLVerif"><span><input type="checkbox" id="eVerif" style="min-height:0"> <span data-i18n="dmz.f.verif">vérifier le certificat de la cible</span></span></label>
+    <label id="eLPorts"><span data-i18n="dmz.f.ports">Port(s) externe(s)</span><input id="ePorts" inputmode="numeric"></label>
+    <label id="eLPort"><span data-i18n="dmz.f.port_source">Port source</span><input id="ePort" inputmode="numeric"></label>
+    <label id="eLDest"><span data-i18n="dmz.f.dest">Destination (machine du site)</span><input id="eDest" inputmode="decimal"></label>
+    <label id="eLPortDest"><span data-i18n="dmz.f.port_dest">Port de destination</span><input id="ePortDest" inputmode="numeric"></label>
+    <label><span data-i18n="dmz.f.desc">Description</span><input id="eDesc" maxlength="200"></label>
+    <div class="actions"><button class="prim" type="submit" data-i18n="dmz.edit.verifier">Vérifier puis enregistrer</button><button type="button" id="eAnnuler" data-i18n="dmz.b.annuler">Annuler</button></div>
+    <div class="note" style="grid-column:1/-1" data-i18n="dmz.edit.note">Le type ne se change pas (supprimer puis ajouter). L'état (active ou coupée) et la portée sont conservés ; le réglage entier est revalidé par le contrôleur, l'ancien gardé (retour arrière), le geste écrit dans audit.log.</div>
   </form>
   <div class="conf" id="confirmation" hidden role="dialog" aria-live="polite">
     <div id="confTexte"></div>
@@ -268,12 +283,16 @@
         add(h('td'),h('span','pas '+(web?'p-cyan':'p-orange'),tls?T("dmz.prot.tls","TLS 1.3 + WAF"):web?T("dmz.prot.haproxy","HAProxy + WAF"):T("dmz.prot.parefeu","Pare-feu + débit")),r.type==='nom'?h('span','sous',T("dmz.prot.par_nom","par nom")):null),
         add(h('td','mono',nb(trafic)),h('span','sous',web?T("dmz.redir.ev_waf","événements WAF 24 h"):T("dmz.redir.connexions","connexions"))),
         add(h('td','mono',nb(coupes)),h('span','sous',web?T("dmz.redir.commun","commun aux ports web"):'')),
-        h('td',so[1],so[0]),h('td',r.actif?'c-vert':'c-doux',r.actif?T("dmz.oui","Oui"):T("dmz.coupee","Coupée")));
+        h('td',so[1],so[0]),etatCell(r,admin&&d.reglage_valide));
       function choisir(){ETAT.sel=r.id;rendre();}
       tr.addEventListener('click',choisir);tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
       tb.appendChild(tr);});
     selection(d,admin);portsSource(d);certificats(d,admin);gardes(d,admin);evenements(d);hauteur();
   }
+  function etatCell(r,peutEditer){var td=h('td',r.actif?'c-vert':'c-doux',r.actif?T("dmz.oui","Oui"):T("dmz.coupee","Coupée"));
+    if(peutEditer&&r.type!=='web'){var b=h('button','bModifier',T("dmz.b.modifier","Modifier"));b.type='button';b.style.marginLeft='8px';
+      b.addEventListener('click',function(e){e.stopPropagation();ouvrirEdition(r);});td.appendChild(b);}
+    return td;}
   function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return T("dmz.aucun","aucun");
     var N={banned:T("dmz.act.banned","bannis"),detect:T("dmz.act.detect","détectés"),warning:T("dmz.act.warning","avertis"),block:T("dmz.act.block","bloqués"),ia:T("dmz.act.ia","robots IA")};
     return k.sort(function(x,y){return a[y]-a[x];}).slice(0,3).map(function(x){return a[x]+' '+(N[x]||x);}).join(' · ');}
@@ -392,7 +411,7 @@
       .then(function(r){return r.json().catch(function(){return {};}).then(function(j){
         // `message` : texte de l'API dans la langue de la page (lot G) ; sinon `detail` (français).
         if(!r.ok){erreur(T("dmz.err.refuse","Refusé : {motif}",{motif:typeof j.message==='string'?j.message:typeof j.detail==='string'?j.detail:r.status}));return;}
-        el('fAjout').hidden=true;ETAT.saisie=false;erreur('');el('bErreur').hidden=true;
+        el('fAjout').hidden=true;el('fEdit').hidden=true;ETAT.edit=null;ETAT.saisie=false;erreur('');el('bErreur').hidden=true;
         setTimeout(charger,4000);});})
       .catch(function(){erreur(T("dmz.err.geste","API injoignable : geste non envoyé."));});});
   el('bAjouter').addEventListener('click',function(){el('fAjout').hidden=false;ETAT.saisie=true;el('aId').focus();hauteur();});
@@ -424,6 +443,34 @@
     else c.ports=ports;
     var v={id:c.id,ports:ports.join(', '),dest:c.destination+(c.port_destination?':'+c.port_destination:'')};
     confirmer(type==='dnat'?T("dmz.conf.ajouter_dnat","Ajouter « {id} » : {ports} → {dest} (transfert) ? Elle arrive coupée.",v):T("dmz.conf.ajouter_web","Ajouter « {id} » : {ports} → {dest} (web + WAF) ? Elle arrive coupée.",v),c);});
+  // Modifier une redirection existante (#4597) : formulaire prérempli, champs du seul type ; le type ne change pas.
+  function ouvrirEdition(r){var t=r.type,nom=t==='nom',web=t==='http_port',dn=t==='dnat';ETAT.edit=r;ETAT.saisie=true;el('fAjout').hidden=true;
+    ['eLNoms','eLProto','eLPortSrc','eLCible'].forEach(function(i){el(i).hidden=!nom;});
+    el('eLPort').hidden=!web;el('eLPortDest').hidden=!web;el('eLPorts').hidden=!dn;el('eLDest').hidden=nom;
+    el('eTitre').textContent=T("dmz.edit.titre","Modifier « {id} » ({type})",{id:r.id,type:t});
+    el('eNoms').value=(r.noms||[]).join(', ');el('eProto').value=r.protocole||'https';el('ePortSrc').value=nom?String(r.port||''):'';
+    el('eCible').value=r.cible||'';el('eVerif').checked=r.verifier_certificat!==false;
+    el('ePorts').value=(r.ports||[]).join(', ');el('ePort').value=web?String(r.port||''):'';el('eDest').value=r.destination||'';
+    el('ePortDest').value=web&&r.port_destination?String(r.port_destination):'';el('eDesc').value=r.description||'';
+    majVerifEdit();el('fEdit').hidden=false;el('eDesc').focus();hauteur();}
+  function majVerifEdit(){el('eLVerif').hidden=!(ETAT.edit&&ETAT.edit.type==='nom'&&/^https:/i.test(el('eCible').value.trim()));hauteur();}
+  el('eCible').addEventListener('input',majVerifEdit);
+  el('eAnnuler').addEventListener('click',function(){el('fEdit').hidden=true;ETAT.edit=null;ETAT.saisie=false;hauteur();});
+  function portOk(p){return p>=1&&p<=65535&&Math.floor(p)===p;}
+  el('fEdit').addEventListener('submit',function(e){e.preventDefault();var r=ETAT.edit;if(!r)return;
+    var c={geste:'editer',id:r.id,description:el('eDesc').value.trim()};
+    if(r.type==='nom'){var noms=el('eNoms').value.toLowerCase().split(/[ ,;]+/).filter(Boolean),proto=el('eProto').value,ps=el('ePortSrc').value.trim(),cible=el('eCible').value.trim();
+      if(!noms.length||noms.some(function(n){return !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(n);})){erreur(T("dmz.err.noms","Nom(s) DNS invalide(s)."));return;}
+      if(!/^https?:\/\/[0-9.]{7,15}(:[0-9]{1,5})?\/?$/.test(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port]."));return;}
+      var port=ps?Number(ps):(proto==='https'?443:80);if(!portOk(port)){erreur(T("dmz.err.port_source","Port source invalide."));return;}
+      c.noms=noms;c.protocole=proto;c.port=port;c.cible=cible;if(/^https:/.test(cible))c.verifier_certificat=el('eVerif').checked;}
+    else{var dest=el('eDest').value.trim();if(!dest){erreur(T("dmz.err.dest","Destination requise."));return;}c.destination=dest;
+      if(r.type==='dnat'){var ports=el('ePorts').value.split(/[ ,;]+/).filter(Boolean).map(Number);
+        if(!ports.length||!ports.every(portOk)){erreur(T("dmz.err.ports","Port(s) externe(s) invalide(s)."));return;}c.ports=ports;}
+      else{var p1=Number(el('ePort').value),p2=Number(el('ePortDest').value||el('ePort').value);
+        if(!portOk(p1)||!portOk(p2)){erreur(T("dmz.err.port_source","Port source invalide."));return;}c.port=p1;c.port_destination=p2;}}
+    erreur('');
+    confirmer(T("dmz.conf.editer","Modifier « {id} » ? Son type, son état (active ou coupée) et sa portée sont conservés ; le réglage est revalidé en entier (version précédente gardée), les valeurs avant et après écrites dans audit.log, puis appliqué.",{id:r.id}),c);});
   el('bRafraichir').addEventListener('click',function(){charger();});
 
   function demo(){var t=Math.floor(Date.now()/1000),hs=[];for(var i=0;i<24;i++)hs.push(i%5===0?null:(i*7)%13);

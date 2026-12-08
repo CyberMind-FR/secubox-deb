@@ -12,5 +12,7 @@
  "dmz.port_requis": "port obbligatorio",
  "dmz.ports_requis": "ports obbligatorio",
  "dmz.note_applique": "impostazioni sostituite; applicate da secubox-dmz-appliquer (alcuni secondi)",
- "dmz.note_reexamen": "nome riportato a candidato; esame avviato (alcuni secondi)"
+ "dmz.note_reexamen": "nome riportato a candidato; esame avviato (alcuni secondi)",
+ "dmz.editer_hors_champ": "tipo, modalità e ambito non si cambiano con «editer»",
+ "dmz.editer_champ_requis": "almeno un campo da modificare"
 }

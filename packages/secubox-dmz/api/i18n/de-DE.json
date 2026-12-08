@@ -12,5 +12,7 @@
  "dmz.port_requis": "port erforderlich",
  "dmz.ports_requis": "ports erforderlich",
  "dmz.note_applique": "Einstellungen ersetzt; angewendet durch secubox-dmz-appliquer (einige Sekunden)",
- "dmz.note_reexamen": "Name wieder Kandidat; Prüfung gestartet (einige Sekunden)"
+ "dmz.note_reexamen": "Name wieder Kandidat; Prüfung gestartet (einige Sekunden)",
+ "dmz.editer_hors_champ": "Typ, Modus und Geltungsbereich lassen sich nicht über „editer“ ändern",
+ "dmz.editer_champ_requis": "mindestens ein zu änderndes Feld"
 }

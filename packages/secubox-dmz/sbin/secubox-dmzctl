@@ -1624,10 +1624,120 @@ def _toml_chaine(v: str) -> str:
     return json.dumps(v, ensure_ascii=False)
 
 
+CHAMPS_EDITABLES = {
+    "nom": ("description", "noms", "protocole", "port", "cible", "verifier_certificat"),
+    "http_port": ("description", "destination", "port", "port_destination"),
+    "dnat": ("description", "destination", "ports"),
+}
+TOUS_CHAMPS_EDITABLES = ("description", "destination", "port", "port_destination", "ports", "noms", "protocole",
+                         "cible", "verifier_certificat")
+
+
+def _supprimer_cle(lignes: list[str], debut: int, fin: int, cle: str) -> None:
+    i = _cle_dans(lignes, debut, fin, cle)
+    if i is not None:
+        del lignes[i]
+
+
+def editer_redirection(texte: str, geste: dict) -> tuple[str, dict, dict]:
+    """Geste « editer » (#4597) : champs d'une redirection existante ; son type, son état (actif) et sa portée sont
+    gardés. Mêmes contrôles par type que « ajouter » ; la validation complète du réglage suit. Rend (texte, avant,
+    apres) : seulement les champs réellement changés (le réglage ne porte aucun secret)."""
+    rid = str(geste.get("id", ""))
+    if not ID_RE.fullmatch(rid):
+        raise Erreur("id de redirection invalide")
+    try:
+        courant = next((x for x in tomllib.loads(texte).get("redirection", []) if isinstance(x, dict)
+                        and x.get("id") == rid), None)
+    except tomllib.TOMLDecodeError as e:
+        raise Erreur(f"réglage illisible ({e})") from e
+    if courant is None:
+        raise Erreur(f"redirection « {rid} » absente du réglage")
+    sorte = courant.get("type")
+    if sorte not in CHAMPS_EDITABLES:
+        raise Erreur("cette redirection (entrée web) se règle dans le fichier, pas depuis la page")
+    if "type" in geste and geste["type"] != sorte:
+        raise Erreur("le type d'une redirection ne se change pas : la supprimer et en ajouter une autre")
+    fournis = [k for k in TOUS_CHAMPS_EDITABLES if k in geste]
+    if not fournis:
+        raise Erreur("editer : au moins un champ à modifier (description, destination, port, ports, noms, protocole, "
+                     "cible, verifier_certificat)")
+    hors = [k for k in fournis if k not in CHAMPS_EDITABLES[sorte]]
+    if hors:
+        raise Erreur(f"champ non modifiable sur une redirection « {sorte} » : {', '.join(hors)}")
+    lignes = texte.splitlines()
+    pose: dict[str, object] = {}                       # clé -> valeur Python validée
+    if "description" in geste:
+        pose["description"] = re.sub(r"[\x00-\x1f\x7f]", " ", str(geste["description"]))[:200]
+    if "destination" in geste:
+        pose["destination"] = _ipv4(geste["destination"], "destination")
+    if sorte == "http_port":
+        if "port" in geste:
+            pose["port"] = _port(geste["port"], "port")
+        if "port_destination" in geste:
+            pose["port_destination"] = _port(geste["port_destination"], "port_destination", False)
+    elif sorte == "dnat":
+        if "ports" in geste:
+            ports = geste["ports"]
+            if not isinstance(ports, list) or not 1 <= len(ports) <= 16:
+                raise Erreur("ports : 1 à 16 ports")
+            pose["ports"] = [_port(p, "ports") for p in ports]
+    else:
+        if "noms" in geste:
+            noms = geste["noms"]
+            if (not isinstance(noms, list) or not 1 <= len(noms) <= NOMS_MAX
+                    or not all(isinstance(n, str) and nom_valide(n.lower()) for n in noms)):
+                raise Erreur(f"noms : 1 à {NOMS_MAX} noms DNS")
+            pose["noms"] = [n.lower() for n in noms]
+        proto_ancien = courant.get("protocole", "https")
+        proto = geste.get("protocole", proto_ancien)
+        if proto not in ("http", "https"):
+            raise Erreur("protocole : http ou https")
+        if "protocole" in geste:
+            pose["protocole"] = proto
+        if "port" in geste:
+            pose["port"] = _port(geste["port"], "port")
+        elif proto != proto_ancien and courant.get("port") in (None, 80, 443):
+            pose["port"] = 443 if proto == "https" else 80      # port par défaut de l'ancien protocole : suit le nouveau
+        sch = _cible(courant.get("cible", ""), "cible")[0]
+        if "cible" in geste:
+            sch, ip, pd = _cible(geste["cible"], "cible")
+            pose["cible"] = f"{sch}://{ip}:{pd}"
+        if "verifier_certificat" in geste:
+            if not isinstance(geste["verifier_certificat"], bool):
+                raise Erreur("verifier_certificat : true ou false")
+            if sch != "https" and geste["verifier_certificat"]:
+                raise Erreur("verifier_certificat n'a de sens qu'avec une cible https")
+            if sch == "https":
+                pose["verifier_certificat"] = geste["verifier_certificat"]
+    avant, apres = {}, {}
+    for cle, val in pose.items():
+        if courant.get(cle) != val:
+            avant[cle], apres[cle] = courant.get(cle), val
+    for cle, val in apres.items():
+        if isinstance(val, bool):
+            lit = "true" if val else "false"
+        elif isinstance(val, list):
+            lit = "[" + ", ".join(_toml_chaine(x) if isinstance(x, str) else str(x) for x in val) + "]"
+        else:
+            lit = _toml_chaine(val) if isinstance(val, str) else str(val)
+        d, f = _bloc_redirection(lignes, rid)
+        _poser_cle(lignes, d, f, cle, lit)
+    if sorte == "nom" and "cible" in apres and not str(apres["cible"]).startswith("https:"):
+        # Cible passée en http : une vérification de certificat n'a plus de sens, la clé est retirée.
+        if courant.get("verifier_certificat") is not None:
+            avant["verifier_certificat"], apres["verifier_certificat"] = courant["verifier_certificat"], None
+        d, f = _bloc_redirection(lignes, rid)
+        _supprimer_cle(lignes, d, f, "verifier_certificat")
+    return "\n".join(lignes) + "\n", avant, apres
+
+
 def appliquer_geste(texte: str, geste: dict) -> str:
     """Texte du réglage après le geste. Lève Erreur si le geste est invalide ; la validation complète suit."""
     lignes = texte.splitlines()
     nature = geste.get("geste")
+    if nature == "editer":
+        return editer_redirection(texte, geste)[0]
     if nature in ("activer", "couper"):
         rid = str(geste.get("id", ""))
         if not ID_RE.fullmatch(rid):
@@ -1695,7 +1805,7 @@ def appliquer_geste(texte: str, geste: dict) -> str:
         bloc.append("actif = false")
         lignes += bloc
     else:
-        raise Erreur("geste inconnu : ajouter, activer, couper, mode ou portee")
+        raise Erreur("geste inconnu : ajouter, editer, activer, couper, mode ou portee")
     return "\n".join(lignes) + "\n"
 
 
@@ -1741,10 +1851,15 @@ def cmd_modifier(argv: list[str]) -> int:
         raise Erreur("geste : JSON attendu") from e
     if not isinstance(geste, dict):
         raise Erreur("geste : objet attendu")
-    nouveau = appliquer_geste(CONF.read_text(encoding="utf-8"), geste)
+    extra: dict = {}
+    if geste.get("geste") == "editer":
+        nouveau, avant_c, apres_c = editer_redirection(CONF.read_text(encoding="utf-8"), geste)
+        extra = {"champs_avant": avant_c, "champs_apres": apres_c}
+    else:
+        nouveau = appliquer_geste(CONF.read_text(encoding="utf-8"), geste)
     _remplacer_reglage(nouveau, acteur, "dmz_modifie", geste=str(geste.get("geste")),
                        id=str(geste.get("id", ""))[:40], mode=str(geste.get("mode", ""))[:12],
-                       portee=geste["portee"] if geste.get("geste") == "portee" else None)
+                       portee=geste["portee"] if geste.get("geste") == "portee" else None, **extra)
     log(f"réglage modifié ({geste.get('geste')}) par {acteur} ; application par secubox-dmz-appliquer.path")
     print(json.dumps({"ok": True}))
     return 0

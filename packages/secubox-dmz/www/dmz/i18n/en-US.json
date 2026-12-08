@@ -221,5 +221,11 @@
  "dmz.b.reexaminer": "Re-examine",
  "dmz.conf.reexaminer": "Re-examine “{nom}” now? Refusal reason: {motif}. The name goes back to candidate and the DNS check, then the certificate, are retried right away; the action is written to audit.log.",
  "dmz.reex.prochaine": "next automatic attempt: {date}",
- "dmz.ev.reexamen": "Name re-examined"
+ "dmz.ev.reexamen": "Name re-examined",
+ "dmz.b.modifier": "Edit",
+ "dmz.edit.titre0": "Edit a redirect",
+ "dmz.edit.titre": "Edit “{id}” ({type})",
+ "dmz.edit.verifier": "Verify then save",
+ "dmz.edit.note": "The type cannot be changed (delete, then add). The state (active or cut) and the scope are kept; the whole setting is revalidated by the controller, the previous one kept (rollback), and the action written to audit.log.",
+ "dmz.conf.editer": "Edit “{id}”? Its type, state (active or cut) and scope are kept; the whole setting is revalidated (previous version kept), the values before and after written to audit.log, then applied."
 }
