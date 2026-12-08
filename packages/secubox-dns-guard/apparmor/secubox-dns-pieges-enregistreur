@@ -9,7 +9,7 @@
 
 #include <tunables/global>
 
-/usr/sbin/secubox-dns-pieges-enregistreur {
+/usr/sbin/secubox-dns-pieges-enregistreur flags=(attach_disconnected) {
   #include <abstractions/base>
   #include <abstractions/python>
   #include <abstractions/nameservice>

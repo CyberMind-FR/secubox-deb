@@ -9,7 +9,7 @@
 
 #include <tunables/global>
 
-/usr/sbin/secubox-dns-pieges {
+/usr/sbin/secubox-dns-pieges flags=(attach_disconnected) {
   #include <abstractions/base>
   #include <abstractions/python>
   #include <abstractions/nameservice>
@@ -30,7 +30,10 @@
   /var/lib/secubox-dns-pieges/etat.json rw,
   /var/lib/secubox-dns-pieges/.etat.json.* rw,
   /var/lib/secubox-dns-pieges/.nft-* rw,
-  /var/lib/secubox-dns-listes/verrou rk,
+  /var/lib/secubox-dns-listes/verrou rwk,   # flock pris en écriture (même verrou que les listes DNS)
+  /dev/null rw,
+  /var/log/secubox/audit.log r,
+  deny /usr/lib/secubox/dns-guard/api/__pycache__/** w,
   /var/log/secubox/audit.log w,
 
   /etc/unbound/** r,
