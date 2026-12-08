@@ -451,6 +451,10 @@
    "espace": "services",
    "objet": "SERVICE"
   },
+  "sas-banc": {
+   "espace": "surveillance",
+   "objet": null
+  },
   "sbxid": {
    "espace": "identite",
    "objet": "USER"

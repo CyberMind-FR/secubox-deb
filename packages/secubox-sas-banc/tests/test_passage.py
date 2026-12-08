@@ -127,6 +127,8 @@ def test_passage_nominal_invite_qemu_strace(banc):
     assert all(a["cmd"] == "sudo" for a in banc.appels())
     assert (dossier / "strace.txt").read_text().startswith("123 open")
     assert not banc.c.passage_courant.exists()
+    dep = json.loads((dossier / "depart.json").read_text())
+    assert dep["type"] == "echantillon" and dep["duree"] == 90 and "commandes" not in dep
 
 
 def test_clone_orphelin_nettoye_au_demarrage(banc):

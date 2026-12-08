@@ -9,17 +9,31 @@
   GET  /passages/{id}.zip    passage-<id>.zip complet, AES « infected » (require_jwt)
   POST /passer               demande un tour de file maintenant (require_jwt, en-tête X-SBX-Geste: 1) : l'API ne
                              lance rien elle-même, elle dépose /run/secubox-sas-banc/demande-file (unité .path).
+
+Page « Labo d'analyses » /sas-banc/ (0.7.0) :
+  GET  /passages/en-cours           passage en cours (identifiant, début, durée, échéance, commandes prévues masquées)
+  GET  /passages/{id}/analyse       groupes de contacts et de flux c2, fichiers, sortie, scénario du rejeu (masqués)
+  GET  /passages/{id}/direct        suite de strace.txt et sortie.txt depuis un décalage (64 Kio au plus par flux et par
+                                    appel, lignes complètes seulement), groupes c2 du puits : lecture bornée par sondage,
+                                    pas de flux SSE (aucune connexion longue à tenir à travers HAProxy, sbxwaf et nginx)
+  GET  /passages/{id}/flux.pcap     capture brute (require_jwt : elle porte les adresses)
+Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
+des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import time
+from datetime import datetime
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 
 from secubox_core.auth import require_jwt, require_lecture
+
+from sas_banc.contacts import lire_c2_groupes
 
 app = FastAPI(title="secubox-sas-banc", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -27,7 +41,21 @@ PASSAGES = Path(os.environ.get("SBX_SAS_BANC_PASSAGES", "/var/lib/secubox-sas-ba
 RUN = Path(os.environ.get("SBX_SAS_BANC_RUN", "/run/secubox-sas-banc"))
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 ZIP_MAX = 96 << 20
+PCAP_MAX = 16 << 20
 LISTE_MAX = 500
+RAPPORT_MAX = 8 << 20
+SCENARIO_MAX = 8 << 20
+DIRECT_MAX = 64 << 10       # octets de texte servis par flux et par appel
+ETAPE_SORTIE_MAX = 8 << 10  # sortie d'une étape du scénario
+GROUPES_MAX = 200
+_IPV4 = re.compile(r"(?<![0-9.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9])")
+# IPv6 : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
+_IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
+
+
+def masquer(texte) -> str:
+    """Toute adresse IPv4/IPv6 devient « <ip> » (une destination peut être l'infrastructure de l'attaquant)."""
+    return _IPV6.sub("<ip>", _IPV4.sub("<ip>", str(texte if texte is not None else "")))
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:
@@ -49,12 +77,17 @@ def _json(p: Path, maxi: int = 1 << 20):
 
 
 def _resume(d: Path) -> dict | None:
-    r = _json(d / "rapport.json")
+    r = _json(d / "rapport.json", RAPPORT_MAX)
     if not isinstance(r, dict):
         return None
     ev = _json(d / "rapport.jsonl", 64 * 1024)
     don = ev.get("donnees") if isinstance(ev, dict) else None
-    out = {k: r.get(k) for k in ("id", "sha256", "arch", "debut", "fin", "erreur", "echeance")}
+    out = {k: r.get(k) for k in ("id", "sha256", "arch", "debut", "fin", "erreur", "echeance", "duree",
+                                 "contacts_total", "c2_total")}
+    rj = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
+    out["type"] = "session" if rj else "echantillon"
+    out["decor"] = rj.get("decor") if rj else None
+    out["etapes"] = rj.get("etapes") if rj else None
     out["rapport"] = isinstance(don, dict)
     out["envoye"] = (d / "envoye").exists()
     out["zip"] = (d / f"passage-{d.name}.zip").is_file()
@@ -69,13 +102,179 @@ async def health():
     return {"status": "ok"}
 
 
+def _en_cours_id() -> str | None:
+    b = _lire(RUN / "passage", 128)
+    ident = b.decode("ascii", "replace").strip() if b else ""
+    return ident if ID.fullmatch(ident) and (PASSAGES / ident).is_dir() else None
+
+
+def _instant(s) -> float | None:
+    try:
+        return datetime.fromisoformat(str(s)).timestamp()
+    except ValueError:
+        return None
+
+
+@app.get("/passages/en-cours", dependencies=[Depends(require_lecture)])
+def en_cours():
+    ident = _en_cours_id()
+    if ident is None:
+        return {"en_cours": False}
+    d = _json(PASSAGES / ident / "depart.json", 1 << 20)
+    d = d if isinstance(d, dict) and d.get("id") == ident else {}
+    debut = _instant(d.get("debut"))
+    if debut is None:  # orchestrateur antérieur à 0.7.0 : début = écriture de l'identifiant courant
+        try:
+            debut = os.stat(RUN / "passage", follow_symlinks=False).st_mtime
+        except OSError:
+            debut = None
+    duree = d.get("duree") if isinstance(d.get("duree"), int) else None
+    maint = time.time()
+    out = {"en_cours": True, "id": ident, "type": d.get("type"), "arch": d.get("arch"), "decor": d.get("decor"),
+           "debut": d.get("debut"), "duree": duree,
+           "ecoule_s": round(maint - debut, 1) if debut is not None else None}
+    out["reste_s"] = round(max(0.0, debut + duree - maint), 1) if debut is not None and duree else None
+    cmds = d.get("commandes")
+    out["commandes"] = [masquer(c) for c in cmds[:400]] if isinstance(cmds, list) else None
+    return out
+
+
+def _groupes(liste, champs: tuple) -> list[dict]:
+    out = []
+    for g in (liste or [])[:GROUPES_MAX]:
+        if isinstance(g, dict):
+            out.append({k: (masquer(g[k]) if isinstance(g.get(k), str) else g.get(k)) for k in champs if k in g})
+    return out
+
+
+def _scenario(d: Path) -> dict | None:
+    sc = _json(d / "scenario.json", SCENARIO_MAX)
+    if not isinstance(sc, dict) or not isinstance(sc.get("etapes"), list):
+        return None
+    etapes = []
+    for e in sc["etapes"][:400]:
+        if not isinstance(e, dict):
+            continue
+        sortie = str(e.get("sortie") or "")
+        etapes.append({"n": e.get("n"), "commande": masquer(e.get("commande"))[:4096], "code": e.get("code"),
+                       "jouee": bool(e.get("jouee")), "debut": e.get("debut"), "fin": e.get("fin"),
+                       "strace_lignes": e.get("strace_lignes"), "flux": len(e.get("flux") or []),
+                       "sortie": masquer(sortie[:ETAPE_SORTIE_MAX]), "sortie_tronquee": len(sortie) > ETAPE_SORTIE_MAX})
+    return {"decor": sc.get("decor"), "interrompu_a": sc.get("interrompu_a"), "etapes": etapes}
+
+
+@app.get("/passages/{ident}/analyse", dependencies=[Depends(require_lecture)])
+def analyse(ident: str):
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    d = PASSAGES / ident
+    r = _json(d / "rapport.json", RAPPORT_MAX)
+    if not isinstance(r, dict):
+        if ident == _en_cours_id():
+            return {"id": ident, "en_cours": True}
+        raise HTTPException(404, "passage inconnu")
+    sortie = r.get("sortie") if isinstance(r.get("sortie"), dict) else {}
+    strace = r.get("strace") if isinstance(r.get("strace"), dict) else {}
+    rejeu = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
+    return {
+        "id": ident, "en_cours": False,
+        **{k: r.get(k) for k in ("arch", "sha256", "taille", "duree", "debut", "fin", "echeance", "code_sortie",
+                                 "erreur", "pcap", "pcap_tronque", "contacts_total", "c2_total", "couche_haute_tronquee")},
+        "contacts_groupes": _groupes(r.get("contacts_groupes"),
+                                     ("proto", "port", "destinations", "paquets", "octets", "syn", "premier", "dernier")),
+        "c2_groupes": _groupes(r.get("c2_groupes"),
+                               ("proto", "port", "signature", "flux", "octets", "destinations", "premier", "dernier")),
+        "fichiers": [{"zone": f.get("zone"), "chemin": masquer(f.get("chemin") or "?")[:512], "taille": f.get("taille"),
+                      "sha256": f.get("sha256")} for f in (r.get("fichiers") or [])[:200] if isinstance(f, dict)],
+        "sortie": {"octets": sortie.get("octets"), "tronque": sortie.get("tronque"),
+                   "apercu": masquer(sortie.get("apercu") or "")[:4096]},
+        "strace": {"octets": strace.get("octets"), "tronque": strace.get("tronque")},
+        "rejeu": {k: rejeu.get(k) for k in ("decor", "etapes", "interrompu_a")} if rejeu else None,
+        "scenario": _scenario(d),
+        "zip": (d / f"passage-{ident}.zip").is_file(),
+    }
+
+
+def _suite(p: Path, decalage: int) -> dict:
+    """Morceau de p depuis `decalage` : DIRECT_MAX octets au plus, coupé à la dernière fin de ligne (une adresse n'est
+    jamais coupée entre deux appels, donc toujours masquée) sauf ligne seule plus longue que la borne."""
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return {"present": False, "decalage": decalage, "suivant": decalage, "taille": None, "texte": ""}
+    with os.fdopen(fd, "rb") as f:
+        taille = os.fstat(f.fileno()).st_size
+        depart = min(decalage, taille)
+        f.seek(depart)
+        b = f.read(DIRECT_MAX)
+    if b and not b.endswith(b"\n"):
+        coupe = b.rfind(b"\n")
+        if coupe >= 0:
+            b = b[:coupe + 1]
+        elif len(b) < DIRECT_MAX:
+            b = b""  # ligne en cours d'écriture : attendre la fin de ligne
+    return {"present": True, "decalage": depart, "suivant": depart + len(b), "taille": taille,
+            "texte": masquer(b.decode("utf-8", "replace"))}
+
+
+@app.get("/passages/{ident}/direct", dependencies=[Depends(require_lecture)])
+def direct(ident: str, strace: int = Query(0, ge=0, le=1 << 40), sortie: int = Query(0, ge=0, le=1 << 40)):
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    d = PASSAGES / ident
+    if not d.is_dir():
+        raise HTTPException(404, "passage inconnu")
+    groupes, total = lire_c2_groupes(d)
+    return {"id": ident, "en_cours": ident == _en_cours_id(), "fini": (d / "rapport.json").is_file(),
+            "strace": _suite(d / "strace.txt", strace), "sortie": _suite(d / "sortie.txt", sortie),
+            "c2_total": total, "c2_groupes": _groupes(groupes, ("proto", "port", "signature", "flux", "octets",
+                                                               "destinations", "premier", "dernier"))[:50]}
+
+
+@app.get("/passages/{ident}/flux.pcap", dependencies=[Depends(require_jwt)])
+def passage_pcap(ident: str):
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    if ident == _en_cours_id():
+        raise HTTPException(409, "passage en cours")
+    b = _lire(PASSAGES / ident / "flux.pcap", PCAP_MAX)
+    if b is None:
+        raise HTTPException(404, "capture absente")
+    return Response(b, media_type="application/vnd.tcpdump.pcap", headers={
+        "Content-Disposition": f'attachment; filename="flux-{ident}.pcap"'})
+
+
+_CACHE_RESUME: dict[str, tuple] = {}
+
+
+def _resume_memo(d: Path) -> dict | None:
+    """_resume gardé tant que rapport.json, rapport.jsonl, envoye et le zip n'ont pas changé : la liste est relue par
+    la page toutes les 30 s, sans relire chaque rapport (jusqu'à 8 Mio) à chaque fois."""
+    cle = []
+    for n in ("rapport.json", "rapport.jsonl", "envoye", f"passage-{d.name}.zip"):
+        try:
+            st = os.stat(d / n, follow_symlinks=False)
+            cle.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            cle.append(None)
+    cle = tuple(cle)
+    vu = _CACHE_RESUME.get(d.name)
+    if vu and vu[0] == cle:
+        return vu[1]
+    r = _resume(d)
+    _CACHE_RESUME[d.name] = (cle, r)
+    return r
+
+
 @app.get("/passages", dependencies=[Depends(require_lecture)])
 def passages():
     try:
         noms = sorted((n for n in os.listdir(PASSAGES) if ID.fullmatch(n)), reverse=True)[:LISTE_MAX]
     except OSError:
         noms = []
-    return {"passages": [r for r in (_resume(PASSAGES / n) for n in noms) if r]}
+    for n in set(_CACHE_RESUME) - set(noms):
+        _CACHE_RESUME.pop(n, None)
+    return {"passages": [r for r in (_resume_memo(PASSAGES / n) for n in noms) if r]}
 
 
 @app.get("/passages/{ident}.zip", dependencies=[Depends(require_jwt)])

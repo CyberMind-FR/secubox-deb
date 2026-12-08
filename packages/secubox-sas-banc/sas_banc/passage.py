@@ -282,6 +282,20 @@ def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins
         os.close(fd)
 
 
+DEPART_COMMANDE_MAX = 512
+
+
+def _ecrire_depart(dossier: Path, rapport: dict, info: dict | None) -> None:
+    """depart.json (#4574, page du banc) : ce que l'API sert d'un passage EN COURS (début, durée, échéance, commandes
+    prévues d'un rejeu). Brut : l'API masque les adresses à la lecture. Bornes : ETAPES_MAX commandes de 512 car."""
+    d = {"format": "secubox-sas-banc/depart/1", "id": rapport["id"], "debut": rapport["debut"],
+         "duree": rapport["duree"], "arch": rapport["arch"], "type": "session" if info is not None else "echantillon"}
+    if info is not None:
+        d["decor"] = info.get("decor")
+        d["commandes"] = [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]
+    _ecrire_atomique(dossier / "depart.json", json.dumps(d, ensure_ascii=False) + "\n", 0o640)
+
+
 def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalogue: Path | None = None,
                        info: dict | None = None) -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
@@ -300,6 +314,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
     repere = (time.time(), _uptime())
     try:
         rapport["catalogue"] = _deposer_catalogue(catalogue, dossier)
+        _ecrire_depart(dossier, rapport, info)
         _ecrire_atomique(c.passage_courant, ident + "\n")
         clone.creer()
         # Revue finale #4574 : la preuve est refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés

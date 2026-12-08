@@ -105,6 +105,10 @@ def test_rejeu_complet_catalogue_et_sortie(banc, tmp_path):  # noqa: F811
     sc = json.loads((d / "scenario.json").read_text())
     assert sc["etapes"][0]["sortie"] == "Connecting to 1.2.3.4\n" and sc["etapes"][1]["code"] is None
     assert r["contacts"] == [] and r["c2"] == []
+    # depart.json (page du banc, 0.7.0) : ce que l'API sert pendant le passage, commandes prévues comprises.
+    dep = json.loads((d / "depart.json").read_text())
+    assert dep["id"] == r["id"] and dep["debut"] == r["debut"] and dep["duree"] == 90 and dep["type"] == "session"
+    assert len(dep["commandes"]) == 2 and oct((d / "depart.json").stat().st_mode & 0o777) == "0o640"
     assert passage.main(["--session", str(_session(tmp_path)), str(_session(tmp_path))]) == 2
 
 

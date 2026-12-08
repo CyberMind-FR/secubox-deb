@@ -1,3 +1,26 @@
+secubox-sas-banc (0.7.0-1~trixie1) trixie; urgency=medium
+
+  * Page d'administration « Labo d'analyses » /sas-banc/ (maquette du propriétaire du 08/12) : tuiles du jour avec
+    mini-séries horaires (passages, bots vivants = contacts_total > 0, flux d'attaque piégés, contacts, sessions),
+    liste filtrée des passages (tous, échantillons, sessions rejouées) avec badge d'issue, lecteur du rejeu (frise,
+    lecture/pause/précédent/suivant sur scenario.json, codes de sortie, strace découpé par étape, sortie de la
+    charge), attaques (c2_groupes) et contacts par port, fichiers déposés, téléchargements. Catalogues en-US, en-GB,
+    de-DE, es-ES, it-IT ; entrée de menu 475-sas-banc (catégorie wall) (ref #4574).
+  * Direct : depart.json écrit au début de chaque passage (début, durée, type, commandes prévues d'un rejeu) ;
+    GET /passages/en-cours (identifiant, écoulé, reste) et GET /passages/{id}/direct (suite de strace.txt et de
+    sortie.txt depuis un décalage, 64 Kio par flux et par appel, lignes complètes seulement, groupes c2 du puits),
+    lus par sondage toutes les 1,5 s par la page : aucune connexion longue (SSE) à tenir à travers HAProxy, sbxwaf
+    et nginx. L'étape courante est déduite du strace (ouverture de /tmp/.rejeu/<n>.out).
+  * GET /passages/{id}/analyse (require_lecture) : groupes, fichiers, sortie et scénario, adresses IPv4/IPv6
+    masquées (« <ip> »), exemples de destinations retirés. GET /passages/{id}/flux.pcap (require_jwt). Zip et
+    POST /passer inchangés (administrateur). Résumé de la liste : type, décor, étapes, totaux ; relu seulement si
+    le rapport change.
+  * AppArmor de l'API : lecture de /run/secubox-sas-banc/passage et des fichiers du passage servis.
+  * Non repris de la maquette : file d'attente, rattrapage des archives et site de capture (le banc ne les connaît
+    pas) ; codes de sortie des étapes en direct (connus seulement en fin de passage).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.6.2-1~trixie1) trixie; urgency=medium
 
   * Rapport : contacts_groupes (tous les contacts du pcap par proto/port), c2_groupes (tous les flux de commande par
