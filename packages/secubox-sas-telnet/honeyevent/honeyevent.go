@@ -44,7 +44,21 @@ const (
 
 // Types : vocabulaire fermé.
 var Types = []string{"connexion", "authentification", "commande", "telechargement_annonce", "charge_recue", "fin",
-	"refus", "preuve_isolement", "troncature"}
+	"refus", "preuve_isolement", "troncature", "banc_rapport"}
+
+// Bornes du rapport de banc (#4574) : éléments par liste, octets des chemins, destinations et URL assainies.
+const (
+	BancListeMax = 256
+	BancChaine   = 512
+	BancDureeMax = 120
+)
+
+var (
+	bancIssues   = []string{"fin", "echeance", "erreur"}
+	bancVerdicts = []string{"relaye", "puits", "refuse"}
+	bancProtos   = []string{"tcp", "udp", "dns", "http", "https", "ftp", "tftp"}
+	bancArchs    = []string{"arm", "aarch64", "mips", "mipsel", "i386", "x86_64", "sh"}
+)
 
 type genre int
 
@@ -53,6 +67,7 @@ const (
 	gBooleen
 	gEntier
 	gIoC
+	gBanc
 )
 
 type regle struct {
@@ -73,10 +88,13 @@ var donnees = map[string]map[string]regle{
 	"refus":                  {"quoi": {gChaine, 64}, "detail": {gChaine, 512}},
 	"preuve_isolement":       {"prouve": {gBooleen, 0}, "essais": {gEntier, 0}, "fuites": {gEntier, 0}, "motif": {gChaine, 128}},
 	"troncature":             {},
+	"banc_rapport": {"arch": {gBanc, 0}, "duree_s": {gBanc, 0}, "issue": {gBanc, 0}, "appels": {gBanc, 0},
+		"fichiers": {gBanc, 0}, "flux": {gBanc, 0}, "charges": {gBanc, 0}},
 }
 
 var requis = map[string][]string{"commande": {"commande"}, "telechargement_annonce": {"url"},
-	"charge_recue": {"sha256"}, "refus": {"quoi"}, "preuve_isolement": {"prouve", "essais", "fuites"}}
+	"charge_recue": {"sha256"}, "refus": {"quoi"}, "preuve_isolement": {"prouve", "essais", "fuites"},
+	"banc_rapport": {"arch", "duree_s", "issue", "appels", "fichiers", "flux", "charges"}}
 
 var sourceRequise = map[string]bool{"connexion": true, "authentification": true}
 
@@ -358,6 +376,8 @@ func validerDonnees(typ string, d map[string]any, regles map[string]regle) []str
 			}
 		case gIoC:
 			e = append(e, validerIoC(v)...)
+		case gBanc:
+			e = append(e, validerBanc(k, v)...)
 		}
 	}
 	for _, k := range requis[typ] {
@@ -784,4 +804,125 @@ func DepuisPreuve(brut []byte, nomSite, protocole string) []map[string]any {
 		"capteur": map[string]any{"nom": "sas-" + protocole, "protocole": protocole, "port": pp, "site": site(nomSite)},
 		"session": "preuve-" + em[:12], "type": "preuve_isolement", "donnees": don,
 		"origine": map[string]any{"format": FormatPreuve, "empreinte": em}}})
+}
+
+// ------------------------------------------------------------------ banc_rapport (#4574)
+
+func dans(v any, permis []string) bool {
+	s, ok := v.(string)
+	if !ok {
+		return false
+	}
+	for _, p := range permis {
+		if s == p {
+			return true
+		}
+	}
+	return false
+}
+
+// validerBanc : champs du rapport d'un passage au banc simulateur ; mêmes règles que le jumeau Python.
+func validerBanc(k string, v any) []string {
+	pre := "donnees." + k
+	switch k {
+	case "arch":
+		if !dans(v, bancArchs) {
+			return []string{pre + " : architecture hors vocabulaire"}
+		}
+	case "issue":
+		if !dans(v, bancIssues) {
+			return []string{pre + " : fin, echeance ou erreur attendu"}
+		}
+	case "duree_s":
+		if _, ok := entier(v, 0, BancDureeMax); !ok {
+			return []string{pre + fmt.Sprintf(" : entier de 0 à %d attendu", BancDureeMax)}
+		}
+	case "appels":
+		if _, ok := entier(v, 0, 1<<53); !ok {
+			return []string{pre + " : entier positif attendu"}
+		}
+	case "fichiers":
+		return bancListe(pre, v, []string{"chemin", "sha256", "taille"}, func(m map[string]any) []string {
+			return append(append(bancChaine(pre, m, "chemin"), bancSHA(pre, m, "sha256")...), bancEntier(pre, m, "taille", 1<<53)...)
+		})
+	case "flux":
+		return bancListe(pre, v, []string{"proto", "dest", "port", "octets", "verdict"}, func(m map[string]any) []string {
+			e := append(bancChaine(pre, m, "dest"), bancEntier(pre, m, "port", 65535)...)
+			e = append(e, bancEntier(pre, m, "octets", 1<<53)...)
+			if !dans(m["proto"], bancProtos) {
+				e = append(e, pre+".proto : hors vocabulaire")
+			}
+			if !dans(m["verdict"], bancVerdicts) {
+				e = append(e, pre+".verdict : relaye, puits ou refuse attendu")
+			}
+			return e
+		})
+	case "charges":
+		return bancListe(pre, v, []string{"sha256", "evid", "url_assainie"}, func(m map[string]any) []string {
+			e := append(bancSHA(pre, m, "sha256"), bancChaine(pre, m, "url_assainie")...)
+			if !correspond(m["evid"], reEvid) {
+				e = append(e, pre+".evid invalide")
+			}
+			return e
+		})
+	}
+	return nil
+}
+
+func bancListe(pre string, v any, cles []string, f func(map[string]any) []string) []string {
+	var l []any
+	switch x := v.(type) {
+	case []any:
+		l = x
+	case []map[string]any:
+		for _, m := range x {
+			l = append(l, m)
+		}
+	default:
+		return []string{fmt.Sprintf("%s : liste d'au plus %d attendue", pre, BancListeMax)}
+	}
+	if len(l) > BancListeMax {
+		return []string{fmt.Sprintf("%s : liste d'au plus %d attendue", pre, BancListeMax)}
+	}
+	var e []string
+	for _, x := range l {
+		m, ok := x.(map[string]any)
+		if ok {
+			for _, c := range cles {
+				if _, present := m[c]; !present {
+					ok = false
+				}
+			}
+			if _, ok2 := objet(m, cles...); !ok2 {
+				ok = false
+			}
+		}
+		if !ok {
+			e = append(e, pre+" : entrée invalide")
+			continue
+		}
+		e = append(e, f(m)...)
+	}
+	return e
+}
+
+func bancChaine(pre string, m map[string]any, c string) []string {
+	if err := chaineInvalide(m[c], BancChaine); err != "" {
+		return []string{pre + "." + c + " : " + err}
+	}
+	return nil
+}
+
+func bancSHA(pre string, m map[string]any, c string) []string {
+	if !correspond(m[c], reSHA) {
+		return []string{pre + "." + c + " : 64 hex attendus"}
+	}
+	return nil
+}
+
+func bancEntier(pre string, m map[string]any, c string, haut int64) []string {
+	if _, ok := entier(m[c], 0, haut); !ok {
+		return []string{pre + "." + c + " : entier invalide"}
+	}
+	return nil
 }

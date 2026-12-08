@@ -1,3 +1,11 @@
+secubox-sas-analyse (0.1.13-1~trixie1) trixie; urgency=medium
+
+  * HoneyEvent : type banc_rapport (#4574, banc simulateur HG-06), mêmes règles d'acceptation que le jumeau Go de
+    secubox-sas-telnet ; schéma honeyevent-1.schema.json étendu, exemple commun schema/banc_rapport.exemple.json et
+    cas invalides schema/banc_rapport.invalides.json (tests seulement, non installés). Aucune API changée (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 10:00:00 +0100
+
 secubox-sas-analyse (0.1.12-1~trixie1) trixie; urgency=medium
 
   * HoneyEvent v1 (#4570, HG-01 de #4569) : contrat d'événement commun à tous les leurres. Bibliothèque

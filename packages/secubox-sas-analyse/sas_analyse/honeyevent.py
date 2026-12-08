@@ -30,10 +30,19 @@ TAILLE_MAX = 16384  # octets du JSON canonique d'un événement
 IOC_MAX = 32
 
 TYPES = ("connexion", "authentification", "commande", "telechargement_annonce", "charge_recue", "fin", "refus",
-         "preuve_isolement", "troncature")
+         "preuve_isolement", "troncature", "banc_rapport")
+
+# Rapport d'un passage au banc simulateur (#4574) : bornes et vocabulaires, mêmes que le jumeau Go.
+BANC_LISTE_MAX = 256
+BANC_CHAINE = 512
+BANC_DUREE_MAX = 120
+BANC_ISSUES = ("fin", "echeance", "erreur")
+BANC_VERDICTS = ("relaye", "puits", "refuse")
+BANC_PROTOS = ("tcp", "udp", "dns", "http", "https", "ftp", "tftp")
+BANC_ARCHS = ("arm", "aarch64", "mips", "mipsel", "i386", "x86_64", "sh")
 
 # Données propres à chaque type : clé → (genre, borne en octets pour une chaîne). Vocabulaire FERMÉ en v1.
-_S, _B, _I, _L = "chaine", "booleen", "entier", "ioc"
+_S, _B, _I, _L, _R = "chaine", "booleen", "entier", "ioc", "banc"
 DONNEES: dict[str, dict[str, tuple[str, int]]] = {
     "connexion": {"decor": (_S, 64), "client": (_S, 256), "agent": (_S, 32), "sonde": (_B, 0), "octets": (_I, 0),
                   "action": (_S, 32), "detail": (_S, 512)},
@@ -46,9 +55,12 @@ DONNEES: dict[str, dict[str, tuple[str, int]]] = {
     "refus": {"quoi": (_S, 64), "detail": (_S, 512)},
     "preuve_isolement": {"prouve": (_B, 0), "essais": (_I, 0), "fuites": (_I, 0), "motif": (_S, 128)},
     "troncature": {},
+    "banc_rapport": {"arch": (_R, 0), "duree_s": (_R, 0), "issue": (_R, 0), "appels": (_R, 0), "fichiers": (_R, 0),
+                     "flux": (_R, 0), "charges": (_R, 0)},
 }
 REQUIS = {"commande": ("commande",), "telechargement_annonce": ("url",), "charge_recue": ("sha256",),
-          "refus": ("quoi",), "preuve_isolement": ("prouve", "essais", "fuites")}
+          "refus": ("quoi",), "preuve_isolement": ("prouve", "essais", "fuites"),
+          "banc_rapport": ("arch", "duree_s", "issue", "appels", "fichiers", "flux", "charges")}
 SOURCE_REQUISE = ("connexion", "authentification")
 IOC_GENRES = ("url", "hote", "fichier")
 
@@ -197,6 +209,8 @@ def valider(ev) -> list[str]:
                 e.append(f"donnees.{k} : entier positif attendu")
             elif genre == _L:
                 e.extend(_valider_ioc(v))
+            elif genre == _R:
+                e.extend(_valider_banc(k, v))
         for k in REQUIS.get(typ, ()):
             if k not in d:
                 e.append(f"donnees.{k} requis")
@@ -243,6 +257,65 @@ def _valider_ioc(v) -> list[str]:
         if "port" in i and not _entier(i["port"], 0, 65535):
             e.append("donnees.ioc.port invalide")
     return e
+
+
+def _banc_liste(pre: str, v, cles: tuple, f) -> list[str]:
+    if not isinstance(v, list) or len(v) > BANC_LISTE_MAX:
+        return [f"{pre} : liste d'au plus {BANC_LISTE_MAX} attendue"]
+    e = []
+    for m in v:
+        if not isinstance(m, dict) or set(m) != set(cles):
+            e.append(f"{pre} : entrée invalide")
+            continue
+        e.extend(f(m))
+    return e
+
+
+def _banc_chaine(pre: str, m: dict, c: str) -> list[str]:
+    err = _chaine(m[c], BANC_CHAINE)
+    return [f"{pre}.{c} : {err}"] if err else []
+
+
+def _banc_sha(pre: str, m: dict, c: str) -> list[str]:
+    return [] if isinstance(m[c], str) and RE_SHA.fullmatch(m[c]) else [f"{pre}.{c} : 64 hex attendus"]
+
+
+def _banc_entier(pre: str, m: dict, c: str, haut: int) -> list[str]:
+    return [] if _entier(m[c], 0, haut) else [f"{pre}.{c} : entier invalide"]
+
+
+def _valider_banc(k: str, v) -> list[str]:
+    """Champs du rapport d'un passage au banc simulateur (#4574) ; mêmes règles que honeyevent.validerBanc (Go)."""
+    pre = "donnees." + k
+    if k == "arch":
+        return [] if isinstance(v, str) and v in BANC_ARCHS else [pre + " : architecture hors vocabulaire"]
+    if k == "issue":
+        return [] if isinstance(v, str) and v in BANC_ISSUES else [pre + " : fin, echeance ou erreur attendu"]
+    if k == "duree_s":
+        return [] if _entier(v, 0, BANC_DUREE_MAX) else [pre + f" : entier de 0 à {BANC_DUREE_MAX} attendu"]
+    if k == "appels":
+        return [] if _entier(v, 0, 2**53) else [pre + " : entier positif attendu"]
+    if k == "fichiers":
+        return _banc_liste(pre, v, ("chemin", "sha256", "taille"), lambda m: _banc_chaine(pre, m, "chemin")
+                           + _banc_sha(pre, m, "sha256") + _banc_entier(pre, m, "taille", 2**53))
+    if k == "flux":
+        def flux(m):
+            e = _banc_chaine(pre, m, "dest") + _banc_entier(pre, m, "port", 65535) \
+                + _banc_entier(pre, m, "octets", 2**53)
+            if not (isinstance(m["proto"], str) and m["proto"] in BANC_PROTOS):
+                e.append(pre + ".proto : hors vocabulaire")
+            if not (isinstance(m["verdict"], str) and m["verdict"] in BANC_VERDICTS):
+                e.append(pre + ".verdict : relaye, puits ou refuse attendu")
+            return e
+        return _banc_liste(pre, v, ("proto", "dest", "port", "octets", "verdict"), flux)
+    if k == "charges":
+        def charge(m):
+            e = _banc_sha(pre, m, "sha256") + _banc_chaine(pre, m, "url_assainie")
+            if not (isinstance(m["evid"], str) and RE_EVID.fullmatch(m["evid"])):
+                e.append(pre + ".evid invalide")
+            return e
+        return _banc_liste(pre, v, ("sha256", "evid", "url_assainie"), charge)
+    return []
 
 
 def verifier_chaine(evs: list[dict]) -> list[str]:

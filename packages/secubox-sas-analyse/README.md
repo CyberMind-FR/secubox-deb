@@ -117,3 +117,10 @@ Contrat d'événement commun à tous les leurres : `docs/sas/HONEYEVENT.md`. Bib
 JSONL du sas, des lignes `sbx-authwatch` et de `preuve.json`) ; schéma `/usr/share/secubox/sas-analyse/honeyevent-1.schema.json`.
 Jumeau Go : `secubox-sas-telnet/honeyevent`. Aucune API ni aucun fichier écrit ne change dans ce lot.
 `python3 -I -m sas_analyse.honeyevent {sas|authwatch|preuve|valider} <fichier> [site]` (lecture seule).
+
+**`banc_rapport` (#4574)** : rapport d'un passage au banc simulateur. `donnees` = `arch` (arm, aarch64, mips, mipsel,
+i386, x86_64, sh), `duree_s` (0-120), `issue` (fin, echeance, erreur), `appels` (entier >= 0), `fichiers`
+`[{chemin, sha256, taille}]`, `flux` `[{proto, dest, port, octets, verdict}]` (proto tcp, udp, dns, http, https, ftp, tftp ;
+verdict relaye, puits, refuse), `charges` `[{sha256, evid, url_assainie}]`. Listes de 256 éléments au plus, chaînes de
+512 octets au plus, tous les champs requis, aucune clé en plus ; l'événement entier reste borné à 16 Kio. Exemple commun
+`schema/banc_rapport.exemple.json` et cas invalides `schema/banc_rapport.invalides.json`, lus par les tests Go et Python.

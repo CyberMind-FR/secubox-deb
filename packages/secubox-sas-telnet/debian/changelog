@@ -1,3 +1,12 @@
+secubox-sas-telnet (0.8.4-1~trixie1) trixie; urgency=medium
+
+  * HoneyEvent : type banc_rapport (#4574, banc simulateur HG-06) : rapport d'un passage (arch, duree_s 0-120, issue
+    fin|echeance|erreur, appels, fichiers, flux, charges ; listes de 256 éléments au plus, chemins, destinations et
+    URL assainis et bornés à 512 octets, SHA-256 en 64 hex minuscules, verdicts relaye|puits|refuse). Mêmes règles
+    que le jumeau Python ; exemple et cas invalides partagés. Bibliothèque seulement : aucun binaire changé (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 10:00:00 +0100
+
 secubox-sas-telnet (0.8.3-1~trixie1) trixie; urgency=medium
 
   * HoneyEvent v1 (#4570, HG-01 de #4569) : paquet Go honeyevent/ (validation, forme canonique, empreinte
