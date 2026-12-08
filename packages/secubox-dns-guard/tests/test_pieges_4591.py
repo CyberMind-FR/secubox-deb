@@ -355,7 +355,7 @@ def test_unites_durcies_et_paquet():
     assert "PathChanged=/etc/secubox/dns-pieges.toml" in (PKG / "debian" / "secubox-dns-pieges.path").read_text()
     for p in ("secubox-dns-pieges", "secubox-dns-pieges-enregistreur"):
         a = (PKG / "apparmor" / p).read_text()
-        assert f"/usr/sbin/{p} {{" in a and "complain" not in a and "/var/log/secubox/audit.log w," in a
+        assert f"/usr/sbin/{p} flags=(attach_disconnected) {{" in a and "complain" not in a and "/var/log/secubox/audit.log w," in a
         assert "/bin/sh" not in a and "sudo" not in a.split("#include <tunables/global>")[1]
     rules = (PKG / "debian" / "rules").read_text()
     for f in ("sbin/secubox-dns-pieges ", "sbin/secubox-dns-pieges-enregistreur", "apparmor/secubox-dns-pieges ",

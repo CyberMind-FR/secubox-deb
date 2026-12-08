@@ -1,3 +1,11 @@
+secubox-dns-guard (1.5.1-1~trixie1) trixie; urgency=medium
+
+  * Pièges DNS : profil AppArmor du ctl root — verrou des listes DNS pris en écriture (rwk), chemins vus détachés
+    sous ProtectSystem (attach_disconnected, /dev/null, audit.log), cache Python refusé sans bruit. Sur gk2 la
+    première pose échouait « Permission denied » (ref #4591).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:50:00 +0100
+
 secubox-dns-guard (1.5.0-1~trixie1) trixie; urgency=medium
 
   * Pièges DNS : les serveurs de commande connus (d'office ipv4update.st, TCP/38, robot de #4574) répondent
