@@ -375,3 +375,62 @@ def test_signature_ignore_les_marqueurs_aleatoires():
     b = [{"commande": "enable"}, {"commande": "/bin/busybox echo -e '\\x57\\x4a\\x5a\\x59'"}]
     c = [{"commande": "enable"}, {"commande": "/bin/busybox wget http://h/x"}]
     assert banc_auto.signature(a) == banc_auto.signature(b) != banc_auto.signature(c)
+
+
+# --- couche analyste du banc (sas-banc 0.8.0, sas-analyse 0.1.19) ---------------------------------------------------
+AN = {"verdict": "🦠 ver de routeurs : 1 725 cibles/min, 9 exploits, 3 types d'équipements visés", "score": 98,
+      "techniques": ["T1190", "T1210", "T1564.001"], "categories": {"routeur": 1100, "passerelle FAI": 430},
+      "cves": ["CVE-2017-17215", "CVE-2018-10561"], "kev": 1, "passage": "20261208110009-6876f816",
+      "premier": "2026-12-08T11:00:10Z", "dernier": "2026-12-08T11:01:30.123456Z"}
+
+
+def test_analyse_resume_valide():
+    assert banc_auto.analyse_valide(AN) == AN
+    assert banc_auto.analyse_valide({"verdict": "💤 rien", "score": 0}) == {"verdict": "💤 rien", "score": 0,
+                                                                            "techniques": [], "cves": [], "categories": {}}
+
+
+@pytest.mark.parametrize("mauvais", [
+    {"verdict": "ver vers 198.51.100.7"}, {"verdict": "ver vers 2001:db8::1:2"}, {"verdict": "a\nb"},
+    {"verdict": "x" * 161}, {"verdict": ""}, {"verdict": "voir https://nvd.nist.gov/"}, {"verdict": "<b>x</b>"},
+    {"score": 101}, {"score": -1}, {"score": True}, {"score": "98"},
+    {"techniques": ["T190"]}, {"techniques": ["T1190.1"]}, {"techniques": ["t1190"]}, {"techniques": ["T1190"] * 21},
+    {"cves": ["CVE-17-17215"]}, {"cves": ["cve-2017-17215"]}, {"cves": ["CVE-2017-17215 "]},
+    {"cves": ["CVE-2017-1"] }, {"cves": ["CVE-2017-17215"] * 21},
+    {"categories": {"1.2.3.4": 1}}, {"categories": {"routeur": -1}}, {"categories": {str(i) + "x": 1 for i in range(11)}},
+    {"kev": 21}, {"kev": -1}, {"passage": "../x"}, {"premier": "hier"}, {"url": "https://nvd.nist.gov/x"},
+])
+def test_analyse_resume_refuse(mauvais):
+    assert banc_auto.analyse_valide(AN | mauvais) is None
+
+
+def test_analyse_resume_requis_et_liens_batis_ici():
+    assert banc_auto.analyse_valide({"score": 1}) is None and banc_auto.analyse_valide([]) is None
+    assert banc_auto.lien_cve("CVE-2017-17215") == "https://nvd.nist.gov/vuln/detail/CVE-2017-17215"
+    assert banc_auto.lien_technique("T1564.001") == "https://attack.mitre.org/techniques/T1564/001/"
+    assert banc_auto.lien_cve("x/../") is None and banc_auto.lien_technique("T1") is None
+
+
+def test_rapport_avec_analyse_resume(client):
+    c, tmp = client
+    mettre_session(tmp)
+    ev = evenement()
+    mauvais = {"contacts": 3, "analyse_resume": AN | {"verdict": "ver 203.0.113.4"}}
+    assert c.post("/banc/rapport", content=json.dumps(
+        {"session": S1, "evenement": ev, "resume": mauvais})).status_code == 422
+    r = c.post("/banc/rapport", content=json.dumps(
+        {"session": S1, "evenement": ev, "resume": {"contacts": 3, "analyse_resume": AN}}))
+    assert r.status_code == 200
+    s = c.get("/banc/auto").json()["sessions"][S1]
+    assert s["analyse"] == AN
+
+
+def test_campagne_agrege_l_analyse():
+    a2 = AN | {"score": 40, "verdict": "🔭 balayage réseau", "techniques": ["T1595"], "cves": [],
+               "categories": {"routeur": 5}, "kev": 0, "premier": "2026-12-07T10:00:00Z"}
+    b = banc_auto.agreger([{"t": "a", "analyse": AN}, {"t": "b", "analyse": a2}, {"t": "c"}])
+    an = b["analyse"]
+    assert an["verdict"] == AN["verdict"] and an["score"] == 98 and an["passages_analyses"] == 2
+    assert an["techniques"] == ["T1190", "T1210", "T1564.001", "T1595"] and an["kev"] == 1
+    assert an["categories"] == {"routeur": 1105, "passerelle FAI": 430} and an["premier"] == "2026-12-07T10:00:00Z"
+    assert "analyse" not in banc_auto.agreger([{"t": "a"}])

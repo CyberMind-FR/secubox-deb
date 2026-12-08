@@ -344,6 +344,70 @@ def attaques_valides(x) -> list[dict] | None:
     return out
 
 
+#: couche analyste du banc (#4574, sas-banc 0.8.0) : identifiants seulement, la box bâtit elle-même les liens.
+ANALYSE_CLES = ("verdict", "score", "techniques", "categories", "cves", "kev", "passage", "premier", "dernier")
+_RE_TECHNIQUE = re.compile(r"T\d{4}(\.\d{3})?")
+_RE_CVE = re.compile(r"CVE-\d{4}-\d{4,7}")
+_RE_PASSAGE = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+_RE_INSTANT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z?")
+_RE_CATEGORIE = re.compile(r"[^\W\d_][\w '/-]{0,31}")
+# IPv6 : au moins trois « : » (une heure hh:mm:ss n'en a que deux).
+_RE_IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
+
+
+def analyse_valide(x) -> dict | None:
+    """analyse_resume du banc, validé strictement ; None s'il est mal formé. Verdict imprimable ≤ 160 car. sans
+    adresse IPv4/IPv6 ; score 0-100 ; techniques T####(.###) ≤ 20 ; catégories ≤ 10 (nom → flux) ; CVE ≤ 20 ;
+    kev 0-20 ; identifiant de passage et instants au format du banc. Aucune URL acceptée."""
+    if not isinstance(x, dict) or not {"verdict", "score"} <= set(x) or set(x) - set(ANALYSE_CLES):
+        return None
+    v, sc = x["verdict"], x["score"]
+    if not (isinstance(v, str) and 0 < len(v) <= 160 and v.isprintable() and not _RE_IPV4.search(v)
+            and not _RE_IPV6.search(v) and "://" not in v and "<" not in v and ">" not in v):
+        return None
+    if type(sc) is not int or not 0 <= sc <= 100:
+        return None
+    out: dict = {"verdict": v, "score": sc}
+    t = x.get("techniques", [])
+    if not (isinstance(t, list) and len(t) <= 20 and all(isinstance(i, str) and _RE_TECHNIQUE.fullmatch(i) for i in t)):
+        return None
+    out["techniques"] = list(dict.fromkeys(t))
+    c = x.get("cves", [])
+    if not (isinstance(c, list) and len(c) <= 20 and all(isinstance(i, str) and _RE_CVE.fullmatch(i) for i in c)):
+        return None
+    out["cves"] = list(dict.fromkeys(c))
+    cat = x.get("categories", {})
+    if not (isinstance(cat, dict) and len(cat) <= 10 and all(
+            isinstance(k, str) and _RE_CATEGORIE.fullmatch(k) and type(n) is int and 0 <= n < 2**31
+            for k, n in cat.items())):
+        return None
+    out["categories"] = dict(cat)
+    if "kev" in x:
+        if type(x["kev"]) is not int or not 0 <= x["kev"] <= 20:
+            return None
+        out["kev"] = x["kev"]
+    if "passage" in x:
+        if not (isinstance(x["passage"], str) and _RE_PASSAGE.fullmatch(x["passage"])):
+            return None
+        out["passage"] = x["passage"]
+    for k in ("premier", "dernier"):
+        if k in x:
+            if not (isinstance(x[k], str) and _RE_INSTANT.fullmatch(x[k])):
+                return None
+            out[k] = x[k]
+    return out
+
+
+def lien_cve(cve: str) -> str | None:
+    """Lien NVD bâti ICI depuis un identifiant validé (aucune URL reçue du banc)."""
+    return f"https://nvd.nist.gov/vuln/detail/{cve}" if _RE_CVE.fullmatch(str(cve)) else None
+
+
+def lien_technique(t: str) -> str | None:
+    return ("https://attack.mitre.org/techniques/" + t.replace(".", "/") + "/") if _RE_TECHNIQUE.fullmatch(str(t)) \
+        else None
+
+
 def resume(banc: Path, cle: str, lire_json) -> dict | None:
     """Résumé d'un rapport reçu : issue, appels, passage, instant, et les décomptes envoyés par le banc."""
     r = lire_json(banc / "rapports" / f"{cle}.json", None, 64 * 1024)
@@ -353,12 +417,15 @@ def resume(banc: Path, cle: str, lire_json) -> dict | None:
     out = {"etat": "rapport", "passage": r.get("session"), "t": r.get("t"), "issue": d.get("issue"),
            "appels": d.get("appels"), "flux": len(d.get("flux") or []), "charges": len(d.get("charges") or []),
            "zip_sha256": (r.get("origine") or {}).get("empreinte")}
-    res = lire_json(banc / "rapports" / f"{cle}.resume.json", {}, 8192)
+    res = lire_json(banc / "rapports" / f"{cle}.resume.json", {}, 16384)
     if isinstance(res, dict):
         out.update({k: res[k] for k in RESUME_CLES if isinstance(res.get(k), int)})
         att = attaques_valides(res.get("attaques"))
         if att:
             out["attaques"] = att
+        an = analyse_valide(res.get("analyse_resume")) if "analyse_resume" in res else None
+        if an:
+            out["analyse"] = an  # verdict, score, techniques, CVE du banc (#4574, revalidés à la lecture)
         if isinstance(res.get("site"), str) and RE_SITE.fullmatch(res["site"]):
             out["site"] = res["site"]   # site d'origine de l'attaque (#4489), posé par la box d'analyse
     return out
@@ -383,5 +450,20 @@ def agreger(resumes: list[dict]) -> dict | None:
     if att:
         out["attaques"] = [{"proto": k[0], "port": k[1], "signature": k[2], "flux": n}
                            for k, n in sorted(att.items(), key=lambda kv: (-kv[1], kv[0]))[:ATTAQUES_MAX]]
+    an = [r["analyse"] for r in resumes if isinstance(r.get("analyse"), dict)]
+    if an:  # campagne : verdict du passage le plus agressif, unions bornées, catégories sommées
+        pire = max(an, key=lambda a: a["score"])
+        cats: dict[str, int] = {}
+        for a in an:
+            for k, n in a.get("categories", {}).items():
+                cats[k] = min(cats.get(k, 0) + n, 2**31 - 1)
+        out["analyse"] = {
+            "verdict": pire["verdict"], "score": pire["score"], "passages_analyses": len(an),
+            "techniques": sorted({t for a in an for t in a.get("techniques", [])})[:20],
+            "cves": sorted({c for a in an for c in a.get("cves", [])})[:20],
+            "categories": dict(sorted(cats.items(), key=lambda kv: (-kv[1], kv[0]))[:10]),
+            "kev": max((a["kev"] for a in an if "kev" in a), default=None),
+            "premier": min((a["premier"] for a in an if a.get("premier")), default=None),
+            "dernier": max((a["dernier"] for a in an if a.get("dernier")), default=None)}
     out["dernier"] = max((r.get("t") or "" for r in resumes), default=None)
     return out

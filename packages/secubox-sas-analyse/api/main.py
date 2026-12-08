@@ -453,14 +453,19 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
             raise HTTPException(400, "empreinte invalide")
         ident, cle = None, sha
     resume = corps.get("resume", {})
-    if not isinstance(resume, dict) or set(resume) - set(banc_auto.RESUME_CLES) - {"attaques"} or not all(
-            type(v) is int and 0 <= v < RESUME_MAX for k, v in resume.items() if k != "attaques"):
+    if not isinstance(resume, dict) or set(resume) - set(banc_auto.RESUME_CLES) - {"attaques", "analyse_resume"} or not all(
+            type(v) is int and 0 <= v < RESUME_MAX for k, v in resume.items() if k not in ("attaques", "analyse_resume")):
         raise HTTPException(422, "resume : décomptes entiers attendus")
     if "attaques" in resume:  # #4574 : types d'attaque réels de la charge, validés (ni IP, ASCII imprimable, bornés)
         att = banc_auto.attaques_valides(resume["attaques"])
         if att is None:
             raise HTTPException(422, "resume : attaques mal formées")
         resume = resume | {"attaques": att}
+    if "analyse_resume" in resume:  # #4574 : couche analyste du banc (facultative), validée strictement
+        an = banc_auto.analyse_valide(resume["analyse_resume"])
+        if an is None:
+            raise HTTPException(422, "resume : analyse_resume mal formé")
+        resume = resume | {"analyse_resume": an}
     if not _en_file(cle):
         raise HTTPException(404, "échantillon non en file" if sha else "session non en file")
     erreurs = honeyevent.valider(ev)
