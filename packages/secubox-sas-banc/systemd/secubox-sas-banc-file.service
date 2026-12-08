@@ -37,7 +37,7 @@ AppArmorProfile=secubox-sas-banc-file
 #   PrivateNetwork : la file joint gk2 par le maillage, lxc-attach parle au clone par socket abstraite (espace réseau
 #     de l'hôte).
 ProtectSystem=strict
-ReadWritePaths=/var/lib/secubox-sas-banc /run/secubox-sas-banc /data/lxc/sas-banc-clones /var/log/secubox
+ReadWritePaths=/var/lib/secubox-sas-banc /run/secubox-sas-banc /data/lxc/sas-banc-clones /var/log/secubox -/run/lxc
 ReadWritePaths=-/run/secubox-sas-bancctl -/run/secubox-sas-banc-verifie -/run/sudo
 ProtectHome=yes
 PrivateTmp=yes

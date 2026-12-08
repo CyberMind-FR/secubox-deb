@@ -118,12 +118,13 @@ def test_idmap_et_utilisateur_dedie():
     cfg = _lignes(CONFIG)
     assert "lxc.idmap = u 0 1325000 2000" in cfg and "lxc.idmap = g 0 1325000 2000" in cfg
     post = (PKG / "debian" / "postinst").read_text()
-    assert "secubox-sas-banc:1325000:2000" in post and "root:1325000" not in post
+    assert "secubox-sas-banc:1325000:2000" in post and "root:1325000:2000" in post  # clones lancés par root (0.4.2)
     assert "secubox-sas-banc veth br-banc" in post
     unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
-    assert "User=secubox-sas-banc" in unite and "Delegate=yes" in unite
+    # gk6 (#4574) : userns non privilégiés interdits par le durcissement ; lxc-start en root, le clone reste non
+    # privilégié par lxc.idmap ci-dessus (jamais d'uid 0 de l'hôte dans le clone).
+    assert "User=" not in unite and "Delegate=yes" in unite
     assert "AssertPathExists=/run/secubox-sas-banc/puits-pret" in unite
-    assert "User=root" not in unite
 
 
 def _prep(racine):
@@ -146,6 +147,8 @@ def test_prep_idempotent(tmp_path):
     assert cfg.is_file()
     assert "lxc.include = /usr/share/secubox-sas-banc/commun.conf" in cfg.read_text()
     rootfs = tmp_path / "data/lxc/sas-banc-modele/rootfs"
+    # résolveur = le puits (sinon aucun nom résolu dans le clone, constaté sur gk6)
+    assert (rootfs / "etc/resolv.conf").read_text() == "nameserver 10.101.0.1\n"
     for p in [rootfs, *rootfs.rglob("*")]:
         if not p.is_symlink():
             assert not (p.stat().st_mode & 0o022), p

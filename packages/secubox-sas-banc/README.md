@@ -29,8 +29,11 @@ Cette première tâche pose le socle d'isolement.
   puits) n'existe pas (AssertPathExists de l'unité).
 - Isolement L2 : le port veth de chaque clone est mis en `isolated on` (hook `lxc.net.0.script.up` → `sudo
   secubox-sas-banc-isole`, sudoers limité à `veth*`) ; `prep` pose `arp_ignore=1`, `arp_announce=2` et coupe l'IPv6 sur br-banc.
-- Non privilégié : conteneur lancé par `secubox-sas-banc` (`secubox-sas-banc@.service`, `Delegate=yes`), subuid/subgid
-  `secubox-sas-banc:1325000:2000`, `/etc/lxc/lxc-usernet`. Clone SANS démarrage par
+- Non privilégié par `lxc.idmap` (root du clone = uid 1325000 de l'hôte, plage `secubox-sas-banc:1325000:2000`).
+  Depuis 0.4.2 (premier passage sur gk6) : le durcissement SecuBox pose `kernel.unprivileged_userns_clone = 0`, donc
+  aucun outil LXC ne tourne sous `secubox-sas-banc` ; le clone est créé, lancé et attaché par ROOT, par les seuls
+  verbes fixes de `secubox-sas-bancctl` (comme le conteneur de sas-telnet), sans relâcher le durcissement.
+  `/data/lxc/sas-banc-clones` : `root:secubox-sas-banc 0750`. Clone SANS démarrage par `secubox-sas-bancctl creer` :
   `lxc-copy -P /data/lxc -n sas-banc-modele -p /data/lxc/sas-banc-clones -N <nom> -s -B overlay`, puis démarrage par
   l'unité vérifiée (`secubox-sas-bancctl demarrer <nom>`). **Jamais `lxc-copy -e`** : il démarre le clone lui-même,
   sans la garde root.
@@ -128,7 +131,7 @@ bornes, 3 `arch_inconnue`.
    de l'invité tue ensuite tous ses processus (forks compris).
 7. Fichiers produits, relevés AVANT l'arrêt : tmpfs `/tmp` par `busybox tar -c` dans le clone, lu en flux et haché
    (rien n'est extrait, 80 Mo et 30 s au plus ; l'échantillon exclu) ; couche haute de l'overlay
-   (`<clone>/delta0`) parcourue sans suivre les liens. Liste `{zone, chemin, taille, sha256}` dans le rapport.
+   (`<clone>/overlay/delta`) parcourue sans suivre les liens. Liste `{zone, chemin, taille, sha256}` dans le rapport.
 8. Arrêt (`lxc-stop -k` par l'unité, sous secubox-sas-banc), destruction par `secubox-sas-banc-detruire` (root,
    **aucun outil LXC** : root ne lit jamais la config d'un clone, `lxc.hook.destroy`/`rootfs.path` piégés restent
    sans effet ; suppression par descripteurs sans suivre aucun lien, refus si le clone est un lien, a un autre
@@ -144,12 +147,14 @@ le signale (`couche_haute_tronquee`).
 Garde `secubox-sas-banc-verifie` (Python) : ouverture unique `O_NOFOLLOW`, fichier régulier ≤ 16 Kio, et l'audit ne
 porte jamais le contenu d'une ligne refusée (numéro de ligne, clé si elle a la forme `lxc.*`, sinon « cle illisible »).
 
-Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `demarrer|arreter|detruire banc-*`,
+Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `creer|etat|veth|deposer|tuer|relever|couche-haute banc-*`,
+`executer banc-* ARCH` (commande qemu construite par le ctl), `demarrer|arreter|detruire banc-*`,
 `capture-debut ID veth*`, `capture-fin ID`, `captures-orphelines`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
 strict ; `env_reset`.
 
-À valider sur gk6 (non fait) : `lxc-copy -s -B overlay` en non privilégié, `lxc-attach -u/-g` (lxc ≥ 4), lecture de
-`delta0` par secubox-sas-banc (propriété mappée), règle du pare-feu principal pour br-banc.
+Constaté sur gk6 (0.4.1, 2026-12-08) : `lxc-copy` sous secubox-sas-banc refusé (userns interdit, HOME=/nonexistent) ;
+corrigé en 0.4.2 (verbes root ci-dessus ; couche haute `overlay/delta` (et non `delta0`) relevée par `couche-haute`, en JSON). À valider sur gk6 : passage
+témoin complet, règle du pare-feu principal pour br-banc.
 
 ## Rapport, file et liaison avec la box d'analyse (Tâche 5, 0.4.0)
 

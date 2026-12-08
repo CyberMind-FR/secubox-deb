@@ -6,11 +6,17 @@
 
 JAMAIS `lxc-copy -e` : il démarrerait le clone lui-même, sans la garde root `secubox-sas-banc-verifie`. Le clone est
 un instantané overlay du modèle (`-s -B overlay` : le modèle est la couche basse, jamais écrite), puis démarré par
-`secubox-sas-banc@<nom>.service` (via `secubox-sas-bancctl demarrer`), qui vérifie la config et lance une COPIE root.
-Ce qui exige root passe par `sudo -n secubox-sas-bancctl <verbe>` (sudoers étroit), jamais par un sudo générique.
+`secubox-sas-banc@<nom>.service` (via `secubox-sas-bancctl demarrer`), qui vérifie la config et lance une COPIE.
+
+Premier passage sur gk6 (#4574) : le durcissement SecuBox pose `kernel.unprivileged_userns_clone = 0`, donc AUCUN
+outil LXC ne peut tourner sous secubox-sas-banc (ni lxc-copy, ni lxc-start, ni lxc-attach). Toute opération sur un
+clone passe donc par un verbe FIXE de `sudo -n secubox-sas-bancctl` (sudoers étroit, commande construite par le ctl,
+jamais transmise) ; le clone reste NON PRIVILÉGIÉ par son `lxc.idmap` (root du clone = uid 1325000 de l'hôte),
+comme le conteneur de sas-telnet. Le durcissement n'est pas relâché.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import time
@@ -67,6 +73,11 @@ def ctl(verbe: str, *args: str, delai: float = 60) -> subprocess.CompletedProces
     return _lancer(["sudo", "-n", CTL, verbe, *args], delai)
 
 
+def ctl_flux(verbe: str, *args: str, **kw) -> subprocess.Popen:
+    """Verbe root fixe dont l'entrée ou la sortie est un flux (dépôt, exécution, relevé)."""
+    return subprocess.Popen(["sudo", "-n", CTL, verbe, *args], **kw)
+
+
 class Clone:
     def __init__(self, chemins: Chemins, nom: str):
         if not MOTIF_NOM.fullmatch(nom):
@@ -76,11 +87,10 @@ class Clone:
 
     @property
     def delta(self) -> Path:
-        return self.c.clones / self.nom / "delta0"
+        return self.c.clones / self.nom / "overlay" / "delta"
 
     def creer(self) -> None:
-        r = _lancer(["lxc-copy", "-P", str(self.c.lxcpath), "-n", MODELE, "-p", str(self.c.clones),
-                     "-N", self.nom, "-s", "-B", "overlay"], 120)
+        r = ctl("creer", self.nom, delai=120)
         if r.returncode != 0:
             raise ErreurBanc("clone_echec", r.stderr[-200:])
 
@@ -90,25 +100,42 @@ class Clone:
             raise ErreurBanc("demarrage_echec", r.stderr[-200:])
         fin = time.monotonic() + attente
         while time.monotonic() < fin:
-            s = _lancer(["lxc-info", "-P", str(self.c.clones), "-n", self.nom, "-s", "-H"], 10)
+            s = ctl("etat", self.nom, delai=10)
             if s.returncode == 0 and s.stdout.strip() == "RUNNING":
                 return
             time.sleep(0.5)
         raise ErreurBanc("demarrage_echec", "clone non RUNNING")
 
     def veth(self) -> str:
-        r = _lancer(["lxc-info", "-P", str(self.c.clones), "-n", self.nom], 10)
-        for ligne in r.stdout.splitlines():
-            cle, _, val = ligne.partition(":")
-            if cle.strip() == "Link" and MOTIF_VETH.fullmatch(val.strip()):
-                return val.strip()
+        v = ctl("veth", self.nom, delai=10).stdout.strip()
+        if MOTIF_VETH.fullmatch(v):
+            return v
         raise ErreurBanc("veth_introuvable")
 
-    def attacher(self, commande: list[str], invite: bool, **kw) -> subprocess.Popen:
-        """Commande dans le clone (jamais sur l'hôte). invite=True : uid/gid 1000 de l'invité, sinon root du clone."""
-        ids = ["-u", "1000", "-g", "1000"] if invite else []
-        return subprocess.Popen(["lxc-attach", "-P", str(self.c.clones), "-n", self.nom, "--clear-env", *ids,
-                                 "--", *commande], **kw)
+    def deposer(self, **kw) -> subprocess.Popen:
+        """Échantillon lu sur l'entrée standard, écrit en /tmp/banc/x du clone (0555), par le root DU CLONE."""
+        return ctl_flux("deposer", self.nom, **kw)
+
+    def executer(self, arch: str, **kw) -> subprocess.Popen:
+        """Échantillon sous qemu-<arch>-static -strace, uid/gid 1000 de l'invité ; strace sur la sortie d'erreur."""
+        return ctl_flux("executer", self.nom, arch, **kw)
+
+    def tuer(self, **kw) -> subprocess.Popen:
+        """kill -9 -1 sous l'uid 1000 de l'invité : tous ses processus."""
+        return ctl_flux("tuer", self.nom, **kw)
+
+    def relever(self, **kw) -> subprocess.Popen:
+        """Archive tar du tmpfs /tmp du clone sur la sortie standard."""
+        return ctl_flux("relever", self.nom, **kw)
+
+    def couche_haute(self) -> tuple[list[dict], str | None]:
+        """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone)."""
+        r = ctl("couche-haute", self.nom, delai=90)
+        try:
+            d = json.loads(r.stdout) if r.returncode == 0 else None
+            return list(d["fichiers"]), d["tronquee"]
+        except (ValueError, TypeError, KeyError):
+            return [], "releve_echec"
 
     def arreter(self) -> None:
         ctl("arreter", self.nom, delai=40)

@@ -19,7 +19,6 @@ import fcntl
 import hashlib
 import json
 import os
-import platform
 import secrets
 import signal
 import subprocess
@@ -30,7 +29,7 @@ from pathlib import Path
 
 from .arch import detecter_arch
 from .clone import Chemins, Clone, ErreurBanc, ctl, orphelins
-from .diff import couche_haute, tmpfs_depuis_tar
+from .diff import tmpfs_depuis_tar
 
 DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 120, 90
 MAX_ECHANTILLON = 32 << 20
@@ -39,7 +38,6 @@ MAX_TAR = 80 << 20
 DELAI_RELEVE = 30
 ECHELLE = 1.0  # tests seulement : raccourcit l'échéance sans changer les bornes
 DANS_CLONE = "/tmp/banc/x"
-_HOTE_QEMU = {"aarch64": "aarch64", "arm64": "aarch64", "x86_64": "x86_64", "amd64": "x86_64", "armv7l": "arm"}
 
 
 def verifier_duree(duree: int) -> int:
@@ -94,20 +92,8 @@ def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o644) -> None:
     os.replace(tmp, chemin)
 
 
-def commande_invite(arch: str) -> list[str]:
-    if arch != "sh":
-        return [f"/usr/bin/qemu-{arch}-static", "-strace", DANS_CLONE]
-    hote = _HOTE_QEMU.get(platform.machine())
-    if hote:
-        return [f"/usr/bin/qemu-{hote}-static", "-strace", "/bin/busybox", "sh", DANS_CLONE]
-    return ["/bin/busybox", "sh", DANS_CLONE]
-
-
 def _copier(clone: Clone, octets: bytes) -> None:
-    script = ("umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x"
-              " && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc")
-    p = clone.attacher(["/bin/busybox", "sh", "-c", script], invite=False, stdin=subprocess.PIPE,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = clone.deposer(stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         p.communicate(octets, timeout=60)
     except subprocess.TimeoutExpired:
@@ -134,8 +120,7 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
 
 def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
     etat = {"octets": 0, "tronque": False}
-    p = clone.attacher(commande_invite(arch), invite=True, stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    p = clone.executer(arch, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     t = threading.Thread(target=_drainer_borne, args=(p.stderr, dossier / "strace.txt", MAX_STRACE, etat),
                          daemon=True)
     t.start()
@@ -144,8 +129,13 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
         code = p.wait(timeout=duree * ECHELLE)
     except subprocess.TimeoutExpired:
         echeance = True
-        p.kill()
-        code = p.wait()
+        # sudo relaie SIGTERM à lxc-attach, pas SIGKILL ; _tuer_invite achève l'invité de toute façon.
+        p.terminate()
+        try:
+            p.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
     _tuer_invite(clone)
     t.join(10)
     return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat}
@@ -154,8 +144,7 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
 def _tuer_invite(clone: Clone) -> None:
     """kill -9 -1 sous l'uid de l'invité : tous ses processus (forks compris), avant le relevé."""
     try:
-        k = clone.attacher(["/bin/busybox", "kill", "-9", "-1"], invite=True, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        k = clone.tuer(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         k.wait(timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         pass
@@ -175,8 +164,7 @@ class _Borne:
 
 
 def _relever_tmpfs(clone: Clone) -> list[dict]:
-    p = clone.attacher(["/bin/busybox", "tar", "-cf", "-", "-C", "/tmp", "."], invite=False,
-                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    p = clone.relever(stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     minuteur = threading.Timer(DELAI_RELEVE, p.kill)
     minuteur.start()
     try:
@@ -235,8 +223,11 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
         rapport.update(_executer(clone, arch, duree, dossier))
-        haute, tronque = couche_haute(clone.delta)
-        rapport["fichiers"] = _relever_tmpfs(clone) + haute
+        tmpfs = _relever_tmpfs(clone)  # clone vivant : le tmpfs disparaît à l'arrêt
+        # Revue #4574 : couche haute relevée en root, donc clone ARRÊTÉ d'abord (plus rien ne modifie l'arbre).
+        clone.arreter()
+        haute, tronque = clone.couche_haute()
+        rapport["fichiers"] = tmpfs + haute
         rapport["couche_haute_tronquee"] = tronque
     except ErreurBanc as e:
         rapport["erreur"] = e.raison

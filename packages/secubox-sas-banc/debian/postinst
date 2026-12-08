@@ -9,11 +9,14 @@ if [ "$1" = "configure" ]; then
       adduser --system --group --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-sas-banc >/dev/null
     fi
-    # Plage de sous-identifiants À L'UTILISATEUR secubox-sas-banc (idmap 1325000 du modèle) : LXC non privilégié.
+    # Plage de sous-identifiants de l'idmap 1325000 du modèle (LXC non privilégié). Depuis 0.4.2 les clones sont lancés
+    # par ROOT (userns non privilégiés interdits par le durcissement) : newuidmap exige alors la plage au nom de root,
+    # comme sas-telnet (root:1323000). La ligne secubox-sas-banc reste (propriété de la plage, clones 0.4.1).
     for _f in /etc/subuid /etc/subgid; do
       grep -q '^secubox-sas-banc:1325000:2000$' "$_f" 2>/dev/null || echo 'secubox-sas-banc:1325000:2000' >> "$_f"
+      grep -q '^root:1325000:2000$' "$_f" 2>/dev/null || echo 'root:1325000:2000' >> "$_f"
     done
-    # Veth non privilégié : un seul sur br-banc.
+    # Veth : ligne gardée pour les clones 0.4.1 ; depuis 0.4.2 les clones sont lancés par root (lxc.idmap).
     grep -q '^secubox-sas-banc veth br-banc' /etc/lxc/lxc-usernet 2>/dev/null \
       || echo 'secubox-sas-banc veth br-banc 1' >> /etc/lxc/lxc-usernet
     install -d -o secubox-sas-banc -g secubox-sas-banc -m 0750 /var/lib/secubox-sas-banc

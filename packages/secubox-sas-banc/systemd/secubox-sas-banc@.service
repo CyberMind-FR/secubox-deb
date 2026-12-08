@@ -5,9 +5,9 @@
 # Clone éphémère du banc (#4574) : `secubox-sas-bancctl demarrer <nom>` ; le clone <nom> est créé SANS démarrage par
 # `lxc-copy -P /data/lxc -n sas-banc-modele -p /data/lxc/sas-banc-clones -N <nom> -s -B overlay` (jamais `-e`).
 # La config vérifiée est une COPIE root (/run/secubox-sas-banc-verifie/<nom>.conf) : lxc-start ne lit qu'elle (-f).
-# Non privilégié : User=secubox-sas-banc,
-# plage subuid/subgid à son nom, /etc/lxc/lxc-usernet pour le veth sur br-banc. Delegate=yes : cgroup2 (memory.max, pids.max)
-# délégué à l'utilisateur. Pas de NoNewPrivileges (newuidmap est setuid). AssertPathExists : jamais de clone tant que le
+# Lancé par root (gk6, #4574 : kernel.unprivileged_userns_clone = 0, aucun espace utilisateur créé hors root), le
+# clone reste NON PRIVILÉGIÉ par lxc.idmap (root du clone = uid 1325000 de l'hôte, plage de secubox-sas-banc),
+# comme le conteneur de sas-telnet. Delegate=yes : cgroup2 (memory.max, pids.max) du clone. AssertPathExists : jamais de clone tant que le
 # puits (écouteurs 10.101.0.1 : 15353, 18080, 18443, 12121, 16969, 19999) n'a pas posé /run/secubox-sas-banc/puits-pret.
 [Unit]
 Description=Clone éphémère du banc simulateur %i
@@ -19,8 +19,6 @@ After=secubox-sas-banc-puits.service network.target
 
 [Service]
 Type=simple
-User=secubox-sas-banc
-Group=secubox-sas-banc
 Delegate=yes
 ExecStartPre=+/usr/sbin/secubox-sas-banc-verifie /data/lxc/sas-banc-clones/%i/config --copie /run/secubox-sas-banc-verifie/%i.conf
 ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secubox-sas-banc-verifie/%i.conf
