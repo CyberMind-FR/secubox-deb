@@ -61,6 +61,13 @@ if verbe == "deposer":
 if verbe == "executer":
     mode = os.environ.get("FAUX_QEMU", "")
     (t / "drop.bin").write_bytes(b"charge-deposee")
+    sys.stdout.buffer.write(b"bot en ligne\n")
+    sys.stdout.flush()
+    x = (t / "banc/x").read_bytes() if (t / "banc/x").exists() else b""
+    if b"# rejeu de la session" in x:  # rejeu simulé : étape 1 jouée, étape 2 commencée seulement
+        (t / ".rejeu").mkdir(exist_ok=True)
+        (t / ".rejeu/journal").write_text("1 debut 100.00\n1 fin 0 100.50\n2 debut 101.00\n")
+        (t / ".rejeu/1.out").write_text("Connecting to 1.2.3.4\n")
     if mode == "gros":
         sys.stderr.buffer.write(b"x" * 5000)
     else:

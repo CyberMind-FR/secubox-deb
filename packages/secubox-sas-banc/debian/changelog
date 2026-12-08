@@ -1,3 +1,20 @@
+secubox-sas-banc (0.5.0-1~trixie1) trixie; urgency=medium
+
+  * Puits : raison de chaque refus de relais (quota, resolution_echec,
+    amont_delai, amont_refus, adresse_non_publique…) dans flux.jsonl.
+  * Catalogue du passage (--catalogue) : charges déjà collectées remises au
+    chargeur quand le relais échoue (HTTP, FTP, TFTP), verdict « catalogue ».
+  * Flux de commande (C2) : début de chaque flux TCP vers un tiers (4 Kio,
+    200 au plus) gardé dans c2/ ; contacts sortants d'origine (TCP, UDP)
+    extraits du pcap dans le rapport.
+  * Rejeu d'une session du sas telnet (--session) : commandes de
+    l'attaquant étape par étape, scenario.json (chronologie rejouable :
+    commande, instants, code, sortie, flux de l'étape).
+  * Sortie standard de la charge gardée (sortie.txt, aperçu au rapport).
+  * Relevé du tmpfs : les fichiers cachés gardent leur point (/tmp/.i).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:34:51 +0100
+
 secubox-sas-banc (0.4.4-1~trixie1) trixie; urgency=medium
 
   * Capture réseau vide sur gk6 (#4574) : tcpdump --immediate-mode (les

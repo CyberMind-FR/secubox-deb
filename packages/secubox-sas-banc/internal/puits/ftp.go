@@ -151,21 +151,32 @@ func (p *Puits) servirFTP(c net.Conn) {
 				close(a.fini)
 				continue
 			}
-			if len(fichier) > CheminMax || !p.reserver(id) {
-				p.Journaliser(id, "ftp", dest, 21, 0, "refuse")
-				close(a.fini)
-				return // sans réponse
+			var ch *charge
+			raison := ""
+			switch {
+			case len(fichier) > CheminMax:
+				raison = "chemin_long"
+			case !p.reserver(id):
+				raison = "quota"
+			default:
+				e := p.etat(id)
+				var err error
+				ch, err = p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
+					return p.telechargerFTP(ctx, e, out, hote, user, pass, fichier)
+				})
+				raison = raisonErreur(err)
 			}
-			e := p.etat(id)
-			ch, err := p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
-				return p.telechargerFTP(ctx, e, out, hote, user, pass, fichier)
-			})
-			if err != nil {
-				p.Journaliser(id, "ftp", dest, 21, 0, "refuse")
-				close(a.fini)
-				return // sans réponse
+			if ch == nil {
+				if ch = p.chargeCatalogue(id, fichier); ch == nil {
+					p.JournaliserLigne(id, Ligne{Proto: "ftp", Dest: dest, Port: 21, Verdict: "refuse", Raison: raison})
+					close(a.fini)
+					return // sans réponse
+				}
+				p.JournaliserLigne(id, Ligne{Proto: "ftp", Dest: dest, Port: 21, Octets: ch.taille, Verdict: "catalogue",
+					Raison: raison + ";" + ch.nom})
+			} else {
+				p.Journaliser(id, "ftp", dest, 21, ch.taille, "relaye")
 			}
-			p.Journaliser(id, "ftp", dest, 21, ch.taille, "relaye")
 			rep("150 Ouverture")
 			select {
 			case dc := <-a.conn:

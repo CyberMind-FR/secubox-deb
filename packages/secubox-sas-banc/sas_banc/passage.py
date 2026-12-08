@@ -19,8 +19,10 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import secrets
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -29,11 +31,15 @@ from pathlib import Path
 
 from .arch import detecter_arch
 from .clone import Chemins, Clone, ErreurBanc, ctl, orphelins
+from .contacts import contacts_pcap
 from .diff import tmpfs_depuis_tar
+from . import rejeu as rj
 
 DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 120, 90
 MAX_ECHANTILLON = 32 << 20
 MAX_STRACE = 16 << 20
+MAX_SORTIE = 1 << 20
+APERCU_SORTIE = 4096
 MAX_TAR = 80 << 20
 DELAI_RELEVE = 30
 ECHELLE = 1.0  # tests seulement : raccourcit l'échéance sans changer les bornes
@@ -120,10 +126,15 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
 
 def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
     etat = {"octets": 0, "tronque": False}
-    p = clone.executer(arch, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    p = clone.executer(arch, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     t = threading.Thread(target=_drainer_borne, args=(p.stderr, dossier / "strace.txt", MAX_STRACE, etat),
                          daemon=True)
     t.start()
+    # Sortie propre de la charge (stdout), d'ordinaire perdue : gardée pour être relue (#4574).
+    etat_sortie = {"octets": 0, "tronque": False}
+    ts = threading.Thread(target=_drainer_borne, args=(p.stdout, dossier / "sortie.txt", MAX_SORTIE, etat_sortie),
+                          daemon=True)
+    ts.start()
     echeance = False
     try:
         code = p.wait(timeout=duree * ECHELLE)
@@ -138,7 +149,13 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
             p.wait()
     _tuer_invite(clone)
     t.join(10)
-    return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat}
+    ts.join(10)
+    try:
+        apercu = (dossier / "sortie.txt").read_bytes()[:APERCU_SORTIE].decode("utf-8", "replace")
+    except OSError:
+        apercu = ""
+    return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat,
+            "sortie": {**etat_sortie, "apercu": apercu}}
 
 
 def _tuer_invite(clone: Clone) -> None:
@@ -163,23 +180,82 @@ class _Borne:
         return b
 
 
-def _relever_tmpfs(clone: Clone) -> list[dict]:
+def _relever_tmpfs(clone: Clone, garder: dict | None = None) -> list[dict]:
     p = clone.relever(stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     minuteur = threading.Timer(DELAI_RELEVE, p.kill)
     minuteur.start()
     try:
-        return tmpfs_depuis_tar(_Borne(p.stdout, MAX_TAR), exclure=frozenset({"/tmp/banc", DANS_CLONE}))
+        return tmpfs_depuis_tar(_Borne(p.stdout, MAX_TAR), exclure=frozenset({"/tmp/banc", DANS_CLONE}), garder=garder,
+                                prefixe=rj.REP + "/")
     finally:
         minuteur.cancel()
         p.kill()
         p.wait()
 
 
-def passer(echantillon: Path, duree: int = DUREE_DEFAUT, chemins: Chemins | None = None) -> Path:
-    """Passe un échantillon ; renvoie le répertoire du passage (rapport.json dedans)."""
+CATALOGUE_MAX = 20
+MOTIF_CATALOGUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+
+def _deposer_catalogue(source: Path | None, dossier: Path) -> list[dict]:
+    """Copie le catalogue (charges déjà collectées, nommées comme le chargeur les demande) dans passages/<id>/catalogue.
+    Fichiers réguliers seulement, jamais suivis par lien, noms stricts, 20 Mo et 20 fichiers au plus."""
+    if source is None:
+        return []
+    d = dossier / "catalogue"
+    d.mkdir(mode=0o750)
+    res = []
+    for p in sorted(Path(source).iterdir())[:CATALOGUE_MAX * 4]:
+        if len(res) >= CATALOGUE_MAX or not MOTIF_CATALOGUE.fullmatch(p.name) or ".." in p.name:
+            continue
+        try:
+            fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+        except OSError:
+            continue
+        with os.fdopen(fd, "rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+                continue
+            b = f.read((20 << 20) + 1)
+        if len(b) > 20 << 20:
+            continue
+        _ecrire_atomique_octets(d / p.name, b)
+        res.append({"nom": p.name, "taille": len(b), "sha256": hashlib.sha256(b).hexdigest()})
+    return res
+
+
+def _ecrire_atomique_octets(chemin: Path, b: bytes, mode: int = 0o640) -> None:
+    tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+    os.replace(tmp, chemin)
+
+
+def _lire_flux(dossier: Path) -> list[dict]:
+    try:
+        return [json.loads(x) for x in (dossier / "flux.jsonl").read_text().splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return []
+
+
+def _uptime() -> float:
+    try:
+        return float(Path("/proc/uptime").read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
+def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins | None = None,
+           catalogue: Path | None = None, session: Path | None = None) -> Path:
+    """Passe un échantillon, ou rejoue une session du sas (session=…) ; renvoie le répertoire du passage."""
     c = chemins or Chemins()
     verifier_duree(duree)
-    octets = _lire_echantillon(Path(echantillon))
+    info = None
+    if session is not None:
+        info = rj.lire_session(Path(session))
+        octets = rj.script(info)
+    else:
+        octets = _lire_echantillon(Path(echantillon))
     arch = detecter_arch(octets[:64])
     if arch is None:
         audit("banc_refus", "-", "arch_inconnue")
@@ -195,12 +271,13 @@ def passer(echantillon: Path, duree: int = DUREE_DEFAUT, chemins: Chemins | None
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("banc_refus", "-", "preuve_isolement")
             raise ErreurBanc("preuve_isolement")
-        return _passer_verrouille(c, octets, arch, duree)
+        return _passer_verrouille(c, octets, arch, duree, catalogue, info)
     finally:
         os.close(fd)
 
 
-def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path:
+def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalogue: Path | None = None,
+                       info: dict | None = None) -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     dossier = c.passages / ident
     (dossier / "charges").mkdir(parents=True, mode=0o750)
@@ -208,9 +285,14 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
     rapport: dict = {"id": ident, "arch": arch, "sha256": hashlib.sha256(octets).hexdigest(), "taille": len(octets),
                      "duree": duree, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
-                     "erreur": None}
+                     "erreur": None, "contacts": [], "c2": [], "catalogue": []}
+    if info is not None:
+        rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"])}
     capture = False
+    sorties: dict = {}
+    repere = (time.time(), _uptime())
     try:
+        rapport["catalogue"] = _deposer_catalogue(catalogue, dossier)
         _ecrire_atomique(c.passage_courant, ident + "\n")
         clone.creer()
         # Revue finale #4574 : la preuve est refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés
@@ -222,8 +304,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
         _copier(clone, octets)
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
+        repere = (time.time(), _uptime())
         rapport.update(_executer(clone, arch, duree, dossier))
-        tmpfs = _relever_tmpfs(clone)  # clone vivant : le tmpfs disparaît à l'arrêt
+        tmpfs = _relever_tmpfs(clone, sorties)  # clone vivant : le tmpfs disparaît à l'arrêt
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False
@@ -246,6 +329,16 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
         except FileNotFoundError:
             pass
         rapport["fin"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        try:
+            flux = _lire_flux(dossier)
+            rapport["contacts"] = contacts_pcap(dossier / "flux.pcap")
+            rapport["c2"] = [f for f in flux if f.get("fichier")]
+            if info is not None:
+                sc = rj.scenario(info, sorties, flux, repere)
+                rapport["rejeu"]["interrompu_a"] = sc["interrompu_a"]
+                _ecrire_atomique(dossier / "scenario.json", json.dumps(sc, ensure_ascii=False, indent=1) + "\n", 0o640)
+        except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
+            rapport["synthese_erreur"] = type(e).__name__
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         audit("banc_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
     return dossier
@@ -253,8 +346,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int) -> Path
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="sbx-banc-passer", description="Passe UN échantillon dans un clone éphémère.")
-    ap.add_argument("echantillon", type=Path)
+    ap.add_argument("echantillon", type=Path, nargs="?")
     ap.add_argument("--duree", type=int, default=DUREE_DEFAUT)
+    ap.add_argument("--catalogue", type=Path, help="charges déjà collectées, remises si le relais échoue")
+    ap.add_argument("--session", type=Path, help="session JSONL du sas telnet à rejouer (au lieu d'un échantillon)")
     a = ap.parse_args(argv)
 
     def _terme(signum, _frame):  # SIGTERM/SIGHUP : lever pour passer par le finally (clone détruit, id effacé)
@@ -263,7 +358,13 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, _terme)
     signal.signal(signal.SIGHUP, _terme)
     try:
-        dossier = passer(a.echantillon, a.duree)
+        if (a.echantillon is None) == (a.session is None):
+            print("refus : un échantillon OU --session", file=sys.stderr)
+            return 2
+        dossier = passer(a.echantillon, a.duree, catalogue=a.catalogue, session=a.session)
+    except rj.SessionInvalide as e:
+        print(f"refus : {e}", file=sys.stderr)
+        return 1
     except ValueError as e:
         print(f"refus : {e}", file=sys.stderr)
         return 2

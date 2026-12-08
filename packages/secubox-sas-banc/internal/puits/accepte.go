@@ -7,8 +7,14 @@ package puits
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
 	"time"
 )
 
@@ -18,7 +24,52 @@ import (
 const (
 	acceptantDelai = 20 * time.Second
 	acceptantMax   = 1 << 20
+	// C2OctetsMax / C2FichiersMax : début de chaque flux sortant vers un tiers (le plus souvent le poste de commande
+	// du botnet : enregistrement, poignée de main, identifiant du bot) gardé dans passages/<id>/c2/ (#4574).
+	C2OctetsMax   = 4096
+	C2FichiersMax = 200
 )
+
+// enregistrerC2 : fichier c2/<n>-<ip>_<port>.bin du passage (n borné par C2FichiersMax), ou nil.
+func (p *Puits) enregistrerC2(id, dest string, port int) (*os.File, string) {
+	if id == HorsPassage {
+		return nil, ""
+	}
+	e := p.etat(id)
+	p.mu.Lock()
+	if e.c2 >= C2FichiersMax {
+		p.mu.Unlock()
+		return nil, ""
+	}
+	e.c2++
+	n := e.c2
+	p.mu.Unlock()
+	d := filepath.Join(p.dossier(id), "c2")
+	if os.MkdirAll(d, 0o750) != nil {
+		return nil, ""
+	}
+	nom := fmt.Sprintf("c2/%03d-%s_%d.bin", n, strings.NewReplacer(":", "_", "/", "_").Replace(assainir(dest)), port)
+	f, err := os.OpenFile(filepath.Join(p.dossier(id), nom), os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return nil, ""
+	}
+	return f, nom
+}
+
+// borneEcriture : écrit au plus n octets dans w, absorbe le reste (io.Copy continue de compter).
+type borneEcriture struct {
+	w io.Writer
+	n int64
+}
+
+func (b *borneEcriture) Write(x []byte) (int, error) {
+	if b.n > 0 {
+		k := min(int64(len(x)), b.n)
+		b.w.Write(x[:k])
+		b.n -= k
+	}
+	return len(x), nil
+}
 
 func (p *Puits) servirAutreTCP(ln net.Listener) {
 	p.accepter(ln, func(c net.Conn) {
@@ -36,8 +87,23 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			dest, port = ap.Addr().String(), int(ap.Port())
 		}
 		c.SetDeadline(time.Now().Add(acceptantDelai))
-		n, _ := io.Copy(io.Discard, io.LimitReader(c, acceptantMax))
-		p.Journaliser(p.Passage(), "tcp", dest, port, n, "puits")
+		id := p.Passage()
+		f, nom := p.enregistrerC2(id, dest, port)
+		var sortie io.Writer = io.Discard
+		if f != nil {
+			sortie = &borneEcriture{w: f, n: C2OctetsMax}
+		}
+		debut := time.Now()
+		n, _ := io.Copy(sortie, io.LimitReader(c, acceptantMax))
+		if f != nil {
+			f.Close()
+			if n == 0 {
+				os.Remove(filepath.Join(p.dossier(id), nom))
+				nom = ""
+			}
+		}
+		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Verdict: "puits",
+			Raison: "c2_" + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom})
 	})
 }
 

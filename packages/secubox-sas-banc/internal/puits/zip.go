@@ -104,11 +104,15 @@ type charge struct {
 	f      *os.File
 	taille int64
 	sha    string
+	garder bool   // charge du catalogue : fichier fermé, jamais effacé
+	nom    string // nom dans le catalogue
 }
 
 func (c *charge) fermer() {
 	c.f.Close()
-	os.Remove(c.f.Name())
+	if !c.garder {
+		os.Remove(c.f.Name())
+	}
 }
 
 // AttenteRelais : un seul téléchargement relayé à la fois par passage ; au-delà de cette attente, refus.

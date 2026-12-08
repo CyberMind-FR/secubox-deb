@@ -200,3 +200,21 @@ et clones jamais exécutables), `ProtectSystem=strict` + `ReadWritePaths` (`/var
 À valider sur gk6 (non fait) : le tour de file sous ce bac à sable (verrous LXC d'un utilisateur sans `$HOME`,
 `lxc-attach` sous `PrivateDevices`, profil AppArmor en enforce : surveiller `journalctl -k | grep DENIED` au premier
 passage), joignabilité de :8799 de gk2 depuis gk6.
+
+## Rejeu, catalogue et flux de commande (0.5.0)
+
+- `sbx-banc-passer --session <session.jsonl> [--catalogue DIR] [--duree N]` : rejoue les commandes d'une session du
+  sas telnet (événements `commande`) dans le clone, une étape après l'autre (`eval`, sortie dans `/tmp/.rejeu/<n>.out`,
+  répertoire courant conservé). `scenario.json` (format `secubox-sas-banc/scenario/1`) : pour chaque étape la commande,
+  l'instant d'origine, l'instant rejoué, le code, la sortie et les flux du puits survenus pendant l'étape ; c'est le
+  format d'une future interface lecture / pause / pas à pas.
+- `--catalogue DIR` : charges déjà collectées, nommées comme le chargeur les demande (`bot.arm7`, `loader.sh`…),
+  20 fichiers et 20 Mo chacun au plus, jamais suivies par lien. Si le relais échoue (serveur tombé, quota), le puits
+  remet la charge du même nom de fichier : verdict `catalogue`, raison `<raison du refus>;<nom>`.
+- Raison de chaque refus dans `flux.jsonl` (`raison`) : `quota`, `chemin_long`, `nom_invalide`, `adresse_non_publique`,
+  `resolutions_max`, `resolution_echec`, `port_refuse`, `trop_grand`, `amont_refus`, `amont_coupe`,
+  `amont_injoignable`, `amont_delai`, `amont_http_<code>`, `amont_ftp_<code>`, `amont_erreur`.
+- Flux de commande : chaque flux TCP vers un tiers (ni DNS ni téléchargement) garde ses 4 premiers Kio dans
+  `c2/<n>-<ip>_<port>.bin` (200 au plus, champ `fichier` de la ligne) ; le rapport liste `c2` et `contacts` (destinations
+  d'ORIGINE, TCP et UDP, lues dans `flux.pcap` pris avant la redirection : postes de commande, pairs DHT, balayages).
+- `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.

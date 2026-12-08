@@ -88,24 +88,24 @@ const ResolutionsMax = 10
 func (p *Puits) cible(ctx context.Context, e *etatPassage, hote string) (netip.Addr, error) {
 	hote = strings.ToLower(strings.TrimSuffix(hote, "."))
 	if !nomValide(hote) {
-		return netip.Addr{}, ErrRefuse
+		return netip.Addr{}, ErrNom
 	}
 	if a, err := netip.ParseAddr(hote); err == nil {
 		if !p.Garde(a.Unmap()) {
-			return netip.Addr{}, ErrRefuse
+			return netip.Addr{}, ErrNonPublique
 		}
 		return a.Unmap(), nil
 	}
 	p.mu.Lock()
 	if e.resolutions >= ResolutionsMax {
 		p.mu.Unlock()
-		return netip.Addr{}, ErrRefuse
+		return netip.Addr{}, ErrResolutionsMax
 	}
 	e.resolutions++
 	p.mu.Unlock()
 	ips, err := p.Resoudre(ctx, hote)
 	if err != nil {
-		return netip.Addr{}, ErrRefuse
+		return netip.Addr{}, ErrResolution
 	}
 	var choix netip.Addr
 	for _, a := range ips {
@@ -114,14 +114,14 @@ func (p *Puits) cible(ctx context.Context, e *etatPassage, hote string) (netip.A
 			continue // AAAA ignorée : le banc ne relaie qu'en IPv4
 		}
 		if !p.Garde(a) {
-			return netip.Addr{}, ErrRefuse
+			return netip.Addr{}, ErrNonPublique
 		}
 		if !choix.IsValid() {
 			choix = a
 		}
 	}
 	if !choix.IsValid() {
-		return netip.Addr{}, ErrRefuse
+		return netip.Addr{}, ErrResolution
 	}
 	return choix, nil
 }
@@ -130,7 +130,7 @@ func (p *Puits) cible(ctx context.Context, e *etatPassage, hote string) (netip.A
 func (p *Puits) composer(ctx context.Context, ip netip.Addr, port int) (net.Conn, error) {
 	if !p.Garde(ip) || !PortAmontAdmis(port) && port != p.PortsAmont["http"] && port != p.PortsAmont["https"] &&
 		port != p.PortsAmont["ftp"] {
-		return nil, ErrRefuse
+		return nil, ErrPortAmont
 	}
 	return p.Composer(ctx, ip, port)
 }

@@ -87,19 +87,37 @@ def couche_haute(delta: Path, max_entrees: int = MAX_ENTREES, max_octets: int = 
     return res, None
 
 
-def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset()) -> list[dict]:
-    """Fichiers réguliers d'une archive tar du tmpfs (lue en flux), avec SHA-256. Liens et spéciaux listés seulement."""
+GARDER_MAX = 64 << 10  # contenu gardé par fichier du préfixe demandé (sorties du rejeu)
+
+
+def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset(), garder: dict | None = None,
+                     prefixe: str = "/tmp/.rejeu/") -> list[dict]:
+    """Fichiers réguliers d'une archive tar du tmpfs (lue en flux), avec SHA-256. Liens et spéciaux listés seulement.
+    garder : si fourni, reçoit le contenu (≤ GARDER_MAX) des fichiers réguliers sous `prefixe` (sorties du rejeu)."""
     res: list[dict] = []
     try:
         with tarfile.open(fileobj=flux, mode="r|") as tar:
             for m in tar:
-                chemin = "/tmp/" + m.name.lstrip("./").lstrip("/")
+                nom = m.name
+                while nom.startswith("./") or nom.startswith("/"):  # jamais lstrip(".") : /tmp/.i garde son point
+                    nom = nom[2:] if nom.startswith("./") else nom[1:]
+                if nom in ("", "."):
+                    continue
+                chemin = "/tmp/" + nom
                 if chemin.rstrip("/") in exclure or m.isdir():
                     continue
                 entree = {"zone": "tmpfs", "chemin": _nom(chemin), "taille": m.size if m.isreg() else 0}
                 if m.isreg():
                     f = tar.extractfile(m)
-                    entree["sha256"] = _sha256_flux(f) if f else None
+                    if garder is not None and chemin.startswith(prefixe) and f:
+                        contenu = f.read(GARDER_MAX)
+                        garder[chemin[len(prefixe):]] = contenu
+                        h = hashlib.sha256(contenu)
+                        for bloc in iter(lambda: f.read(1 << 16), b""):
+                            h.update(bloc)
+                        entree["sha256"] = h.hexdigest()
+                    else:
+                        entree["sha256"] = _sha256_flux(f) if f else None
                 else:
                     entree["type"] = "lien" if (m.issym() or m.islnk()) else "autre"
                 res.append(entree)

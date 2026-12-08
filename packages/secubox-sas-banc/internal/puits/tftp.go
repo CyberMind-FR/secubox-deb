@@ -97,20 +97,32 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 		pc.WriteTo(tftpErreur(1, "introuvable"), de)
 		return
 	}
-	if len(fichier) > CheminMax || !p.reserver(id) {
-		p.Journaliser(id, "tftp", dest, 69, 0, "refuse")
-		return // sans réponse
+	var c *charge
+	raison := ""
+	switch {
+	case len(fichier) > CheminMax:
+		raison = "chemin_long"
+	case !p.reserver(id):
+		raison = "quota"
+	default:
+		e := p.etat(id)
+		var err error
+		c, err = p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
+			return p.telechargerTFTP(ctx, e, out, hote, fichier)
+		})
+		raison = raisonErreur(err)
 	}
-	e := p.etat(id)
-	c, err := p.relayer(context.Background(), id, e, func(ctx context.Context, out io.Writer) error {
-		return p.telechargerTFTP(ctx, e, out, hote, fichier)
-	})
-	if err != nil {
-		p.Journaliser(id, "tftp", dest, 69, 0, "refuse")
-		return
+	if c == nil {
+		if c = p.chargeCatalogue(id, fichier); c == nil {
+			p.JournaliserLigne(id, Ligne{Proto: "tftp", Dest: dest, Port: 69, Verdict: "refuse", Raison: raison})
+			return // sans réponse
+		}
+		p.JournaliserLigne(id, Ligne{Proto: "tftp", Dest: dest, Port: 69, Octets: c.taille, Verdict: "catalogue",
+			Raison: raison + ";" + c.nom})
+	} else {
+		p.Journaliser(id, "tftp", dest, 69, c.taille, "relaye")
 	}
 	defer c.fermer()
-	p.Journaliser(id, "tftp", dest, 69, c.taille, "relaye")
 	donnees := make([]byte, 512)
 	for bloc := int64(1); ; bloc++ {
 		debut := (bloc - 1) * 512
