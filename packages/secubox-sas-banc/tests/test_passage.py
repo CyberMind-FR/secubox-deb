@@ -120,6 +120,9 @@ def test_passage_nominal_invite_qemu_strace(banc):
     assert s.index(["deposer", nom]) < s.index(["executer", nom, "arm"]) < s.index(["tuer", nom])
     # tmpfs relevé clone vivant ; couche haute relevée en root seulement clone ARRÊTÉ (revue #4574)
     assert s.index(["tuer", nom]) < s.index(["relever", nom]) < s.index(["arreter", nom]) < s.index(["couche-haute", nom])
+    # capture close avant l'arrêt du clone (veth détruit avec lui), une seule fois
+    assert s.index(["capture-fin", r["id"]]) < s.index(["arreter", nom]) and s.count(["capture-fin", r["id"]]) == 1
+    assert "--immediate-mode" in (PKG / "sbin/secubox-sas-bancctl").read_text()
     # aucun outil LXC lancé par l'orchestrateur : tout passe par les verbes fixes du ctl root
     assert all(a["cmd"] == "sudo" for a in banc.appels())
     assert (dossier / "strace.txt").read_text().startswith("123 open")

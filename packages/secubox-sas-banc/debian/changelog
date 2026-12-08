@@ -1,3 +1,12 @@
+secubox-sas-banc (0.4.4-1~trixie1) trixie; urgency=medium
+
+  * Capture réseau vide sur gk6 (#4574) : tcpdump --immediate-mode (les
+    paquets attendaient ~1 s dans l'anneau noyau et ceux de la dernière
+    seconde étaient perdus à l'arrêt du clone) ; capture-fin attend la fin de
+    tcpdump (3 s au plus) et est appelée AVANT l'arrêt du clone.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:19:44 +0100
+
 secubox-sas-banc (0.4.3-1~trixie1) trixie; urgency=medium
 
   * Passage témoin sur gk6 (#4574) : /data/lxc/sas-banc-clones en 0751 (le
