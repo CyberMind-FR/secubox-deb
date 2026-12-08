@@ -47,7 +47,7 @@ qemu-user-static, tcpdump.
 
 ---
 
-### Tâche 1 : paquet, modèle LXC et pont isolé
+### Task 1: paquet, modèle LXC et pont isolé
 
 **Files:**
 - Create: `packages/secubox-sas-banc/{debian/*,lxc/config.in,lxc/seccomp,nft/secubox-sas-banc.nft,sbin/secubox-sas-banc-prep,README.md}`
@@ -66,7 +66,7 @@ qemu-user-static, tcpdump.
 - [ ] **Étape 3 :** implémenter (s'inspirer de `packages/secubox-sas-telnet/lxc/` et `secubox-sas-telnet-prep`).
 - [ ] **Étape 4 :** tests verts. **Étape 5 :** commit `feat(sas-banc): modèle LXC et pont isolé (ref #4574)`.
 
-### Tâche 2 : type HoneyEvent `banc_rapport`
+### Task 2: type HoneyEvent `banc_rapport`
 
 **Files:**
 - Modify: `packages/secubox-sas-telnet/honeyevent/honeyevent.go`, `packages/secubox-sas-analyse/sas_analyse/honeyevent.py`
@@ -81,7 +81,7 @@ qemu-user-static, tcpdump.
 - [ ] **Étapes 1-4 :** test croisé Go/Python sur un même exemple JSON (fichier commun `schema/banc_rapport.exemple.json`),
   échec, implémentation, vert. **Étape 5 :** commit `feat(sas): HoneyEvent banc_rapport (ref #4574)`.
 
-### Tâche 3 : puits Go `sbx-banc-puits`
+### Task 3: puits Go `sbx-banc-puits`
 
 **Files:**
 - Create: `packages/secubox-sas-banc/{go.mod,cmd/sbx-banc-puits/main.go,internal/puits/{dns,relais,accepte,quota,zip}.go}`,
@@ -101,7 +101,7 @@ qemu-user-static, tcpdump.
 - [ ] **Étapes 2-4 :** échec, implémentation (relais par un `http.Client` à délai 30 s, sans suivi de redirection hors
   quota), vert (`go test ./...`). **Étape 5 :** commit `feat(sas-banc): puits et relais de téléchargement (ref #4574)`.
 
-### Tâche 4 : orchestrateur `sbx-banc-passer`
+### Task 4: orchestrateur `sbx-banc-passer`
 
 **Files:**
 - Create: `packages/secubox-sas-banc/{sas_banc/{arch,clone,passage,diff}.py,sbin/sbx-banc-passer,sbin/secubox-sas-bancctl}`,
@@ -123,7 +123,7 @@ qemu-user-static, tcpdump.
   `flux.pcap`, diff de l'upper tmpfs avant `lxc-stop -k` ; vert. **Étape 5 :** commit
   `feat(sas-banc): orchestrateur de passage éphémère (ref #4574)`.
 
-### Tâche 5 : rapport, file d'attente et liaison gk2 → gk6
+### Task 5: rapport, file d'attente et liaison gk2 → gk6
 
 **Files:**
 - Create: `packages/secubox-sas-banc/sas_banc/rapport.py`, `systemd/secubox-sas-banc-file.{path,service}`,
@@ -141,7 +141,7 @@ qemu-user-static, tcpdump.
   `test_file_traite_un_a_la_fois`, `test_api_gardes` ; échec, implémentation, vert.
 - [ ] **Étape 5 :** commit `feat(sas-banc): rapport, file et liaison gk2 (ref #4574)`.
 
-### Tâche 6 : déploiement et validation sur gk6 (exploitation)
+### Task 6: déploiement et validation sur gk6 (exploitation)
 
 - [ ] **Étape 1 :** paquets construits, `scripts/apt-publier.sh`, installés sur gk6 (banc) puis sas-analyse sur gk2.
 - [ ] **Étape 2 : preuve d'isolement du banc** — depuis un clone : `ping 1.1.1.1` et `nc 1.1.1.1 443` échouent ; une
