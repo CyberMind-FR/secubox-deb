@@ -33,6 +33,7 @@ from .arch import detecter_arch
 from .clone import Chemins, Clone, ErreurBanc, ctl, orphelins
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import tmpfs_depuis_tar
+from . import analyste
 from . import rejeu as rj
 
 DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 120, 90
@@ -308,7 +309,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
                      "contacts_groupes": [], "c2_total": 0, "c2_groupes": []}
     if info is not None:
-        rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"])}
+        rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
+                            "logins": int(info.get("logins") or 0),
+                            "commandes": [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]}
     capture = False
     sorties: dict = {}
     repere = (time.time(), _uptime())
@@ -364,6 +367,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                 _ecrire_atomique(dossier / "scenario.json", json.dumps(sc, ensure_ascii=False, indent=1) + "\n", 0o640)
         except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
             rapport["synthese_erreur"] = type(e).__name__
+        try:  # couche analyste (#4574) : exploits reconnus, techniques ATT&CK prouvées, impact, chronologie
+            rapport["analyse"] = analyste.analyser(rapport, dossier)
+        except Exception as e:  # noqa: BLE001 — l'analyse ne doit jamais empêcher le rapport
+            rapport["analyse_erreur"] = type(e).__name__
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         audit("banc_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
     return dossier

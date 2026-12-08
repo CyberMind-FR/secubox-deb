@@ -2079,5 +2079,8 @@
   "captures.banc.en_file": "banco: in coda",
   "captures.banc.resume": "banco: {n} passaggio/i, esito {i}, {c} contatto/i, {k} flusso/i C2, {g} payload del catalogo",
   "captures.banc.attaques": "attacchi del payload",
-  "captures.banc.etapes": "{e} passo/i rieseguito/i, {o} byte di uscita"
+  "captures.banc.etapes": "{e} passo/i rieseguito/i, {o} byte di uscita",
+  "captures.banc.score": "aggressività {s}/100",
+  "captures.banc.kev": "{n} CVE nel catalogo KEV",
+  "captures.banc.cibles": "dispositivi presi di mira"
 }

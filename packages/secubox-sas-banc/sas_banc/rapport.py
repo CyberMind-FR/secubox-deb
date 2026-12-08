@@ -19,6 +19,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import analyste
 from . import honeyevent as h
 from . import zipae
 from .contacts import signature_propre
@@ -45,6 +46,8 @@ def enveloppe(echantillon: str | None, ev: dict, resume: dict | None = None, ses
         att = attaques_propres(resume.get("attaques"))
         if att:
             corps["resume"]["attaques"] = att
+        if isinstance(resume.get("analyse_resume"), dict):
+            corps["resume"]["analyse_resume"] = resume["analyse_resume"]
     return h.canonique(corps)
 
 
@@ -71,13 +74,21 @@ def attaques_propres(liste) -> list[dict]:
 # Place de l'enveloppe autour de l'événement (clés, empreinte de l'échantillon, résumé au plus large), mesurée.
 _ENVELOPPE = len(enveloppe("0" * 64, {}, {**{k: 2**31 - 1 for k in RESUME_CLES},
                                           "attaques": [{"proto": "tcp", "port": 65535, "signature": "\"" * 120,
-                                                        "flux": 2**31 - 1}] * ATTAQUES_MAX})) - 2
+                                                        "flux": 2**31 - 1}] * ATTAQUES_MAX,
+                                          "analyse_resume": {"verdict": "\U0001F9A0" * 160, "score": 100,
+                                                             "techniques": ["T1059.004"] * 20,
+                                                             "categories": {"\"" * 32 + str(i): 2**31 - 1
+                                                                            for i in range(10)},
+                                                             "cves": ["CVE-2026-1234567"] * 20, "kev": 20,
+                                                             "passage": "0" * 14 + "-" + "0" * 8,
+                                                             "premier": "2026-12-08T00:00:00.000000000Z",
+                                                             "dernier": "2026-12-08T00:00:00.000000000Z"}})) - 2
 
 
 def resume(dossier: Path) -> dict:
     """Décomptes du passage pour la box d'analyse : contacts, flux C2, charges du catalogue remises, octets de sortie
     des étapes rejouées, étapes. Jamais de contenu."""
-    brut = _lire(dossier / "rapport.json", 1 << 20)
+    brut = _lire(dossier / "rapport.json", 8 << 20)
     try:
         r = json.loads(brut) if brut else {}
     except ValueError:
@@ -105,6 +116,9 @@ def resume(dossier: Path) -> dict:
     att = attaques_propres(r.get("c2_groupes"))
     if att:
         out["attaques"] = att  # types d'attaque réels de la charge, vus par gk2 (jamais d'adresse)
+    ar = analyste.resume_compact(r.get("analyse"), r.get("id"))
+    if ar:
+        out["analyse_resume"] = ar  # verdict, score, techniques, catégories, CVE (identifiants seuls, #4574)
     return out
 LIMITE_EV = min(h.TAILLE_MAX, CORPS_MAX - _ENVELOPPE) - h.MARGE_SCEAU
 
@@ -203,7 +217,7 @@ def tronquer(ev: dict, charges: list, flux: list, fichiers: list) -> dict:
 def construire(dossier: Path, site: str) -> tuple[dict, bytes, dict]:
     """(événement scellé, zip AES, rapport complet) d'un répertoire de passage. Lève ValueError si rapport.json
     est absent ou illisible."""
-    brut = _lire(dossier / "rapport.json", 1 << 20)
+    brut = _lire(dossier / "rapport.json", 8 << 20)
     r = json.loads(brut) if brut else None
     if not isinstance(r, dict) or not _RE_ID.fullmatch(str(r.get("id"))) or r.get("arch") not in h.BANC_ARCHS:
         raise ValueError("rapport.json illisible")

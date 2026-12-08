@@ -74,3 +74,15 @@ def test_groupes_par_signature_et_rejeu_4473():
     # rapport SOC téléchargé avec le jeton, empreinte validée
     soc = PAGE[PAGE.index("function rapportSoc("):PAGE.index("function chargerAnalyse(")]
     assert "if(!/^[0-9a-f]{64}$/.test(sha||''))return;" in soc and "Authorization" in soc
+
+
+def test_analyse_du_banc_4574():
+    an = PAGE[PAGE.index("function analyseTxt("):PAGE.index("function attaquesTxt(")]
+    assert "analyseTxt(b.analyse)" in PAGE
+    # liens bâtis ICI depuis des identifiants revalidés, jamais une URL reçue
+    assert "/^CVE-\\d{4}-\\d{4,7}$/.test(c)" in an and "/^T\\d{4}(\\.\\d{3})?$/.test(t)" in an
+    assert "'https://nvd.nist.gov/vuln/detail/'+c" in an and "'https://attack.mitre.org/techniques/'" in an
+    assert "rel='noopener noreferrer'" in an and "innerHTML" not in an and ".url" not in an
+    for k in ("captures.banc.score", "captures.banc.kev", "captures.banc.cibles"):
+        for lg in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
+            assert k in json.loads((WWW / "i18n" / f"{lg}.json").read_text(encoding="utf-8")), (k, lg)

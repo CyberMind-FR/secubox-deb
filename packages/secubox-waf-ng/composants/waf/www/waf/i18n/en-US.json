@@ -2079,5 +2079,8 @@
   "captures.banc.en_file": "bench: queued",
   "captures.banc.resume": "bench: {n} run(s), outcome {i}, {c} contact(s), {k} C2 flow(s), {g} catalogue payload(s)",
   "captures.banc.attaques": "payload attacks",
-  "captures.banc.etapes": "{e} replayed step(s), {o} output byte(s)"
+  "captures.banc.etapes": "{e} replayed step(s), {o} output byte(s)",
+  "captures.banc.score": "aggressiveness {s}/100",
+  "captures.banc.kev": "{n} CVE(s) in the KEV catalog",
+  "captures.banc.cibles": "targeted devices"
 }

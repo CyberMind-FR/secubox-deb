@@ -24,6 +24,7 @@ _PROTO = {6: "tcp", 17: "udp", 1: "icmp"}
 
 
 GROUPE_EXEMPLES = 5
+CHRONO_MAX = 600  # secondes gardées dans la chronologie (passage borné à 120 s, marge pour l'échéance et le relevé)
 
 
 def _heure(t: float) -> str:
@@ -41,7 +42,7 @@ def analyser_pcap(chemin: Path) -> dict:
     (TOUS les contacts, par (proto, port) : destinations distinctes, paquets, octets, syn, premier, dernier, 5 exemples,
     triés par destinations puis paquets décroissants), pcap_tronque (PAQUETS_MAX atteint)} (#4574, terrain 08/12 :
     un bot Mozi vivant atteignait les 500 contacts en quelques minutes)."""
-    vide = {"contacts": [], "contacts_total": 0, "contacts_groupes": [], "pcap_tronque": False}
+    vide = {"contacts": [], "contacts_total": 0, "contacts_groupes": [], "pcap_tronque": False, "chronologie": None}
     try:
         data = Path(chemin).read_bytes()
     except OSError:
@@ -60,6 +61,10 @@ def analyser_pcap(chemin: Path) -> dict:
     vus: dict[tuple, dict] = {}
     tous: set[tuple] = set()
     groupes: dict[tuple, dict] = {}
+    t0: float | None = None
+    sec_paquets: dict[int, int] = {}
+    sec_syn: dict[int, int] = {}
+    sec_nouveaux: dict[int, int] = {}
     i, n = 24, 0
     while i + 16 <= len(data) and n < PAQUETS_MAX:
         sec, frac, incl, _orig = struct.unpack(bo + "IIII", data[i:i + 16])
@@ -91,6 +96,14 @@ def analyser_pcap(chemin: Path) -> dict:
         nom = _PROTO.get(proto, str(proto))
         cle = (nom, dst, port)
         t = sec + frac / (1e9 if nano else 1e6)
+        if t0 is None:
+            t0 = t
+        k = int(t - t0)
+        if 0 <= k < CHRONO_MAX:
+            sec_paquets[k] = sec_paquets.get(k, 0) + 1
+            sec_syn[k] = sec_syn.get(k, 0) + int(syn)
+            if cle not in tous:
+                sec_nouveaux[k] = sec_nouveaux.get(k, 0) + 1
         tous.add(cle)
         g = groupes.get((nom, port))
         if g is None:
@@ -119,7 +132,17 @@ def analyser_pcap(chemin: Path) -> dict:
     return {"contacts": sorted(vus.values(), key=lambda x: x["premier"]), "contacts_total": len(tous),
             "contacts_groupes": sorted(groupes.values(), key=lambda g: (-g["destinations"], -g["paquets"],
                                                                          g["proto"], g["port"])),
-            "pcap_tronque": n >= PAQUETS_MAX and i + 16 <= len(data)}
+            "pcap_tronque": n >= PAQUETS_MAX and i + 16 <= len(data),
+            "chronologie": _chronologie(t0, sec_paquets, sec_syn, sec_nouveaux)}
+
+
+def _chronologie(t0, paquets: dict, syn: dict, nouveaux: dict) -> dict | None:
+    """Compte par seconde depuis le premier paquet émis par le clone (#4574, analyste) : paquets, SYN, contacts neufs."""
+    if t0 is None:
+        return None
+    n = max(paquets) + 1 if paquets else 0
+    return {"debut": _heure(t0), "pas_s": 1, "paquets": [paquets.get(k, 0) for k in range(n)],
+            "syn": [syn.get(k, 0) for k in range(n)], "contacts": [nouveaux.get(k, 0) for k in range(n)]}
 
 
 C2_GROUPES_FICHIER = "c2_groupes.json"

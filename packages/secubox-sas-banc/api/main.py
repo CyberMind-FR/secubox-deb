@@ -16,6 +16,9 @@ Page « Labo d'analyses » /sas-banc/ (0.7.0) :
   GET  /passages/{id}/direct        suite de strace.txt et sortie.txt depuis un décalage (64 Kio au plus par flux et par
                                     appel, lignes complètes seulement), groupes c2 du puits : lecture bornée par sondage,
                                     pas de flux SSE (aucune connexion longue à tenir à travers HAProxy, sbxwaf et nginx)
+  GET  /passages/{id}/analyse       porte aussi `analyse` (couche analyste 0.8.0 : exploits reconnus, CVE, techniques
+                                    ATT&CK et preuves, impact, score, verdict, chronologie) : celle de rapport.json, ou
+                                    calculée à la volée pour un passage antérieur (jamais réécrite par l'API)
   GET  /passages/{id}/flux.pcap     capture brute (require_jwt : elle porte les adresses)
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
@@ -33,6 +36,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 
 from secubox_core.auth import require_jwt, require_lecture
 
+from sas_banc import analyste
 from sas_banc.contacts import lire_c2_groupes
 
 app = FastAPI(title="secubox-sas-banc", docs_url=None, redoc_url=None, openapi_url=None)
@@ -76,6 +80,39 @@ def _json(p: Path, maxi: int = 1 << 20):
         return None
 
 
+def _masquer_tout(x, prof: int = 0):
+    """Toute chaîne d'une structure JSON passe par masquer (défense en profondeur : l'analyse n'en porte pas)."""
+    if prof > 8:
+        return None
+    if isinstance(x, str):
+        return masquer(x)
+    if isinstance(x, list):
+        return [_masquer_tout(v, prof + 1) for v in x[:600]]
+    if isinstance(x, dict):
+        return {str(k): _masquer_tout(v, prof + 1) for k, v in x.items()}
+    return x
+
+
+def _analyse_de(r: dict, d: Path) -> dict | None:
+    a = r.get("analyse")
+    if not (isinstance(a, dict) and a.get("format") == analyste.FORMAT):
+        try:
+            a = analyste.analyser(r, d)
+        except Exception:  # noqa: BLE001 — une analyse impossible ne casse pas la page
+            return None
+    return _masquer_tout(a)
+
+
+def _badges(r: dict) -> dict | None:
+    """Badges de la liste : nature (ver…), catégorie principale, score, nombre de CVE et de KEV."""
+    a = r.get("analyse")
+    if not isinstance(a, dict):
+        return None
+    vc, m = a.get("verdict_cles") or {}, a.get("mesures") or {}
+    return {"nature": vc.get("nature"), "categorie": vc.get("categorie"), "score": a.get("score"),
+            "exploits": m.get("familles"), "cves": m.get("cves"), "kev": m.get("kev")}
+
+
 def _resume(d: Path) -> dict | None:
     r = _json(d / "rapport.json", RAPPORT_MAX)
     if not isinstance(r, dict):
@@ -91,6 +128,7 @@ def _resume(d: Path) -> dict | None:
     out["rapport"] = isinstance(don, dict)
     out["envoye"] = (d / "envoye").exists()
     out["zip"] = (d / f"passage-{d.name}.zip").is_file()
+    out["analyste"] = _badges(r)
     if isinstance(don, dict):
         out.update(issue=don.get("issue"), appels=don.get("appels"),
                    **{f"n_{k}": len(don.get(k) or []) for k in ("fichiers", "flux", "charges")})
@@ -192,6 +230,7 @@ def analyse(ident: str):
         "rejeu": {k: rejeu.get(k) for k in ("decor", "etapes", "interrompu_a")} if rejeu else None,
         "scenario": _scenario(d),
         "zip": (d / f"passage-{ident}.zip").is_file(),
+        "analyse": _analyse_de(r, d),
     }
 
 

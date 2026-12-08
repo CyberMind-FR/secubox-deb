@@ -2079,5 +2079,8 @@
   "captures.banc.en_file": "banco: en cola",
   "captures.banc.resume": "banco: {n} pasada(s), resultado {i}, {c} contacto(s), {k} flujo(s) C2, {g} carga(s) del catálogo",
   "captures.banc.attaques": "ataques de la carga",
-  "captures.banc.etapes": "{e} paso(s) reproducido(s), {o} byte(s) de salida"
+  "captures.banc.etapes": "{e} paso(s) reproducido(s), {o} byte(s) de salida",
+  "captures.banc.score": "agresividad {s}/100",
+  "captures.banc.kev": "{n} CVE en el catálogo KEV",
+  "captures.banc.cibles": "equipos atacados"
 }

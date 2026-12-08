@@ -48,7 +48,7 @@ def lire_session(chemin: Path) -> dict:
     brut = Path(chemin).read_bytes()
     if len(brut) > SESSION_MAX:
         raise SessionInvalide("session trop volumineuse")
-    info: dict = {"session": None, "decor": None, "debut": None, "commandes": []}
+    info: dict = {"session": None, "decor": None, "debut": None, "commandes": [], "logins": 0}
     for ligne in brut.decode("utf-8", "replace").splitlines():
         try:
             e = json.loads(ligne)
@@ -58,6 +58,8 @@ def lire_session(chemin: Path) -> dict:
             continue
         if e.get("type") == "debut":
             info["session"], info["decor"], info["debut"] = e.get("session"), e.get("decor"), e.get("t")
+        elif e.get("type") == "login":  # tentatives d'identification (analyste #4574 : T1110 si répétées)
+            info["logins"] += 1
         elif e.get("type") == "commande" and isinstance(e.get("commande"), str) and e["commande"].strip():
             if len(info["commandes"]) >= ETAPES_MAX:
                 break

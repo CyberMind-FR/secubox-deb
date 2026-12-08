@@ -50,6 +50,7 @@ profile secubox-sas-banc-api {
   /var/lib/secubox-sas-banc/passages/*/c2_groupes.json r,
   /var/lib/secubox-sas-banc/passages/*/scenario.json r,
   /var/lib/secubox-sas-banc/passages/*/flux.pcap r,
+  /var/lib/secubox-sas-banc/kev.json r,   # copie locale du catalogue KEV (analyste 0.8.0, facultative)
   deny /var/lib/secubox-sas-banc/** x,
   @{PROC}/@{pid}/** r,
   /sys/devices/system/cpu/** r,
