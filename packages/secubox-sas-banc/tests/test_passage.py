@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 
-# Tests de l'orchestrateur sbx-banc-passer (#4574, HG-06 tâche 4) : faux lxc-*, faux qemu (via lxc-attach), faux sudo
+# Tests de l'orchestrateur sbx-banc-passer (#4574, HG-06 tâche 4) : faux sudo (verbes du ctl, qemu simulé)
 # dans un PATH temporaire, racine substituée ; aucun accès système réel.
 import hashlib
 import json
@@ -28,7 +28,7 @@ ORPHELIN = "banc-20261201000000-deadbeef"
 def banc(tmp_path, monkeypatch):
     bin_ = tmp_path / "bin"
     bin_.mkdir()
-    for n in ("lxc-copy", "lxc-info", "lxc-attach", "sudo"):
+    for n in ("lxc-copy", "lxc-info", "lxc-attach", "lxc-start", "sudo"):
         (bin_ / n).symlink_to(FAUX)
     FAUX.chmod(0o755)
     racine = tmp_path / "racine"
@@ -85,7 +85,7 @@ def test_arch_inconnue_refus_sans_clone(banc):
     with pytest.raises(ErreurBanc) as e:
         passage.passer(banc.echantillon, 90, banc.c)
     assert e.value.raison == "arch_inconnue"
-    assert not any(a["cmd"] in ("lxc-copy", "lxc-attach") for a in banc.appels())
+    assert not any(x[0] in ("creer", "executer") for x in banc.sudo())
     assert ["audit", "banc_refus", "-", "arch_inconnue"] in banc.sudo()
 
 
@@ -105,10 +105,8 @@ def test_echeance_tue_le_clone_et_ecrit_rapport(banc, monkeypatch):
     assert r["echeance"] is True and r["code_sortie"] is None and r["erreur"] is None
     assert r["clone_detruit"] is True
     nom = "banc-" + r["id"]
-    attaches = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-attach"]
-    tue = [a for a in attaches if a[-4:] == ["/bin/busybox", "kill", "-9", "-1"]]
-    assert tue and tue[0][tue[0].index("-u") + 1] == "1000"  # tous les processus de l'invité
     s = banc.sudo()
+    assert ["tuer", nom] in s  # kill -9 -1 sous l'uid de l'invité (construit par le ctl)
     assert s.index(["arreter", nom]) < s.index(["detruire", nom])
     assert ["capture-debut", r["id"], "vethab12cd"] in s and ["capture-fin", r["id"]] in s
 
@@ -117,12 +115,13 @@ def test_passage_nominal_invite_qemu_strace(banc):
     dossier = passage.passer(banc.echantillon, 90, banc.c)
     r = json.loads((dossier / "rapport.json").read_text())
     assert r["arch"] == "arm" and r["code_sortie"] == 0 and r["sha256"] == hashlib.sha256(ELF_ARM).hexdigest()
-    att = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-attach"]
-    q = [a for a in att if "/usr/bin/qemu-arm-static" in a][0]
-    assert q[q.index("--") + 1:] == ["/usr/bin/qemu-arm-static", "-strace", "/tmp/banc/x"]
-    assert "-u" in q and "--clear-env" in q
-    copie = [a for a in att if a[a.index("--") + 1:][:3] == ["/bin/busybox", "sh", "-c"]][0]
-    assert "chmod 0555 /tmp/banc/x" in copie[-1] and "-u" not in copie
+    nom = "banc-" + r["id"]
+    s = banc.sudo()
+    assert s.index(["deposer", nom]) < s.index(["executer", nom, "arm"]) < s.index(["tuer", nom])
+    # tmpfs relevé clone vivant ; couche haute relevée en root seulement clone ARRÊTÉ (revue #4574)
+    assert s.index(["tuer", nom]) < s.index(["relever", nom]) < s.index(["arreter", nom]) < s.index(["couche-haute", nom])
+    # aucun outil LXC lancé par l'orchestrateur : tout passe par les verbes fixes du ctl root
+    assert all(a["cmd"] == "sudo" for a in banc.appels())
     assert (dossier / "strace.txt").read_text().startswith("123 open")
     assert not banc.c.passage_courant.exists()
 
@@ -157,13 +156,13 @@ def test_preuve_echouee_pas_de_passage(banc, monkeypatch):
     with pytest.raises(ErreurBanc) as e:
         passage.passer(banc.echantillon, 90, banc.c)
     assert e.value.raison == "preuve_isolement"
-    assert not any(a["cmd"] == "lxc-copy" for a in banc.appels())
+    assert not any(x[0] == "creer" for x in banc.sudo())
     assert ["audit", "banc_refus", "-", "preuve_isolement"] in banc.sudo()
     monkeypatch.delenv("FAUX_SUDO_ECHEC")
     banc.c.puits_pret.unlink()  # puits absent : refus sans même demander la preuve
     with pytest.raises(ErreurBanc):
         passage.passer(banc.echantillon, 90, banc.c)
-    assert not any(a["cmd"] == "lxc-copy" for a in banc.appels())
+    assert not any(x[0] == "creer" for x in banc.sudo())
 
 
 def test_preuve_refaite_juste_avant_le_demarrage(banc, monkeypatch):
@@ -193,15 +192,14 @@ def test_diff_tmpfs_liste_fichiers_sha256(banc):
 
 def test_lxc_copy_e_jamais_utilise(banc):
     passage.passer(banc.echantillon, 90, banc.c)
-    copies = [a["args"] for a in banc.appels() if a["cmd"] == "lxc-copy"]
-    assert len(copies) == 1
-    a = copies[0]
-    assert "-e" not in a and "--ephemeral" not in a
-    assert a[a.index("-B") + 1] == "overlay" and "-s" in a and a[a.index("-n") + 1] == "sas-banc-modele"
+    assert len([x for x in banc.sudo() if x[0] == "creer"]) == 1
     # le démarrage passe par l'unité vérifiée (ctl), jamais par lxc-start direct
-    assert not any(x["cmd"] == "lxc-start" for x in banc.appels())
+    assert not any(x["cmd"].startswith("lxc-") for x in banc.appels())
     src = "\n".join(p.read_text() for p in (PKG / "sas_banc").glob("*.py"))
     assert '"-e"' not in src and "--ephemeral" not in src
+    ctl = [x for x in (PKG / "sbin/secubox-sas-bancctl").read_text().splitlines() if not x.lstrip().startswith("#")]
+    copie = [x for x in ctl if "lxc-copy " in x]
+    assert len(copie) == 1 and "-s -B overlay" in copie[0] and " -e" not in copie[0] and "--ephemeral" not in copie[0]
 
 
 def test_passage_efface_en_erreur(banc, monkeypatch):
@@ -209,7 +207,7 @@ def test_passage_efface_en_erreur(banc, monkeypatch):
     dossier = passage.passer(banc.echantillon, 90, banc.c)
     r = json.loads((dossier / "rapport.json").read_text())
     assert r["erreur"] == "clone_echec"
-    copie = [a for a in banc.appels() if a["cmd"] == "lxc-copy"][0]
+    copie = [a for a in banc.appels() if a["cmd"] == "sudo" and a["args"][2] == "creer"][0]
     assert copie["passage"] == r["id"]  # écrit pendant le passage, lu par le puits
     assert not banc.c.passage_courant.exists()
     assert ["detruire", "banc-" + r["id"]] in banc.sudo()
@@ -436,9 +434,7 @@ def test_couche_haute_bornee(tmp_path):
 
 
 def test_rapport_signale_troncature(banc, monkeypatch):
-    import sas_banc.diff as diffmod
-    monkeypatch.setattr(diffmod, "MAX_ENTREES", 1)
-    monkeypatch.setattr(passage, "couche_haute", lambda d: diffmod.couche_haute(d, max_entrees=1))
+    monkeypatch.setenv("FAUX_MAX_ENTREES", "1")
     r = json.loads((passage.passer(banc.echantillon, 90, banc.c) / "rapport.json").read_text())
     assert r["couche_haute_tronquee"] == "entrees"
 

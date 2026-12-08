@@ -6,9 +6,8 @@
 # Profil ENFORCE de la file et de l'orchestrateur du banc (#4574, revue finale) : secubox-sas-banc-file.service.
 # Le processus Python (sbx-banc-file → passage.passer) ne lit que son code, sa configuration et sa clé
 # (LoadCredential), n'écrit que l'état du banc, n'exécute JAMAIS un échantillon (deny x sur l'état et les clones).
-# Seuls exécutables : l'interpréteur (ix) ; sudo (Ux : sudoers fermé, verbes revalidés par secubox-sas-bancctl) ;
-# lxc-copy, lxc-info, lxc-attach (Ux : lxc-attach doit passer l'invité dans le profil AppArmor du clone, ce qu'un
-# profil confiné ne peut faire sans change_profile large) et newuidmap/newgidmap (setuid). Ces Ux restent bornés
+# Seuls exécutables : l'interpréteur (ix) et sudo (Ux : sudoers fermé, verbes FIXES revalidés par secubox-sas-bancctl,
+# qui seul lance lxc-copy, lxc-info, lxc-attach depuis 0.4.2 ; plus aucun outil LXC lancé d'ici). Ce Ux reste borné
 # par le bac à sable systemd de l'unité (ProtectSystem=strict + ReadWritePaths, IPAddressDeny, PrivateDevices).
 #include <tunables/global>
 
@@ -48,19 +47,13 @@ profile secubox-sas-banc-file {
   @{run}/secubox-sas-banc/** rwk,
   deny @{run}/secubox-sas-banc/** x,
   /data/lxc/sas-banc-clones/ r,
-  /data/lxc/sas-banc-clones/** r,
-  deny /data/lxc/sas-banc-clones/** x,
+  deny /data/lxc/sas-banc-clones/** rwx,
   /tmp/** rw,
   owner @{PROC}/@{pid}/** r,
   @{PROC}/sys/kernel/random/** r,
   /sys/devices/system/cpu/** r,
 
   /usr/bin/sudo Ux,
-  /usr/bin/lxc-copy Ux,
-  /usr/bin/lxc-info Ux,
-  /usr/bin/lxc-attach Ux,
-  /usr/bin/newuidmap Ux,
-  /usr/bin/newgidmap Ux,
   deny /bin/sh x,
   deny /usr/bin/dash x,
   deny /usr/bin/bash x,

@@ -1,3 +1,17 @@
+secubox-sas-banc (0.4.2-1~trixie1) trixie; urgency=medium
+
+  * Premier passage sur gk6 (#4574) : le durcissement SecuBox pose
+    kernel.unprivileged_userns_clone = 0, aucun outil LXC ne tournait sous
+    secubox-sas-banc (clone_echec ; HOME=/nonexistent bloquait aussi le verrou).
+  * Toute opération sur un clone passe par un verbe FIXE de secubox-sas-bancctl
+    (creer, etat, veth, deposer, executer, tuer, relever, couche-haute) ;
+    commandes construites par le ctl, jamais transmises. Clone lancé par root,
+    toujours NON privilégié par lxc.idmap (uid 1325000). Durcissement inchangé.
+  * /data/lxc/sas-banc-clones à root:secubox-sas-banc 0750 ; profil AppArmor de
+    la file sans aucun outil LXC ; destruction admettant root et le root du clone.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 09:03:19 +0100
+
 secubox-sas-banc (0.4.1-1~trixie1) trixie; urgency=medium
 
   * Revue finale #4574 : root n'écrit plus « sysctl.voulu » dans /run/secubox-sas-banc (répertoire de

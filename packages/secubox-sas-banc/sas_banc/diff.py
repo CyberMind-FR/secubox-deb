@@ -108,3 +108,21 @@ def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset()) -> 
     except (tarfile.TarError, EOFError, OSError):
         res.append({"zone": "tmpfs", "erreur": "archive_tronquee"})
     return res
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`python3 -I -m sas_banc.diff DELTA` : couche haute en JSON (appelé en root par secubox-sas-bancctl couche-haute).
+    DELTA n'est jamais suivi s'il est un lien (refus) ; le parcours ne suit aucun lien."""
+    import json
+    import sys
+    a = sys.argv[1:] if argv is None else argv
+    if len(a) != 1 or os.path.islink(a[0]):
+        print("usage : diff DELTA (lien refusé)", file=sys.stderr)
+        return 2
+    fichiers, tronquee = couche_haute(Path(a[0]))
+    print(json.dumps({"fichiers": fichiers, "tronquee": tronquee}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

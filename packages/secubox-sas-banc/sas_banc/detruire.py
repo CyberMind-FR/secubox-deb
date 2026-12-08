@@ -4,8 +4,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 """Destruction ROOT d'un clone du banc (#4574), sans aucun outil LXC.
 
-Root ne lit JAMAIS la config d'un clone (écrite par secubox-sas-banc) : `lxc-destroy` en root exécuterait
-`lxc.hook.destroy` et effacerait `lxc.rootfs.path`. Ici, après l'arrêt par l'unité (secubox-sas-bancctl), le répertoire
+Jamais `lxc-destroy` : il exécuterait `lxc.hook.destroy` et effacerait `lxc.rootfs.path` de la config. Ici, après l'arrêt par l'unité (secubox-sas-bancctl), le répertoire
 /data/lxc/sas-banc-clones/banc-<id> est supprimé par descripteurs : parent ouvert sans suivre de lien, clone refusé si
 c'est un lien ou s'il n'appartient pas au propriétaire attendu, parcours sans jamais suivre un lien (un lien est
 supprimé, pas sa cible), sans quitter le système de fichiers (un montage resté en place ⇒ refus).
@@ -61,12 +60,20 @@ def _vider(dfd: int, dev: int) -> None:
             os.unlink(nom, dir_fd=dfd)
 
 
-def detruire(nom: str, clones: str = CLONES, proprietaire: int | None = None) -> bool:
-    """Supprime clones/nom ; False si absent. Refus (exception) si lien, mauvais propriétaire ou montage."""
+def detruire(nom: str, clones: str = CLONES, proprietaire: int | tuple[int, ...] | None = None) -> bool:
+    """Supprime clones/nom ; False si absent. Refus (exception) si lien, mauvais propriétaire ou montage.
+    Propriétaires admis par défaut : root (clone créé par `secubox-sas-bancctl creer`, 0.4.2) et secubox-sas-banc
+    (clones laissés par 0.4.1 ; à retirer une fois ceux-ci purgés). Jamais le root du clone (1325000)."""
     if not MOTIF_NOM.fullmatch(nom):
         raise Refus("nom invalide")
     if proprietaire is None:
-        proprietaire = pwd.getpwnam("secubox-sas-banc").pw_uid
+        try:
+            ancien = (pwd.getpwnam("secubox-sas-banc").pw_uid,)
+        except KeyError:
+            ancien = ()
+        proprietaire = (0, *ancien)
+    if isinstance(proprietaire, int):
+        proprietaire = (proprietaire,)
     pfd = _ouvrir_chemin(clones)
     try:
         try:
@@ -75,7 +82,7 @@ def detruire(nom: str, clones: str = CLONES, proprietaire: int | None = None) ->
             return False
         if not stat.S_ISDIR(st.st_mode):
             raise Refus("le clone n'est pas un répertoire (lien ?)")
-        if st.st_uid != proprietaire:
+        if st.st_uid not in proprietaire:
             raise Refus("propriétaire inattendu")
         try:
             cfd = os.open(nom, _DIR, dir_fd=pfd)

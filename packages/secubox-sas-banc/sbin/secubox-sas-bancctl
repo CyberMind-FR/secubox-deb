@@ -8,9 +8,22 @@
 #   preuve                     preuve d'isolement du banc : table inet secubox_sas_banc chargée, forward en policy drop,
 #                              aucun masquerade/snat, br-banc porte 10.101.0.1, puits-pret présent (sinon rc 1 + audit)
 #   demarrer NOM | arreter NOM unité secubox-sas-banc@NOM (vérification root de la config, copie lue par lxc-start)
-#   detruire NOM               arrêt par l'unité (lxc-stop sous secubox-sas-banc), copie vérifiée retirée, puis
-#                              suppression par descripteurs (secubox-sas-banc-detruire) : root ne lit JAMAIS la config
-#                              d'un clone, aucun outil LXC en root (lxc.hook.destroy, rootfs.path piégés sans effet)
+#   detruire NOM               arrêt par l'unité, copie vérifiée retirée, puis suppression par descripteurs
+#                              (secubox-sas-banc-detruire) : jamais lxc-destroy (lxc.hook.destroy, rootfs.path sans effet)
+# Depuis 0.4.2, lxc-copy/lxc-info/lxc-attach tournent en root ICI : la config d'un clone est écrite par root (lxc-copy)
+# dans $CL (root:secubox-sas-banc 0750), répertoire du clone et config ramenés à root et revérifiés à chaque verbe.
+#   creer NOM                  clone overlay du modèle, SANS démarrage : `lxc-copy -s -B overlay` (jamais -e), en root
+#                              (kernel.unprivileged_userns_clone = 0 : aucun outil LXC sous secubox-sas-banc) ; le
+#                              clone reste non privilégié par lxc.idmap (root du clone = uid 1325000 de l'hôte)
+#   etat NOM | veth NOM        état (RUNNING…) ou port veth du clone (lxc-info)
+#   deposer NOM                entrée standard → /tmp/banc/x du clone (0555), par le root DU CLONE (lxc-attach)
+#   executer NOM ARCH          échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
+#                              uid/gid 1000 de l'invité, environnement vidé ; strace sur la sortie d'erreur
+#   tuer NOM                   kill -9 -1 sous l'uid 1000 de l'invité
+#   relever NOM                tar du tmpfs /tmp du clone sur la sortie standard, sous l'uid 1000 de l'INVITÉ (jamais en
+#                              root du clone : un processus root survivant ne peut ni tracer ni signaler l'attache)
+#   couche-haute NOM           fichiers de la couche haute overlay/delta (JSON, SHA-256), parcours sans suivre aucun
+#                              lien, et SEULEMENT clone arrêté (unité inactive : plus rien ne modifie l'arbre parcouru)
 #   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
 #   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
 #   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
@@ -31,12 +44,30 @@ RUNP=$R/run/secubox-sas-banc
 ETAT=$R/run/secubox-sas-bancctl
 VERIF=$R/run/secubox-sas-banc-verifie
 AUDIT=$R/var/log/secubox/audit.log
+LXCP=$R/data/lxc
+CL=$LXCP/sas-banc-clones
+MODELE=sas-banc-modele
+LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH|tuer NOM|relever NOM|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
 id_ok()   { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
 nom_ok()  { case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
 veth_ok() { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+# Clone existant : répertoire réel (jamais un lien) sous $CL.
+clone_ok() {
+  [ -d "$CL/$1" ] && [ ! -L "$CL/$1" ] && [ ! -L "$CL" ] || { echo "clone $1 absent" >&2; exit 1; }
+  # Revue #4574 : répertoire et config à root (posés par creer) ; sinon un tiers aurait pu réécrire lxc.hook.*.
+  [ -n "$R" ] && return 0
+  [ "$(stat -c %u "$CL/$1")" = 0 ] && [ -f "$CL/$1/config" ] && [ ! -L "$CL/$1/config" ] \
+    && [ "$(stat -c %u "$CL/$1/config")" = 0 ] || { echo "clone $1 : propriétaire inattendu" >&2; exit 1; }
+}
+# lxc-attach dans le clone, environnement vidé ; « invite » : uid/gid 1000. exec : flux et signaux (SIGTERM) directs.
+attacher() {
+  n=$1; qui=$2; shift 2
+  if [ "$qui" = invite ]; then exec lxc-attach -P "$CL" -n "$n" --clear-env -u 1000 -g 1000 -- "$@"; fi
+  exec lxc-attach -P "$CL" -n "$n" --clear-env -- "$@"
+}
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
   printf '{"ts":"%s","event":"%s","passage":"%s","raison":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT"
@@ -68,6 +99,66 @@ case "$verbe" in
     [ -n "$raison" ] || [ -e "$RUNP/puits-pret" ] || raison=puits_absent
     [ -n "$raison" ] || ip -4 addr show dev br-banc 2>/dev/null | grep -q 'inet 10\.101\.0\.1/24' || raison=pont_absent
     if [ -n "$raison" ]; then journal banc_refus - "preuve_$raison"; echo "preuve échouée : $raison" >&2; exit 1; fi
+    ;;
+  creer)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    [ ! -e "$CL/$1" ] && [ ! -L "$CL/$1" ] || { echo "clone $1 déjà présent" >&2; exit 1; }
+    lxc-copy -P "$LXCP" -n "$MODELE" -p "$CL" -N "$1" -s -B overlay
+    # lxc-copy donne le répertoire au root du clone (1325000, 0770) : ramené à root, config 0644 root. Seuls rootfs et
+    # overlay/ restent au root du clone. Le root du clone traverse (o+x) sans pouvoir réécrire la config.
+    [ ! -L "$CL/$1" ] && [ ! -L "$CL/$1/config" ] || { echo "lien dans le clone : refus" >&2; exit 1; }
+    if [ -z "$R" ]; then chown root:root "$CL/$1" "$CL/$1/config"; fi
+    chmod 0755 "$CL/$1"; chmod 0644 "$CL/$1/config"
+    ;;
+  etat)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    lxc-info -P "$CL" -n "$1" -s -H
+    ;;
+  veth)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    v=$(lxc-info -P "$CL" -n "$1" | sed -n 's/^Link:[[:space:]]*//p' | head -n 1)
+    veth_ok "$v" || { echo "veth introuvable" >&2; exit 1; }
+    echo "$v"
+    ;;
+  deposer)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
+    ;;
+  executer)
+    [ $# -eq 2 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    case "$2" in
+      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" invite "/usr/bin/qemu-$2-static" -strace /tmp/banc/x ;;
+      sh)
+        case "$(uname -m)" in
+          aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;
+        esac
+        if [ -n "$h" ]; then attacher "$1" invite "/usr/bin/qemu-$h-static" -strace /bin/busybox sh /tmp/banc/x; fi
+        attacher "$1" invite /bin/busybox sh /tmp/banc/x
+        ;;
+      *) usage ;;
+    esac
+    ;;
+  tuer)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    attacher "$1" invite /bin/busybox kill -9 -1
+    ;;
+  relever)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    attacher "$1" invite /bin/busybox tar -cf - -C /tmp .
+    ;;
+  couche-haute)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    if [ -z "$R" ] && systemctl is-active --quiet "secubox-sas-banc@$1.service"; then echo "clone $1 actif : refus" >&2; exit 1; fi
+    # Couche haute de `lxc-copy -s -B overlay` : <clone>/overlay/delta (constaté sur gk6 ; « delta0 » était faux).
+    for d in "$CL/$1/overlay" "$CL/$1/overlay/delta"; do [ ! -L "$d" ] || { echo "$d est un lien : refus" >&2; exit 1; }; done
+    cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.diff import main; sys.exit(main())' "$CL/$1/overlay/delta"
     ;;
   demarrer|arreter)
     [ $# -eq 1 ] && nom_ok "$1" || usage

@@ -95,16 +95,21 @@ for a in $ARCHS; do
 done
 printf 'root:x:0:0::/nonexistent:/nonexistent\nbanc:x:1000:1000::/nonexistent:/nonexistent\n' > "$ROOTFS/etc/passwd"
 printf 'root:x:0:\nbanc:x:1000:\n' > "$ROOTFS/etc/group"
-chmod 0644 "$ROOTFS/etc/passwd" "$ROOTFS/etc/group"
+# Résolveur : le puits (DNS menteur, 53 → 15353 par la table nft). Sans ce fichier, wget/libc de l'invité ne
+# résolvaient aucun nom (constaté sur gk6, 0.4.1). hosts minimal pour localhost.
+printf 'nameserver 10.101.0.1\n' > "$ROOTFS/etc/resolv.conf"
+printf '127.0.0.1 localhost\n' > "$ROOTFS/etc/hosts"
+chmod 0644 "$ROOTFS/etc/passwd" "$ROOTFS/etc/group" "$ROOTFS/etc/resolv.conf" "$ROOTFS/etc/hosts"
 if [ -n "$manquants" ] && [ -z "$RACINE" ]; then echo "binaires manquants :$manquants" >&2; exit 1; fi
 # Couche haute bornée (#4574, I2) : aucun répertoire ouvert à tous dans le modèle (ni /var/tmp, ni /dev/shm…) ; seul le
 # tmpfs /tmp de 64 Mo est inscriptible par l'invité. Le bit w d'autrui (et du groupe) est retiré, puis vérifié.
 find "$ROOTFS" ! -type l -perm /022 -exec chmod go-w {} +
 test -z "$(find "$ROOTFS" -perm /022 ! -type l)" || { echo "rootfs inscriptible : refus" >&2; exit 1; }
 
-# Clones éphémères : lxcpath propre, à l'utilisateur dédié (non privilégié, unité secubox-sas-banc@.service).
-install -d -m 0755 "$LXCP/sas-banc-clones"
-if [ -z "$RACINE" ]; then chown secubox-sas-banc:secubox-sas-banc "$LXCP/sas-banc-clones"; fi
+# Clones éphémères : lxcpath propre, à ROOT (créés par `secubox-sas-bancctl creer` : userns non privilégiés interdits
+# par le durcissement). Groupe secubox-sas-banc en lecture seule : l'orchestrateur y liste les orphelins, sans écrire.
+install -d -m 0750 "$LXCP/sas-banc-clones"
+if [ -z "$RACINE" ]; then chown root:secubox-sas-banc "$LXCP/sas-banc-clones"; chmod 0750 "$LXCP/sas-banc-clones"; fi
 
 # 4. Configuration du modèle régénérée (aucun gabarit à substituer : valeurs figées).
 cp "$PARTAGE_CFG" "$MODELE/config.tmp"
