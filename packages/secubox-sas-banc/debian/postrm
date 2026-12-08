@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    nft delete table inet secubox_sas_banc 2>/dev/null || true
+    ip link del br-banc 2>/dev/null || true
+fi
+if [ "$1" = "purge" ]; then
+    for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^root:1325000:2000$/d' "$_f"; done
+fi
+#DEBHELPER#
+exit 0

@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+if [ "$1" = "configure" ]; then
+    if ! getent passwd secubox-sas-banc >/dev/null 2>&1; then
+      adduser --system --group --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin secubox-sas-banc >/dev/null
+    fi
+    # Plage de sous-identifiants propre au banc (idmap 1325000), exigée par lxc-usernsexec.
+    for _f in /etc/subuid /etc/subgid; do
+      grep -q '^root:1325000:2000$' "$_f" 2>/dev/null || echo 'root:1325000:2000' >> "$_f"
+    done
+fi
+#DEBHELPER#
+exit 0

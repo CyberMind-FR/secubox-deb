@@ -1,0 +1,19 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SecuBox-Deb :: banc simulateur (#4574). Paquet sans compilation.
+R = debian/secubox-sas-banc
+
+%:
+	dh $@
+
+override_dh_auto_install:
+	install -D -m 0755 sbin/secubox-sas-banc-prep $(R)/usr/sbin/secubox-sas-banc-prep
+	install -D -m 0644 nft/secubox-sas-banc.nft $(R)/usr/share/secubox-sas-banc/secubox-sas-banc.nft
+	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-banc/lxc.conf.in
+	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-banc/seccomp
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start

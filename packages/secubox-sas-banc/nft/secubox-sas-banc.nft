@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Banc simulateur (#4574, HG-06) — chargé par secubox-sas-banc-prep (`nft -c` puis `nft -f`) AVANT tout clone.
+# Pont br-banc 10.101.0.0/24, puits = 10.101.0.1 (hôte). GARANTIES :
+#   - forward : politique DROP ; rien ne traverse le pont dans aucun sens (le reste de l'hôte est accepté ICI pour que
+#     la politique ne casse pas le routage des autres tables) ; aucun masquerade ni snat : pas de route vers Internet ;
+#   - entree : depuis le pont, seul le puits (10.101.0.1) est joignable, sur les ports redirigés ; tout le reste jeté,
+#     IPv6 compris (famille inet) ;
+#   - redirection : DNS 53, 80, 443, 21/tcp, 69/udp → puits, même port ; tout autre TCP/UDP → puits:9999.
+table inet secubox_sas_banc { }
+delete table inet secubox_sas_banc
+
+table inet secubox_sas_banc {
+	chain forward {
+		type filter hook forward priority -200; policy drop;
+		iifname "br-banc" drop
+		oifname "br-banc" drop
+		accept
+	}
+
+	chain entree {
+		type filter hook input priority -200; policy accept;
+		iifname "br-banc" ip daddr 10.101.0.1 udp dport { 53, 69, 9999 } accept
+		iifname "br-banc" ip daddr 10.101.0.1 tcp dport { 21, 53, 80, 443, 9999 } accept
+		iifname "br-banc" ip daddr 10.101.0.1 icmp type echo-request accept
+		iifname "br-banc" drop
+	}
+
+	chain sortie {
+		type filter hook output priority -200; policy accept;
+		oifname "br-banc" ip daddr != 10.101.0.0/24 drop
+	}
+
+	chain redirection {
+		type nat hook prerouting priority -120; policy accept;
+		iifname "br-banc" udp dport 53 dnat ip to 10.101.0.1:53
+		iifname "br-banc" tcp dport 53 dnat ip to 10.101.0.1:53
+		iifname "br-banc" tcp dport 80 dnat ip to 10.101.0.1:80
+		iifname "br-banc" tcp dport 443 dnat ip to 10.101.0.1:443
+		iifname "br-banc" tcp dport 21 dnat ip to 10.101.0.1:21
+		iifname "br-banc" udp dport 69 dnat ip to 10.101.0.1:69
+		iifname "br-banc" meta l4proto tcp dnat ip to 10.101.0.1:9999
+		iifname "br-banc" meta l4proto udp dnat ip to 10.101.0.1:9999
+	}
+}

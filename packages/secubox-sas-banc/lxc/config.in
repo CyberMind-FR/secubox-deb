@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Modèle LXC « sas-banc-modele » du banc simulateur (#4574, HG-06). Écrit par secubox-sas-banc-prep ; chaque passage
+# en est un clone ÉPHÉMÈRE (Tâche 4). LECTURE SEULE par la propriété : le rootfs (busybox + qemu-*-static) appartient au
+# root de l'HÔTE, non mappé dans le conteneur ; seules écritures : un tmpfs de 64 Mo. Réseau : UN veth sur br-banc,
+# jamais d'autre interface ; l'isolement est tenu par nft (table inet secubox_sas_banc).
+lxc.uts.name = banc
+lxc.rootfs.path = dir:/data/lxc/sas-banc-modele/rootfs
+# Non privilégié, plage propre (hors 100000 des conteneurs et 1323000 du sas telnet).
+lxc.idmap = u 0 1325000 2000
+lxc.idmap = g 0 1325000 2000
+lxc.init.cmd = /bin/busybox sleep 3600
+lxc.init.uid = 1000
+lxc.init.gid = 1000
+lxc.no_new_privs = 1
+lxc.cap.keep = none
+lxc.start.auto = 0
+lxc.console.path = none
+lxc.tty.max = 0
+lxc.pty.max = 0
+lxc.autodev = 1
+lxc.mount.auto = proc:mixed sys:ro
+# Seul espace inscriptible : tmpfs de 64 Mo (exec permis : qemu-user lit l'échantillon, jamais de suid ni de périphérique).
+lxc.mount.entry = tmpfs tmp tmpfs rw,nosuid,nodev,size=64M,mode=1777 0 0
+# Réseau : un seul veth sur br-banc ; le puits (hôte, 10.101.0.1) est la seule passerelle, IPv6 refusé par AppArmor.
+lxc.net.0.type = veth
+lxc.net.0.link = br-banc
+lxc.net.0.name = eth0
+lxc.net.0.flags = up
+lxc.net.0.ipv4.address = 10.101.0.2/24
+lxc.net.0.ipv4.gateway = 10.101.0.1
+lxc.apparmor.profile = generated
+lxc.apparmor.allow_nesting = 0
+lxc.apparmor.raw = deny network inet6,
+lxc.apparmor.raw = deny network raw,
+lxc.apparmor.raw = deny network packet,
+lxc.seccomp.profile = /usr/share/secubox-sas-banc/seccomp
+lxc.cgroup2.memory.max = 256M
+lxc.cgroup2.memory.swap.max = 0
+lxc.cgroup2.pids.max = 128
+lxc.cgroup2.cpu.max = 100000 100000
+lxc.log.level = WARN

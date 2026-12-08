@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+Source: secubox-sas-banc
+Section: net
+Priority: optional
+Maintainer: Gerald KERMA <devel@cybermind.fr>
+Build-Depends: debhelper (>= 13)
+Standards-Version: 4.6.2
+Homepage: https://cybermind.fr/secubox
+Rules-Requires-Root: no
+
+Package: secubox-sas-banc
+Architecture: all
+Depends: ${misc:Depends}, lxc, nftables, iproute2, busybox-static, qemu-user-static, apparmor, adduser, secubox-core (>= 1.8.59)
+Description: SecuBox banc simulateur — exécution d'échantillons capturés dans des LXC éphémères isolés
+ Modèle LXC « sas-banc-modele » (rootfs busybox et émulateurs qemu-user statiques, lecture seule) et pont br-banc
+ 10.101.0.0/24 sans route vers Internet : nftables DEFAULT DROP, redirection de tout flux sortant vers le puits
+ de l'hôte (10.101.0.1). Chaque passage s'exécute dans un clone éphémère, AppArmor enforce, seccomp, cgroups stricts.

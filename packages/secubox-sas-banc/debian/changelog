@@ -1,0 +1,7 @@
+secubox-sas-banc (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Banc simulateur HG-06 (#4574), tâche 1 : modèle LXC sas-banc-modele (lecture seule, 256 Mo, 128 processus),
+    pont br-banc 10.101.0.1/24 et table nft inet secubox_sas_banc (forward DROP, redirection vers le puits, aucun
+    masquerade), préparation idempotente secubox-sas-banc-prep (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 10:00:00 +0100
