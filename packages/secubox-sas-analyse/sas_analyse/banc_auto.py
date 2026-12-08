@@ -98,8 +98,13 @@ def commandes(brut: bytes) -> tuple[dict, list[dict]]:
     return debut, out
 
 
+#: marqueurs aléatoires par session (`echo -e '\x46\x44…'`, chaînes hexadécimales) : neutralisés dans la signature,
+#: sinon chaque session du même robot paraît unique (campagne de 127 sessions sans passage rattaché, 08/12).
+_RE_MARQUEUR = re.compile(r"(\\x[0-9A-Fa-f]{2})+")
+
+
 def signature(cmds: list[dict]) -> str:
-    return hashlib.sha256("\n".join(c["commande"] for c in cmds).encode()).hexdigest()
+    return hashlib.sha256("\n".join(_RE_MARQUEUR.sub(r"\\x*", c["commande"]) for c in cmds).encode()).hexdigest()
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:
