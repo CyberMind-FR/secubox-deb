@@ -25,7 +25,7 @@ COMMANDE_MAX = 16 << 10
 SESSION_MAX = 8 << 20
 REP = "/tmp/.rejeu"
 # Lignes de qemu -strace mêlées à la sortie d'erreur de l'étape (« PID appel(…) », « = retour ») : séparées.
-_STRACE = re.compile(r"^(\d+ [a-z_0-9]+\(.*| = .*|\d+ --- .*|\d+ \+\+\+ .*)$")
+_STRACE = re.compile(r"^(\d+ [a-z_0-9]+\(.*| = .*|(\d+ )?--- .*|(\d+ )?\+\+\+ .*)$")
 
 
 def separer_strace(texte: str) -> tuple[str, int]:

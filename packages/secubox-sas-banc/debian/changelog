@@ -1,3 +1,12 @@
+secubox-sas-banc (0.6.1-1~trixie1) trixie; urgency=medium
+
+  * Démons laissés vivants jusqu'à l'échéance : le bot qui se détache (Mozi) n'est plus tué à la sortie du
+    premier processus (6 s sur 90) (ref #4574).
+  * Lignes strace « --- SIG » / « +++ » sans PID retirées de la sortie des étapes du rejeu.
+  * Catalogue : nom de charge apparié comme mot entier (« i » ne correspond plus à toute commande).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 11:58:31 +0100
+
 secubox-sas-banc (0.6.0-1~trixie1) trixie; urgency=medium
 
   * Analyseur automatique : la file tirée de la box d'analyse porte des échantillons ET des sessions du sas. Une

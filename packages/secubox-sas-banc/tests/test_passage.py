@@ -485,3 +485,25 @@ def test_ctl_captures_orphelines_ciblees(tmp_path):
         for pr in procs.values():
             pr.kill()
             pr.wait()
+
+
+def test_demons_vivent_jusqu_a_l_echeance(tmp_path, monkeypatch):
+    """Le parent du bot sort à l'instant : le clone reste vivant jusqu'à l'échéance, puis tout est tué (#4574)."""
+    import subprocess
+    import time
+    monkeypatch.setattr(passage, "ECHELLE", 0.02)
+    ordre = []
+
+    class FauxClone:
+        def executer(self, arch, **kw):
+            ordre.append(("executer", time.monotonic()))
+            return subprocess.Popen(["true"], **kw)
+
+        def tuer(self, **kw):
+            ordre.append(("tuer", time.monotonic()))
+            return subprocess.Popen(["true"], **kw)
+
+    r = passage._executer(FauxClone(), "arm", 50, tmp_path)
+    assert [o for o, _ in ordre] == ["executer", "tuer"]
+    assert ordre[1][1] - ordre[0][1] >= 50 * 0.02 * 0.9
+    assert r["echeance"] is False and r["code_sortie"] == 0

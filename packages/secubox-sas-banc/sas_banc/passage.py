@@ -136,8 +136,14 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
                           daemon=True)
     ts.start()
     echeance = False
+    debut = time.monotonic()
     try:
         code = p.wait(timeout=duree * ECHELLE)
+        # Un bot se détache (fork puis sortie du parent) : ses démons vivent encore dans le clone. Les laisser agir
+        # jusqu'à l'échéance au lieu de tout tuer à la sortie du premier processus (#4574, Mozi tué à 6 s sur 90).
+        reste = duree * ECHELLE - (time.monotonic() - debut)
+        if reste > 0:
+            time.sleep(reste)
     except subprocess.TimeoutExpired:
         echeance = True
         # sudo relaie SIGTERM à lxc-attach, pas SIGKILL ; _tuer_invite achève l'invité de toute façon.
