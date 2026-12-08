@@ -11,6 +11,12 @@ secubox-sas-telnet (0.9.0-1~trixie1) trixie; urgency=medium
   * FTP anonyme (RETR binaire, passif EPSV puis PASV) : données toujours vers l'adresse vérifiée du contrôle (adresse
     PASV ignorée), port haut seulement, jamais d'identifiant du robot rejoué, chemin sans CR/LF. Port 21 admis par la
     garde et par la chaîne nft du collecteur.
+  * Import manuel (#4574) : secubox-sas-telnetctl importer ZIP --url URL [--session --evid --campagne] ; root lit
+    le zip (borné), sbx-sas-collecte --importer le déchiffre EN MÉMOIRE sous son uid (lecteur WinZip AES ajouté,
+    AE-1/AE-2, stocké ou deflate, une seule entrée, 20 Mo), le range par Ranger (zip ré-chiffré par notre
+    écrivain). Ligne d'historique origine « manuel », importe_par, ip si littérale, arch et type de l'ELF ; URL
+    validée par Analyser, jamais jointe, dernier segment conforme au catalogue du banc ; idempotent ; audit
+    sas_collecte_import. Verrou d'index (.verrou) partagé avec le passage de la minuterie.
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 08 Dec 2026 14:00:00 +0100
 

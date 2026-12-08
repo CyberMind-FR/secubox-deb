@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"os"
@@ -198,7 +199,12 @@ func ajouterHistorique(l collecte.Ligne) {
 	if l.RebondDe != "" {
 		champs["rebond_de"], champs["arch"] = l.RebondDe, l.Arch
 	}
-	audit("sas_collecte", champs)
+	evt := "sas_collecte"
+	if l.Origine == "manuel" {
+		evt = "sas_collecte_import"
+		champs["origine"], champs["importe_par"], champs["arch"] = l.Origine, l.ImportePar, l.Arch
+	}
+	audit(evt, champs)
 	b, _ := json.Marshal(l)
 	f, err := os.OpenFile(filepath.Join(*dossier, "historique.jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
 	if err != nil {
@@ -248,6 +254,58 @@ func rebondir(ctx context.Context, ix *collecte.Index, parent []byte, sha string
 	return rangees
 }
 
+// verrouiller : un seul écrivain de l'index à la fois (passage de la minuterie, import manuel).
+func verrouiller() *os.File {
+	f, err := os.OpenFile(filepath.Join(*dossier, ".verrou"), os.O_RDWR|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return nil
+	}
+	syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
+	return f
+}
+
+// importerManuel (#4574) : lit le zip (borné), le déchiffre EN MÉMOIRE, le range comme une charge collectée.
+func importerManuel(source, url string, lien collecte.Lien, par string) int {
+	var f *os.File
+	if source == "-" {
+		f = os.Stdin
+	} else {
+		fd, err := syscall.Open(source, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "zip illisible :", err)
+			return 1
+		}
+		f = os.NewFile(uintptr(fd), source)
+		defer f.Close()
+	}
+	zipb, err := io.ReadAll(io.LimitReader(f, 2*collecte.TailleMax+1))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "zip illisible :", err)
+		return 1
+	}
+	if v := verrouiller(); v != nil {
+		defer v.Close()
+	}
+	ix := collecte.LireIndex(filepath.Join(*dossier, "index.json"))
+	l, ajoutee, err := collecte.Importer(*dossier, &ix, zipb, url, lien, par, time.Now())
+	if err != nil {
+		audit("sas_collecte_import", map[string]any{"url": url, "importe_par": par, "resultat": "refuse : " + err.Error()})
+		fmt.Fprintln(os.Stderr, "refusé :", err)
+		return 1
+	}
+	if !ajoutee {
+		fmt.Println("déjà connu pour cette URL : rien ajouté")
+		return 0
+	}
+	if err := collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) }); err != nil {
+		fmt.Fprintln(os.Stderr, "index non écrit :", err)
+		return 1
+	}
+	ajouterHistorique(l)
+	fmt.Printf("importé : %s %s %s (%d octets) servi au banc sous %q\n", l.Sha256, l.Type, l.Arch, l.Taille, collecte.NomCatalogue(url))
+	return 0
+}
+
 type tache struct {
 	url, session, outil, arch string
 	famille                   []string
@@ -259,7 +317,20 @@ func main() {
 	essai := flag.String("essai", "", "collecte unique de cette URL (essai de l'administrateur, mêmes gardes)")
 	reprendre := flag.String("reprendre", "", "URL d'une session RÉELLE à retenter sans attendre 24 h (même passage, mêmes gardes)")
 	seulementSondes := flag.Bool("sondes", false, "sondes seulement, code de sortie 0 si toutes bloquées")
+	importer := flag.String("importer", "", "import manuel d'un zip AES « infected » à une entrée (« - » = entrée standard), #4574")
+	urlImport := flag.String("url", "", "avec --importer : URL d'origine (validée, jamais jointe)")
+	sessionImport := flag.String("session", "", "avec --importer : session à lier")
+	evidImport := flag.String("evid", "", "avec --importer : EVID à lier")
+	campagneImport := flag.String("campagne", "", "avec --importer : campagne à lier")
+	par := flag.String("par", "", "avec --importer : compte de l'administrateur (SUDO_USER, posé par secubox-sas-telnetctl)")
 	flag.Parse()
+	if *importer != "" {
+		if u, err := user.Current(); err != nil || u.Username != "secubox-sas-collecte" {
+			fmt.Fprintln(os.Stderr, "--importer : seulement sous l'uid du collecteur (secubox-sas-telnetctl importer), jamais en root")
+			os.Exit(2)
+		}
+		os.Exit(importerManuel(*importer, *urlImport, collecte.Lien{Session: *sessionImport, Evid: *evidImport, Campagne: *campagneImport}, *par))
+	}
 	if *essai != "" || *reprendre != "" {
 		if u, err := user.Current(); err != nil || u.Username != "secubox-sas-collecte" {
 			fmt.Fprintln(os.Stderr, "--essai : seulement sous l'uid du collecteur (systemd-run --uid=secubox-sas-collecte -p ... ), jamais en root")
@@ -306,6 +377,10 @@ func main() {
 	}
 	etat.Active = true
 
+	// Index relu SOUS verrou : un import manuel concurrent n'est pas écrasé (#4574).
+	if v := verrouiller(); v != nil {
+		defer v.Close()
+	}
 	ix := collecte.LireIndex(filepath.Join(*dossier, "index.json"))
 	var taches []tache
 	r, errAnalyse := lireAnalyse()

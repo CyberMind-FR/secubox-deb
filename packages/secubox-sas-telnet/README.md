@@ -6,7 +6,7 @@ See LICENCE-CMSD-1.0.md for terms.
 -->
 # secubox-sas-telnet
 
-Leurre telnet/SSH (sas) en conteneur LXC isolé, collecteur et API. Ce fichier couvre le contrat HoneyEvent et la collecte par rebond.
+Leurre telnet/SSH (sas) en conteneur LXC isolé, collecteur et API. Ce fichier couvre le contrat HoneyEvent, la collecte par rebond et l'import manuel.
 
 ## HoneyEvent v1 (#4570, #4574)
 
@@ -37,3 +37,18 @@ script trouvé au second niveau est rangé, pas suivi), une URL tentée il y a m
 gardes que le premier niveau (adresse publique résolue et vérifiée au connect, ports admis, 20 Mo, 30 s, quota).
 Chaque tentative ajoute une ligne à `historique.jsonl` avec `session`, `evid`, `campagne` du parent, `rebond_de`
 (sha256 du script) et `arch` (en-tête ELF de la charge), et une entrée `sas_collecte` à `audit.log`.
+
+## Import manuel d'une charge (0.9.0, #4574)
+
+```
+secubox-sas-telnetctl importer bot.aarch64.zip --url http://IP/bot.aarch64 [--session ID] [--evid EVID] [--campagne C]
+```
+
+Root seulement. Le zip (WinZip AES, mot de passe « infected », une seule entrée, 20 Mo au plus) est lu par root et
+passé sur l'entrée standard à `sbx-sas-collecte --importer -`, sous l'uid `secubox-sas-collecte` et son profil
+AppArmor ; le contenu est déchiffré en mémoire, jamais écrit en clair, puis rangé comme une charge collectée
+(`<sha256>.zip` ré-chiffré, `index.json`). L'URL est validée comme une cible de collecte (adresse publique, ports
+admis) mais jamais jointe ; son dernier segment doit être un nom de charge (`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`) :
+c'est le nom sous lequel `/banc/catalogue` de sas-analyse sert la charge. Ligne d'historique : `origine: "manuel"`,
+`resultat: "collectee"`, `ip` (hôte littéral), `arch` et `type` de l'en-tête ELF, `importe_par` (SUDO_USER),
+session/evid/campagne facultatifs. Réimporter la même charge pour la même URL n'ajoute rien.

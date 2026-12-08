@@ -18,6 +18,9 @@
 #   remontee ajouter NOM IP     (box d'analyse) tire les captures du site NOM (adresse du maillage 10.10.0.0/24)
 #   remontee retour             revient à la configuration précédente des sites
 #   remontee etat               dernier tirage de chaque site
+#   importer ZIP --url URL [--session ID] [--evid E] [--campagne C]
+#                               (#4574) charge capturée à la main (zip AES « infected », une entrée) rangée comme une
+#                               charge collectée ; URL validée, jamais jointe ; servie au banc sous son dernier segment
 # Chaque changement : double tampon (copie → validation par l'analyseur Go → remplacement atomique), audit.
 set -euo pipefail
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -317,5 +320,26 @@ PY
         cp -p "$RCONF.precedent" "$RCONF"; _audit remontee-retour applique precedent; echo "configuration précédente rétablie" ;;
       *) echo "remontee cle|autoriser FICHIER|ajouter NOM IP|retour|etat" >&2; exit 2 ;;
     esac ;;
-  *) sed -n '6,18p' "$0"; exit 2 ;;
+  importer)
+    # #4574 : root lit le zip (borné), le collecteur le déchiffre EN MÉMOIRE sous son uid et son profil AppArmor.
+    [[ $EUID -eq 0 ]] || { echo "root requis" >&2; exit 1; }
+    zipf=${2:-}; shift 2 || true
+    url=; session=; evid=; campagne=
+    while (( $# )); do
+        case $1 in
+          --url) url=${2:-} ;;
+          --session) session=${2:-} ;;
+          --evid) evid=${2:-} ;;
+          --campagne) campagne=${2:-} ;;
+          *) echo "option inconnue : $1" >&2; exit 2 ;;
+        esac
+        shift 2 || { echo "valeur manquante" >&2; exit 2; }
+    done
+    [[ -n $zipf && -n $url ]] || { echo "importer ZIP --url URL [--session ID] [--evid E] [--campagne C]" >&2; exit 2; }
+    [[ -f $zipf && ! -L $zipf ]] || { echo "zip introuvable : $zipf" >&2; exit 1; }
+    par=${SUDO_USER:-$(id -un)}
+    [[ $par =~ ^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$ ]] || par=inconnu
+    head -c 41943041 -- "$zipf" | runuser -u secubox-sas-collecte -- /usr/sbin/sbx-sas-collecte --importer - \
+        --url "$url" --session "$session" --evid "$evid" --campagne "$campagne" --par "$par" ;;
+  *) sed -n '6,24p' "$0"; exit 2 ;;
 esac

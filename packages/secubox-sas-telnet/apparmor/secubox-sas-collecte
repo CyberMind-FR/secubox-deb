@@ -26,6 +26,8 @@ profile secubox-sas-collecte /usr/sbin/sbx-sas-collecte {
   /data/secubox/sas/echantillons/collecte.json rw,
   /data/secubox/sas/echantillons/historique.jsonl rw,
   /data/secubox/sas/echantillons/.tmp-* rw,
+  # #4574 : verrou de l'index (passage et import manuel).
+  /data/secubox/sas/echantillons/.verrou rwk,
   /var/log/secubox/audit.log w,
   @{PROC}/sys/net/core/somaxconn r,
   /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
