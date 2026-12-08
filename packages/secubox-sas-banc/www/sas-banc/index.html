@@ -268,7 +268,8 @@
   function tuile(l,v,sous,def,serie,couleur){var t=h('div','tuile');t.title=def;add(t,h('div','l',l),h('div','v',v),serie?spark(serie,couleur):null,h('div','s',sous));return t;}
   function serie24(liste,valeur){var maint=Date.now(),s=[];for(var i=0;i<24;i++)s.push(0);
     liste.forEach(function(p){var t=Date.parse(p.debut);if(isNaN(t))return;var k=23-Math.floor((maint-t)/3600000);if(k>=0&&k<24)s[k]+=valeur(p);});return s;}
-  function tendance(a,b){if(b==null)return '';var d=a-b;return d>0?' ▲'+nb(d):d<0?' ▼'+nb(-d):' =';}
+  // Hier à 0 : l'écart répéterait la valeur du jour (« 65 ▲65 »), rien n'est ajouté.
+  function tendance(a,b){if(b==null||b===0)return '';var d=a-b;return d>0?' ▲'+nb(d):d<0?' ▼'+nb(-d):' =';}
   function tuiles(){
     var t=el('tuiles');vide(t);var L=ETAT.liste;
     var defs=[T("banc.t.passages.def","Passages commencés depuis minuit (heure du navigateur) ; mini-série : 24 dernières heures, une barre par heure."),
