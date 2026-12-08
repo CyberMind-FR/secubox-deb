@@ -160,7 +160,17 @@ class Transport:
                 and isinstance(s, str) and SHA256.fullmatch(s)}
 
     def rapport(self, corps: bytes) -> None:
-        self._req("POST", "/banc/rapport", corps, 64 * 1024)
+        """POST du rapport. Compatibilité (#4574, 0.8.0) : une box d'analyse antérieure à sas-analyse 0.1.19 refuse
+        `resume.analyse_resume` (422) ; le rapport est alors renvoyé une fois sans lui, jamais perdu."""
+        try:
+            self._req("POST", "/banc/rapport", corps, 64 * 1024)
+        except Refus as e:
+            d = json.loads(corps) if "HTTP 422" in str(e) else None
+            res = d.get("resume") if isinstance(d, dict) else None
+            if not (isinstance(res, dict) and "analyse_resume" in res):
+                raise
+            del res["analyse_resume"]
+            self._req("POST", "/banc/rapport", rapport.h.canonique(d), 64 * 1024)
 
 
 def _json(p: Path, defaut):

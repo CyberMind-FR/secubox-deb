@@ -265,3 +265,35 @@ propre : la page n'a pas de vhost à elle). Menu : `menu.d/475-sas-banc.json` (c
 - Adresses : toute IPv4/IPv6 (≥ 3 « : ») des textes servis en lecture devient `<ip>` ; une heure `hh:mm:ss` reste lisible.
   Zip, pcap et le geste « Tour de file » (confirmé dans la page) : administrateur seulement.
 - `?demo=1` : données fictives, aucun geste ; `?embed=1` : sans menu, hauteur postée (`sbxVue`, onglet `sas-banc`).
+
+## Couche analyste (0.8.0)
+
+Chaque passage fini porte `analyse` dans `rapport.json` (`sas_banc/analyste.py`), calculée à la fin du passage :
+exploits reconnus, signatures inconnues, équipements visés, techniques MITRE ATT&CK **avec leurs preuves**, impact,
+verdict d'une ligne, chronologie par seconde. Rien n'y est deviné.
+
+- **Base d'exploits** `sas_banc/exploits.json` (versionnée, installée à côté du code) : motif (méthode + chemin),
+  nom, description, CVE, vendeur, équipement, catégorie (routeur, caméra, passerelle FAI, NAS, IoT), emoji, techniques,
+  `confiance` (`documentée` ou `à confirmer`), `source` et `references` (NVD, cve.org). Une CVE n'y figure que fondée
+  (donnée du dépôt ou correspondance publique largement documentée) ; sinon `cve: []` et « à confirmer ». Une
+  signature absente reste « signature inconnue — à identifier ». Un test refuse une CVE sans source.
+- **KEV** : seulement depuis une copie locale du catalogue CISA (`/var/lib/secubox-sas-banc/kev.json`, variable
+  `SBX_SAS_BANC_KEV`, format CISA `vulnerabilities[].cveID`). Absente : `kev_connu = false`, KEV « — » dans la page.
+- **Techniques prouvées** : T1190 (flux d'exploit reconnus), T1210 (exploits vers ≥ 10 destinations : ver), T1595
+  (≥ 100 contacts avec SYN), T1105 (wget/tftp/ftpget/curl dans les commandes, le strace ou la charge d'exploit),
+  T1110 (≥ 2 tentatives d'identification dans la session telnet), T1059.004, T1222.002, T1070.004 (effacement réussi),
+  T1489 (killall telnetd…), T1564.001 (fichier caché créé), T1053.003, T1037.004 ; chacune liste ses preuves (5 au
+  plus, adresses masquées) et son lien attack.mitre.org. Comportements : port écouté (`bind`), démon (`setsid`),
+  `/dev/watchdog`, M-SEARCH UPnP.
+- **Score d'agressivité 0-100** : `35·min(1, cibles/min ÷ 1000) + 25·min(1, exploits ÷ 5) + 10·min(1, ports distincts
+  ÷ 10) + 15·min(1, techniques ÷ 6) + 15·[T1210]`. Cibles/min = contacts distincts ÷ fenêtre d'activité du pcap.
+- **Chronologie** : `analyser_pcap` compte désormais par seconde (paquets, SYN, contacts neufs, 600 s au plus) ;
+  sans elle, estimation depuis les groupes c2 (`source = "estimee"`).
+- **Recalcul** des passages existants : `sudo -u secubox-sas-banc sbx-banc-analyser --tous` (ou des identifiants).
+- `GET /passages/{id}/analyse` porte `analyse` (celle du rapport, ou calculée à la volée sans réécrire) ; `GET
+  /passages` porte `analyste` (nature, catégorie, score, CVE, KEV) pour les badges de la liste.
+- Vers gk2 : `resume.analyse_resume` (facultatif) = `verdict` (≤ 160 car., sans IP), `score`, `techniques` (≤ 20),
+  `categories` (≤ 10, flux), `cves` (≤ 20), `kev`, `passage`, `premier`, `dernier` : des identifiants seulement, gk2
+  bâtit lui-même les liens NVD et ATT&CK.
+- Page : carte d'impact (verdict, jauge, indicateurs), chronologie, table des exploits (puces CVE, KEV), équipements
+  visés, puces ATT&CK dépliables avec leurs preuves, badges 🦠 / 📡 / ⚠️ dans la liste.
