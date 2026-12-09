@@ -295,3 +295,26 @@ def test_elf_ne_tire_pas_de_catalogue(c):
     t = FauxTransport([SHA], {SHA: zipae.ecrire([(SHA, ELF)])}, catalogue={"x": "1" * 64})
     assert fb.tour(c, t, "gk6", faux_passer(c, []))["etat"] == "passe" and t.tires == [SHA]
     assert fb._est_script(b"#!/bin/sh\n") and fb._est_script(b"cd /tmp\n") and not fb._est_script(ELF)
+
+
+def test_element_non_servi_ne_bloque_plus_la_file(c):
+    """Terrain 09/12 : une session en file mais servie en 404 a bloqué la file 1 h ; elle est écartée 30 min et le
+    tour passe à l'élément suivant ; tout autre refus remonte toujours."""
+    t = FauxTransport([("session", "20261208T162045Z-e0007d486f35"), SHA], {SHA: zipae.ecrire([(SHA, ELF)])})
+
+    def absente(ident):
+        raise fb.Refus(f"/banc/session/{ident} : HTTP 404")
+    t.session = absente
+    appels = []
+    b = fb.tour(c, t, "gk6", faux_passer(c, appels))
+    assert b["etat"] == "passe" and b["sha256"] == SHA and appels == [ELF]
+    assert b["sautes"] == ["s-20261208T162045Z-e0007d486f35"]
+    assert "s-20261208T162045Z-e0007d486f35" in fb._absents(c)
+    assert fb._absents(c, time.time() + fb.ABSENT_S + 1) == {}   # de nouveau tentée après 30 min
+
+    def panne(ident):
+        raise fb.Refus("HTTP 503")
+    t2 = FauxTransport([("session", "20261208T162129Z-88cf7eb9c178")])
+    t2.session = panne
+    with pytest.raises(fb.Refus):
+        fb.tour(c, t2, "gk6", faux_passer(c, []))
