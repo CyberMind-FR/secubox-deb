@@ -100,6 +100,10 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			}
 			dest, port = ap.Addr().String(), int(ap.Port())
 		}
+		flux, get := trier(c)
+		if get && p.remettreHTTP(c, flux) {
+			return
+		}
 		c.SetDeadline(time.Now().Add(acceptantDelai))
 		id := p.Passage()
 		f, nom := p.enregistrerC2(id, dest, port)
@@ -110,7 +114,7 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
 		}
 		debut := time.Now()
-		n, _ := io.Copy(sortie, io.LimitReader(c, acceptantMax))
+		n, _ := io.Copy(sortie, io.LimitReader(flux, acceptantMax))
 		p.noterC2(id, "tcp", dest, port, n, tete.b)
 		if f != nil {
 			f.Close()

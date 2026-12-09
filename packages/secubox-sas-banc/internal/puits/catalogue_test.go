@@ -82,3 +82,31 @@ func TestC2EnregistreLeDebutDuFlux(t *testing.T) {
 		t.Fatalf("contenu c2 : %d octets", len(g))
 	}
 }
+
+// Chargeur sur port haut (#4574, terrain 09/12) : « wget http://<ip>:8085/pkgd.armv4l » arrive sur l'écouteur
+// « autre » ; un GET HTTP y est remis au relais (catalogue), pas gardé 20 s comme un flux C2.
+func TestGetSurPortHautRemisAuCatalogue(t *testing.T) {
+	b := nouveauBanc(t, "p-haut")
+	d := filepath.Join(b.p.Etat, "passages", "p-haut", "catalogue")
+	os.MkdirAll(d, 0o750)
+	os.WriteFile(filepath.Join(d, "pkgd.armv4l"), []byte("CHARGE-PKGD"), 0o640)
+	r, c, err := b.get(t, "autre-tcp", "tombe.test", "/pkgd.armv4l")
+	if err != nil || r.StatusCode != 200 || string(c) != "CHARGE-PKGD" {
+		t.Fatalf("GET sur port haut non remis : %v %v %q", err, r, c)
+	}
+	l := lignes(t, b.p, "p-haut")
+	if x := l[len(l)-1]; x.Verdict != "catalogue" || x.Proto != "http" {
+		t.Fatalf("ligne : %+v", x)
+	}
+	// Un flux non HTTP sur le même écouteur reste un flux C2, début compris.
+	cn, _ := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	cn.Write([]byte("\x00\x00\x00\x01BOTID"))
+	cn.Close()
+	l = attendreLignes(t, b.p, "p-haut", len(l)+1)
+	if x := l[len(l)-1]; x.Verdict != "puits" || x.Octets != 9 || !strings.HasPrefix(x.Raison, "c2_") {
+		t.Fatalf("flux c2 : %+v", x)
+	}
+	if b.sorties.Load() != 0 {
+		t.Fatal("sortie réseau")
+	}
+}

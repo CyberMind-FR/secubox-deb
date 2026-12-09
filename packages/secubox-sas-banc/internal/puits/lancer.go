@@ -154,9 +154,12 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return echec(err)
 	}
-	sh, shs := p.serveurHTTP("http"), p.serveurHTTP("https")
+	sh, shs, shh := p.serveurHTTP("http"), p.serveurHTTP("https"), p.serveurHTTP("http")
 	sh.SetKeepAlivesEnabled(false)
 	shs.SetKeepAlivesEnabled(false)
+	shh.SetKeepAlivesEnabled(false)
+	p.httpHaut = nouvelEcouteurInterne(autT.Addr())
+	go shh.Serve(p.httpHaut)
 	go p.servirDNSUDP(dnsU, a)
 	go p.servirDNSTCP(dnsT, a)
 	go sh.Serve(borne(h))
@@ -165,7 +168,7 @@ func (p *Puits) Lancer() error {
 	go p.servirTFTP(t)
 	go p.servirAutreTCP(autT)
 	go p.servirAutreUDP(autU)
-	p.fermes = append(p.fermes, sh.Close, shs.Close)
+	p.fermes = append(p.fermes, sh.Close, shs.Close, shh.Close)
 	// Contrat avec secubox-sas-banc@.service (AssertPathExists) : posé SEULEMENT une fois les 6 écouteurs liés.
 	if err := os.MkdirAll(p.Run, 0o755); err != nil {
 		return echec(err)

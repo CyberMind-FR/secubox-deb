@@ -1,3 +1,11 @@
+secubox-sas-banc (0.11.1-1~trixie1) trixie; urgency=medium
+
+  * Puits : un GET HTTP reçu sur un port haut (wget http://<ip>:8085/pkgd.armv4l) est remis au relais et au
+    catalogue ; il était gardé 20 s comme un flux C2, le chargeur échouait et la charge n était jamais remise
+    (terrain gk6 09/12, rejeu chaîné #4617) ; tout autre flux reste au puits C2 (ref #4574)
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:46:09 +0100
+
 secubox-sas-banc (0.11.0-1~trixie1) trixie; urgency=medium
 
   * Rejeu chaîné (#4617) : les sessions liées (la suivante cite un chemin écrit par la précédente, 6 h,

@@ -78,6 +78,7 @@ type Puits struct {
 	memoDNS  map[netip.Addr]memo
 	pasv     map[string]*attentePASV
 	fermes   []func() error
+	httpHaut *ecouteurInterne    // GET HTTP reçus sur l écouteur « autre » (http_haut.go)
 	Lies     map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
 	tlsConf  *tls.Config
 	pretPose bool
