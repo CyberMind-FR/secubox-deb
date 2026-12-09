@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+        if [ -d /run/systemd/system ]; then
+            systemctl stop secubox-sensor.service || true
+        fi
+        ;;
+esac
+# #4176 : désactivation à la suppression seulement (un disable à chaque mise à jour éteignait le service au redémarrage).
+if [ "$1" = "remove" ]; then
+    systemctl disable secubox-sensor.service >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+exit 0

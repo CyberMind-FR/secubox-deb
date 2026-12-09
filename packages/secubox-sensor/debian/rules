@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# SecuBox-Deb :: sensor — webview légère de la sonde en coupure (#4604).
+P = $(CURDIR)/debian/secubox-sensor
+
+%:
+	dh $@
+
+override_dh_auto_build:
+
+override_dh_auto_test:
+
+override_dh_installsystemd:
+
+override_dh_auto_install:
+	install -d $(P)/usr/lib/secubox/sensor/api
+	install -m 644 api/*.py $(P)/usr/lib/secubox/sensor/api/
+	install -d $(P)/usr/lib/systemd/system
+	install -m 644 debian/secubox-sensor.service $(P)/usr/lib/systemd/system/
+	install -d $(P)/usr/share/secubox/www/sensor/i18n
+	install -m 644 www/sensor/index.html $(P)/usr/share/secubox/www/sensor/
+	install -m 644 www/sensor/i18n/*.json $(P)/usr/share/secubox/www/sensor/i18n/
+	install -d $(P)/usr/share/secubox/menu.d
+	install -m 644 menu.d/*.json $(P)/usr/share/secubox/menu.d/
+	install -d $(P)/etc/apparmor.d
+	install -m 644 apparmor/secubox-sensor $(P)/etc/apparmor.d/secubox-sensor
+	install -d $(P)/etc/nginx/secubox.d $(P)/etc/nginx/secubox-routes.d
+	install -m 644 nginx/sensor.conf $(P)/etc/nginx/secubox.d/
+	install -m 644 nginx/sensor.conf $(P)/etc/nginx/secubox-routes.d/

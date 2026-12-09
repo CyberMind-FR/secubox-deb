@@ -1,0 +1,12 @@
+secubox-sensor (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Première version (ref #4604) : API en lecture seule sur /run/secubox/sensor.sock (compte dédié secubox-sensor,
+    profil AppArmor enforce) : /etat (pont, ports, débits et mini-séries par échantillonnage de 3 s, adresse
+    d'administration, système, moteur nDPId, maillage wg-mesh et lien au maître), /flux (distributeur nDPIsrvd,
+    agrégation bornée par application, catégorie et adresse locale ; événements de paquet écartés sans analyse),
+    /appareils (table d'acheminement de br-tap, voisins IPv4, fabricant si ieee-data est installé).
+  * Page « Sonde » (Aurora, français, catalogue en-US) servie par le maître via le pilotage (admin.<box>/sensor/).
+  * Non repris : aucune action (lecture seule), pas de nom d'hôte ni de domaine par flux, pas de correspondance
+    IPv6 ↔ MAC (seuls les voisins IPv4 de /proc/net/arp relient une adresse à un appareil).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 18:00:00 +0100

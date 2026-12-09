@@ -163,6 +163,10 @@
    "espace": "surveillance",
    "objet": "DEVICE"
   },
+  "sensor": {
+   "espace": "surveillance",
+   "objet": "DEVICE"
+  },
   "devwatch": {
    "espace": "surveillance",
    "objet": "SERVICE"
