@@ -101,7 +101,7 @@ def script(info: dict, rep: str = REP) -> bytes:
     for c in info["commandes"]:
         n = c["n"]
         lignes += [f'echo "{n} debut $(t)" >> "$R/journal"',
-                   f'eval {_quote(c["commande"])} > "$R/{n}.out" 2>&1 < /dev/null',
+                   f'command eval {_quote(c["commande"])} > "$R/{n}.out" 2>&1 < /dev/null',
                    f'echo "{n} fin $? $(t)" >> "$R/journal"']
     return ("\n".join(lignes) + "\n").encode()
 

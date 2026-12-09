@@ -1,3 +1,10 @@
+secubox-sas-banc (0.9.5-1~trixie1) trixie; urgency=medium
+
+  * Rejeu : chaque étape passe par « command eval » ; une redirection ratée sur une primitive spéciale
+    (« : > /mnt/mtd/x ») n arrêtait tout le script du rejeu, les wget suivants n étaient jamais joués (ref #4574)
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:08:04 +0100
+
 secubox-sas-banc (0.9.4-1~trixie1) trixie; urgency=medium
 
   * File : un élément en file que la box d'analyse sert en 404 est écarté 30 min et le tour passe au suivant
