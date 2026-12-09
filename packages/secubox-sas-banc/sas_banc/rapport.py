@@ -32,6 +32,11 @@ ZIP_CLAIR_MAX = 32 << 20       # contenu clair mis dans le zip ; au-delà, pièc
 _RE_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 _RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
 _RE_TRACE = re.compile(r"[0-9]{1,10}\.txt")
+_RE_RELANCE = re.compile(r"[0-9]{1,3}\.(?:txt|sortie)")
+_RE_C2 = re.compile(r"[0-9]{1,6}-[0-9A-Za-z._-]{1,80}\.bin")
+_RE_CATALOGUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+_RE_SHA = re.compile(r"[0-9a-f]{64}")
+ELF = b"\x7fELF"
 
 
 RESUME_CLES = ("contacts", "c2", "catalogue", "sortie_octets", "etapes")
@@ -248,16 +253,36 @@ def construire(dossier: Path, site: str) -> tuple[dict, bytes, dict]:
     return ev, z, complet
 
 
-def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
-    entrees, total, omis = [], 0, []
-    pieces = [("strace.txt", dossier / "strace.txt"), ("flux.jsonl", dossier / "flux.jsonl"),
+def pieces(dossier: Path, complet: dict) -> list[tuple[str, Path]]:
+    """(nom dans l'archive, fichier) de toutes les pièces candidates du passage, noms validés par motifs stricts."""
+    charges = (complet.get("banc") or {}).get("charges")
+    if charges is None:
+        charges = lire_charges(dossier / "charges", "")
+    out = [("strace.txt", dossier / "strace.txt"), ("flux.jsonl", dossier / "flux.jsonl"),
               ("flux.pcap", dossier / "flux.pcap"), ("textes.zip", dossier / "textes.zip")]
     # #4574, 0.9.0 : traces qemu par processus des charges lancées par binfmt (traces/<pid>.txt).
-    pieces += [(f"traces/{n}", dossier / "traces" / n) for n in complet.get("traces_enfants") or []
-               if isinstance(n, str) and _RE_TRACE.fullmatch(n)]
-    pieces += [(f"charges/{c['sha256']}.zip", dossier / "charges" / f"{c['sha256']}.zip")
-               for c in complet["banc"]["charges"]]
-    for nom, p in pieces:
+    out += [(f"traces/{n}", dossier / "traces" / n) for n in complet.get("traces_enfants") or []
+           if isinstance(n, str) and _RE_TRACE.fullmatch(n)]
+    out += [(f"charges/{c['sha256']}.zip", dossier / "charges" / f"{c['sha256']}.zip")
+           for c in charges]
+    # 0.10.0 : archive complète. Tout binaire y reste CHIFFRÉ (zip AES « infected » imbriqué) : échantillon et
+    # catalogue le sont par construction ; un .bin C2 ou une sortie qui commence par un en-tête ELF aussi.
+    out += [("rapport.pdf", dossier / "rapport.pdf"), ("scenario.json", dossier / "scenario.json"),
+           ("sortie.txt", dossier / "sortie.txt")]
+    out += [(f"relances/{n}", dossier / "relances" / n) for n in _noms(dossier / "relances", _RE_RELANCE)]
+    out += [(f"c2/{n}", dossier / "c2" / n) for n in _noms(dossier / "c2", _RE_C2)]
+    sha = complet.get("sha256")
+    if isinstance(sha, str) and _RE_SHA.fullmatch(sha):
+        out.append((f"echantillon/{sha}.zip", dossier / "echantillon" / f"{sha}.zip"))
+    out += [(f"catalogue/{n}.zip", dossier / "catalogue" / n) for n in _noms(dossier / "catalogue", _RE_CATALOGUE)
+           if ".." not in n]
+    return out
+
+
+def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
+    entrees, total, omis = [], 0, []
+    pieces_ = pieces(dossier, complet)
+    for nom, p in pieces_:
         try:
             taille = os.stat(p, follow_symlinks=False).st_size
         except OSError:
@@ -269,11 +294,22 @@ def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
         if b is None or len(b) > taille:
             omis.append(nom)
             continue
+        if nom.startswith("catalogue/") or (b[:4] == ELF and not nom.endswith(".zip")):
+            b = zipae.ecrire([(p.name, b)])
+            if not nom.endswith(".zip"):
+                nom += ".zip"
         entrees.append((nom, b))
         total += len(b)
     complet["banc"]["omis_du_zip"] = omis
     rapport = json.dumps(complet, ensure_ascii=False, indent=1).encode()
     return zipae.ecrire([("rapport.json", rapport)] + entrees), omis
+
+
+def _noms(d: Path, motif: re.Pattern) -> list[str]:
+    try:
+        return sorted(n for n in os.listdir(d) if motif.fullmatch(n))
+    except OSError:
+        return []
 
 
 def _ecrire(p: Path, b: bytes, mode: int = 0o640) -> None:

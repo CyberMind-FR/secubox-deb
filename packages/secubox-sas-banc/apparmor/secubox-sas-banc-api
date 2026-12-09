@@ -42,6 +42,8 @@ profile secubox-sas-banc-api {
   /var/lib/secubox-sas-banc/passages/*/rapport.jsonl r,
   /var/lib/secubox-sas-banc/passages/*/envoye r,
   /var/lib/secubox-sas-banc/passages/*/passage-*.zip r,
+  /var/lib/secubox-sas-banc/passages/*/rapport.pdf r,   # 0.10.0 : rapport PDF du passage (admin)
+  /var/lib/secubox-sas-banc/alertes.jsonl r,            # 0.10.0 : alertes des passages
   # Page « Labo d'analyses » (0.7.0) : passage en cours, suite de strace et de sortie, groupes c2, scénario, pcap (admin).
   /run/secubox-sas-banc/passage r,
   /var/lib/secubox-sas-banc/passages/*/depart.json r,

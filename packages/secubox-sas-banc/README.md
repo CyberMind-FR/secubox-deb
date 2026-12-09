@@ -168,6 +168,18 @@ témoin complet, règle du pare-feu principal pour br-banc.
   service) : charges, puis flux relayés, puis fichiers, puis autres flux. `passage-<id>.zip` (AES « infected ») :
   `rapport.json` complet (listes entières, `couche_haute_tronquee`, décompte de troncature, pièces omises), `strace.txt`,
   `flux.jsonl`, `flux.pcap`, charges ; 32 Mo de clair au plus. Son SHA-256 est dans `origine` (`banc-zip/1`).
+  Depuis 0.10.0 l'archive est complète : `rapport.pdf`, `scenario.json`, `sortie.txt`, `relances/<n>.txt|.sortie`,
+  `c2/*.bin`, `traces/<pid>.txt`, `echantillon/<sha256>.zip` (écrit chiffré au début du passage) et
+  `catalogue/<nom>.zip` (chaque charge du catalogue chiffrée) ; tout binaire y reste chiffré (zip AES imbriqué).
+- **Aperçus, PDF, alerte (0.10.0)** : `sas_banc/apercu.py` (pur) donne pour chaque fichier cité (persistance,
+  déposés, relances, strace, c2, catalogue ; 16 au plus) 6 lignes de 120 caractères : début d'un texte, en-tête d'un
+  ELF (classe, boutisme, arch, statique/dynamique, chaînes parlantes), 16 octets d'un autre binaire ; jamais exécuté,
+  1 Mo lu au plus → `rapport["apercus"]`. Score anti-analyse lu dans un `.bot_debug.log` relevé → `anti_analyse`.
+  `sas_banc/rapport_pdf.py` (fpdf2, DejaVu) écrit `passages/<id>/rapport.pdf` après `rapport.json` (échec ⇒
+  `pdf_erreur`, jamais d'échec du passage). `sas_banc/alerte.py` : rouge (persistance, T1036.005/T1053.003/T1037.004,
+  C2 contacté par une charge exécutée), ambre (signature C2 inconnue, score anti-analyse > 0, nouvelle famille) ; une
+  alerte par empreinte (sha256 ou session) dans `/var/lib/secubox-sas-banc/alertes.jsonl` (500 lignes au plus),
+  audit `sas_banc_alerte`, `rapport["alerte"]`, bandeau de la page labo.
   `honeyevent.py` et `zipae.py` sont des COPIES de secubox-sas-analyse (le banc tourne sans lui) ; un test exige
   l'identité octet pour octet.
 - **File** (`sas_banc/file.py`, `sbx-banc-file`, `secubox-sas-banc-file.service`) : minuterie 5 min ou demande de
@@ -192,6 +204,8 @@ témoin complet, règle du pare-feu principal pour br-banc.
   | `GET /passages/{id}/analyse` | `require_lecture` | groupes contacts/c2, fichiers, sortie, scénario du rejeu, adresses masquées (0.7.0) |
   | `GET /passages/{id}/direct?strace=N&sortie=N` | `require_lecture` | suite bornée (64 Kio par flux) de `strace.txt` et `sortie.txt`, lignes complètes, adresses masquées, groupes c2 (0.7.0) |
   | `GET /passages/{id}/flux.pcap` | `require_jwt` | capture brute du passage fini (16 Mio au plus) (0.7.0) |
+  | `GET /passages/{id}/rapport.pdf` | `require_jwt` | rapport PDF du passage, 4 pages A4, aucune adresse hors puits (0.10.0) |
+  | `GET /alertes` | `require_lecture` | 20 dernières alertes rouge/ambre, une par empreinte, adresses masquées (0.10.0) |
 
 Bac à sable de `secubox-sas-banc-file.service` (#4574, revue finale) : AppArmor ENFORCE `secubox-sas-banc-file`
 (interpréteur `ix` ; `sudo`, `lxc-copy`, `lxc-info`, `lxc-attach`, `newuidmap`/`newgidmap` en `Ux` ; aucun shell ; état

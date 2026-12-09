@@ -160,5 +160,11 @@
  "banc.v.ver": "🦠 worm targeting {cat}",
  "banc.v.ver_seul": "🦠 worm",
  "banc.i.racine": "clone root",
- "banc.i.racine.titre": "Sample started as root INSIDE THE CLONE (no capability, network unchanged) to observe persistence"
+ "banc.i.racine.titre": "Sample started as root INSIDE THE CLONE (no capability, network unchanged) to observe persistence",
+ "banc.d.pdf": "PDF report",
+ "banc.d.pdf.titre": "PDF report of the run, 4 pages, addresses masked (administrator)",
+ "banc.alerte.ouvrir": "Open the run",
+ "banc.alerte.archive": "Archive",
+ "banc.alerte.rouge": "Red alert",
+ "banc.alerte.ambre": "Amber alert"
 }

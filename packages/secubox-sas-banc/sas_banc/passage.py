@@ -33,7 +33,9 @@ from .arch import detecter_arch
 from .clone import Chemins, Clone, ErreurBanc, ctl, lire_compte, orphelins, verifier_compte
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
+from . import alerte as al
 from . import analyste
+from . import apercu as ap
 from . import rejeu as rj
 from . import traces as tr
 from . import zipae
@@ -467,8 +469,13 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                             "commandes": [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]}
     capture = False
     sorties: dict = {}
+    elfs: dict = {}
     repere = (time.time(), _uptime())
     try:
+        # 0.10.0 : l'échantillon (ou le script de la session) gardé CHIFFRÉ dans le passage, pour l'archive complète.
+        (dossier / "echantillon").mkdir(mode=0o750)
+        _ecrire_atomique_octets(dossier / "echantillon" / f"{rapport['sha256']}.zip",
+                                zipae.ecrire([(rapport["sha256"], octets)]))
         rapport["catalogue"] = _deposer_catalogue(catalogue, dossier)
         _ecrire_depart(dossier, rapport, info)
         _ecrire_atomique(c.passage_courant, ident + "\n")
@@ -485,7 +492,6 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         repere = (time.time(), _uptime())
         rapport.update(_executer(clone, arch, duree, dossier, compte))
         textes_tmp: list = []
-        elfs: dict = {}
         traces: dict = {}
         # clone vivant : le tmpfs disparaît à l'arrêt
         tmpfs = _relever_tmpfs(clone, sorties, compte, textes=textes_tmp, elfs=elfs, traces=traces)
@@ -549,9 +555,131 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["analyse"] = analyste.analyser(rapport, dossier)
         except Exception as e:  # noqa: BLE001 — l'analyse ne doit jamais empêcher le rapport
             rapport["analyse_erreur"] = type(e).__name__
+        _completer(dossier, rapport, elfs)
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
+        if _rapport_pdf(dossier, rapport):
+            _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         audit("banc_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
     return dossier
+
+
+APERCUS_MAX = 16
+APERCU_LU = 1 << 20
+_RE_C2 = re.compile(r"[0-9]{1,6}-[0-9A-Za-z._-]{1,80}\.bin")
+
+
+def _lire_borne(p: Path, maxi: int = APERCU_LU) -> bytes | None:
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            return None
+        return f.read(maxi)
+
+
+def _textes_clairs(dossier: Path) -> dict[str, bytes]:
+    """Entrées de textes.zip déchiffrées EN MÉMOIRE (nom d'entrée → octets) ; jamais écrites en clair."""
+    b = _lire_borne(dossier / "textes.zip", zipae.ZIP_MAX)
+    if not b:
+        return {}
+    try:
+        return dict(zipae.lire_tout(b))
+    except (zipae.ZipInvalide, ValueError):
+        return {}
+
+
+def apercus(dossier: Path, rapport: dict, elfs: dict) -> list[dict]:
+    """Au plus APERCUS_MAX aperçus des fichiers cités : persistance, déposés (textes, ELF relevés), traces
+    (relances, strace), c2, catalogue. Lecture d'octets seulement, jamais d'exécution."""
+    textes = _textes_clairs(dossier)
+    par_entree = {t.get("chemin"): textes.get(t.get("entree")) for t in rapport.get("textes") or []
+                  if isinstance(t, dict)}
+    par_sha = {hashlib.sha256(b).hexdigest(): b for b in elfs.values()}
+    cand: list[tuple[str, bytes | None]] = []
+    for p in rapport.get("persistance") or []:
+        ch = str(p.get("chemin") or "")
+        cand.append((ch, par_entree.get(ch) or par_sha.get(str(p.get("sha256")))))
+    cand += [(ch, b) for ch, b in par_entree.items()]
+    cand += sorted(elfs.items())
+    for r in rapport.get("relances") or []:
+        f = str(r.get("fichier") or "")
+        if re.fullmatch(r"relances/[0-9]{1,3}\.txt", f):
+            cand.append((f, _lire_borne(dossier / f)))
+    cand.append(("strace.txt", _lire_borne(dossier / "strace.txt")))
+    try:
+        c2 = sorted(n for n in os.listdir(dossier / "c2") if _RE_C2.fullmatch(n))
+    except OSError:
+        c2 = []
+    cand += [(f"c2/{n}", _lire_borne(dossier / "c2" / n)) for n in c2]
+    for c in rapport.get("catalogue") or []:
+        n = str(c.get("nom") or "")
+        if MOTIF_CATALOGUE.fullmatch(n):
+            cand.append((f"catalogue/{n}", _lire_borne(dossier / "catalogue" / n)))
+    out, vus = [], set()
+    for ch, b in cand:
+        if b is None or ch in vus:
+            continue
+        vus.add(ch)
+        out.append(ap.apercu(ch, b))
+        if len(out) >= APERCUS_MAX:
+            break
+    return out
+
+
+def anti_analyse(dossier: Path, rapport: dict) -> dict | None:
+    """Score anti-analyse lu dans un .bot_debug.log relevé (textes.zip), s'il existe."""
+    textes = None
+    for t in rapport.get("textes") or []:
+        if isinstance(t, dict) and str(t.get("chemin") or "").endswith(".bot_debug.log"):
+            textes = textes if textes is not None else _textes_clairs(dossier)
+            b = textes.get(t.get("entree"))
+            if b:
+                score, criteres = al.score_antianalyse(b[:65536].decode("utf-8", "replace"))
+                if score is not None:
+                    return {"fichier": t["chemin"], "score": score, "criteres": criteres[:16]}
+    return None
+
+
+def _completer(dossier: Path, rapport: dict, elfs: dict) -> None:
+    """0.10.0 : score anti-analyse, aperçus et alerte ; aucun échec ne remonte au passage."""
+    for cle, f in (("anti_analyse", lambda: anti_analyse(dossier, rapport)),
+                   ("apercus", lambda: apercus(dossier, rapport, elfs))):
+        try:
+            v = f()
+            if v is not None:
+                rapport[cle] = v
+        except Exception as e:  # noqa: BLE001
+            rapport[cle + "_erreur"] = type(e).__name__
+    try:
+        a = al.noter(dossier.parent.parent / "alertes.jsonl", rapport, rapport.get("fin") or "")
+        if a:
+            rapport["alerte"] = a
+            audit("sas_banc_alerte", rapport["id"], a["niveau"])
+    except Exception as e:  # noqa: BLE001
+        rapport["alerte_erreur"] = type(e).__name__
+
+
+def _rapport_pdf(dossier: Path, rapport: dict) -> bool:
+    """rapport.pdf du passage ; échec ⇒ rapport["pdf_erreur"] (rend True : rapport.json à réécrire)."""
+    try:
+        from . import rapport as rp
+        from . import rapport_pdf
+        archive = sorted({n for n, p in rp.pieces(dossier, rapport)
+                          if p.exists()} | {"rapport.pdf"})
+        traces = {}
+        for nom in ["strace.txt"] + [str(x.get("fichier")) for x in rapport.get("relances") or []
+                                     if isinstance(x, dict) and re.fullmatch(r"relances/[0-9]{1,3}\.txt",
+                                                                             str(x.get("fichier")))][:2]:
+            b = _lire_borne(dossier / nom, 1 << 20)
+            if b:
+                traces[nom] = b.decode("utf-8", "replace")
+        _ecrire_atomique_octets(dossier / "rapport.pdf", rapport_pdf.generer(rapport, archive, traces))
+        return False
+    except Exception as e:  # noqa: BLE001 — le PDF ne fait jamais échouer le passage
+        rapport["pdf_erreur"] = type(e).__name__
+        return True
 
 
 def main(argv: list[str] | None = None) -> int:

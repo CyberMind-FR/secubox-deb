@@ -160,5 +160,11 @@
  "banc.v.ver": "🦠 worm di {cat}",
  "banc.v.ver_seul": "🦠 worm",
  "banc.i.racine": "root del clone",
- "banc.i.racine.titre": "Campione avviato come root NEL CLONE (senza capability, rete invariata) per osservare la persistenza"
+ "banc.i.racine.titre": "Campione avviato come root NEL CLONE (senza capability, rete invariata) per osservare la persistenza",
+ "banc.d.pdf": "Rapporto PDF",
+ "banc.d.pdf.titre": "Rapporto PDF del passaggio, 4 pagine, indirizzi mascherati (amministratore)",
+ "banc.alerte.ouvrir": "Apri il passaggio",
+ "banc.alerte.archive": "Archivio",
+ "banc.alerte.rouge": "Allerta rossa",
+ "banc.alerte.ambre": "Allerta ambra"
 }
