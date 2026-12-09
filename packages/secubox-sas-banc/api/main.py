@@ -113,6 +113,34 @@ def _badges(r: dict) -> dict | None:
             "exploits": m.get("familles"), "cves": m.get("cves"), "kev": m.get("kev")}
 
 
+def _compte(r: dict) -> str:
+    """Compte d'exécution du passage (#4574, 0.9.0) ; un passage antérieur tournait sous l'invité."""
+    return r.get("compte") if r.get("compte") in ("invite", "racine") else "invite"
+
+
+def _liste_masquee(liste, cles: tuple, n: int = 64) -> list[dict]:
+    out = []
+    for x in (liste if isinstance(liste, list) else [])[:n]:
+        if isinstance(x, dict):
+            out.append({k: (masquer(x.get(k))[:512] if isinstance(x.get(k), str) else x.get(k)) for k in cles})
+    return out
+
+
+def _executions(liste) -> list[dict]:
+    """Sections par charge exécutée (#4574, 0.9.0) : chemins et connexions masqués, listes bornées."""
+    out = []
+    for x in (liste if isinstance(liste, list) else [])[:32]:
+        if not isinstance(x, dict):
+            continue
+        e = {k: x.get(k) for k in ("genre", "pid", "trace", "sha256", "appels", "forks", "setsid", "pids", "vivants",
+                                   "auto_suppression", "gardee")}
+        e["chemin"] = masquer(x.get("chemin"))[:512] if x.get("chemin") else None
+        for k in ("ouverts", "crees", "supprimes", "renommes", "connexions", "noms", "memfd", "execve"):
+            e[k] = [masquer(v)[:256] for v in (x.get(k) or [])[:64] if isinstance(v, str)]
+        out.append(e)
+    return out
+
+
 def _resume(d: Path) -> dict | None:
     r = _json(d / "rapport.json", RAPPORT_MAX)
     if not isinstance(r, dict):
@@ -121,6 +149,7 @@ def _resume(d: Path) -> dict | None:
     don = ev.get("donnees") if isinstance(ev, dict) else None
     out = {k: r.get(k) for k in ("id", "sha256", "arch", "debut", "fin", "erreur", "echeance", "duree",
                                  "contacts_total", "c2_total")}
+    out["compte"] = _compte(r)
     rj = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
     out["type"] = "session" if rj else "echantillon"
     out["decor"] = rj.get("decor") if rj else None
@@ -169,7 +198,7 @@ def en_cours():
     duree = d.get("duree") if isinstance(d.get("duree"), int) else None
     maint = time.time()
     out = {"en_cours": True, "id": ident, "type": d.get("type"), "arch": d.get("arch"), "decor": d.get("decor"),
-           "debut": d.get("debut"), "duree": duree,
+           "debut": d.get("debut"), "duree": duree, "compte": _compte(d),
            "ecoule_s": round(maint - debut, 1) if debut is not None else None}
     out["reste_s"] = round(max(0.0, debut + duree - maint), 1) if debut is not None and duree else None
     cmds = d.get("commandes")
@@ -229,6 +258,10 @@ def analyse(ident: str):
         "strace": {"octets": strace.get("octets"), "tronque": strace.get("tronque")},
         "rejeu": {k: rejeu.get(k) for k in ("decor", "etapes", "interrompu_a")} if rejeu else None,
         "scenario": _scenario(d),
+        "compte": _compte(r),
+        "persistance": _liste_masquee(r.get("persistance"), ("chemin", "taille", "sha256", "type")),
+        "textes": _liste_masquee(r.get("textes"), ("zone", "chemin", "taille", "sha256", "entree"), 32),
+        "executions": _executions(r.get("executions")),
         "zip": (d / f"passage-{ident}.zip").is_file(),
         "analyse": _analyse_de(r, d),
     }

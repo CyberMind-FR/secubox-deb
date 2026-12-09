@@ -297,3 +297,33 @@ verdict d'une ligne, chronologie par seconde. Rien n'y est deviné.
   bâtit lui-même les liens NVD et ATT&CK.
 - Page : carte d'impact (verdict, jauge, indicateurs), chronologie, table des exploits (puces CVE, KEV), équipements
   visés, puces ATT&CK dépliables avec leurs preuves, badges 🦠 / 📡 / ⚠️ dans la liste.
+
+## Compte racine, persistance, traces par charge (0.9.0)
+
+- **Compte d'exécution** (décision du propriétaire du 08/12) : `[execution] compte = "invite" | "racine"` dans
+  `/etc/secubox/sas-banc.toml`, « invite » par défaut (absent ou invalide aussi). Lu par `sbx-banc-passer`, passé
+  EXPLICITEMENT au ctl : `executer NOM ARCH COMPTE`, `tuer NOM COMPTE`, `relever NOM COMPTE` (liste blanche, sinon
+  rc 2). « racine » = root DU CLONE (uid 1325000 de l'hôte), sans capacité (`lxc.cap.keep = none`, `no_new_privs`),
+  même seccomp (ptrace, mount, unshare refusés), même AppArmor, même pont et même table nft : l'isolement réseau ne
+  dépend pas du compte. `tuer` racine : `kill -9 -1` du root du clone (l'init, uid 1000 et pid 1, n'est pas visé) ;
+  `relever` racine : tar lancé par le root du clone (ses fichiers 0600 restent lisibles). Noté `compte` dans
+  rapport.json et depart.json, servi par l'API, badge « root du clone » dans la liste du labo.
+- **Limite du modèle** : le rootfs appartient au root de l'HÔTE (hors de l'idmap) ; le root du clone ne peut donc pas
+  créer `/etc/init.d/.kworker`, `/etc/crontab`, `/var/...` ni `/usr/lib/.udevd_cache` (EACCES, visible dans la
+  trace : `crees` marqués « (refusé) »). busybox porte `crontab`/`crond` (applets ; aucun lien posé, aucun démon
+  lancé, `/var/spool/cron` absent).
+- **Persistance** : `persistance` (rapport.json) = fichiers de la couche haute sous `/etc`, `/var/spool/cron`,
+  `/usr/lib`, `/var/cache`, `/var/tmp`.
+- **Contenus texte** : petits fichiers TEXTE (≤ 8 Kio, 32 au plus, persistance d'abord) du tmpfs (dont
+  `/tmp/.bot_debug.log`) et de la couche haute : contenu dans `textes.zip` (AES « infected », jamais de clair sur
+  disque), recopié dans `passage-<id>.zip` ; liste `textes` (zone, chemin, taille, sha256, entrée) dans rapport.json.
+- **Traces par charge** : le qemu de tête passe `-E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d` à
+  l'environnement de l'invité ; chaque charge ÉTRANGÈRE lancée par binfmt (bot.x86_64, bot.mips…) écrit sa trace
+  qemu dans `/tmp/.banc-strace-<pid>`, relevée avec le tmpfs (4 Mio par trace, 16 Mio en tout), copiée en
+  `traces/<pid>.txt` et dans le zip. `executions` (rapport.json, API) : une section par execve réussi (chemin, pid,
+  `trace` = qemu|absente, sha256, ouverts, créés, supprimés, renommés, connexions, `PR_SET_NAME`, `memfd_create`,
+  forks, setsid, `auto_suppression`, `vivants` = processus sans sortie tracée, tués à l'échéance). Un ELF exécuté
+  encore présent dans /tmp est gardé chiffré comme une charge (`charges/<sha256>.zip`).
+- **Charge de l'architecture de l'hôte** (bot.aarch64 sur gk6) : exécutée nativement, sans qemu ni ptrace (refusé par
+  le seccomp du clone) : section `trace = "absente"`. Pour la tracer : la passer comme échantillon (un ELF passe
+  toujours sous `qemu-<arch>-static -strace`, même natif).

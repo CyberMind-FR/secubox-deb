@@ -157,5 +157,7 @@
  "banc.v.scanner": "🔭 network scanning",
  "banc.v.telechargeur": "📥 downloader",
  "banc.v.ver": "🦠 worm targeting {cat}",
- "banc.v.ver_seul": "🦠 worm"
+ "banc.v.ver_seul": "🦠 worm",
+ "banc.i.racine": "clone root",
+ "banc.i.racine.titre": "Sample started as root INSIDE THE CLONE (no capability, network unchanged) to observe persistence"
 }

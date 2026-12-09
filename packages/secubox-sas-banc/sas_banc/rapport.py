@@ -31,6 +31,7 @@ STRACE_LIGNE = re.compile(rb"^[0-9]+ [a-z_][a-z0-9_]*\(")
 ZIP_CLAIR_MAX = 32 << 20       # contenu clair mis dans le zip ; au-delà, pièces omises (listées)
 _RE_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 _RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
+_RE_TRACE = re.compile(r"[0-9]{1,10}\.txt")
 
 
 RESUME_CLES = ("contacts", "c2", "catalogue", "sortie_octets", "etapes")
@@ -250,7 +251,10 @@ def construire(dossier: Path, site: str) -> tuple[dict, bytes, dict]:
 def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
     entrees, total, omis = [], 0, []
     pieces = [("strace.txt", dossier / "strace.txt"), ("flux.jsonl", dossier / "flux.jsonl"),
-              ("flux.pcap", dossier / "flux.pcap")]
+              ("flux.pcap", dossier / "flux.pcap"), ("textes.zip", dossier / "textes.zip")]
+    # #4574, 0.9.0 : traces qemu par processus des charges lancées par binfmt (traces/<pid>.txt).
+    pieces += [(f"traces/{n}", dossier / "traces" / n) for n in complet.get("traces_enfants") or []
+               if isinstance(n, str) and _RE_TRACE.fullmatch(n)]
     pieces += [(f"charges/{c['sha256']}.zip", dossier / "charges" / f"{c['sha256']}.zip")
                for c in complet["banc"]["charges"]]
     for nom, p in pieces:

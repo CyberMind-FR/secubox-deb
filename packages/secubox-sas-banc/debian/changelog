@@ -1,3 +1,18 @@
+secubox-sas-banc (0.9.0-1~trixie1) trixie; urgency=medium
+
+  * Compte d'exécution sur option : [execution] compte = "invite" (défaut) | "racine" (root du clone, sans
+    capacité), passé explicitement à executer/tuer/relever du ctl (liste blanche) ; noté dans rapport.json,
+    depart.json, l'API et un badge du labo (fr-FR + catalogues). Isolement réseau inchangé (ref #4574).
+  * Persistance : fichiers de la couche haute sous /etc, /var/spool/cron, /usr/lib, /var/cache, /var/tmp relevés à
+    part ; contenu des petits fichiers texte (≤ 8 Kio, 32 au plus) du tmpfs et de la couche haute gardé chiffré
+    (textes.zip, puis passage-<id>.zip) : /tmp/.bot_debug.log n'est plus perdu (ref #4574).
+  * Traces par charge : -E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d pour l'invité, chaque charge
+    étrangère lancée par binfmt est tracée par processus ; sections « executions » (fichiers, connexions,
+    PR_SET_NAME, memfd_create, forks, auto-suppression, vivants) ; ELF exécuté gardé chiffré comme une charge.
+    Une charge de l'architecture de l'hôte reste non tracée (ptrace refusé par le seccomp) (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 12:00:00 +0100
+
 secubox-sas-banc (0.8.3-1~trixie1) trixie; urgency=medium
 
   * L'échantillon démarre dans /tmp du clone : lancé depuis /, le chargeur 6d6d0ae6 recevait bien bot.aarch64 du

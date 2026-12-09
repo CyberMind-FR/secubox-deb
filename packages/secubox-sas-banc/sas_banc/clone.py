@@ -16,13 +16,40 @@ comme le conteneur de sas-telnet. Le durcissement n'est pas relâché.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import json
+import os
 import re
 import subprocess
 import time
+import tomllib
 from pathlib import Path
 
+from .diff import TEXTE_MAX, TEXTES_MAX
+
 MODELE = "sas-banc-modele"
+CONF = Path(os.environ.get("SBX_SAS_BANC_CONF", "/etc/secubox/sas-banc.toml"))
+# Compte d'exécution de l'échantillon dans le clone (#4574, décision du propriétaire du 08/12) : « invite » (uid 1000,
+# défaut) ou « racine » (root DU CLONE, uid 1325000 de l'hôte, sans capacité : lxc.cap.keep = none, no_new_privs),
+# pour observer une persistance réservée à root. L'isolement réseau ne dépend pas du compte (puits, nft de l'hôte).
+COMPTES = ("invite", "racine")
+
+
+def verifier_compte(compte: str) -> str:
+    if compte not in COMPTES:
+        raise ErreurBanc("compte_invalide")
+    return compte
+
+
+def lire_compte(chemin: Path | None = None) -> str:
+    """[execution] compte de sas-banc.toml ; absent, illisible ou invalide : « invite » (le défaut le plus sûr)."""
+    try:
+        e = tomllib.loads(Path(chemin or CONF).read_text(encoding="utf-8")).get("execution")
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return "invite"
+    c = e.get("compte") if isinstance(e, dict) else None
+    return c if c in COMPTES else "invite"
 CTL = "/usr/sbin/secubox-sas-bancctl"
 MOTIF_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 MOTIF_NOM = re.compile(r"banc-[0-9]{14}-[0-9a-f]{8}")
@@ -116,26 +143,38 @@ class Clone:
         """Échantillon lu sur l'entrée standard, écrit en /tmp/banc/x du clone (0555), par le root DU CLONE."""
         return ctl_flux("deposer", self.nom, **kw)
 
-    def executer(self, arch: str, **kw) -> subprocess.Popen:
-        """Échantillon sous qemu-<arch>-static -strace, uid/gid 1000 de l'invité ; strace sur la sortie d'erreur."""
-        return ctl_flux("executer", self.nom, arch, **kw)
+    def executer(self, arch: str, compte: str = "invite", **kw) -> subprocess.Popen:
+        """Échantillon sous qemu-<arch>-static -strace, sous le compte choisi (invite = uid 1000, racine = root DU
+        CLONE, #4574 0.9.0) ; strace sur la sortie d'erreur. Compte TOUJOURS passé explicitement au ctl."""
+        return ctl_flux("executer", self.nom, arch, verifier_compte(compte), **kw)
 
-    def tuer(self, **kw) -> subprocess.Popen:
-        """kill -9 -1 sous l'uid 1000 de l'invité : tous ses processus."""
-        return ctl_flux("tuer", self.nom, **kw)
+    def tuer(self, compte: str = "invite", **kw) -> subprocess.Popen:
+        """kill -9 -1 sous le compte de l'exécution : tous ses processus (l'init, uid 1000 et pid 1, survit)."""
+        return ctl_flux("tuer", self.nom, verifier_compte(compte), **kw)
 
-    def relever(self, **kw) -> subprocess.Popen:
-        """Archive tar du tmpfs /tmp du clone sur la sortie standard."""
-        return ctl_flux("relever", self.nom, **kw)
+    def relever(self, compte: str = "invite", **kw) -> subprocess.Popen:
+        """Archive tar du tmpfs /tmp du clone sur la sortie standard, sous le compte de l'exécution (racine : les
+        fichiers 0600 du root du clone restent lisibles)."""
+        return ctl_flux("relever", self.nom, verifier_compte(compte), **kw)
 
     def couche_haute(self) -> tuple[list[dict], str | None]:
-        """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone)."""
+        """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone).
+        Petits fichiers texte (contenu) dans self.textes_haute : [{"chemin", "contenu": bytes}]."""
+        self.textes_haute: list[dict] = []
         r = ctl("couche-haute", self.nom, delai=90)
         try:
             d = json.loads(r.stdout) if r.returncode == 0 else None
-            return list(d["fichiers"]), d["tronquee"]
+            fichiers, tronquee = list(d["fichiers"]), d["tronquee"]
         except (ValueError, TypeError, KeyError):
             return [], "releve_echec"
+        for t in (d.get("textes") or [])[:TEXTES_MAX]:
+            try:
+                b = base64.b64decode(t["contenu_b64"], validate=True)
+            except (ValueError, TypeError, KeyError, binascii.Error):
+                continue
+            if len(b) <= TEXTE_MAX and isinstance(t.get("chemin"), str):
+                self.textes_haute.append({"chemin": t["chemin"][:512], "contenu": b})
+        return fichiers, tronquee
 
     def arreter(self) -> None:
         ctl("arreter", self.nom, delai=40)
