@@ -1,3 +1,11 @@
+secubox-core (1.8.63-1~trixie1) trixie; urgency=medium
+
+  * logrotate : les ACL nominatives d'audit.log (et des autres journaux de /var/log/secubox) sont recopiees du
+    journal tourne sur le neuf ; `create` les perdait, sas-analyse et sas-collecte ne pouvaient plus auditer
+    (banc gk6 en 503 apres la rotation du 09/12).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 05:30:00 +0100
+
 secubox-core (1.8.62-1~trixie1) trixie; urgency=medium
 
   * secubox_unbound.listes : un nom qu'un fichier de contexte déclare en zone globale (piège DNS de dns-guard,
