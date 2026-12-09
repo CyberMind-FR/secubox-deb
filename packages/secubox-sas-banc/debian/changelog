@@ -1,3 +1,11 @@
+secubox-sas-banc (0.10.1-1~trixie1) trixie; urgency=medium
+
+  * Échéance du passage : le SIGTERM au sudo root levait PermissionError (« erreur interne », rejeu de
+    400 étapes perdu, terrain 09/12) ; refus ignoré, invité achevé avant l attente (ref #4574)
+  * Labo : la frise des étapes rétrécit (400 étapes poussaient le panneau hors de la carte)
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:19:41 +0100
+
 secubox-sas-banc (0.10.0-1~trixie1) trixie; urgency=medium
 
   * Archive complète du passage : scenario.json, sortie.txt, relances/*.txt|*.sortie, c2/*.bin, l'échantillon
