@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
+
+- **sas-banc 0.9.2 → 0.11.2** (PR #4611 à #4620), fusionnées, publiées, installées sur gk6 : copies déposées rejouées sous qemu, persistance des binaires système (0.9.2) ; fin des flux du ctl et échéance sans PermissionError sur le sudo root (0.9.3, 0.10.1) ; élément 404 qui ne bloque plus la file (0.9.4) ; étape du rejeu isolée par `command eval` (0.9.5) ; archive complète, aperçus, rapport PDF fpdf2 et alertes (0.10.0, revue sécurité : 3 mineurs corrigés) ; rejeu chaîné des sessions liées dans un même clone (0.11.0, #4617) ; GET HTTP sur port haut remis au relais et au catalogue, plus gardé comme flux C2 (0.11.1) ; /dev/shm et /run inscriptibles et relevés (0.11.2).
+- VALIDATION gk6 (passage 20261209070050-d808faf1, duo 20261208T162142Z → 162410Z) : chaîne de 2 sessions dans un clone, 254/254 étapes, `wget -O /dev/shm/pkgd.armv4l http://<ip>:8085/…` reçu en entier (relais puis catalogue au-delà du quota), `./pkgd.armv4l TelnetAxisV2` exécuté (« Running package_daemon »), flux C2 TLS vers 853/tcp gardé par le puits, la session de vérification trouve `/tmp/pkgd.armv4l` ; PDF généré. Aucune persistance tentée dans la trace (message « auto start » seul).
+- Limites : relances sans l'argument de la session (« No instructions given. ») et sortie de `ls` perdue dans la trace qemu : correctifs 0.11.3 en revue ; alerte Hall sur gk2 non faite ; session de 400 étapes encore en file.
+
 ## 2026-12-08 (soir) — Analyste, PDF, collecte de second niveau, pièges DNS (ref #4574, #4591)
 
 - **sas-banc 0.8.0** (#4588) : couche d'analyste — exploits identifiés (exploits.json, CVE seulement si fondées, KEV CISA), techniques ATT&CK, impact. Mozi : 9 exploits, 4 CVE KEV.
