@@ -69,7 +69,8 @@
     # lien ; la compression n'a lieu qu'apres ce script, `$1.1` est donc encore le fichier en clair.
     postrotate
         if [ -f "$1.1" ] && [ ! -L "$1.1" ] && [ -f "$1" ] && [ ! -L "$1" ] && command -v setfacl >/dev/null 2>&1; then
-            getfacl -p --physical "$1.1" 2>/dev/null | setfacl --physical --set-file=- "$1" || true
+            # Seules les entrees NOMMEES (user:<compte>:, group:<groupe>:) : les droits de base restent ceux de `create`.
+            getfacl -p --physical "$1.1" 2>/dev/null | grep -E '^(user|group):[^:]+:' | setfacl --physical -M - "$1" || true
         fi
     endscript
 }

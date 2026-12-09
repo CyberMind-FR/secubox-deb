@@ -1,3 +1,9 @@
+secubox-core (1.8.64-1~trixie1) trixie; urgency=medium
+
+  * logrotate : ne recopier que les ACL nommées (les droits de base restent ceux de `create`, 0640).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 05:45:00 +0100
+
 secubox-core (1.8.63-1~trixie1) trixie; urgency=medium
 
   * logrotate : les ACL nominatives d'audit.log (et des autres journaux de /var/log/secubox) sont recopiees du
