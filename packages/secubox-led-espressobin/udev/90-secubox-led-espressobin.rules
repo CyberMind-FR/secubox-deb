@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# ESPRESSObin (gk5, #4604) : la LED utilisateur led2 bat au rythme du noyau (déclencheur heartbeat :
+# pouls qui accélère avec la charge). Aucun démon. Limité aux cartes dont le device-tree annonce
+# globalscale,espressobin ; toute autre carte garde ses LED intactes.
+ACTION=="add|change", SUBSYSTEM=="leds", KERNEL=="led2", PROGRAM="/bin/grep -qz globalscale,espressobin /proc/device-tree/compatible", ATTR{trigger}="heartbeat"

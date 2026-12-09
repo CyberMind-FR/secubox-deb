@@ -242,6 +242,7 @@ Depends: ${misc:Depends},
 Recommends: secubox-premier-pas,
          secubox-health
 Suggests: secubox-led-heartbeat,
+         secubox-led-espressobin,
          secubox-console,
          secubox-kiosk,
          secubox-plymouth,

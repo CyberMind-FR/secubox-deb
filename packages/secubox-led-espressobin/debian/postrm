@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    if grep -qz globalscale,espressobin /proc/device-tree/compatible 2>/dev/null; then
+        echo none > /sys/class/leds/led2/trigger 2>/dev/null || true
+    fi
+fi
+#DEBHELPER#
+exit 0
