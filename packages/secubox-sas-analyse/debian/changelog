@@ -1,3 +1,13 @@
+secubox-sas-analyse (0.1.22-1~trixie1) trixie; urgency=medium
+
+  * Signature v2 des sessions (« v2:<sha256> ») : marqueurs par session en fragments collés
+    (echo "_d18534""41250__"), suites de ≥ 4 chiffres et hexadécimal aléatoire ≥ 8 neutralisés ; le robot
+    « ppc » n'est plus rejoué des dizaines de fois. v1 toujours reconnue (auto.json, rattachement des
+    campagnes) ; v2 stockée désormais. Copies déjà en file retirées au passage suivant, auditées
+    (sas_banc_doublon_retire) ; échantillons jamais touchés (ref #4574).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 10:00:00 +0100
+
 secubox-sas-analyse (0.1.21-1~trixie1) trixie; urgency=medium
 
   * /banc/echantillon sert une charge du catalogue dès qu'un élément quelconque est en file (script chargeur compris), plus seulement une session (ref #4574).

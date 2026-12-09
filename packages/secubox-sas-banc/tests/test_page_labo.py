@@ -89,3 +89,17 @@ def test_apparmor_lit_les_fichiers_servis():
     for f in ("depart.json", "strace.txt", "sortie.txt", "c2_groupes.json", "scenario.json", "flux.pcap"):
         assert f"/var/lib/secubox-sas-banc/passages/*/{f} r," in aa, f
     assert "/run/secubox-sas-banc/passage r," in aa and "deny /var/lib/secubox-sas-banc/** x," in aa
+
+
+def test_tendance_vs_hier_a_la_meme_heure():
+    """La journée en cours est partielle : la flèche compare à hier jusqu'à la même heure (plus « 3 ▼133 » à 9 h) ;
+    le total d'hier reste en sous-ligne, la comparaison est nommée dans l'infobulle, rien si hier à cette heure = 0."""
+    p = _page()
+    assert "hierMeme=L.filter(function(p){return du(p,h0,Date.now()-86400000);})" in p
+    assert "tendance(mA[i],mM[i])" in p and "tendance(v[0],v[1])" not in p
+    assert '{n:nb(mH[i]),p:nb(pic)}' in p                                   # sous-ligne : hier entier
+    assert 'T("banc.t.tendance","Tendance : vs hier à la même heure ({n}).",{n:nb(mM[i])})' in p
+    assert "function tendance(a,b){if(b==null||b===0)return '';" in p
+    for loc in COMPLETES:
+        cat = json.loads((I18N / f"{loc}.json").read_text(encoding="utf-8"))
+        assert VAR.findall(cat["banc.t.tendance"]) == ["n"], loc

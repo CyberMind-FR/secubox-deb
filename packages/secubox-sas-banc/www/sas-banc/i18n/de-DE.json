@@ -132,6 +132,7 @@
  "banc.t.flux": "Gefangene Angriffsflüsse",
  "banc.t.flux.def": "Vom Senke empfangene und behaltene Befehls- und Angriffsflüsse (c2_total), keiner weitergeleitet.",
  "banc.t.hier": "gestern: {n} · Stundenspitze: {p}",
+ "banc.t.tendance": "Tendenz: vs. gestern zur gleichen Uhrzeit ({n}).",
  "banc.t.passages": "Durchläufe heute",
  "banc.t.passages.def": "Seit Mitternacht gestartete Durchläufe (Browserzeit); Mini-Reihe: letzte 24 Stunden, ein Balken pro Stunde.",
  "banc.t.sessions": "Wiedergegebene Sitzungen",
