@@ -63,4 +63,13 @@
     # descripteur ouvert dessus (verifie a l'inventaire, `lsof` = 0 partout).
     # Le prochain ajout recree le fichier.
     create 0640 secubox secubox
+    # 09/12 : `create` recree le journal SANS les ACL nominatives posees par les postinst (secubox-sas-analyse,
+    # secubox-sas-collecte...) : leurs ajouts a audit.log echouaient jusqu'a la reinstallation (banc gk6 en 503 sur
+    # /banc/rapport des la rotation de minuit). Les ACL du journal tourne sont recopiees sur le neuf, sans suivre de
+    # lien ; la compression n'a lieu qu'apres ce script, `$1.1` est donc encore le fichier en clair.
+    postrotate
+        if [ -f "$1.1" ] && [ ! -L "$1.1" ] && [ -f "$1" ] && [ ! -L "$1" ] && command -v setfacl >/dev/null 2>&1; then
+            getfacl -p --physical "$1.1" 2>/dev/null | setfacl --physical --set-file=- "$1" || true
+        fi
+    endscript
 }
