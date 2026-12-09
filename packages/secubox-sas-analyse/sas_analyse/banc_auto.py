@@ -104,7 +104,40 @@ _RE_MARQUEUR = re.compile(r"(\\x[0-9A-Fa-f]{2})+")
 
 
 def signature(cmds: list[dict]) -> str:
+    """Signature v1 (empreinte nue), gardée telle quelle : auto.json en contient des milliers."""
     return hashlib.sha256("\n".join(_RE_MARQUEUR.sub(r"\\x*", c["commande"]) for c in cmds).encode()).hexdigest()
+
+
+#: v2 (09/12) : marqueur par session écrit en fragments collés (`echo "_d18534""41250__"`, robot « ppc » rejoué des
+#: dizaines de fois), suites de ≥ 4 chiffres, hexadécimal aléatoire ≥ 8. Les URL, chemins et verbes restent distincts.
+_RE_FRAGMENTS = re.compile(r"""(?:"[^"\s]*"){2,}|(?:'[^'\s]*'){2,}""")
+_RE_HEXA = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{8,}(?![0-9A-Za-z])")
+_RE_CHIFFRES = re.compile(r"[0-9]{4,}")
+PREFIXE_V2 = "v2:"
+
+
+def _normaliser_v2(c: str) -> str:
+    c = _RE_MARQUEUR.sub(r"\\x*", c)
+    c = _RE_FRAGMENTS.sub("\"*\"", c)
+    c = _RE_HEXA.sub("#h", c)
+    return _RE_CHIFFRES.sub("#", c)
+
+
+def signature_v2(cmds: list[dict]) -> str:
+    return PREFIXE_V2 + hashlib.sha256("\n".join(_normaliser_v2(c["commande"]) for c in cmds).encode()).hexdigest()
+
+
+def signatures(cmds: list[dict]) -> tuple[str, str]:
+    """(v2, v1) : v2 est stockée désormais ; v1 sert à reconnaître les signatures déjà enregistrées."""
+    return signature_v2(cmds), signature(cmds)
+
+
+def connue(sigs: dict, cmds: list[dict]) -> str | None:
+    """Session de référence d'un script déjà vu, par sa signature v2 puis v1 (compatibilité d'auto.json)."""
+    for s in signatures(cmds):
+        if isinstance(sigs.get(s), str):
+            return sigs[s]
+    return None
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:
@@ -167,6 +200,53 @@ def expirer(banc: Path, maintenant: float, delai_s: int, auditer) -> int:
     return n
 
 
+def _cmds_reduits(banc: Path, ident: str) -> list[dict]:
+    brut = _lire(banc / "sessions" / f"{ident}.jsonl", SESSION_MAX)
+    return commandes(brut)[1] if brut else []
+
+
+def purger_doublons(banc: Path, sigs: dict, auditer) -> int:
+    """Retire de la file les sessions dont le script (signature v2) est déjà en file ou déjà rapporté : le reliquat
+    des copies du robot « ppc » mises en file avant la v2. Les échantillons (sha256) ne sont jamais touchés ; la
+    première session de chaque script reste ; chaque retrait est audité (sas_banc_doublon_retire)."""
+    gardees: dict[str, str] = {}
+    try:
+        rapportes = sorted(n[2:-5] for n in os.listdir(banc / "rapports")
+                           if n.startswith(PREFIXE_SESSION) and n.endswith(".json") and not n.endswith(".resume.json")
+                           and RE_SESSION.fullmatch(n[2:-5]))
+    except OSError:
+        rapportes = []
+    for ident in rapportes:
+        if cmds := _cmds_reduits(banc, ident):
+            gardees.setdefault(signature_v2(cmds), ident)
+    n = 0
+    for cle in sorted(en_file(banc)):
+        if not cle.startswith(PREFIXE_SESSION):
+            continue
+        ident = cle[2:]
+        cmds = _cmds_reduits(banc, ident)
+        if not cmds:
+            continue
+        v2 = signature_v2(cmds)
+        ref = gardees.get(v2)
+        if ref is None:
+            autre = sigs.get(v2)
+            if isinstance(autre, str) and autre != ident and rapport_recu(banc, cle_session(autre)):
+                ref = autre
+        if ref is None or ref == ident:
+            gardees.setdefault(v2, ident)
+            sigs.setdefault(v2, ident)
+            continue
+        try:
+            auditer("sas_banc_doublon_retire", cle=cle, reference=ref)
+        except OSError:
+            break
+        (banc / "file" / cle).unlink(missing_ok=True)
+        (banc / "sessions" / f"{ident}.jsonl").unlink(missing_ok=True)
+        n += 1
+    return n
+
+
 def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lire_json, ecrire_json,
               maintenant: float | None = None, sites: Path | None = None, origines: dict[str, str] | None = None) -> dict:
     """Recharge la file du banc ; rend un bilan. echantillons : sha256 → première vue (passables()) ; sites : dossier
@@ -188,6 +268,7 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
         bilan["rattrapage"] = True
     (banc / "sessions").mkdir(mode=0o750, exist_ok=True)
     bilan["expires"] = expirer(banc, maintenant, int(conf.get("banc_auto_expiration_h") or 48) * 3600, auditer)
+    bilan["doublons_retires"] = purger_doublons(banc, etat["signatures"], auditer)
     cibles = max(1, min(int(conf.get("banc_auto_en_file") or 20), BANC_FILE_MAX))
     place = cibles - len(en_file(banc))
     vus = set(etat["echantillons"])
@@ -273,8 +354,8 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
             if not cmds:
                 marquer(ident)
                 continue
-            sig = signature(cmds)
-            if sig in etat["signatures"]:
+            sig = signature_v2(cmds)
+            if connue(etat["signatures"], cmds) is not None:
                 bilan["doublons"] += 1
                 marquer(ident)
                 continue

@@ -366,8 +366,8 @@ def suivre_campagnes(plan: list) -> None:
         cles.add(s["id"])
         cmds = [x for x in (s.get("commandes") or []) if isinstance(x, str) and x.strip()]
         if cmds:
-            rep = signatures.get(banc_auto.signature(
-                [{"commande": x[:banc_auto.COMMANDE_MAX]} for x in cmds[:banc_auto.COMMANDES_MAX]]))
+            rep = banc_auto.connue(  # v2 puis v1 : les passages enregistrés avant la v2 restent rattachés
+                signatures, [{"commande": x[:banc_auto.COMMANDE_MAX]} for x in cmds[:banc_auto.COMMANDES_MAX]])
             if isinstance(rep, str) and banc_auto.RE_SESSION.fullmatch(rep):
                 cles.add(rep)
     for c in camps:  # #4574 : passages au banc de la campagne (échantillons et sessions rejouées), chacun une fois
