@@ -132,6 +132,7 @@
  "banc.t.flux": "Attack flows trapped",
  "banc.t.flux.def": "Command and attack flows received and kept by the sink (c2_total), none relayed.",
  "banc.t.hier": "yesterday: {n} · hourly peak: {p}",
+ "banc.t.tendance": "Trend: vs yesterday at the same time ({n}).",
  "banc.t.passages": "Runs today",
  "banc.t.passages.def": "Runs started since midnight (browser time); mini-series: last 24 hours, one bar per hour.",
  "banc.t.sessions": "Replayed sessions",

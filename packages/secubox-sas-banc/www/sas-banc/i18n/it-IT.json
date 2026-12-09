@@ -132,6 +132,7 @@
  "banc.t.flux": "Flussi di attacco intrappolati",
  "banc.t.flux.def": "Flussi di comando e di attacco ricevuti e trattenuti dal pozzo (c2_total), nessuno inoltrato.",
  "banc.t.hier": "ieri: {n} · picco orario: {p}",
+ "banc.t.tendance": "Tendenza: vs. ieri alla stessa ora ({n}).",
  "banc.t.passages": "Passaggi oggi",
  "banc.t.passages.def": "Passaggi avviati dalla mezzanotte (ora del browser); mini-serie: ultime 24 ore, una barra per ora.",
  "banc.t.sessions": "Sessioni rieseguite",

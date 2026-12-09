@@ -282,16 +282,20 @@
     var minuit=new Date();minuit.setHours(0,0,0,0);var m0=minuit.getTime(),h0=m0-86400000;
     function du(p,a,b){var x=Date.parse(p.debut);return !isNaN(x)&&x>=a&&x<b;}
     var auj=L.filter(function(p){return du(p,m0,Infinity);}),hier=L.filter(function(p){return du(p,h0,m0);});
+    // La journée en cours est partielle : la tendance la compare à hier jusqu'à la même heure, jamais à hier entier
+    // (« 3 ▼133 » à 9 h). Le total d'hier reste en sous-ligne.
+    var hierMeme=L.filter(function(p){return du(p,h0,Date.now()-86400000);});
     // Liste bornée à 500 : « hier » n'est comparé que s'il est entièrement dans la liste.
     var hierConnu=L.length<500||L.some(function(p){return Date.parse(p.debut)<h0;});
     function somme(l,k){return l.reduce(function(s,p){return s+(typeof p[k]==='number'?p[k]:0);},0);}
     function vivant(p){return typeof p.contacts_total==='number'&&p.contacts_total>0?1:0;}
-    var vals=[[auj.length,hier.length,function(){return 1;},'#29b6f6'],
-      [auj.filter(vivant).length,hier.filter(vivant).length,vivant,'#ff9f1c'],
-      [somme(auj,'c2_total'),somme(hier,'c2_total'),function(p){return p.c2_total||0;},'#ff4d5e'],
-      [somme(auj,'contacts_total'),somme(hier,'contacts_total'),function(p){return p.contacts_total||0;},'#3b82f6']];
-    vals.forEach(function(v,i){var s=serie24(L,v[2]),pic=Math.max.apply(null,s);
-      t.appendChild(tuile(lib[i],nb(v[0])+(hierConnu?tendance(v[0],v[1]):''),T("banc.t.hier","hier : {n} · pic horaire : {p}",{n:nb(v[1]),p:nb(pic)}),defs[i],s,v[3]));});
+    function mesures(l){return [l.length,l.filter(vivant).length,somme(l,'c2_total'),somme(l,'contacts_total')];}
+    var mA=mesures(auj),mH=mesures(hier),mM=mesures(hierMeme);
+    var vals=[[function(){return 1;},'#29b6f6'],[vivant,'#ff9f1c'],[function(p){return p.c2_total||0;},'#ff4d5e'],
+      [function(p){return p.contacts_total||0;},'#3b82f6']];
+    vals.forEach(function(v,i){var s=serie24(L,v[0]),pic=Math.max.apply(null,s),tend=hierConnu?tendance(mA[i],mM[i]):'';
+      var def=defs[i]+(tend?' '+T("banc.t.tendance","Tendance : vs hier à la même heure ({n}).",{n:nb(mM[i])}):'');
+      t.appendChild(tuile(lib[i],nb(mA[i])+tend,T("banc.t.hier","hier : {n} · pic horaire : {p}",{n:nb(mH[i]),p:nb(pic)}),def,s,v[1]));});
     var ses=auj.filter(function(p){return p.type==='session';}).length;
     t.appendChild(tuile(lib[4],nb(ses),T("banc.t.sessions.s","échantillons : {n}",{n:nb(auj.length-ses)}),defs[4],serie24(L,function(p){return p.type==='session'?1:0;}),'#a78bfa'));
   }

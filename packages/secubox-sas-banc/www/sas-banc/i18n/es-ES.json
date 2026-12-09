@@ -132,6 +132,7 @@
  "banc.t.flux": "Flujos de ataque atrapados",
  "banc.t.flux.def": "Flujos de mando y de ataque recibidos y retenidos por el sumidero (c2_total), ninguno retransmitido.",
  "banc.t.hier": "ayer: {n} · pico horario: {p}",
+ "banc.t.tendance": "Tendencia: vs. ayer a la misma hora ({n}).",
  "banc.t.passages": "Pasadas hoy",
  "banc.t.passages.def": "Pasadas iniciadas desde medianoche (hora del navegador); miniserie: últimas 24 horas, una barra por hora.",
  "banc.t.sessions": "Sesiones reproducidas",
