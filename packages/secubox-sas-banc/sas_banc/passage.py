@@ -180,8 +180,13 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
             time.sleep(reste)
     except subprocess.TimeoutExpired:
         echeance = True
-        # sudo relaie SIGTERM à lxc-attach, pas SIGKILL ; _tuer_invite achève l'invité de toute façon.
-        p.terminate()
+        # Le sudo appartient à root : SIGTERM refusé (PermissionError, terrain 09/12 après 0.9.5). On achève d'abord
+        # l'invité ; lxc-attach puis sudo sortent d'eux-mêmes.
+        try:
+            p.terminate()
+        except (PermissionError, ProcessLookupError):
+            pass
+        _tuer_invite(clone, compte)
         try:
             p.wait(timeout=10)
         except subprocess.TimeoutExpired:

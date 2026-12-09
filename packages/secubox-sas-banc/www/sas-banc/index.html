@@ -68,7 +68,8 @@
   .lecteur{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
   .lecteur .titre b{display:block} .lecteur .titre small{color:var(--doux);font-size:.8rem;overflow-wrap:anywhere}
   .commandes{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .commandes button{min-width:44px;min-height:44px}
-  .frise{display:flex;gap:3px;padding:8px 0} #frise>button{flex:1;min-width:4px;min-height:12px;height:12px;padding:0;margin:0;border:0;border-radius:3px;background:#24304f;box-shadow:none}
+  /* 0.10.1 : 400 étapes × (4 px + 3 px) = 2800 px, la frise poussait le panneau hors de la carte (terrain 09/12). */
+  .frise{display:flex;gap:1px;padding:8px 0;min-width:0;overflow:hidden} #frise>button{flex:1 1 0;min-width:0;min-height:12px;height:12px;padding:0;margin:0;border:0;border-radius:3px;background:#24304f;box-shadow:none}
   #frise>button.fait{background:var(--bleu)} #frise>button.cour{background:var(--orange)} #frise>button.err{background:var(--rouge)}
   .colonnes{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
   /* 0.9.4 : un élément de grille garde min-width:auto ; une ligne de strace sans espace l'élargissait hors du

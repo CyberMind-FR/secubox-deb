@@ -511,3 +511,17 @@ def test_demons_vivent_jusqu_a_l_echeance(tmp_path, monkeypatch):
     assert [o for o, _ in ordre] == ["executer", "tuer"]
     assert ordre[1][1] - ordre[0][1] >= 50 * 0.02 * 0.9
     assert r["echeance"] is False and r["code_sortie"] == 0
+
+
+def test_echeance_sudo_root_non_signalable(banc, monkeypatch):
+    """À l'échéance, terminate() sur le sudo root lève PermissionError : le passage finit sans erreur interne (#4574)."""
+    import subprocess as sp
+    monkeypatch.setenv("FAUX_QEMU", "boucle")
+
+    def refuse(self):
+        raise PermissionError(1, "Operation not permitted")
+    monkeypatch.setattr(sp.Popen, "terminate", refuse)
+    monkeypatch.setattr(sp.Popen, "kill", refuse)
+    dossier = passage.passer(banc.echantillon, 60, banc.c)
+    r = json.loads((dossier / "rapport.json").read_text())
+    assert r["echeance"] is True and r["erreur"] is None and r["clone_detruit"] is True
