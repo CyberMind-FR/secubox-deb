@@ -185,6 +185,8 @@ def _refuses(c: Chemins) -> dict:
     return r if isinstance(r, dict) else {}
 
 
+CHAINE_LUES_MAX = 12  # sessions candidates lues au plus pour former une chaîne (#4617)
+DUREE_CHAINE = 120   # = DUREE_MAX du passage
 ABSENT_S = 1800      # élément en file que la box d'analyse ne sert pas (404) : écarté 30 min, la file avance
 ESSAIS_ABSENTS = 5   # éléments absents sautés au plus par tour
 
@@ -279,10 +281,42 @@ def _vider(d: Path) -> None:
         pass
 
 
-def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path | None, int]:
-    """(session écrite dans entrants/, catalogue temporaire ou None, charges posées). Lève Refus/SessionInvalide."""
+def _chaine(t: Transport, ident: str, brut: bytes, en_file: list[str]) -> tuple[bytes, list[str]]:
+    """Sessions en file qui prolongent `ident` (#4617) : leurs JSONL mis bout à bout derrière la première.
+    Une candidate illisible ou non servie est simplement ignorée (elle passera seule)."""
+    from . import chaine as ch  # noqa: PLC0415
+    from . import rejeu as rj  # noqa: PLC0415
+    t0 = ch.instant(ident)
+    if t0 is None:
+        return brut, [ident]
+    proches = [i for i in en_file if i != ident and (ch.instant(i) or 0) > t0
+               and (ch.instant(i) or 0) - t0 <= ch.FENETRE_S][:CHAINE_LUES_MAX]
+    bruts = {ident: brut}
+
+    def commandes_de(i: str):
+        if i not in bruts:
+            try:
+                bruts[i] = t.session(i)
+            except Exception as e:  # noqa: BLE001 — 404, refus, réseau : la candidate passera seule
+                log.info("session %s non lue pour la chaîne : %s", i[:40], str(e)[:80])
+                return None
+        try:
+            return [x["commande"] for x in rj.lire_bruts(bruts[i])["commandes"]]
+        except rj.SessionInvalide:
+            return None
+    suite = ch.suivantes(ident, proches, commandes_de)
+    if not suite:
+        return brut, [ident]
+    log.info("chaîne de rejeu : %s suivie de %s", ident, ", ".join(suite))
+    return b"".join(bruts[i].rstrip(b"\n") + b"\n" for i in [ident, *suite]), [ident, *suite]
+
+
+def _preparer_session(c: Chemins, t: Transport, ident: str,
+                      en_file: list[str] | None = None) -> tuple[Path, Path | None, int, list[str]]:
+    """(session écrite dans entrants/, catalogue temporaire ou None, charges posées, chaîne). Lève Refus/SessionInvalide."""
     from . import rejeu as rj  # noqa: PLC0415
     brut = _servi(lambda: t.session(ident), "s-" + ident)
+    brut, chaine = _chaine(t, ident, brut, en_file or [])
     d = c.passages.parent / "entrants"
     d.mkdir(mode=0o700, exist_ok=True)
     p = d / f"session-{ident}.jsonl"
@@ -290,7 +324,7 @@ def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path 
     info = rj.lire_session(p)  # SessionInvalide si aucune commande
     texte = "\n".join(x["commande"] for x in info["commandes"])
     cat, n = _tirer_catalogue(t, d, ident, texte)
-    return p, cat, n
+    return p, cat, n, chaine
 
 
 def _est_script(octets: bytes) -> bool:
@@ -345,13 +379,16 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
         refuses = _refuses(c)
         absents = _absents(c)
         sautes: list[str] = []
-        for ty, i in t.file():
+        file_ = t.file()
+        en_file = [i for ty, i in file_ if ty == "session" and "s-" + i not in refuses and "s-" + i not in absents]
+        for ty, i in file_:
             cle = i if ty == "echantillon" else "s-" + i
             if cle in refuses or cle in absents:
                 continue
             try:
                 if ty == "session":
-                    return _tour_session(c, t, site, passer, i, dict(bilan, sha256=None, session=i, sautes=sautes))
+                    return _tour_session(c, t, site, passer, i, dict(bilan, sha256=None, session=i, sautes=sautes),
+                                         en_file)
                 return _tour_echantillon(c, t, site, passer, i, dict(bilan, sautes=sautes))
             except _Absent:
                 _marquer_absent(c, cle)
@@ -401,20 +438,25 @@ def _tour_echantillon(c: Chemins, t: Transport, site: str, passer, sha: str, bil
     return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
-def _tour_session(c: Chemins, t: Transport, site: str, passer, ident: str, bilan: dict) -> dict:
+def _tour_session(c: Chemins, t: Transport, site: str, passer, ident: str, bilan: dict,
+                  en_file: list[str] | None = None) -> dict:
     from .rejeu import SessionInvalide  # noqa: PLC0415
     cle = "s-" + ident
     cat = None
     entrant = c.passages.parent / "entrants" / f"session-{ident}.jsonl"
     try:
         try:
-            entrant, cat, n = _preparer_session(c, t, ident)
+            entrant, cat, n, chaine = _preparer_session(c, t, ident, en_file)
         except SessionInvalide as e:
             _refuser(c, cle, "session_invalide")
             return dict(bilan, etat="refuse", raison=str(e)[:100])
         bilan["catalogue"] = n
+        if len(chaine) > 1:
+            bilan["chaine"] = chaine
         try:
-            dossier = passer(None, chemins=c, catalogue=cat, session=entrant)
+            # Une chaîne garde le même clone plus longtemps : durée maximale du banc (pas au-delà).
+            dossier = passer(None, chemins=c, catalogue=cat, session=entrant,
+                             **({"duree": DUREE_CHAINE} if len(chaine) > 1 else {}))
         except ErreurBanc as e:
             if e.raison in ("arch_inconnue", "echantillon_taille", "echantillon_invalide"):
                 _refuser(c, cle, e.raison)
@@ -425,7 +467,9 @@ def _tour_session(c: Chemins, t: Transport, site: str, passer, ident: str, bilan
         if cat is not None:
             _vider(cat)
     ev = rapport.ecrire(Path(dossier), site)
-    t.rapport(rapport.enveloppe(None, ev, rapport.resume(Path(dossier)), session=ident))
+    # Un rapport par session de la chaîne (même passage) : chacune quitte la file de la box d'analyse.
+    for s in chaine:
+        t.rapport(rapport.enveloppe(None, ev, rapport.resume(Path(dossier)), session=s))
     (Path(dossier) / "envoye").touch()
     return dict(bilan, etat="passe", passage=Path(dossier).name)
 
