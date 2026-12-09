@@ -163,8 +163,8 @@ def _resume(d: Path) -> dict | None:
     ch = rj.get("chaine") if rj else None
     if isinstance(ch, list) and 1 < len(ch) <= 4:
         out["sessions"] = len(ch)
-        d = rj.get("debuts")
-        out["debuts"] = [x for x in (d if isinstance(d, list) else []) if isinstance(x, int) and not isinstance(x, bool)][:3]
+        deb = rj.get("debuts")
+        out["debuts"] = [x for x in (deb if isinstance(deb, list) else []) if isinstance(x, int) and not isinstance(x, bool)][:3]
     out["rapport"] = isinstance(don, dict)
     out["envoye"] = (d / "envoye").exists()
     out["zip"] = (d / f"passage-{d.name}.zip").is_file()

@@ -1,3 +1,10 @@
+secubox-sas-banc (0.11.4-1~trixie1) trixie; urgency=medium
+
+  * API : la liste des passages répondait 500 dès qu un passage chaîné existait (« debuts » écrasait
+    le dossier du passage dans le résumé, régression 0.11.3) ; test de non-régression
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 10:05:00 +0100
+
 secubox-sas-banc (0.11.3-1~trixie1) trixie; urgency=medium
 
   * Relances : la copie déposée est relancée avec l argument que la session lui passait (« ./pkgd.armv4l

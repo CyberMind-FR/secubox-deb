@@ -183,3 +183,18 @@ def test_pcap_admin_seulement(banc):
 
 def test_masquer():
     assert main.masquer("a 10.0.0.1:80 b 2001:db8:0:1::5 c 12:00:01 d 1.2.3") == "a <ip>:80 b <ip> c 12:00:01 d 1.2.3"
+
+
+def test_liste_passage_chaine_ne_plante_pas(banc):
+    """Régression 0.11.3 : « debuts » écrasait le dossier du passage, la liste répondait 500 (#4617)."""
+    c, tmp = banc
+    d = tmp / "passages" / FINI
+    d.mkdir(parents=True)
+    (d / "rapport.json").write_text(json.dumps({
+        "id": FINI, "arch": "arm", "duree": 120,
+        "rejeu": {"session": "s1", "decor": "arm7", "etapes": 254, "chaine": ["s1", "s2"], "debuts": [252, True, "x"]}}))
+    (d / "envoye").write_text("")
+    r = c.get("/passages")
+    assert r.status_code == 200
+    p = r.json()["passages"][0]
+    assert p["sessions"] == 2 and p["debuts"] == [252] and p["envoye"] is True
