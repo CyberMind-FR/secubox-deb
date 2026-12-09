@@ -138,9 +138,12 @@ def _couche_haute(delta: Path, max_entrees: int, max_octets: int, delai: float, 
 GARDER_MAX = 64 << 10  # contenu gardé par fichier du préfixe demandé (sorties du rejeu)
 
 
+ZONES_RELEVEES = ("tmp/", "dev/shm/", "run/")
+
+
 def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset(), garder: dict | None = None,
                      prefixe: str = "/tmp/.rejeu/", textes: list | None = None, elfs: dict | None = None,
-                     traces: dict | None = None) -> list[dict]:
+                     traces: dict | None = None, racine: bool = False) -> list[dict]:
     """Fichiers réguliers d'une archive tar du tmpfs (lue en flux), avec SHA-256. Liens et spéciaux listés seulement.
     garder : si fourni, reçoit le contenu (≤ GARDER_MAX) des fichiers réguliers sous `prefixe` (sorties du rejeu).
     textes : reçoit {"chemin", "contenu"} des petits fichiers texte (≤ TEXTE_MAX, TEXTES_MAX au plus).
@@ -156,7 +159,12 @@ def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset(), gar
                     nom = nom[2:] if nom.startswith("./") else nom[1:]
                 if nom in ("", "."):
                     continue
-                chemin = "/tmp/" + nom
+                if racine:  # tar « -C / tmp dev/shm run » (0.11.2) : chemins réels, rien hors de ces trois zones
+                    if not nom.startswith(ZONES_RELEVEES):
+                        continue
+                    chemin = "/" + nom
+                else:
+                    chemin = "/tmp/" + nom
                 if chemin.rstrip("/") in exclure or m.isdir():
                     continue
                 entree = {"zone": "tmpfs", "chemin": _nom(chemin), "taille": m.size if m.isreg() else 0}

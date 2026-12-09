@@ -100,7 +100,7 @@ if verbe == "executer":
 if verbe == "relever":
     b = io.BytesIO()
     with tarfile.open(fileobj=b, mode="w") as tar:
-        tar.add(t, arcname=".")
+        tar.add(t, arcname="tmp")
     sys.stdout.buffer.write(b.getvalue())
     sys.exit(0)
 if verbe == "couche-haute":
