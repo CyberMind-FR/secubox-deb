@@ -1,3 +1,10 @@
+secubox-sas-banc (0.11.0-1~trixie1) trixie; urgency=medium
+
+  * Rejeu chaîné (#4617) : les sessions liées (la suivante cite un chemin écrit par la précédente, 6 h,
+    3 au plus) sont rejouées dans le même clone jetable ; un passage, un rapport par session (ref #4574)
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:32:02 +0100
+
 secubox-sas-banc (0.10.1-1~trixie1) trixie; urgency=medium
 
   * Échéance du passage : le SIGTERM au sudo root levait PermissionError (« erreur interne », rejeu de

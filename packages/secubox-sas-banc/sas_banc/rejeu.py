@@ -45,10 +45,15 @@ class SessionInvalide(ValueError):
 
 def lire_session(chemin: Path) -> dict:
     """{session, decor, debut, commandes: [{n, commande, t}]} depuis une session JSONL de sas-telnet."""
-    brut = Path(chemin).read_bytes()
+    return lire_bruts(Path(chemin).read_bytes())
+
+
+def lire_bruts(brut: bytes) -> dict:
+    """Comme lire_session, depuis les octets. Plusieurs lignes « debut » = chaîne de sessions (#4617)."""
     if len(brut) > SESSION_MAX:
         raise SessionInvalide("session trop volumineuse")
-    info: dict = {"session": None, "decor": None, "debut": None, "commandes": [], "logins": 0}
+    info: dict = {"session": None, "decor": None, "debut": None, "commandes": [], "logins": 0, "chaine": []}
+    nouvelle = False
     for ligne in brut.decode("utf-8", "replace").splitlines():
         try:
             e = json.loads(ligne)
@@ -57,14 +62,22 @@ def lire_session(chemin: Path) -> dict:
         if not isinstance(e, dict):
             continue
         if e.get("type") == "debut":
-            info["session"], info["decor"], info["debut"] = e.get("session"), e.get("decor"), e.get("t")
+            if info["session"] is None:
+                info["session"], info["decor"], info["debut"] = e.get("session"), e.get("decor"), e.get("t")
+                info["chaine"] = [e.get("session")]
+            else:  # session suivante d'une chaîne (#4617) : la prochaine commande ouvre une nouvelle connexion
+                info["chaine"].append(e.get("session"))
+                nouvelle = True
         elif e.get("type") == "login":  # tentatives d'identification (analyste #4574 : T1110 si répétées)
             info["logins"] += 1
         elif e.get("type") == "commande" and isinstance(e.get("commande"), str) and e["commande"].strip():
             if len(info["commandes"]) >= ETAPES_MAX:
                 break
-            info["commandes"].append({"n": len(info["commandes"]) + 1, "commande": e["commande"][:COMMANDE_MAX],
-                                      "t": e.get("t")})
+            c = {"n": len(info["commandes"]) + 1, "commande": e["commande"][:COMMANDE_MAX], "t": e.get("t")}
+            if nouvelle:
+                c["session"] = len(info["chaine"])  # rang (1 = première) de la session qu'ouvre cette étape
+                nouvelle = False
+            info["commandes"].append(c)
     if not info["commandes"]:
         raise SessionInvalide("aucune commande dans la session")
     return info
@@ -100,6 +113,8 @@ def script(info: dict, rep: str = REP) -> bytes:
               *_fonction_uname(info.get("decor"))]
     for c in info["commandes"]:
         n = c["n"]
+        if c.get("session"):  # nouvelle connexion de la chaîne : repartir du répertoire d'accueil, comme un login
+            lignes.append('cd "${HOME:-/}" 2>/dev/null || cd /')
         lignes += [f'echo "{n} debut $(t)" >> "$R/journal"',
                    f'command eval {_quote(c["commande"])} > "$R/{n}.out" 2>&1 < /dev/null',
                    f'echo "{n} fin $? $(t)" >> "$R/journal"']

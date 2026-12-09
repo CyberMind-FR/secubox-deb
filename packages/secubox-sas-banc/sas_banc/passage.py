@@ -471,6 +471,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
                             "logins": int(info.get("logins") or 0),
+                            "chaine": [str(x)[:64] for x in (info.get("chaine") or [])][:4],
+                            "debuts": [x["n"] for x in info["commandes"] if x.get("session")],
                             "commandes": [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]}
     capture = False
     sorties: dict = {}

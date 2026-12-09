@@ -312,6 +312,16 @@ verdict d'une ligne, chronologie par seconde. Rien n'y est deviné.
 - Page : carte d'impact (verdict, jauge, indicateurs), chronologie, table des exploits (puces CVE, KEV), équipements
   visés, puces ATT&CK dépliables avec leurs preuves, badges 🦠 / 📡 / ⚠️ dans la liste.
 
+## Rejeu chaîné des sessions liées (0.11.0, #4617)
+
+Un robot télécharge sa charge (`wget -O /tmp/pkgd.armv4l …`), un autre revient quelques minutes plus tard vérifier
+qu'elle est en place (`ls -l /tmp/pkgd.armv4l`). Au tour de file, une session est prolongée par les sessions en file
+qui citent, en mot entier, un chemin absolu qu'elle a écrit (`-O`, `-o`, `-l`, `>`, `>>`, `cp`/`mv`, `of=`),
+capturées après elle et dans les 6 h, 3 sessions au plus (`sas_banc/chaine.py`). Rattachement par preuve dans les
+commandes, jamais par adresse. La chaîne est rejouée dans le même clone jetable (durée maximale 120 s), chaque
+nouvelle connexion repart du répertoire d'accueil ; un seul passage, `rapport["rejeu"]["chaine"]` et `["debuts"]`,
+rapport renvoyé pour chaque session. Une candidate non servie ou illisible passe seule plus tard.
+
 ## Compte racine, persistance, traces par charge (0.9.0)
 
 - **Compte d'exécution** (décision du propriétaire du 08/12) : `[execution] compte = "invite" | "racine"` dans
