@@ -1,3 +1,15 @@
+secubox-dmz (0.4.3-1~trixie1) trixie; urgency=medium
+
+  * Page /dmz/ refaite au profil Aurora (#4597, demande du 2026-12-09) : coque commune (<head>, menu latéral,
+    main.principal), tuiles à icône, mini-séries réelles (series() de l API, heures WAF/AuthWatch) avec tendance
+    12 h/12 h et pic en infobulle, barres empilées (redirections actives/coupées, noms servis/candidats/refusés),
+    une carte par redirection (état, type, protection, mode, cible, noms, puces de portée, trafic, coupés,
+    joignabilité, dernière activité déduite dans la page), jauge d expiration des certificats, petits multiples
+    dans les événements. Gestes, routes, vue restreinte, formulaire Modifier et i18n inchangés.
+  * Non repris : aucune série par redirection (l API ne relève que des agrégats horaires) ; le tableau est remplacé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 12:00:00 +0100
+
 secubox-dmz (0.4.2-1~trixie1) trixie; urgency=medium
 
   * Geste « editer » (POST /api/v1/dmz/modifier, require_jwt, modèle Geste) : modifier une redirection existante

@@ -15,9 +15,11 @@
   Traduction (bêta 3) : /shared/i18n.js, catalogues /dmz/i18n/<langue>.json, français source (#4495).
 -->
 <html lang="fr">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecuBox — DMZ, redirections protégées</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -26,46 +28,68 @@
   body{background:radial-gradient(900px 520px at 100% 0%,rgba(59,130,246,.2),transparent 70%),radial-gradient(700px 480px at 0% 100%,rgba(41,182,246,.10),transparent 70%),var(--fond);
     color:var(--texte);font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
   body.emb{background:transparent;scrollbar-width:none} body.emb::-webkit-scrollbar{display:none} body.sm #sidebar{display:none}
-  body:not(.sm) .page{margin-left:220px;padding-top:48px}
-  @media (max-width:900px){body:not(.sm) .page{margin-left:0}}
+  .principal{min-width:0}
+  body:not(.sm) .principal{margin-left:220px;padding-top:48px}
+  @media (max-width:900px),(hover:none) and (pointer:coarse){body:not(.sm) .principal{margin-left:0}}
+  body.mobile-mode:not(.sm) .principal{margin-left:0}
   .mono{font-family:ui-monospace,"JetBrains Mono",Menlo,monospace}
   .cadre{container-type:inline-size;container-name:a;padding:10px}
   .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));
-    box-shadow:0 0 28px rgba(41,182,246,.08);padding:14px;display:grid;gap:10px;min-width:0}
+    box-shadow:0 0 0 1px rgba(41,182,246,.10),0 0 38px rgba(41,182,246,.18);padding:14px;display:grid;gap:10px;min-width:0}
   .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-  .marque b{display:block;font-size:1.35rem;font-weight:800} .marque small{color:var(--cyan);font-size:.78rem}
+  .marque{display:flex;align-items:center;gap:10px;min-width:0} .marque svg{flex:none}
+  .marque b{display:block;font-size:1.35rem;font-weight:800;letter-spacing:.02em} .marque small{display:block;color:var(--cyan);font-size:.78rem}
   .chaine{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:var(--doux);font-size:.85rem;width:100%}
   .chaine .n{border:1px solid var(--trait);border-radius:8px;padding:2px 8px;background:rgba(10,22,46,.6)}
-  .chaine .n.moi{border-color:var(--cyan);color:var(--texte);font-weight:700}
+  .chaine .n.moi{border-color:var(--cyan);color:var(--texte);font-weight:700;box-shadow:0 0 12px rgba(41,182,246,.25)}
+  .chaine .fl{color:var(--cyan)}
   .droite{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--doux);font-size:.8rem}
   .pas{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700;border:1px solid currentColor;white-space:nowrap}
   .p-vert{color:var(--vert);background:rgba(46,204,113,.12)} .p-orange{color:var(--orange);background:rgba(255,159,28,.12)}
   .p-rouge{color:var(--rouge);background:rgba(255,77,94,.12)} .p-cyan{color:var(--cyan);background:rgba(41,182,246,.12)}
   .p-gris{color:var(--doux);background:rgba(159,179,214,.1)}
   button{font:inherit;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--trait2);background:rgba(18,40,78,.7);color:var(--texte);cursor:pointer}
-  button:hover{border-color:var(--cyan)} button:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  button:hover{border-color:var(--cyan)} button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   button.prim{background:var(--bleu);border-color:var(--bleu);font-weight:700} button.dang{color:#ffb3ba;border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
   button:disabled{opacity:.45;cursor:not-allowed}
   .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
   .bandeau.demo,.bandeau.perime{border-color:var(--orange);background:rgba(255,159,28,.12)} .bandeau.err{border-color:var(--rouge);background:rgba(255,77,94,.12)}
   .tuiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-  @container a (min-width:700px){.tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  @container a (min-width:1100px){.tuiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  @container a (min-width:700px){.tuiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @container a (min-width:1250px){.tuiles{grid-template-columns:repeat(7,minmax(0,1fr))}}
   .tuile{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
-  .tuile .l{color:var(--doux);font-size:.78rem} .tuile .v{font-size:1.45rem;font-weight:700} .tuile .s{color:var(--faible);font-size:.74rem}
+  .tuile{display:flex;flex-direction:column;gap:3px}
+  .tuile .haut{display:flex;align-items:center;gap:8px;min-width:0} .tuile svg.ic{flex:none;width:26px;height:26px}
+  .tuile .l{color:var(--doux);font-size:.78rem} .tuile .v{font-size:1.45rem;font-weight:700;line-height:1.1} .tuile .s{color:var(--faible);font-size:.74rem;overflow-wrap:anywhere}
+  .tuile .tend{font-size:.74rem;font-weight:700;margin-left:6px} .tend.mont{color:var(--orange)} .tend.desc{color:var(--vert)} .tend.egal{color:var(--doux)}
   .spark{display:block;width:100%;height:26px;margin:2px 0}
+  .empile{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(159,179,214,.16);margin:9px 0 9px} .empile i{display:block;height:100%}
+  .jauge{height:6px;border-radius:3px;background:rgba(159,179,214,.16);overflow:hidden;margin-top:4px} .jauge i{display:block;height:100%;border-radius:3px}
   .grille{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
   @container a (min-width:900px){.grille.deux{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)} .grille.paire{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
   .pan{border:1px solid var(--trait);border-radius:12px;padding:12px 14px;background:rgba(10,22,46,.6);min-width:0;display:grid;gap:8px;align-content:start}
   .pan h3{margin:0;font-size:.95rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.74rem;margin-left:auto}
-  .defil{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;min-width:720px;font-size:.88rem}
-  th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faible);padding:6px 8px;font-weight:600}
-  td{padding:8px;border-top:1px solid rgba(86,150,255,.12);vertical-align:top}
-  tbody tr{cursor:pointer} tbody tr:hover{background:rgba(41,182,246,.07)} tbody tr.sel{background:rgba(41,182,246,.14)}
   .sous{display:block;color:var(--faible);font-size:.76rem}
+  .liste{display:grid;gap:8px}
+  .redir{display:grid;gap:6px 12px;grid-template-columns:minmax(0,1fr);border:1px solid var(--trait);border-left:3px solid var(--faible);border-radius:10px;padding:9px 12px;
+    background:rgba(6,13,27,.45);cursor:pointer;min-width:0}
+  .redir:hover{background:rgba(41,182,246,.07)} .redir.sel{background:rgba(41,182,246,.14);border-color:var(--trait2)}
+  .redir.on{border-left-color:var(--vert)} .redir.off{border-left-color:var(--faible);opacity:.85}
+  .redir:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .redir .ligne1{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+  .redir .id{font-weight:700;font-size:.95rem} .redir .cible{overflow-wrap:anywhere;font-size:.88rem}
+  .redir .puces{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}
+  .puce{display:inline-block;border:1px solid var(--trait);border-radius:999px;padding:1px 9px;font-size:.76rem;color:var(--doux);background:rgba(10,22,46,.6);overflow-wrap:anywhere;max-width:100%}
+  .puce.mono{font-size:.74rem} .puce.wan{color:var(--orange);border-color:rgba(255,159,28,.5)} .puce.lan{color:var(--vert);border-color:rgba(46,204,113,.5)} .puce.maillage{color:var(--violet);border-color:rgba(167,139,250,.5)}
+  .redir .mesures{display:grid;gap:6px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mes{min-width:0} .mes .k{display:block;color:var(--faible);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em} .mes .x{font-size:.9rem;font-weight:600;overflow-wrap:anywhere}
+  @container a (min-width:700px){.redir .mesures{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .p-violet{color:var(--violet);background:rgba(167,139,250,.12)} .p-jaune{color:var(--jaune);background:rgba(255,210,63,.12)}
+  .petits{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .petits>div{border:1px solid var(--trait);border-radius:10px;padding:6px 10px;background:rgba(6,13,27,.45);min-width:0}
+  .petits .k{color:var(--doux);font-size:.78rem;display:flex;justify-content:space-between;gap:8px}
   .couche{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(6,13,27,.55);font-size:.88rem}
-  .couche>span:last-child{font-weight:700;text-align:right}
+  .couche{flex-wrap:wrap} .couche>span:first-child{flex:1 1 140px;min-width:0;overflow-wrap:anywhere} .couche>span:last-child{margin-left:auto} .couche>span:last-child{font-weight:700;text-align:right}
   .c-vert{color:var(--vert)} .c-orange{color:var(--orange)} .c-rouge{color:var(--rouge)} .c-cyan{color:var(--cyan)} .c-doux{color:var(--doux)}
   .note{color:var(--doux);font-size:.82rem}
   .actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -76,15 +100,18 @@
   label{display:grid;gap:4px;font-size:.82rem;color:var(--doux)}
   input,select{font:inherit;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--trait2);background:rgba(6,13,27,.7);color:var(--texte);min-width:0}
   .vide{color:var(--faible);font-style:italic;padding:8px 0}
+  .pouls{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--vert);box-shadow:0 0 0 0 rgba(46,204,113,.6);animation:pouls 2s infinite}
+  @keyframes pouls{70%{box-shadow:0 0 0 7px rgba(46,204,113,0)}100%{box-shadow:0 0 0 0 rgba(46,204,113,0)}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+</head>
 <body>
 <nav class="sidebar" id="sidebar"></nav>
-<div class="page">
+<main class="principal">
 <div class="cadre" id="cadre">
 <div class="app">
   <div class="tete">
-    <div class="marque"><b data-i18n="dmz.titre">Redirections protégées</b><small id="sousTitre" data-i18n="dmz.sous_titre">DMZ du routeur · Protection</small></div>
+    <div class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" fill="rgba(41,182,246,.14)"/><path d="M8 12h8M13 9l3 3-3 3"/></svg><div><b data-i18n="dmz.titre">Redirections protégées</b><small id="sousTitre" data-i18n="dmz.sous_titre">DMZ du routeur · Protection</small></div></div>
     <div class="droite">
       <span class="pas p-gris" id="pEtat" data-i18n-attr="title:dmz.etat.titre" title="État du réglage /etc/secubox/dmz-redirections.toml">—</span>
       <span class="pas p-gris" id="pMode" data-i18n-attr="title:dmz.mode.titre" title="observation : dépassements comptés, rien coupé ni banni ; protection : bans et coupures">—</span>
@@ -146,10 +173,8 @@
   <div class="grille deux">
     <section class="pan">
       <h3><span data-i18n="dmz.redir.titre">Redirections</span> <i id="mFichier" data-i18n="dmz.redir.fichier">/etc/secubox/dmz-redirections.toml · appliqué par le contrôleur · chaque geste dans audit.log</i></h3>
-      <div class="defil"><table>
-        <thead><tr><th data-i18n="dmz.col.port">Port externe</th><th data-i18n="dmz.col.dest">Destination</th><th data-i18n="dmz.col.protection">Protection</th><th data-i18n="dmz.col.trafic" data-i18n-attr="title:dmz.col.trafic.titre" title="DNAT : nouvelles connexions comptées par nftables depuis la dernière application ; web : événements du WAF sur 24 h">Trafic</th><th data-i18n="dmz.col.coupes" data-i18n-attr="title:dmz.col.coupes.titre" title="Connexions coupées (bans, débit) depuis la dernière application ; en observation : dépassements seulement comptés">Coupés</th><th data-i18n="dmz.col.joignable" data-i18n-attr="title:dmz.col.joignable.titre" title="Connexion TCP depuis la box, toutes les 60 s">Destination joignable</th><th data-i18n="dmz.col.active">Active</th></tr></thead>
-        <tbody id="tRedir"></tbody>
-      </table></div>
+      <div class="liste" id="tRedir" role="listbox" data-i18n-attr="aria-label:dmz.redir.titre" aria-label="Redirections"></div>
+      <div class="note" data-i18n="dmz.redir.note">Trafic : DNAT = nouvelles connexions comptées par nftables depuis la dernière application ; web = événements du WAF sur 24 h. Coupés : bans et débit depuis la dernière application (en observation, dépassements seulement comptés). Dernière activité : dernier événement du WAF sur ses noms ou dernier geste d'audit sur la redirection, déduit dans la page. Aucune série par redirection : l'API ne relève que des agrégats horaires.</div>
     </section>
     <aside class="pan" id="panSel">
       <h3 data-i18n="dmz.sel.titre">Redirection choisie</h3>
@@ -180,12 +205,12 @@
 
   <section class="pan">
     <h3><span data-i18n="dmz.ev.titre">Derniers événements</span> <i data-i18n="dmz.ev.sous">WAF et AuthWatch (24 h), gestes de la DMZ (audit.log) · adresses des clients jamais affichées</i></h3>
+    <div class="petits" id="evSeries"></div>
     <div id="lEv"></div>
   </section>
 </div>
 </div>
-</div>
-<script src="/shared/i18n.js"></script>
+</main>
 <script>
 (function(){
   'use strict';
@@ -220,7 +245,19 @@
       r.setAttribute('x',i*10+1);r.setAttribute('width',8);r.setAttribute('y',26-hh);r.setAttribute('height',hh);r.setAttribute('rx',1.5);
       r.setAttribute('fill',couleur);r.setAttribute('fill-opacity',i===vals.length-1?'1':'.55');s.appendChild(r);});
     return s;}
-  function tuile(l,v,sous,def,serie,couleur){var t=h('div','tuile');t.title=def;add(t,h('div','l',l),h('div','v',v),serie?spark(serie,couleur):null,h('div','s',sous));return t;}
+  // Icônes des tuiles : traits SVG écrits à la main, couleur du sens (§ 2).
+  var IC={redir:'M4 12h12M12 8l4 4-4 4M20 5v14',conn:'M3 12h4l3-7 4 14 3-7h4',coupe:'M6 6l12 12M18 6L6 18',ban:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8',
+    waf:'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z',auth:'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',cert:'M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z'};
+  function icone(k,c){var ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),pa=document.createElementNS(ns,'path');s.setAttribute('class','ic');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');
+    pa.setAttribute('d',IC[k]);pa.setAttribute('fill','none');pa.setAttribute('stroke',c);pa.setAttribute('stroke-width','1.7');pa.setAttribute('stroke-linecap','round');pa.setAttribute('stroke-linejoin','round');s.appendChild(pa);return s;}
+  // Tendance : 12 dernières heures contre les 12 précédentes, seulement si les deux moitiés ont une mesure (déduite dans la page).
+  function tendance(vals){if(!vals||vals.length<24)return null;var a=null,b=null;vals.forEach(function(v,i){if(typeof v!=='number')return;if(i<12)a=(a||0)+v;else b=(b||0)+v;});
+    if(a==null||b==null)return null;var e=b-a;return h('span','tend '+(e>0?'mont':e<0?'desc':'egal'),(e>0?'▲ +':e<0?'▼ ':'= ')+nb(e));}
+  function pic(vals){var m=null,i0=-1;(vals||[]).forEach(function(v,i){if(typeof v==='number'&&(m==null||v>m)){m=v;i0=i;}});return m==null?'':' '+T("dmz.t.pic","Pic : {n} (il y a {h} h). Tendance : 12 dernières heures contre les 12 précédentes.",{n:nb(m),h:23-i0});}
+  function tuile(l,v,sous,def,serie,couleur,ic,extra){var t=h('div','tuile');t.title=def+(serie?pic(serie):'');var vv=h('div','v',v);if(serie){var td=tendance(serie);if(td)vv.appendChild(td);}
+    add(t,add(h('div','haut'),ic?icone(ic,couleur||'#29b6f6'):null,h('div','l',l)),vv,serie?spark(serie,couleur):null,extra||null,h('div','s',sous));return t;}
+  function empile(parts){var e=h('div','empile'),tot=0;parts.forEach(function(p){tot+=p[0];});if(!tot)return null;
+    parts.forEach(function(p){if(!p[0])return;var i=h('i');i.style.width=(p[0]/tot*100)+'%';i.style.background=p[1];i.title=p[2];e.appendChild(i);});return e;}
   function pas(id,texte,cls,titre){var p=el(id);p.textContent=texte;p.className='pas '+cls;if(titre)p.title=titre;}
 
   function reg(d,cle){var r=(d.nft&&d.nft.regles)||{};return r[cle]?r[cle].paquets:null;}
@@ -243,7 +280,7 @@
     el('bPerime').hidden=!(R&&typeof R.age_s==='number'&&R.age_s>300);
     el('heure').textContent=R&&typeof R.age_s==='number'?T("dmz.heure","relevé il y a {s} s",{s:R.age_s}):'—';
     var admin=R&&!R.restreint&&!DEMO;
-    var LT=[T("dmz.t.connexions","Connexions DMZ 24 h"),T("dmz.t.coupes","Coupés 24 h"),T("dmz.t.bannies","Adresses bannies"),T("dmz.t.waf","WAF 24 h"),T("dmz.t.authwatch","AuthWatch 24 h"),T("dmz.t.certs","Certificats")];
+    var LT=[T("dmz.t.redirections","Redirections"),T("dmz.t.connexions","Connexions DMZ 24 h"),T("dmz.t.coupes","Coupés 24 h"),T("dmz.t.bannies","Adresses bannies"),T("dmz.t.waf","WAF 24 h"),T("dmz.t.authwatch","AuthWatch 24 h"),T("dmz.t.certs","Certificats")];
     if(!d){vide(el('tuiles'));LT.forEach(function(l){el('tuiles').appendChild(tuile(l,'—','',T("dmz.aucune_mesure","Aucune mesure")));});hauteur();return;}
     var present=d.reglage_present!==false;
     el('bVide').hidden=present&&(d.redirections||[]).length>0;
@@ -256,43 +293,68 @@
     var ch=vide(el('chaine')),g=d.general||{},cibles={};(d.redirections||[]).forEach(function(r){if(r.destination)cibles[r.destination]=1;});
     var nc=Object.keys(cibles).length;
     var nn=[['Internet'],['Freebox'+(d.ip_publique?' · '+d.ip_publique:'')],[T("dmz.chaine.routeur","routeur")+(g.passerelle?' '+g.passerelle:'')],[location.hostname.replace(/^admin\./,'')||T("dmz.chaine.box","cette box"),'moi'],[nc?T("dmz.chaine.machines","{n} machine(s) du site",{n:nc}):T("dmz.chaine.aucune","aucune cible")]];
-    nn.forEach(function(x,i){if(i)ch.appendChild(h('span',null,'→'));ch.appendChild(h('span','n'+(x[1]?' '+x[1]:''),x[0]));});
+    nn.forEach(function(x,i){if(i)ch.appendChild(h('span','fl','→'));ch.appendChild(h('span','n'+(x[1]?' '+x[1]:''),x[0]));});
     // Tuiles
     var S=R.series||{},m=d.menaces||{},ens=(d.nft&&d.nft.ensembles)||{},dom=d.domaines||{},servis=0,refus=0;
     Object.keys(dom).forEach(function(k){if(dom[k].etat==='servi')servis++;else if(dom[k].etat==='refuse')refus++;});
     var t=vide(el('tuiles')),lis=m.lisible,illisible=T("dmz.t.illisible","journal illisible");
+    var L=d.redirections||[],nOn=L.filter(function(r){return r.actif;}).length,nOff=L.length-nOn;
     add(t,
-      tuile(LT[0],nb(somme(S.connexions_dnat)),S.echantillons>1?T("dmz.t.connexions.s","transferts (DNAT), échantillons toutes les 5 min"):T("dmz.t.serie","série en constitution"),T("dmz.t.connexions.d","Nouvelles connexions redirigées par DNAT (règle nat prerouting), par heure, mesurées par l'API depuis {date}. Le web passe par HAProxy et le WAF : voir la tuile WAF.",{date:date(S.premier)}),S.connexions_dnat,'#29b6f6'),
-      tuile(LT[1],nb(somme(S.coupes)),d.mode==='observation'?T("dmz.t.coupes.obs","observation : dépassements comptés"):T("dmz.t.coupes.s","bans, débit, passerelle"),T("dmz.t.coupes.d","Connexions écartées par les règles de la DMZ (bans, limitation, passerelle), par heure."),S.coupes,'#ff9f1c'),
-      tuile(LT[2],nb(ens.bans4),T("dmz.t.observees","observées : {n}",{n:nb(ens.observes4)}),T("dmz.t.bannies.d","Taille actuelle de l'ensemble bans4 de la DMZ (durée {duree}) ; observes4 = dépassements notés en observation.",{duree:g.duree_ban?g.duree_ban+' s':'—'}),S.bans,'#ff4d5e'),
-      tuile(LT[3],lis?nb(somme((m.waf||{}).heures)):'—',lis?actionsTxt((m.waf||{}).actions):illisible,T("dmz.t.waf.d","Lignes du journal des menaces de sbxwaf pour les noms et ports web de la DMZ, dernières 24 h."),lis?(m.waf||{}).heures:null,'#ffd23f'),
-      tuile(LT[4],lis?nb(somme((m.authwatch||{}).heures)):'—',lis?actionsTxt((m.authwatch||{}).actions):illisible,T("dmz.t.authwatch.d","Événements d'AuthWatch sur cette box (toutes sources), 24 h. Le courrier redirigé s'authentifie sur la machine de destination : invisible ici."),lis?(m.authwatch||{}).heures:null,'#a78bfa'),
-      tuile(LT[5],T("dmz.t.servis","{n} servi(s)",{n:servis}),T("dmz.t.certs.s","{refus} nom(s) refusé(s) · {em} émission(s) 7 j",{refus:refus,em:nb(d.emissions_7j)}),T("dmz.t.certs.d","Noms servis (certificat Let's Encrypt dédié) et noms reçus refusés (DNS ailleurs)."),null));
-    // Tableau
-    var tb=vide(el('tRedir')),L=d.redirections||[];
-    if(!L.length){var c=h('td','vide',present?T("dmz.redir.aucune","Aucune redirection."):T("dmz.redir.aucune_declaree","Aucune redirection déclarée."));c.colSpan=7;add(tb,add(h('tr'),c));}
+      tuile(LT[0],L.length?T("dmz.t.redirections.v","{a} / {b} active(s)",{a:nOn,b:L.length}):'0',L.length?T("dmz.t.redirections.s","{n} coupée(s) · mode {mode}",{n:nOff,mode:d.mode==='protection'?T("dmz.mode.protection","Protection"):d.mode==='observation'?T("dmz.mode.observation","Observation"):'—'}):T("dmz.redir.aucune","Aucune redirection."),
+        T("dmz.t.redirections.d","Redirections déclarées dans le réglage : actives (vert) et coupées (gris)."),null,'#2ecc71','redir',empile([[nOn,'#2ecc71',T("dmz.oui","Oui")],[nOff,'#6f84a8',T("dmz.coupee","Coupée")]])),
+      tuile(LT[1],nb(somme(S.connexions_dnat)),S.echantillons>1?T("dmz.t.connexions.s","transferts (DNAT), échantillons toutes les 5 min"):T("dmz.t.serie","série en constitution"),T("dmz.t.connexions.d","Nouvelles connexions redirigées par DNAT (règle nat prerouting), par heure, mesurées par l'API depuis {date}. Le web passe par HAProxy et le WAF : voir la tuile WAF.",{date:date(S.premier)}),S.connexions_dnat,'#29b6f6','conn'),
+      tuile(LT[2],nb(somme(S.coupes)),d.mode==='observation'?T("dmz.t.coupes.obs","observation : dépassements comptés"):T("dmz.t.coupes.s","bans, débit, passerelle"),T("dmz.t.coupes.d","Connexions écartées par les règles de la DMZ (bans, limitation, passerelle), par heure."),S.coupes,'#ff9f1c','coupe'),
+      tuile(LT[3],nb(ens.bans4),T("dmz.t.observees","observées : {n}",{n:nb(ens.observes4)}),T("dmz.t.bannies.d","Taille actuelle de l'ensemble bans4 de la DMZ (durée {duree}) ; observes4 = dépassements notés en observation.",{duree:g.duree_ban?g.duree_ban+' s':'—'}),S.bans,'#ff4d5e','ban'),
+      tuile(LT[4],lis?nb(somme((m.waf||{}).heures)):'—',lis?actionsTxt((m.waf||{}).actions):illisible,T("dmz.t.waf.d","Lignes du journal des menaces de sbxwaf pour les noms et ports web de la DMZ, dernières 24 h."),lis?(m.waf||{}).heures:null,'#ffd23f','waf'),
+      tuile(LT[5],lis?nb(somme((m.authwatch||{}).heures)):'—',lis?actionsTxt((m.authwatch||{}).actions):illisible,T("dmz.t.authwatch.d","Événements d'AuthWatch sur cette box (toutes sources), 24 h. Le courrier redirigé s'authentifie sur la machine de destination : invisible ici."),lis?(m.authwatch||{}).heures:null,'#a78bfa','auth'),
+      tuile(LT[6],T("dmz.t.servis","{n} servi(s)",{n:servis}),T("dmz.t.certs.s","{refus} nom(s) refusé(s) · {em} émission(s) 7 j",{refus:refus,em:nb(d.emissions_7j)}),T("dmz.t.certs.d","Noms servis (certificat Let's Encrypt dédié) et noms reçus refusés (DNS ailleurs)."),null,'#2ecc71','cert',
+        empile([[servis,'#2ecc71',T("dmz.nom.servi","Servi")],[Object.keys(dom).length-servis-refus,'#ff9f1c',T("dmz.nom.candidat","Candidat")],[refus,'#ff4d5e',T("dmz.nom.refuse","Refusé")]])));
+    // Redirections : une carte par redirection (type, noms, cible, portée, état, mode, mesures, dernière activité).
+    var tb=vide(el('tRedir'));
+    if(!L.length)add(tb,h('div','vide',present?T("dmz.redir.aucune","Aucune redirection."):T("dmz.redir.aucune_declaree","Aucune redirection déclarée.")));
     if(ETAT.sel&&!L.some(function(r){return r.id===ETAT.sel;}))ETAT.sel=null;
     if(!ETAT.sel&&L.length)ETAT.sel=L[0].id;
     L.forEach(function(r){
-      var tr=h('tr',r.id===ETAT.sel?'sel':null);tr.tabIndex=0;tr.setAttribute('aria-selected',String(r.id===ETAT.sel));
+      var c=h('div','redir '+(r.actif?'on':'off')+(r.id===ETAT.sel?' sel':''));c.tabIndex=0;c.setAttribute('role','option');c.setAttribute('aria-selected',String(r.id===ETAT.sel));
       var web=r.type!=='dnat',trafic=web?wafDe(r,d):reg(d,'prerouting|dmz:'+r.id),
         coupes=web?plus(reg(d,'input|dmz:web:ban'),reg(d,'input|dmz:web:debit')):plus(reg(d,'forward|dmz:'+r.id+':ban'),reg(d,'forward|dmz:'+r.id+':debit')),so=sondeDe(r,d);
       var tls=r.type==='web'||(r.type==='nom'&&r.protocole==='https');
-      add(tr,add(h('td'),h('span','mono',portsDe(r)),h('span','sous','TCP · '+r.id)),
-        add(h('td'),h('span','mono',r.type==='nom'&&r.cible?r.cible:r.destination?r.destination+(r.port_destination?':'+r.port_destination:''):'—'),h('span','sous',r.type==='nom'?(r.noms||[]).join(', '):(r.description||''))),
-        add(h('td'),h('span','pas '+(web?'p-cyan':'p-orange'),tls?T("dmz.prot.tls","TLS 1.3 + WAF"):web?T("dmz.prot.haproxy","HAProxy + WAF"):T("dmz.prot.parefeu","Pare-feu + débit")),r.type==='nom'?h('span','sous',T("dmz.prot.par_nom","par nom")):null),
-        add(h('td','mono',nb(trafic)),h('span','sous',web?T("dmz.redir.ev_waf","événements WAF 24 h"):T("dmz.redir.connexions","connexions"))),
-        add(h('td','mono',nb(coupes)),h('span','sous',web?T("dmz.redir.commun","commun aux ports web"):'')),
-        h('td',so[1],so[0]),etatCell(r,admin&&d.reglage_valide));
+      var TY={web:T("dmz.type.web","Web"),nom:T("dmz.type.nom","Par nom"),http_port:T("dmz.type.http_port","Web, port dédié"),dnat:T("dmz.type.dnat","Transfert DNAT")};
+      var dest=r.type==='nom'&&r.cible?r.cible:r.destination?r.destination+(r.port_destination?':'+r.port_destination:''):'—';
+      var l1=add(h('div','ligne1'),h('span','pas '+(r.actif?'p-vert':'p-gris'),r.actif?T("dmz.etat.r.active","Active"):T("dmz.coupee","Coupée")),
+        h('span','id mono',r.id),h('span','pas p-cyan',TY[r.type]||r.type),
+        h('span','pas '+(web?'p-cyan':'p-orange'),tls?T("dmz.prot.tls","TLS 1.3 + WAF"):web?T("dmz.prot.haproxy","HAProxy + WAF"):T("dmz.prot.parefeu","Pare-feu + débit")),
+        h('span','pas '+(d.mode==='protection'?'p-vert':d.mode==='observation'?'p-orange':'p-gris'),d.mode==='protection'?T("dmz.mode.protection","Protection"):d.mode==='observation'?T("dmz.mode.observation","Observation"):'—'));
+      var etat=etatCell(r,admin&&d.reglage_valide);if(etat)l1.appendChild(etat);
+      var l2=add(h('div','cible'),h('span','mono',portsDe(r)+' (TCP)'),h('span','fl c-cyan',' → '),h('span','mono',dest),r.description&&r.type!=='nom'?h('span','sous',r.description):null);
+      var pu=h('div','puces');
+      (r.type==='web'?(r.domaines||[]):r.type==='nom'?hotesDe(r,d):[]).forEach(function(n){pu.appendChild(h('span','puce mono',n));});
+      if(r.type==='nom')(r.portee&&r.portee.length?r.portee:['wan']).forEach(function(x){var pp=h('span','puce '+x,porteeTxt([x]));pp.title=T("dmz.portee.titre","Portée");pu.appendChild(pp);});
+      var der=derniere(r,d);
+      var me=add(h('div','mesures'),
+        add(h('div','mes'),h('span','k',web?T("dmz.redir.ev_waf","événements WAF 24 h"):T("dmz.redir.connexions","connexions")),h('span','x mono',nb(trafic))),
+        add(h('div','mes'),h('span','k',T("dmz.col.coupes","Coupés")+(web?' · '+T("dmz.redir.commun","commun aux ports web"):'')),h('span','x mono',nb(coupes))),
+        add(h('div','mes'),h('span','k',T("dmz.col.joignable","Destination joignable")),h('span','x '+so[1],so[0])),
+        add(h('div','mes'),h('span','k',T("dmz.redir.derniere","Dernière activité")),h('span','x',der?date(der.ts)+' · '+der.k:'—')));
+      add(c,l1,l2,pu.childNodes.length?pu:null,me);
       function choisir(){ETAT.sel=r.id;rendre();}
-      tr.addEventListener('click',choisir);tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
-      tb.appendChild(tr);});
-    selection(d,admin);portsSource(d);certificats(d,admin);gardes(d,admin);evenements(d);hauteur();
+      c.addEventListener('click',choisir);c.addEventListener('keydown',function(e){if(e.target!==c)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
+      tb.appendChild(c);});
+    selection(d,admin);portsSource(d);certificats(d,admin);gardes(d,admin);evenements(d);seriesEv(d);hauteur();
   }
-  function etatCell(r,peutEditer){var td=h('td',r.actif?'c-vert':'c-doux',r.actif?T("dmz.oui","Oui"):T("dmz.coupee","Coupée"));
-    if(peutEditer&&r.type!=='web'){var b=h('button','bModifier',T("dmz.b.modifier","Modifier"));b.type='button';b.style.marginLeft='8px';
-      b.addEventListener('click',function(e){e.stopPropagation();ouvrirEdition(r);});td.appendChild(b);}
-    return td;}
+  // Bouton Modifier (#4597) : administrateur réel, réglage valide, jamais l'entrée web (réglée dans le fichier).
+  function etatCell(r,peutEditer){if(!(peutEditer&&r.type!=='web'))return null;var b=h('button','bModifier',T("dmz.b.modifier","Modifier"));b.type='button';b.style.marginLeft='auto';
+    b.addEventListener('click',function(e){e.stopPropagation();ouvrirEdition(r);});return b;}
+  // Dernière activité, déduite dans la page : événement du WAF sur un de ses noms, ou geste d'audit sur son id (admin seulement).
+  function derniere(r,d){var hs=hotesDe(r,d),best=null;
+    (((d.menaces||{}).evenements)||[]).forEach(function(e){if(e.hote&&hs.indexOf(e.hote)>=0&&(!best||String(e.ts)>String(best.ts)))best={ts:e.ts,k:e.sorte||'WAF'};});
+    ((d.audit)||[]).forEach(function(a){if(a.id===r.id&&(!best||String(a.ts)>String(best.ts)))best={ts:a.ts,k:T("dmz.redir.geste","geste")};});
+    return best;}
+  function seriesEv(d){var E=vide(el('evSeries')),m=d.menaces||{},S=(ETAT.d&&ETAT.d.series)||{};
+    [[T("dmz.t.waf","WAF 24 h"),m.lisible?(m.waf||{}).heures:null,'#ffd23f'],[T("dmz.t.authwatch","AuthWatch 24 h"),m.lisible?(m.authwatch||{}).heures:null,'#a78bfa'],
+     [T("dmz.t.coupes","Coupés 24 h"),S.coupes,'#ff9f1c']].forEach(function(x){var sp=spark(x[1],x[2]);if(!sp)return;
+      var b=h('div');b.title=T("dmz.ev.series.d","Par heure, la plus récente à droite ; une échelle par série.")+pic(x[1]);add(b,add(h('div','k'),h('span',null,x[0]),h('b',null,nb(somme(x[1])))),sp);E.appendChild(b);});
+    E.hidden=!E.childNodes.length;}
   function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return T("dmz.aucun","aucun");
     var N={banned:T("dmz.act.banned","bannis"),detect:T("dmz.act.detect","détectés"),warning:T("dmz.act.warning","avertis"),block:T("dmz.act.block","bloqués"),ia:T("dmz.act.ia","robots IA")};
     return k.sort(function(x,y){return a[y]-a[x];}).slice(0,3).map(function(x){return a[x]+' '+(N[x]||x);}).join(' · ');}
@@ -368,7 +430,8 @@
         sous=(x.motif||x.etat)+(px?' · '+T("dmz.reex.prochaine","prochaine tentative automatique : {date}",{date:date(px.toISOString())}):'');
         if(admin){rx=h('button',null,T("dmz.b.reexaminer","Réexaminer"));rx.type='button';
           rx.addEventListener('click',function(){confirmer(T("dmz.conf.reexaminer","Réexaminer « {nom} » maintenant ? Motif du refus : {motif}. Le nom repasse en candidat et le contrôle DNS puis le certificat sont retentés tout de suite ; le geste est écrit dans audit.log.",{nom:n,motif:x.motif||'—'}),{nom:n},'reexaminer');});}}
-      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',sous),dn?h('span','sous '+dn[1],dn[0]):null,rx),
+      var jg=null;if(j!=null){jg=h('div','jauge');jg.title=T("dmz.certs.jauge","Jours restants sur 90 (durée d'un certificat Let's Encrypt)");var ji=h('i');ji.style.width=Math.max(2,Math.min(100,j/90*100))+'%';ji.style.background=j<15?'#ff9f1c':'#2ecc71';jg.appendChild(ji);}
+      var c=add(h('div','couche'),add(h('span',null),h('span','mono',n),h('span','sous',sous),jg,dn?h('span','sous '+dn[1],dn[0]):null,rx),
         h('span',ok?(j!=null&&j<15?'c-orange':'c-vert'):en[1],en[0]));
       L.appendChild(c);});
     el('nCerts').textContent=cr.a_la_demande===undefined?'':(cr.a_la_demande?T("dmz.certs.demande","Nom inconnu reçu : certificat demandé seulement si son DNS public pointe vers l'IP publique de la box · plafond {j} / jour, {s} / semaine",{j:cr.emissions_max_jour,s:cr.emissions_max_semaine}):T("dmz.certs.declares","Certificats à la demande désactivés : seuls les noms déclarés."));
