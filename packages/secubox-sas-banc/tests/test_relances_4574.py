@@ -80,3 +80,22 @@ def test_ctl_relance_argv(tmp_path):
               ["deposer", NOM, "x"], ["deposer", NOM, "../r1"]):
         assert _ctl(tmp_path, *v).returncode == 2, v
     assert _ctl(tmp_path, "deposer", NOM, "r2").returncode == 0
+
+
+def test_clore_tolere_un_ctl_root():
+    """Revue terrain 09/12 : kill d'un sudo root ⇒ PermissionError ; _clore ne lève jamais."""
+    import subprocess
+    from sas_banc import passage
+
+    class P:
+        stdin = stdout = stderr = None
+        returncode = 0
+
+        def kill(self):
+            raise PermissionError(1, "Operation not permitted")
+
+        def wait(self, timeout=None):
+            raise subprocess.TimeoutExpired("sudo", timeout)
+
+    passage._clore(P())
+    passage._signaler(P())
