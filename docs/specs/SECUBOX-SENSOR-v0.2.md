@@ -42,6 +42,11 @@ SecuBox, couleurs d'état discrètes (vert, bleu, orange), pages indépendantes 
 vertical, peu de JavaScript et faible consommation de ressources. La planche sombre et dense reste au plus un support
 de présentation, jamais la référence de l'interface LuCI principale.
 
+Fichiers : **référence** `secubox-sensor/reference-ui-claire.png` (tableau de bord clair, navigation latérale) ;
+présentation seulement : `secubox-sensor/planche-presentation-v0.1.png`, `secubox-sensor/planche-sombre-tableau-de-bord.png`.
+
+![Référence UI claire](secubox-sensor/reference-ui-claire.png)
+
 ## 4. Navigation WebUI (capteur)
 
 1. Tableau de bord 2. Découverte SBX Smesh 3. Flux et Capture 4. Réseau et Équipements 5. Connexion GK1
@@ -155,6 +160,7 @@ SBX Smesh découvre.** La génération des paquets appartient à SecuBox Lab, pa
 
 - `AGENTS.md` interdit `uci`/LuCI pour SecuBox-DEB ; ici la cible est un routeur OpenWrt, où UCI et LuCI sont natifs.
   Exception à inscrire explicitement, limitée au paquet capteur côté OpenWrt.
-- « Deuxième mockup clair » : référence à fixer dans le dépôt (image ou lien) pour qu'elle soit vérifiable.
+- Les maquettes montrent un GL.iNet Brume **GL-MV1000W** sous **OpenWrt 19.07.8** : SoC Marvell Armada 3720 (comme
+  l'ESPRESSObin), aarch64_cortex-a53, opkg/`.ipk` + usign. À confirmer sur le routeur réel à l'audit.
 - Format et signature côté OpenWrt (opkg `.ipk` + usign, ou `apk` selon la version du firmware GL.iNet) : à établir à
   l'audit, par modèle.
