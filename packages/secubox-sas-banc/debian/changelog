@@ -1,3 +1,11 @@
+secubox-sas-banc (0.11.2-1~trixie1) trixie; urgency=medium
+
+  * Clone : /dev/shm et /run inscriptibles (tmpfs 16 Mo, nosuid, nodev), comme sur un vrai équipement ;
+    « wget -O /dev/shm/pkgd.armv4l » échouait (can t open), terrain gk6 09/12 (ref #4574, ref #4617)
+  * Relevé de fin de passage : /tmp, /dev/shm et /run, sous leur vrai chemin
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:56:54 +0100
+
 secubox-sas-banc (0.11.1-1~trixie1) trixie; urgency=medium
 
   * Puits : un GET HTTP reçu sur un port haut (wget http://<ip>:8085/pkgd.armv4l) est remis au relais et au

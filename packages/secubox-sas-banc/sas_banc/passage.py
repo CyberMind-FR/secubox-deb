@@ -231,7 +231,7 @@ def _relever_tmpfs(clone: Clone, garder: dict | None = None, compte: str = "invi
     minuteur.start()
     try:
         return tmpfs_depuis_tar(_Borne(p.stdout, MAX_TAR), exclure=frozenset({"/tmp/banc", DANS_CLONE}), garder=garder,
-                                prefixe=rj.REP + "/", textes=textes, elfs=elfs, traces=traces)
+                                prefixe=rj.REP + "/", textes=textes, elfs=elfs, traces=traces, racine=True)
     finally:
         minuteur.cancel()
         _clore(p)

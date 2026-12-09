@@ -193,7 +193,7 @@ case "$verbe" in
     qui=${2:-invite}
     compte_ok "$qui" || usage
     clone_ok "$1"
-    attacher "$1" "$qui" /bin/busybox tar -cf - -C /tmp .
+    attacher "$1" "$qui" /bin/busybox tar -cf - -C / tmp dev/shm run
     ;;
   couche-haute)
     [ $# -eq 1 ] && nom_ok "$1" || usage

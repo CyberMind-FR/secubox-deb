@@ -89,7 +89,7 @@ def test_ctl_compte_strict(tmp_path):
     a = _ctl(tmp_path, "tuer", NOM, "racine").stdout.splitlines()
     assert "-u" not in a and a[-4:] == ["/bin/busybox", "kill", "-9", "-1"]
     a = _ctl(tmp_path, "relever", NOM, "racine").stdout.splitlines()
-    assert "-u" not in a and a[-7:] == ["/bin/busybox", "tar", "-cf", "-", "-C", "/tmp", "."]
+    assert "-u" not in a and a[-9:] == ["/bin/busybox", "tar", "-cf", "-", "-C", "/", "tmp", "dev/shm", "run"]
     a = _ctl(tmp_path, "relever", NOM).stdout.splitlines()
     assert a[a.index("-u") + 1] == "1000"
 
@@ -203,3 +203,19 @@ def test_page_badge_racine_traduit():
     for langue in ("en-US", "de-DE", "es-ES", "it-IT"):
         d = json.loads((PKG / f"www/sas-banc/i18n/{langue}.json").read_text(encoding="utf-8"))
         assert d.get("banc.i.racine") and d.get("banc.i.racine.titre"), langue
+
+
+def test_releve_dev_shm_et_run_chemins_reels():
+    """0.11.2 : /dev/shm et /run du clone relevés avec /tmp, sous leur vrai chemin ; rien d'autre."""
+    import io
+    import tarfile
+    from sas_banc.diff import tmpfs_depuis_tar
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w") as tar:
+        for nom, x in (("tmp/a", b"1"), ("dev/shm/pkgd.armv4l", b"\x7fELF"), ("run/pkgd.mips", b"2"), ("etc/passwd", b"r")):
+            i = tarfile.TarInfo(nom)
+            i.size = len(x)
+            tar.addfile(i, io.BytesIO(x))
+    b.seek(0)
+    chemins = sorted(f["chemin"] for f in tmpfs_depuis_tar(b, racine=True))
+    assert chemins == ["/dev/shm/pkgd.armv4l", "/run/pkgd.mips", "/tmp/a"]
