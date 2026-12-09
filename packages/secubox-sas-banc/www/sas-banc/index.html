@@ -79,6 +79,7 @@
   .etapes{display:grid;gap:2px;max-height:330px;overflow:auto}
   .etape{display:grid;grid-template-columns:2.4em minmax(0,1fr) 5.2em;gap:6px;padding:3px 6px;border-radius:6px;font-size:.82rem;color:var(--faible);cursor:pointer}
   .etape.fait{color:var(--doux)} .etape.cour{background:rgba(255,159,28,.14);color:#ffd9a0} .etape span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sep-session{font-size:.74rem;color:var(--cyan);border-top:1px dashed rgba(41,182,246,.5);margin-top:6px;padding:4px 6px 2px}
   .etape .code{text-align:right} .etape .code.ko{color:var(--rouge)}
   .sous-t{color:var(--doux);font-size:.8rem;display:flex;justify-content:space-between;gap:8px}
   pre{margin:0;background:#030713;border:1px solid var(--trait);border-radius:8px;padding:8px 10px;font-family:ui-monospace,"IBM Plex Mono",Menlo,monospace;font-size:.78rem;line-height:1.5;white-space:pre-wrap;word-break:break-all;overflow:auto}
@@ -315,7 +316,8 @@
     if(!p.fin)return [T("banc.i.inconnue","issue inconnue"),''];
     return [T("banc.i.muet","muet"),''];}
   function titrePassage(p){
-    if(p.type==='session')return T("banc.titre.session","Session {decor} — {n} étapes",{decor:p.decor||p.arch||'?',n:nb(p.etapes)});
+    if(p.type==='session')return T("banc.titre.session","Session {decor} — {n} étapes",{decor:p.decor||p.arch||'?',n:nb(p.etapes)})+
+      (p.sessions>1?T("banc.titre.chaine"," · chaîne de {k} sessions",{k:p.sessions}):'');
     return T("banc.titre.echantillon","Échantillon {arch} — {sha}…",{arch:p.arch||'?',sha:String(p.sha256||'').slice(0,12)});}
   function liste(){
     var l=vide(el('liste')),L=(ETAT.liste||[]).slice();
@@ -352,7 +354,10 @@
     var E=etapesCourantes(),fr=vide(el('frise')),li=vide(el('etapes')),cour=ETAT.direct?Math.max(0,reperes(ETAT.st.texte).max-1):ETAT.etape;
     if(!ETAT.direct&&cour>=E.length)cour=ETAT.etape=Math.max(0,E.length-1);
     el('nEtapes').textContent=E.length?T("banc.l.n_etapes","{n} étapes",{n:nb(E.length)}):'';
-    E.forEach(function(e,i){var k=i<cour?'fait':i===cour?'cour':'';if(e.code!=null&&e.code!==0&&i<=cour)k+=' err';
+    var pS=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0]||{},debuts=pS.debuts||[];
+    E.forEach(function(e,i){var rang=debuts.indexOf(e.n);
+      if(rang>=0)li.appendChild(h('div','sep-session',T("banc.l.session_suivante","Session {k} de la chaîne — nouvelle connexion",{k:rang+2})));
+      var k=i<cour?'fait':i===cour?'cour':'';if(e.code!=null&&e.code!==0&&i<=cour)k+=' err';
       var b=h('button',k);b.type='button';b.setAttribute('aria-label',T("banc.l.etape","Étape {n}",{n:e.n}));b.title=e.commande||'';
       b.addEventListener('click',function(){if(ETAT.direct)return;arreter();ETAT.etape=i;rendreLecteur();});fr.appendChild(b);
       var r=h('div','etape '+(i<cour?'fait':i===cour?'cour':''));r.title=e.commande||'';

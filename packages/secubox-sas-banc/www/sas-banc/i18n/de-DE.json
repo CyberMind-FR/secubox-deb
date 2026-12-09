@@ -142,6 +142,8 @@
  "banc.titre.echantillon": "Probe {arch} — {sha}…",
  "banc.titre.noeud": "Analyselabor — Prüfstand {noeud}",
  "banc.titre.session": "Sitzung {decor} — {n} Schritte",
+ "banc.titre.chaine": " · Kette aus {k} Sitzungen",
+ "banc.l.session_suivante": "Sitzung {k} der Kette — neue Verbindung",
  "banc.titre_page": "SecuBox — Analyselabor",
  "banc.type.echantillon": "Probe",
  "banc.type.session": "Sitzung",

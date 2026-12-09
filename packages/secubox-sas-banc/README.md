@@ -320,7 +320,7 @@ qui citent, en mot entier, un chemin absolu qu'elle a écrit (`-O`, `-o`, `-l`, 
 capturées après elle et dans les 6 h, 3 sessions au plus (`sas_banc/chaine.py`). Rattachement par preuve dans les
 commandes, jamais par adresse. La chaîne est rejouée dans le même clone jetable (durée maximale 120 s), chaque
 nouvelle connexion repart du répertoire d'accueil ; un seul passage, `rapport["rejeu"]["chaine"]` et `["debuts"]`,
-rapport renvoyé pour chaque session. Une candidate non servie ou illisible passe seule plus tard.
+rapport renvoyé pour chaque session. Une candidate non servie ou illisible passe seule plus tard. La liste `GET /passages` porte `sessions` (nombre) et `debuts` (étapes où commence chaque session suivante, 3 au plus), jamais les identifiants (0.11.3).
 
 ## Compte racine, persistance, traces par charge (0.9.0)
 

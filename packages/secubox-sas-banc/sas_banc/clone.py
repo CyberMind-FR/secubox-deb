@@ -65,6 +65,9 @@ MOTIF_NOM = re.compile(r"banc-[0-9]{14}-[0-9a-f]{8}")
 MOTIF_VETH = re.compile(r"veth[A-Za-z0-9]{1,11}")
 
 
+RE_ARG = re.compile(r"[A-Za-z0-9_.-]{1,32}")  # argument d'une relance (0.11.3), un seul mot
+
+
 class ErreurBanc(RuntimeError):
     """Échec d'une étape du banc ; `raison` est un code court (audit)."""
 
@@ -158,7 +161,12 @@ class Clone:
         """Échantillon sous qemu-<arch>-static -strace, sous le compte choisi (invite = uid 1000, racine = root DU
         CLONE, #4574 0.9.0) ; strace sur la sortie d'erreur. Compte TOUJOURS passé explicitement au ctl."""
         fichier = verifier_fichier(kw.pop("fichier", "x"))
+        arg = kw.pop("arg", None)
         extra = [] if fichier == "x" else [fichier]
+        if arg is not None:
+            if fichier == "x" or not RE_ARG.fullmatch(arg):
+                raise ErreurBanc("argument_invalide")
+            extra.append(arg)
         return ctl_flux("executer", self.nom, arch, verifier_compte(compte), *extra, **kw)
 
     def tuer(self, compte: str = "invite", **kw) -> subprocess.Popen:
