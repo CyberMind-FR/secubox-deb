@@ -136,7 +136,7 @@
     <label id="lNoms"><span data-i18n="dmz.f.noms">Nom(s) DNS</span><input id="aNoms" placeholder="site.example, www.site.example" autocapitalize="off" spellcheck="false"></label>
     <label id="lProto"><span data-i18n="dmz.f.proto">Protocole du port source</span><select id="aProto"><option value="https" data-i18n="dmz.f.proto.https">HTTPS (TLS 1.3, tri par SNI)</option><option value="http" data-i18n="dmz.f.proto.http">HTTP (tri par Host)</option></select></label>
     <label id="lPortSrc"><span data-i18n="dmz.f.port_source">Port source</span><input id="aPortSrc" placeholder="443" inputmode="numeric"></label>
-    <label id="lCible"><span data-i18n="dmz.f.cible">Cible</span><input id="aCible" placeholder="https://10.0.0.10:443" autocapitalize="off" spellcheck="false"></label>
+    <label id="lCible"><span data-i18n="dmz.f.cible">Cible</span><input id="aCible" placeholder="https://10.0.0.10:443/chemin/" autocapitalize="off" spellcheck="false"></label>
     <fieldset id="lPortee" style="border:0;padding:0;margin:0"><legend data-i18n="dmz.f.portee">Portée du vhost</legend>
       <label><input type="checkbox" id="aPWan" checked style="min-height:0"> <span data-i18n="dmz.portee.wan">WAN (Internet)</span></label>
       <label><input type="checkbox" id="aPLan" style="min-height:0"> <span data-i18n="dmz.portee.lan">LAN (réseau du site)</span></label>
@@ -212,6 +212,9 @@
 </div>
 </main>
 <script>
+// Cible d'une redirection par nom (#4623) : chemin facultatif, jamais « // », « . », « .. », requête ni fragment.
+function cibleValide(c){var m=/^https?:\/\/[0-9.]{7,15}(:[0-9]{1,5})?(\/[A-Za-z0-9._~\/-]{0,128})?$/.exec(c);if(!m)return false;var ch=m[2]||"";return ch.indexOf("//")<0&&!ch.split("/").some(function(x){return x==="."||x==="..";});}
+
 (function(){
   'use strict';
   var Q=new URLSearchParams(location.search),DEMO=Q.has('demo'),EMB=Q.has('embed'),API='/api/v1/dmz/';
@@ -492,7 +495,7 @@
     var type=el('aType').value;
     if(type==='nom'){var noms=el('aNoms').value.toLowerCase().split(/[ ,;]+/).filter(Boolean),proto=el('aProto').value,ps=el('aPortSrc').value.trim(),cible=el('aCible').value.trim();
       if(!noms.length||noms.some(function(n){return !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(n);})){erreur(T("dmz.err.noms","Nom(s) DNS invalide(s)."));return;}
-      if(!/^https?:\/\/[0-9.]{7,15}(:[0-9]{1,5})?\/?$/.test(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port]."));return;}
+      if(!cibleValide(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port][/chemin]."));return;}
       var port=ps?Number(ps):(proto==='https'?443:80);if(!(port>=1&&port<=65535&&Math.floor(port)===port)){erreur(T("dmz.err.port_source","Port source invalide."));return;}
       var cn={geste:'ajouter',id:el('aId').value.trim(),type:'nom',noms:noms,protocole:proto,port:port,cible:cible,description:el('aDesc').value.trim()};
       if(/^https:/.test(cible))cn.verifier_certificat=el('aVerif').checked;
@@ -524,7 +527,7 @@
     var c={geste:'editer',id:r.id,description:el('eDesc').value.trim()};
     if(r.type==='nom'){var noms=el('eNoms').value.toLowerCase().split(/[ ,;]+/).filter(Boolean),proto=el('eProto').value,ps=el('ePortSrc').value.trim(),cible=el('eCible').value.trim();
       if(!noms.length||noms.some(function(n){return !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(n);})){erreur(T("dmz.err.noms","Nom(s) DNS invalide(s)."));return;}
-      if(!/^https?:\/\/[0-9.]{7,15}(:[0-9]{1,5})?\/?$/.test(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port]."));return;}
+      if(!cibleValide(cible)){erreur(T("dmz.err.cible","Cible attendue : http(s)://adresse[:port][/chemin]."));return;}
       var port=ps?Number(ps):(proto==='https'?443:80);if(!portOk(port)){erreur(T("dmz.err.port_source","Port source invalide."));return;}
       c.noms=noms;c.protocole=proto;c.port=port;c.cible=cible;if(/^https:/.test(cible))c.verifier_certificat=el('eVerif').checked;}
     else{var dest=el('eDest').value.trim();if(!dest){erreur(T("dmz.err.dest","Destination requise."));return;}c.destination=dest;

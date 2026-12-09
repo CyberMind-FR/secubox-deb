@@ -52,6 +52,13 @@ actif = true
 
 - Le nom trie (Host en HTTP, SNI en TLS) ; nom inconnu sur ce port : 403, ou poignée TLS refusée (`strict-sni`).
   Jamais de cible par défaut. En TLS, SNI et Host doivent être identiques (sinon 421).
+- Chemin facultatif dans la cible (#4623) : `cible = "https://10.6.2.41:443/kforum/"`. Seule la racine `/` du nom
+  est redirigée (302, `Location: /kforum/`) ; tout autre chemin passe tel quel à l'amont, sous le même Host.
+  Caractères admis `A-Z a-z 0-9 . _ ~ / -` (128 au plus) ; `..`, segment `.`, `//`, requête et fragment refusés ;
+  un `/` final seul vaut « sans chemin ». Cible normalisée `schéma://ip:port/chemin` (`chemin` dans le relevé).
+  80/443 : `secubox-dmzctl` écrit `/etc/haproxy/racines-dmz.map` (`nom chemin`, absente sans chemin), lue par
+  `haproxyctl generate` dans le frontal HTTPS (secubox-haproxy ≥ 1.14.14) ; port dédié : règle dans `dmz-noms-<port>`.
+  Audit `dmz_racines_modifiees`.
 - 80/443 : frontaux principaux de HAProxy (vhost, garde publique `hotes-dmz.lst`). Autre port : frontal dédié
   `dmz-noms-<port>` dans `cfg.d/40-secubox-dmz.cfg` (TLS 1.3, certificats des seuls noms de ce port), ouvert dans
   nftables (`dmz_entree`, interface WAN seulement) une fois au moins un certificat obtenu.

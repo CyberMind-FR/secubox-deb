@@ -63,6 +63,8 @@ AUDIT = _p("/var/log/secubox/audit.log")
 NFT_FICHIER = _p("/etc/nftables.d/secubox-dmz.nft")
 NFT_BASE = _p("/etc/nftables.conf")
 HOTES_DMZ = _p("/etc/haproxy/hotes-dmz.lst")
+# Nom servi → chemin de sa racine (#4623) : « / » de ce nom est redirigé (302) vers ce chemin par haproxyctl.
+RACINES_DMZ = _p("/etc/haproxy/racines-dmz.map")
 PASSERELLES_DMZ = _p("/etc/haproxy/passerelles-dmz.lst")
 CFGD = _p("/etc/haproxy/cfg.d/40-secubox-dmz.cfg")
 ROUTES = _p("/etc/secubox/waf/haproxy-routes.json")
@@ -93,7 +95,7 @@ ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 # Ports source d'une redirection par nom : jamais un port d'un autre service de la box (sas telnet 23, courrier et
 # leurres de messagerie, onion, ACME, WAF…), même si aucune redirection dnat ne le prend aujourd'hui (#4495).
 PORTS_OCCUPES_NOM = {21, 23, 25, 110, 143, 465, 587, 993, 995, 4190, 8080, 8880, 9180, 9443}
-CIBLE_RE = re.compile(r"^(https?)://([0-9.]{7,15})(?::([0-9]{1,5}))?/?$")
+CIBLE_RE = re.compile(r"^(https?)://([0-9.]{7,15})(?::([0-9]{1,5}))?(/[A-Za-z0-9._~/-]{0,128})?$")
 NOMS_MAX = 20
 RETENTE_REFUS_S = 6 * 3600   # un nom refusé (DNS, plafond, sonde) n'est réexaminé qu'après ce délai
 
@@ -199,13 +201,22 @@ def _entier(d: dict, cle: str, defaut: int, ou: str, mini: int, maxi: int) -> in
     return v
 
 
-def _cible(valeur, ou: str) -> tuple[str, str, int]:
-    """« https://10.6.2.41:8443 » → (schéma, ip, port) ; port par défaut 443/80."""
+def _cible(valeur, ou: str) -> tuple[str, str, int, str]:
+    """« https://10.6.2.41:8443/kforum/ » → (schéma, ip, port, chemin) ; port par défaut 443/80 ; chemin "" si absent
+    ou réduit à « / » (#4623). Jamais de « .. », de segment « . », de « // », de requête ni de fragment."""
     m = CIBLE_RE.fullmatch(str(valeur))
-    if not m:
-        raise Erreur(f"{ou} : attendu http://ip[:port] ou https://ip[:port] (« {str(valeur)[:80]} »)")
+    chemin = (m.group(4) or "") if m else ""
+    if not m or "//" in chemin or any(seg in (".", "..") for seg in chemin.split("/")):
+        raise Erreur(f"{ou} : attendu http(s)://ip[:port][/chemin] (« {str(valeur)[:80]} »)")
+    if chemin == "/":
+        chemin = ""
     port = int(m.group(3)) if m.group(3) else (443 if m.group(1) == "https" else 80)
-    return m.group(1), _ipv4(m.group(2), ou), _port(port, ou, False)
+    return m.group(1), _ipv4(m.group(2), ou), _port(port, ou, False), chemin
+
+
+def cible_texte(c: tuple) -> str:
+    """Forme normalisée d'une cible : schéma://ip:port[/chemin]."""
+    return f"{c[0]}://{c[1]}:{c[2]}{c[3]}"
 
 
 def nom_valide(nom: str) -> bool:
@@ -393,7 +404,8 @@ def charger_reglage(chemin: Path = CONF) -> dict:
             r["portee"] = _portee(e.get("portee", PORTEE_DEFAUT), ou)
             r["tls_amont"] = cible[0] == "https"
             r["port_destination"] = cible[2]
-            r["cible"] = f"{cible[0]}://{cible[1]}:{cible[2]}"
+            r["cible"] = cible_texte(cible)
+            r["chemin"] = cible[3]
             r["verifier_certificat"] = _bool(e, "verifier_certificat", r["tls_amont"], ou)
             if not r["tls_amont"] and r["verifier_certificat"]:
                 raise Erreur(f"{ou} : verifier_certificat = true n'a de sens qu'avec une cible https")
@@ -496,8 +508,10 @@ def ports_noms_effectifs(reglage: dict, etat: dict) -> dict[int, dict]:
             continue
         if r["protocole"] == "https" and not certificat_present(nom):
             continue
-        g = out.setdefault(r["port"], {"protocole": r["protocole"], "noms": [], "noms_wan": []})
+        g = out.setdefault(r["port"], {"protocole": r["protocole"], "noms": [], "noms_wan": [], "racines": []})
         g["noms"].append(nom)
+        if r.get("chemin"):
+            g["racines"].append((nom, r["chemin"]))
         if est_wan(r):
             g["noms_wan"].append(nom)
     return out
@@ -761,6 +775,10 @@ def rendu_cfgd(reglage: dict, etat: dict | None = None) -> str:
         if https:
             # Nom TLS (SNI) et nom HTTP (Host) identiques : pas de « domain fronting » d'un nom vers un autre.
             L.append("    http-request deny deny_status 421 unless { ssl_fc_sni,lower,strcmp(txn.dmz_hote) eq 0 }")
+        # Racine d'un nom dont la cible porte un chemin (#4623) : « / » → chemin (302), le reste passe tel quel.
+        for n, chemin in g["racines"]:
+            L.append(f"    http-request redirect location {chemin} code 302 if {{ path / }} "
+                     f"{{ var(txn.dmz_hote) -m str {n} }}")
         L += [
             f"    http-request set-header X-Forwarded-Proto {'https' if https else 'http'}",
             f"    http-request set-header X-Forwarded-Port {port}",
@@ -1004,6 +1022,30 @@ def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
         audit("dmz_garde_modifiee", ajoutes=sorted(nouveaux - anciens), retires=sorted(anciens - nouveaux),
               noms_propres=propres)
     ecrire_atomique(PASSERELLES_DMZ, (reglage["passerelle"] + "\n") if reglage["passerelle"] else "")
+    ecrire_racines(reglage, etat)
+
+
+def racines_contenu(reglage: dict, etat: dict) -> str:
+    """Lignes « nom chemin » des noms servis (entrée active) dont la cible porte un chemin (#4623)."""
+    return "".join(f"{n} {r['chemin']}\n" for n, r in sorted(servis_effectifs(reglage, etat).items())
+                   if r["type"] == "nom" and r.get("chemin"))
+
+
+def ecrire_racines(reglage: dict, etat: dict) -> None:
+    """racines-dmz.map : écrit seulement s'il change ; absent quand aucun chemin (frontal HAProxy inchangé). Lu par
+    haproxyctl generate, toujours relancé après les listes de garde."""
+    contenu = racines_contenu(reglage, etat)
+    try:
+        avant = RACINES_DMZ.read_text(encoding="utf-8")
+    except OSError:
+        avant = None
+    if avant == contenu or (avant is None and not contenu):
+        return
+    if contenu:
+        ecrire_atomique(RACINES_DMZ, contenu)
+    else:
+        RACINES_DMZ.unlink(missing_ok=True)
+    audit("dmz_racines_modifiees", racines=[ligne.split(" ", 1) for ligne in contenu.splitlines()])
 
 
 # ───────────────────────────────── postfix ─────────────────────────────────
@@ -1153,6 +1195,9 @@ def cmd_retirer(reglage: dict | None = None, etat: dict | None = None) -> int:
     # La garde publique RESTE, vide : une box qui a été en DMZ ne rouvre jamais son administration à Internet.
     if HOTES_DMZ.exists():
         ecrire_atomique(HOTES_DMZ, "")
+    if RACINES_DMZ.exists():
+        RACINES_DMZ.unlink()   # plus aucune racine redirigée : le frontal redevient celui d'origine
+        audit("dmz_racines_modifiees", racines=[])
     postfix_rendre(etat)
     if MAILLAGE_SERVICES.exists():
         MAILLAGE_SERVICES.unlink()   # plus aucun service déclaré aux pairs une fois la DMZ retirée
@@ -1559,7 +1604,7 @@ def cmd_releve() -> int:
                                                           "noms": []})
         for n in noms:
             g["noms"].append({"nom": n, "redirection": r["id"], "actif": r["actif"], "portee": portee_de(r),
-                              "cible": r.get("cible") or f"{'https' if r['tls_amont'] else 'http'}://"
+                              "chemin": r.get("chemin", ""), "cible": r.get("cible") or f"{'https' if r['tls_amont'] else 'http'}://"
                                                           f"{r['destination']}:{r['port_destination']}"})
     ip_pub = (etat.get("ip_publique") or {}).get("ip") if isinstance(etat.get("ip_publique"), dict) else None
     print(json.dumps({
@@ -1701,8 +1746,9 @@ def editer_redirection(texte: str, geste: dict) -> tuple[str, dict, dict]:
             pose["port"] = 443 if proto == "https" else 80      # port par défaut de l'ancien protocole : suit le nouveau
         sch = _cible(courant.get("cible", ""), "cible")[0]
         if "cible" in geste:
-            sch, ip, pd = _cible(geste["cible"], "cible")
-            pose["cible"] = f"{sch}://{ip}:{pd}"
+            c = _cible(geste["cible"], "cible")
+            sch = c[0]
+            pose["cible"] = cible_texte(c)
         if "verifier_certificat" in geste:
             if not isinstance(geste["verifier_certificat"], bool):
                 raise Erreur("verifier_certificat : true ou false")
@@ -1781,13 +1827,14 @@ def appliquer_geste(texte: str, geste: dict) -> str:
             proto = geste.get("protocole", "https")
             if proto not in ("http", "https"):
                 raise Erreur("protocole : http ou https")
-            sch, ip, pd = _cible(geste.get("cible", ""), "cible")
+            c = _cible(geste.get("cible", ""), "cible")
+            sch = c[0]
             port = _port(geste.get("port", 443 if proto == "https" else 80), "port")
             if "portee" in geste:
                 bloc.append("portee = [" + ", ".join(_toml_chaine(x) for x in _portee(geste["portee"], "geste")) + "]")
             bloc += ["noms = [" + ", ".join(_toml_chaine(n.lower()) for n in noms) + "]",
                      f"protocole = {_toml_chaine(proto)}", f"port = {port}",
-                     f"cible = {_toml_chaine(f'{sch}://{ip}:{pd}')}"]
+                     f"cible = {_toml_chaine(cible_texte(c))}"]
             if sch == "https":
                 vc = geste.get("verifier_certificat", True)
                 if not isinstance(vc, bool):

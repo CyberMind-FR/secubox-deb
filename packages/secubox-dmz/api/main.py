@@ -49,7 +49,8 @@ ECHANTILLONS_MAX = 320          # ~26 h à un échantillon par 5 min
 ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 ID_RE = r"^[a-z0-9][a-z0-9-]{0,39}$"
 NOM_RE = r"^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$"
-CIBLE_RE = r"^https?://[0-9.]{7,15}(:[0-9]{1,5})?/?$"
+# Chemin facultatif (#4623) ; « .. », « // », segment « . » refusés par le ctl (validation complète).
+CIBLE_RE = r"^https?://[0-9.]{7,15}(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]{0,128})?$"
 IPV4_RE = r"^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$"
 
 _reveil = threading.Event()
@@ -220,7 +221,7 @@ class Geste(BaseModel):
     port: int | None = Field(default=None, ge=1, le=65535)
     port_destination: int | None = Field(default=None, ge=1, le=65535)
     ports: list[int] | None = Field(default=None, min_length=1, max_length=16)
-    # Redirection par nom (#4495) : noms DNS → cible http(s)://ip[:port] sur un port source (validé en entier par le ctl).
+    # Redirection par nom (#4495) : noms DNS → cible http(s)://ip[:port][/chemin] sur un port source (validé en entier par le ctl).
     noms: list[Annotated[str, Field(pattern=NOM_RE, min_length=4, max_length=253)]] | None = Field(default=None, min_length=1,
                                                                                     max_length=20)
     protocole: Literal["http", "https"] | None = None

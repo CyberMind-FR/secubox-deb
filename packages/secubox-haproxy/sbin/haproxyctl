@@ -1062,6 +1062,9 @@ PY
 # la source des demandes de certificat a la demande (secubox-dmzctl domaines). Le defi ACME passe toujours (http-in).
 HOTES_DMZ="$CONFIG_DIR/hotes-dmz.lst"
 PASSERELLES_DMZ="$CONFIG_DIR/passerelles-dmz.lst"   # adresse(s) du routeur, une par ligne (#4484)
+# #4623 : « nom chemin » par ligne (secubox-dmzctl) : la racine « / » de ce nom est redirigee (302) vers le chemin,
+# tout autre chemin passe tel quel. Absent ou vide = aucune ligne de plus.
+RACINES_DMZ="$CONFIG_DIR/racines-dmz.map"
 _lignes_garde_dmz() {   # _lignes_garde_dmz <exception ACME, ex. « !is_acme_challenge » ou vide>
     printf '    # Garde publique de la DMZ (#4484) : hors LAN et maillage, seuls les noms de %s.\n' "$HOTES_DMZ"
     printf '    acl dmz_src_privee src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 fe80::/10\n'
@@ -1085,6 +1088,12 @@ cmd_generate() {
         # Saut de ligne EN TETE : sans fichier, la cfg reste identique a l'octet pres.
         _garde_dmz_http=$'\n'"$(_lignes_garde_dmz ' !is_acme_challenge')"
         _garde_dmz_https=$'\n'"$(_lignes_garde_dmz '')"
+    fi
+    # #4623 : HTTPS seulement (sur 80, le defi ACME et la bascule vers https restent intouches).
+    local _racines_dmz_https=""
+    if [ -s "$RACINES_DMZ" ]; then
+        _racines_dmz_https=$'\n'"    # Racine des noms DMZ dont la cible porte un chemin (#4623)."
+        _racines_dmz_https+=$'\n'"    http-request redirect location %[req.hdr(host),field(1,:),lower,map($RACINES_DMZ)] code 302 if { path / } { req.hdr(host),field(1,:),lower,map($RACINES_DMZ) -m found }"
     fi
 
     # #4244 : hotes amont exclus de l'administration par adresse IP / nom local.
@@ -1353,7 +1362,7 @@ ${effacer_verdicts}
     # cookies Secure sur une connexion en clair.
     http-request set-header X-Forwarded-Proto https
     # Nom .onion hors de Tor : refuse, comme sur http-in (#3112).
-    http-request deny deny_status 404 if { req.hdr(host),field(1,:) -m end -i .onion } !{ src 127.0.0.0/8 ::1 }${_garde_dmz_https}
+    http-request deny deny_status 404 if { req.hdr(host),field(1,:) -m end -i .onion } !{ src 127.0.0.0/8 ::1 }${_garde_dmz_https}${_racines_dmz_https}
 EOF
 
     if webui_regex=$(_fetch_webui_regex); then
