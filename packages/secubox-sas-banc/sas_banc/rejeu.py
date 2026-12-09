@@ -25,6 +25,7 @@ COMMANDE_MAX = 16 << 10
 SESSION_MAX = 8 << 20
 REP = "/tmp/.rejeu"
 # Lignes de qemu -strace mêlées à la sortie d'erreur de l'étape (« PID appel(…) », « = retour ») : séparées.
+_ECRITURE = re.compile(r"^\d+ write\([12],0x[0-9a-f]+,\d+\)(.*)$")  # 0.11.3 : sortie collée à l'appel tracé
 _STRACE = re.compile(r"^(\d+ [a-z_0-9]+\(.*| = .*|(\d+ )?--- .*|(\d+ )?\+\+\+ .*)$")
 
 
@@ -32,7 +33,12 @@ def separer_strace(texte: str) -> tuple[str, int]:
     """(sortie sans les lignes de strace, nombre de lignes de strace retirées)."""
     garde, n = [], 0
     for ligne in texte.splitlines(keepends=True):
-        if _STRACE.match(ligne.rstrip("\n")):
+        m = _ECRITURE.match(ligne.rstrip("\n"))
+        reste = re.sub(r"\s=\s-?\d+(?:\s.*)?$", "", m.group(1)) if m else ""
+        if m and reste:  # qemu -strace : « 5 write(1,0x…,60) » puis les octets écrits, sur la même ligne
+            n += 1
+            garde.append(reste + ("\n" if ligne.endswith("\n") else ""))
+        elif _STRACE.match(ligne.rstrip("\n")):
             n += 1
         else:
             garde.append(ligne)

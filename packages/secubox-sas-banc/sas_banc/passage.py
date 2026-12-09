@@ -155,11 +155,13 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
 
 
 def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = "invite", fichier: str = "x",
-              strace: Path | None = None, sortie: Path | None = None) -> dict:
+              strace: Path | None = None, sortie: Path | None = None, arg: str | None = None) -> dict:
     etat = {"octets": 0, "tronque": False}
     strace = strace or dossier / "strace.txt"
     sortie = sortie or dossier / "sortie.txt"
     kw = {"fichier": fichier} if fichier != "x" else {}
+    if arg:
+        kw["arg"] = arg
     p = clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
     t = threading.Thread(target=_drainer_borne, args=(p.stderr, strace, MAX_STRACE, etat),
                          daemon=True)
@@ -425,7 +427,24 @@ def choisir_relances(elfs: dict, deja: set[str]) -> list[tuple[str, str, bytes]]
     return out
 
 
-def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: str) -> list[dict]:
+def argument_session(chemin: str, commandes: list[str]) -> str | None:
+    """Argument que la session passait à cette charge (0.11.3) : « ./pkgd.armv4l TelnetAxisV2 » → TelnetAxisV2.
+    Nom de fichier en mot entier, suivi d'un seul mot [A-Za-z0-9_.-]{1,32} ; première occurrence. Sinon None :
+    relancée sans argument, la charge répondait « No instructions given. » (terrain gk6 09/12)."""
+    nom = re.escape(chemin.rsplit("/", 1)[-1])
+    # Lancement seulement : « ./nom », « /chemin/nom » ou « nom » en tête de commande (début, ;, &&, ||, (, |) ;
+    # jamais l'argument d'un cp/mv/rm/chmod/wget (revue 0.11.3).
+    motif = re.compile(r"(?:(?:^|[;&|(]\s*)(?:\./|/[^\s;&|()]*/)?|(?<=\s)(?:\./|/[^\s;&|()]*/))" + nom
+                       + r"\s+([A-Za-z0-9_.-]{1,32})(?=$|[\s;&|)>])")
+    for c in commandes:
+        m = motif.search(c)
+        if m:
+            return m.group(1)
+    return None
+
+
+def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: str,
+              commandes: list[str] | None = None) -> list[dict]:
     """Rejoue chaque copie choisie dans le MÊME clone (même puits, capture toujours ouverte), trace en
     relances/<n>.txt ; les sections produites portent genre « relance » et le chemin d'origine."""
     out = []
@@ -438,8 +457,11 @@ def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: s
         res: dict = {"chemin": chemin, "arch": a, "sha256": sha, "taille": len(b), "fichier": f"relances/{i}.txt"}
         try:
             _copier(clone, b, f)
+            arg = argument_session(chemin, commandes or [])
+            if arg:
+                res["argument"] = arg
             r = _executer(clone, a, DUREE_RELANCE, dossier, compte, f, dossier / "relances" / f"{i}.txt",
-                          dossier / "relances" / f"{i}.sortie")
+                          dossier / "relances" / f"{i}.sortie", arg=arg)
             res.update({"code_sortie": r["code_sortie"], "echeance": r["echeance"], "strace": r["strace"]})
             texte = (dossier / "relances" / f"{i}.txt").read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
             secs = tr.sections(texte, {}, {})
@@ -507,7 +529,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         # 0.9.2 : copies ELF déposées (déballées, souvent natives donc jamais tracées) rejouées sous qemu -strace.
         deja = {rapport["sha256"]} | {s["sha256"] for s in rapport["executions"]
                                       if s.get("sha256") and s.get("trace") == "qemu"}
-        rapport["relances"] = _relancer(clone, dossier, elfs, deja, compte)
+        rapport["relances"] = _relancer(clone, dossier, elfs, deja, compte,
+                                        [x["commande"] for x in info["commandes"]] if info is not None else None)
         if rapport["relances"]:
             avant = {f["chemin"] for f in tmpfs}
             t2: list = []

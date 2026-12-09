@@ -142,6 +142,8 @@
  "banc.titre.echantillon": "Sample {arch} — {sha}…",
  "banc.titre.noeud": "Analysis lab — {noeud} test bench",
  "banc.titre.session": "Session {decor} — {n} steps",
+ "banc.titre.chaine": " · chain of {k} sessions",
+ "banc.l.session_suivante": "Session {k} of the chain — new connection",
  "banc.titre_page": "SecuBox — Analysis lab",
  "banc.type.echantillon": "sample",
  "banc.type.session": "session",

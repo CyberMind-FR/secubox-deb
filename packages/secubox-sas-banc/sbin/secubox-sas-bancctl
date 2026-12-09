@@ -157,17 +157,31 @@ case "$verbe" in
     fi
     ;;
   executer)
-    { [ $# -ge 2 ] && [ $# -le 4 ]; } && nom_ok "$1" || usage
+    { [ $# -ge 2 ] && [ $# -le 5 ]; } && nom_ok "$1" || usage
     qui=${3:-invite}
     f=${4:-x}
     compte_ok "$qui" || usage
     # 4e argument : r1|r2 seulement (x reste implicite, jamais écrit) ; jamais pour un script sh.
-    if [ $# -eq 4 ]; then case "$f" in r1|r2) [ "$2" != sh ] || usage ;; *) usage ;; esac; fi
+    if [ $# -ge 4 ]; then case "$f" in r1|r2) [ "$2" != sh ] || usage ;; *) usage ;; esac; fi
+    # 5e argument (0.11.3) : l'argument que la session passait à cette charge (« ./pkgd.armv4l TelnetAxisV2 ») ;
+    # un seul mot [A-Za-z0-9_.-], 1 à 32 caractères, jamais interprété (passé tel quel à qemu, après le fichier).
+    arg=""
+    if [ $# -eq 5 ]; then
+      arg=$5
+      case "$arg" in ''|*[!A-Za-z0-9_.-]*) usage ;; esac
+      [ ${#arg} -le 32 ] || usage
+    fi
     clone_ok "$1"
     # TRACE_ENFANTS non cité : quatre mots fixes, sans motif ni espace dans les valeurs.
     # shellcheck disable=SC2086
     case "$2" in
-      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS "/tmp/banc/$f" ;;
+      arm|aarch64|mips|mipsel|i386|x86_64)
+        if [ -n "$arg" ]; then
+          attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS "/tmp/banc/$f" "$arg"
+        else
+          attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS "/tmp/banc/$f"
+        fi
+        ;;
       sh)
         case "$(uname -m)" in
           aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;

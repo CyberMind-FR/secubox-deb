@@ -1,3 +1,12 @@
+secubox-sas-banc (0.11.3-1~trixie1) trixie; urgency=medium
+
+  * Relances : la copie déposée est relancée avec l argument que la session lui passait (« ./pkgd.armv4l
+    TelnetAxisV2 ») ; sans lui elle répondait « No instructions given. » ; un seul mot borné, validé par le ctl
+  * Rejeu : la sortie collée par qemu -strace à son « write(1,…) » n est plus perdue (ls -l vide)
+  * Labo : « chaîne de N sessions » dans le titre, début de chaque session marqué dans les étapes (ref #4617)
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 08:13:49 +0100
+
 secubox-sas-banc (0.11.2-1~trixie1) trixie; urgency=medium
 
   * Clone : /dev/shm et /run inscriptibles (tmpfs 16 Mo, nosuid, nodev), comme sur un vrai équipement ;

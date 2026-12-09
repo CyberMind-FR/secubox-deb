@@ -202,7 +202,7 @@ def test_echantillon_demarre_dans_tmp():
     """#4574 : depuis / (non inscriptible), un chargeur ne pouvait pas enregistrer le robot téléchargé."""
     ctl = (Path(__file__).resolve().parents[1] / "sbin" / "secubox-sas-bancctl").read_text()
     assert "DANS_TMP='cd /tmp || exit 1; exec \"$0\" \"$@\"'" in ctl
-    assert ctl.count('-c "$DANS_TMP"') == 3
+    assert ctl.count('-c "$DANS_TMP"') == 4  # 0.11.3 : relance avec ou sans argument
 
 
 def test_redirection_ratee_ne_tue_pas_le_rejeu(tmp_path):

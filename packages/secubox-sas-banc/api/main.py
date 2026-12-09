@@ -159,6 +159,12 @@ def _resume(d: Path) -> dict | None:
     out["type"] = "session" if rj else "echantillon"
     out["decor"] = rj.get("decor") if rj else None
     out["etapes"] = rj.get("etapes") if rj else None
+    # Rejeu chaîné (#4617) : nombre de sessions et étapes où chacune commence (jamais leurs identifiants ici).
+    ch = rj.get("chaine") if rj else None
+    if isinstance(ch, list) and 1 < len(ch) <= 4:
+        out["sessions"] = len(ch)
+        d = rj.get("debuts")
+        out["debuts"] = [x for x in (d if isinstance(d, list) else []) if isinstance(x, int) and not isinstance(x, bool)][:3]
     out["rapport"] = isinstance(don, dict)
     out["envoye"] = (d / "envoye").exists()
     out["zip"] = (d / f"passage-{d.name}.zip").is_file()

@@ -142,6 +142,8 @@
  "banc.titre.echantillon": "Campione {arch} — {sha}…",
  "banc.titre.noeud": "Laboratorio di analisi — banco {noeud}",
  "banc.titre.session": "Sessione {decor} — {n} passi",
+ "banc.titre.chaine": " · catena di {k} sessioni",
+ "banc.l.session_suivante": "Sessione {k} della catena — nuova connessione",
  "banc.titre_page": "SecuBox — Laboratorio di analisi",
  "banc.type.echantillon": "campione",
  "banc.type.session": "sessione",
