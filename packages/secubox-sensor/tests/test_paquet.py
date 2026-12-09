@@ -51,7 +51,7 @@ def test_installation_identite_du_module():
     assert "$(P)/usr/lib/secubox/sensor/api/" in r and "usr/share/secubox/www/sensor/" in r
     c = (RACINE / "debian" / "control").read_text()
     assert "Architecture: all" in c and "secubox-core (>= " in c and "Recommends: secubox-ndpid-engine" in c
-    assert (RACINE / "debian" / "changelog").read_text().startswith("secubox-sensor (0.1.0-1~trixie1) trixie;")
+    assert (RACINE / "debian" / "changelog").read_text().startswith("secubox-sensor (0.1.1-1~trixie1) trixie;")
     pi = (RACINE / "debian" / "postinst").read_text()
     assert "systemctl enable --now secubox-sensor.service" in pi and "secubox-ndpi" in pi
     assert "systemctl stop secubox-sensor.service" in (RACINE / "debian" / "prerm").read_text()

@@ -29,10 +29,10 @@ from secubox_core.auth import require_lecture  # noqa: E402
 
 from api import flux, mesures  # noqa: E402
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 PAS_S = 3.0
 
-router = APIRouter(prefix="/api/v1/sensor")
+router = APIRouter()
 AGREGAT = flux.Agregat()
 ECHANTILLONNEUR = mesures.Echantillonneur()
 FABRICANTS = mesures.Fabricants()
@@ -157,4 +157,6 @@ def appareils(_=Depends(require_lecture)) -> Dict[str, Any]:
 
 
 app = FastAPI(title="SecuBox Sensor", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vie)
+# Chemin complet (nginx local) et chemin court : le relais du pilotage retire /api/v1/sensor (#4604).
+app.include_router(router, prefix="/api/v1/sensor")
 app.include_router(router)

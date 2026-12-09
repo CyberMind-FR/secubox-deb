@@ -73,3 +73,9 @@ def test_flux_et_appareils(client):
     assert tele["octets"] == 1000 and tele["apps"] == ["TLS.NetFlix"]
     assert a["appareils"][-1]["cote"] == "amont"
     assert [x["ip"] for x in a["adresses_sans_mac"]] == ["192.168.1.77"]
+
+
+def test_chemin_court_du_relais(client):
+    """Le relais du pilotage retire /api/v1/sensor : le module doit répondre sur /etat aussi."""
+    assert client.get("/etat").status_code == 200
+    assert client.get("/appareils").status_code == 200
