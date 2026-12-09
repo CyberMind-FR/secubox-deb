@@ -32,6 +32,8 @@ profile secubox-sas-banc-file {
   deny /usr/lib/secubox/sas-banc/** w,
   /usr/lib/python3/dist-packages/** mr,
   /usr/lib/python3.*/** r,
+  /usr/share/fonts/truetype/dejavu/ r,          # 0.10.0 : polices du rapport PDF (fpdf2)
+  /usr/share/fonts/truetype/dejavu/** r,
   /usr/lib/@{multiarch}/** mr,
 
   /etc/secubox/sas-banc.toml r,

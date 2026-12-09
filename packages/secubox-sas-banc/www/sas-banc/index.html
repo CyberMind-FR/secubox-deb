@@ -47,7 +47,7 @@
   button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(41,182,246,.16)}
   a{color:var(--cyan)}
   .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
-  .bandeau.demo{border-color:var(--orange);background:rgba(255,159,28,.12)} .bandeau.err{border-color:var(--rouge);background:rgba(255,77,94,.12)}
+  .bandeau.demo,.bandeau.ambre{border-color:var(--orange);background:rgba(255,159,28,.12)} .bandeau.rouge{border-color:var(--rouge);background:rgba(255,77,94,.16)} .bandeau.err{border-color:var(--rouge);background:rgba(255,77,94,.12)}
   .tuiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
   @container a (min-width:700px){.tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @container a (min-width:1100px){.tuiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -134,6 +134,7 @@
   <div class="bandeau demo" id="bDemo" hidden data-i18n="banc.bandeau.demo">Démonstration : données fictives (adresses de documentation), aucun geste envoyé.</div>
   <div class="bandeau" id="bSession" hidden><span data-i18n="banc.bandeau.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="banc.bandeau.connecter">Se connecter</a></div>
   <div class="bandeau err" id="bErreur" hidden></div>
+  <div class="bandeau alerte" id="bAlerte" hidden><b id="aTitre"></b> <span id="aRaisons"></span> <span class="liens"><button id="aOuvrir" type="button" data-i18n="banc.alerte.ouvrir">Ouvrir le passage</button> · <button id="aPdf" type="button" data-i18n="banc.d.pdf">Rapport PDF</button> · <button id="aZip" type="button" data-i18n="banc.alerte.archive">Archive</button></span></div>
   <div class="conf" id="confirmation" hidden>
     <span data-i18n="banc.conf.passer">Demander un tour de file maintenant ? Le banc tire un élément de la file de la box d'analyse et le rejoue dans un clone jetable.</span>
     <div class="actions"><button class="prim" id="confOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
@@ -214,6 +215,7 @@
             <div id="issue"></div>
             <div class="liens">
               <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
+              <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
               <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
               <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
             </div>
@@ -399,7 +401,7 @@
       F.slice(0,8).forEach(function(f,i){if(i)fi.appendChild(document.createTextNode(' · '));fi.appendChild(h('span','mono',f.chemin));fi.appendChild(document.createTextNode(' ('+octets(f.taille)+')'));});
       if(F.length>8)fi.appendChild(document.createTextNode(T("banc.f.plus"," · et {n} autres",{n:nb(F.length-8)})));}
     var is=el('issue');is.textContent=ETAT.sel&&!ETAT.direct&&a.id?T("banc.issue","Durée {d} s · {e} · sortie {s} · strace {st}",{d:nb(a.duree),e:a.erreur?T("banc.issue.erreur","erreur {x}",{x:a.erreur}):a.echeance?T("banc.issue.echeance","arrêté à l'échéance"):T("banc.issue.code","code {c}",{c:a.code_sortie==null?'—':a.code_sortie}),s:octets(a.sortie&&a.sortie.octets),st:octets(a.strace&&a.strace.octets)}):'';
-    el('dZip').disabled=!(a.zip)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;
+    el('dZip').disabled=!(a.zip)||DEMO;el('dPdf').disabled=!(a.pdf)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;
     analyste();
   }
 
@@ -511,6 +513,17 @@
     }).then(function(b){if(!b)return;var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);})
       .catch(function(){erreur(T("banc.d.injoignable","API du banc injoignable."));});}
   el('dZip').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'.zip','passage-'+ETAT.sel+'.zip');});
+  el('dPdf').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'/rapport.pdf','rapport-'+ETAT.sel+'.pdf');});
+  // ---------- alerte (0.10.0) : la plus récente, rouge ou ambre, une par empreinte ----------
+  var ALERTE=null;
+  function alerteRendre(){var b=el('bAlerte'),a=ALERTE;if(!a){b.hidden=true;return;}
+    b.className='bandeau alerte '+(a.niveau==='rouge'?'rouge':'ambre');b.hidden=false;
+    el('aTitre').textContent=(a.niveau==='rouge'?T("banc.alerte.rouge","Alerte rouge"):T("banc.alerte.ambre","Alerte ambre"))+' · '+a.passage+' ·';
+    el('aRaisons').textContent=(a.raisons||[]).join(' · ');el('aPdf').disabled=!a.pdf;el('aZip').disabled=!a.zip;}
+  function alertes(){lire('alertes').then(function(r){ALERTE=r&&r.alertes&&r.alertes.length?r.alertes[0]:null;alerteRendre();}).catch(function(){});}
+  el('aOuvrir').addEventListener('click',function(){if(ALERTE)choisir(ALERTE.passage);});
+  el('aPdf').addEventListener('click',function(){if(ALERTE)telecharger('passages/'+ALERTE.passage+'/rapport.pdf','rapport-'+ALERTE.passage+'.pdf');});
+  el('aZip').addEventListener('click',function(){if(ALERTE)telecharger('passages/'+ALERTE.passage+'.zip','passage-'+ALERTE.passage+'.zip');});
   el('dPcap').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'/flux.pcap','flux-'+ETAT.sel+'.pcap');});
   el('dAnalyse').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'/analyse','analyse-'+ETAT.sel+'.json');});
 
@@ -557,6 +570,7 @@
   // ---------- chargement ----------
   function charger(){
     if(DEMO)return;
+    alertes();
     Promise.all([lire('passages'),lire('passages/en-cours')]).then(function(r){
       var L=r[0],E=r[1];el('heure').textContent=heure(Date.now());
       if(!L||L.__statut){ETAT.liste=null;tuiles();liste();if(L&&L.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:L.__statut}));return;}
@@ -583,7 +597,7 @@
     setInterval(function(){if(!document.hidden&&ETAT.direct)chrono();},1000);
     setInterval(function(){if(!document.hidden&&(ETAT.direct||ETAT.enCours))charger();},5000);
   });
-  window.addEventListener('sbx-langue',function(){tuiles();liste();entete();rendreLecteur();groupes();});
+  window.addEventListener('sbx-langue',function(){alerteRendre();tuiles();liste();entete();rendreLecteur();groupes();});
 })();
 </script>
 </body>

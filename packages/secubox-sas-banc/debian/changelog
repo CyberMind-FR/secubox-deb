@@ -1,3 +1,21 @@
+secubox-sas-banc (0.10.0-1~trixie1) trixie; urgency=medium
+
+  * Archive complète du passage : scenario.json, sortie.txt, relances/*.txt|*.sortie, c2/*.bin, l'échantillon
+    (echantillon/<sha>.zip, chiffré dès le début du passage), le catalogue (catalogue/<nom>.zip, chiffré) et
+    rapport.pdf ; tout binaire reste chiffré, noms validés par motifs stricts, ZIP_CLAIR_MAX respecté (ref #4574)
+  * Aperçus des fichiers cités (rapport["apercus"], 16 au plus) : premières lignes d'un texte, en-tête d'un ELF
+    (classe, boutisme, arch, statique/dynamique, chaînes parlantes), 16 octets d'un autre binaire ; jamais exécuté
+  * Rapport PDF par passage (fpdf2, 4 pages A4 claires d'après la maquette approuvée) : verdict, tuiles, chaîne
+    d'exécution, copie déballée, extrait de trace, score anti-analyse (.bot_debug.log), techniques, fichiers,
+    aperçus, réseau, chronologie, archive, références, limites ; aucune adresse hors puits ; échec ⇒ pdf_erreur.
+    API GET /passages/<id>/rapport.pdf (administrateur), bouton « Rapport PDF »
+  * Alerte par passage (rouge : persistance, T1036.005/T1053.003/T1037.004, C2 contacté ; ambre : signature C2
+    inconnue, banc reconnu, nouvelle famille), une par empreinte, alertes.jsonl borné à 500 lignes, audit
+    sas_banc_alerte, API GET /alertes, bandeau de la page labo
+  * Depends : python3-fpdf (>= 2.7), fonts-dejavu-core
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 07:11:09 +0100
+
 secubox-sas-banc (0.9.5-1~trixie1) trixie; urgency=medium
 
   * Rejeu : chaque étape passe par « command eval » ; une redirection ratée sur une primitive spéciale

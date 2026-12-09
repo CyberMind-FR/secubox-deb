@@ -20,6 +20,9 @@ Page « Labo d'analyses » /sas-banc/ (0.7.0) :
                                     ATT&CK et preuves, impact, score, verdict, chronologie) : celle de rapport.json, ou
                                     calculée à la volée pour un passage antérieur (jamais réécrite par l'API)
   GET  /passages/{id}/flux.pcap     capture brute (require_jwt : elle porte les adresses)
+  GET  /passages/{id}/rapport.pdf   rapport PDF du passage, 4 pages (require_jwt, comme le zip ; 0.10.0)
+  GET  /alertes                     20 dernières alertes (rouge/ambre) des passages, une par empreinte (require_lecture,
+                                    adresses masquées ; 0.10.0)
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
@@ -36,13 +39,15 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 
 from secubox_core.auth import require_jwt, require_lecture
 
-from sas_banc import analyste
+from sas_banc import alerte, analyste
 from sas_banc.contacts import lire_c2_groupes
 
 app = FastAPI(title="secubox-sas-banc", docs_url=None, redoc_url=None, openapi_url=None)
 
 PASSAGES = Path(os.environ.get("SBX_SAS_BANC_PASSAGES", "/var/lib/secubox-sas-banc/passages"))
 RUN = Path(os.environ.get("SBX_SAS_BANC_RUN", "/run/secubox-sas-banc"))
+ALERTES = Path(os.environ.get("SBX_SAS_BANC_ALERTES", "/var/lib/secubox-sas-banc/alertes.jsonl"))
+PDF_MAX = 16 << 20
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 ZIP_MAX = 96 << 20
 PCAP_MAX = 16 << 20
@@ -263,6 +268,7 @@ def analyse(ident: str):
         "textes": _liste_masquee(r.get("textes"), ("zone", "chemin", "taille", "sha256", "entree"), 32),
         "executions": _executions(r.get("executions")),
         "zip": (d / f"passage-{ident}.zip").is_file(),
+        "pdf": (d / "rapport.pdf").is_file(),
         "analyse": _analyse_de(r, d),
     }
 
@@ -359,6 +365,31 @@ def passage_zip(ident: str):
     return Response(b, media_type="application/zip", headers={
         "Content-Disposition": f'attachment; filename="passage-{ident}.zip"',
         "X-Avertissement": "fichiers malveillants, zip chiffre (mot de passe infected)"})
+
+
+@app.get("/passages/{ident}/rapport.pdf", dependencies=[Depends(require_jwt)])
+def passage_pdf(ident: str):
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    b = _lire(PASSAGES / ident / "rapport.pdf", PDF_MAX)
+    if b is None:
+        raise HTTPException(404, "rapport PDF absent")
+    return Response(b, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="rapport-{ident}.pdf"'})
+
+
+@app.get("/alertes", dependencies=[Depends(require_lecture)])
+def alertes():
+    out = []
+    for a in reversed(alerte.lire(ALERTES, 20)):
+        if a.get("niveau") not in ("rouge", "ambre") or not ID.fullmatch(str(a.get("passage"))):
+            continue
+        d = PASSAGES / a["passage"]
+        out.append({"t": str(a.get("t") or "")[:32], "passage": a["passage"], "niveau": a["niveau"],
+                    "arch": masquer(a.get("arch") or "")[:16],
+                    "raisons": [masquer(x)[:200] for x in (a.get("raisons") or [])[:8] if isinstance(x, str)],
+                    "pdf": (d / "rapport.pdf").is_file(), "zip": (d / f"passage-{a['passage']}.zip").is_file()})
+    return {"alertes": out}
 
 
 @app.get("/passages/{ident}", dependencies=[Depends(require_lecture)])

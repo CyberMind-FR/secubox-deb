@@ -34,7 +34,7 @@
 #   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
 #   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
 #   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
-#   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage)
+#   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage|sas_banc_alerte)
 #   cle-file                   (root, HORS sudoers) crée si besoin la clé Ed25519 du compte de service sas-banc
 #                              (/etc/secubox-comptes-service-prive/sas-banc/, 0600 root, lue par LoadCredential
 #                              seulement) et imprime sa clé PUBLIQUE, à autoriser sur la box d'analyse (#4574)
@@ -244,7 +244,7 @@ case "$verbe" in
     ;;
   audit)
     [ $# -eq 3 ] || usage
-    case "$1" in banc_refus|banc_passage) ;; *) usage ;; esac
+    case "$1" in banc_refus|banc_passage|sas_banc_alerte) ;; *) usage ;; esac
     [ "$2" = - ] || id_ok "$2" || usage
     printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     journal "$1" "$2" "$3"

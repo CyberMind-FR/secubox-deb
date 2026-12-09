@@ -160,5 +160,11 @@
  "banc.v.ver": "🦠 Wurm gegen {cat}",
  "banc.v.ver_seul": "🦠 Wurm",
  "banc.i.racine": "Root im Klon",
- "banc.i.racine.titre": "Probe als root IM KLON gestartet (ohne Capabilities, Netz unverändert), um Persistenz zu beobachten"
+ "banc.i.racine.titre": "Probe als root IM KLON gestartet (ohne Capabilities, Netz unverändert), um Persistenz zu beobachten",
+ "banc.d.pdf": "PDF-Bericht",
+ "banc.d.pdf.titre": "PDF-Bericht des Durchlaufs, 4 Seiten, Adressen maskiert (Administrator)",
+ "banc.alerte.ouvrir": "Durchlauf öffnen",
+ "banc.alerte.archive": "Archiv",
+ "banc.alerte.rouge": "Rote Warnung",
+ "banc.alerte.ambre": "Gelbe Warnung"
 }
