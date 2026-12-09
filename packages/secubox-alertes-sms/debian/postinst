@@ -1,0 +1,66 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+U=secubox-alertes-sms
+if [ "$1" = configure ]; then
+    getent group "$U" >/dev/null 2>&1 || addgroup --system "$U" >/dev/null
+    id -u "$U" >/dev/null 2>&1 || adduser --system --ingroup "$U" --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin "$U" >/dev/null
+
+    # Configuration (sans secret) : posée si absente, jamais écrasée.
+    if [ ! -e /etc/secubox/alertes-sms.toml ]; then
+        install -D -o root -g "$U" -m 0640 /usr/share/secubox-alertes-sms/alertes-sms.toml /etc/secubox/alertes-sms.toml
+    fi
+
+    if command -v setfacl >/dev/null 2>&1; then
+        # Identifiants Free Mobile : le fichier reste à root, le GROUPE du module le lit (0640). Le dossier des
+        # secrets n'est que TRAVERSÉ (ACL nommée --x), jamais listé. Aucun lien suivi, aucune copie de la clé.
+        F=/etc/secubox/secrets/free-sms.toml
+        if [ -d /etc/secubox/secrets ] && [ ! -L /etc/secubox/secrets ]; then
+            setfacl -m "u:$U:--x" /etc/secubox/secrets || echo "$U : ACL de traversée des secrets non posée" >&2
+        fi
+        if [ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = 0 ]; then
+            chgrp "$U" "$F" && chmod 0640 "$F"
+        else
+            echo "$U : $F absent (ou non root) : aucun SMS ne partira avant sa pose" >&2
+        fi
+        # audit.log : lecture (suivi) et ajout de ses lignes ; ACL recopiée à chaque rotation par secubox-core.
+        if [ -f /var/log/secubox/audit.log ] && [ ! -L /var/log/secubox/audit.log ]; then
+            setfacl -m "u:$U:rw" /var/log/secubox/audit.log || echo "$U : ACL d'audit.log non posée" >&2
+        fi
+        # Bans du WAF : traversée du dossier ; lecture du journal et, par ACL par défaut, de ce que le compactage
+        # recrée (renommage atomique dans le même dossier).
+        W=/var/lib/secubox/waf
+        if [ -d "$W" ] && [ ! -L "$W" ]; then
+            setfacl -m "u:$U:--x" "$W" && setfacl -d -m "u:$U:r--" "$W" \
+                || echo "$U : ACL du dossier des bans non posée" >&2
+            [ -f "$W/bans.jsonl" ] && [ ! -L "$W/bans.jsonl" ] && setfacl -m "u:$U:r--" "$W/bans.jsonl" || true
+        fi
+        # Rapports du banc reçus par secubox-sas-analyse : traversée, lecture des rapports présents et à venir.
+        S=/var/lib/secubox-sas-analyse
+        if [ -d "$S/banc/rapports" ] && [ ! -L "$S" ] && [ ! -L "$S/banc" ] && [ ! -L "$S/banc/rapports" ]; then
+            setfacl -m "u:$U:--x" "$S" "$S/banc" && setfacl -m "u:$U:r-x" "$S/banc/rapports" \
+                && setfacl -d -m "u:$U:r--" "$S/banc/rapports" \
+                && find "$S/banc/rapports" -maxdepth 1 -type f -name '*.json' -exec setfacl -m "u:$U:r--" {} + \
+                || echo "$U : ACL des rapports du banc non posée" >&2
+        fi
+    else
+        echo "$U : setfacl absent (paquet acl) : droits de lecture non posés" >&2
+    fi
+
+    # Drop-ins OnFailure= des unités critiques, puis profil AppArmor avant le démarrage.
+    /usr/sbin/secubox-alertes-sms appliquer-unites || echo "$U : drop-ins OnFailure= non posés" >&2
+    systemctl daemon-reload || true
+    if command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r -W /etc/apparmor.d/secubox-alertes-sms || echo "$U : profil AppArmor non chargé" >&2
+    fi
+    systemctl enable --now secubox-alertes-sms.service || true
+    if [ -n "$2" ]; then
+        systemctl try-restart secubox-alertes-sms.service || true
+    fi
+fi
+#DEBHELPER#
+exit 0

@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de secubox-alertes-sms (#4626) : démon et unité de panne. Chargé par le postinst avant le
+# démarrage. Lecture seule de ce qu'il surveille ; écriture : son état et audit.log (« w », jamais « a » : l'ajout
+# seul tient au code, O_WRONLY|O_APPEND).
+
+#include <tunables/global>
+
+profile secubox-alertes-sms {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+  #include <abstractions/openssl>
+  #include <abstractions/ssl_certs>
+
+  /usr/bin/python3* rix,
+  /usr/sbin/secubox-alertes-sms r,
+  /usr/lib/secubox/alertes-sms/ r,
+  /usr/lib/secubox/alertes-sms/** r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+
+  /etc/secubox/alertes-sms.toml r,
+  # Identifiants Free Mobile : lus à l'envoi seulement, jamais écrits ni copiés.
+  /etc/secubox/secrets/free-sms.toml r,
+
+  # Suivi : audit.log (lu, plus l'ajout de ses propres lignes), journal des bans du WAF, rapports du banc.
+  /var/log/secubox/audit.log r,
+  /var/log/secubox/audit.log w,
+  /var/lib/secubox/waf/bans.jsonl r,
+  /var/lib/secubox-sas-analyse/banc/rapports/*.json r,
+
+  /var/lib/secubox/alertes-sms/ r,
+  /var/lib/secubox/alertes-sms/** rw,
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+  network unix dgram,
+}

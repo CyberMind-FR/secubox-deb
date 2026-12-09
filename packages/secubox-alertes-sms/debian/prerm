@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+case "$1" in
+  remove|upgrade|deconfigure)
+    systemctl stop secubox-alertes-sms.service >/dev/null 2>&1 || true
+    ;;
+esac
+if [ "$1" = remove ]; then
+    systemctl disable secubox-alertes-sms.service >/dev/null 2>&1 || true
+    # Retire les drop-ins OnFailure= posés sur les unités critiques.
+    for f in /etc/systemd/system/*.service.d/50-secubox-alertes-sms.conf; do
+        [ -f "$f" ] && [ ! -L "$f" ] && rm -f "$f"
+    done
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+#DEBHELPER#
+exit 0

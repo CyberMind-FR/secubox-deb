@@ -405,6 +405,7 @@ requiert:
   - secubox-soc
 suggere:
   - secubox-soc-agent
+  - secubox-alertes-sms         # alertes SMS Free Mobile de la box maître, secret posé à la main (#4626)
 
 meta: secubox-service-radio-veille
 niveau: service

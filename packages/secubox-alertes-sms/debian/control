@@ -1,0 +1,16 @@
+Source: secubox-alertes-sms
+Section: admin
+Priority: optional
+Maintainer: Gérald Kerma <devel@cybermind.fr>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://secubox.in
+
+Package: secubox-alertes-sms
+Architecture: all
+Depends: ${misc:Depends}, secubox-core, python3 (>= 3.11), adduser, acl, apparmor, ca-certificates
+Description: SecuBox — alertes SMS Free Mobile de la box maître
+ Envoie un SMS par l'API Free Mobile sur alerte rouge du banc d'analyse, ban
+ massif ou module critique tombé. Plafonds par heure et par jour,
+ déduplication, compteur des alertes retenues ; chaque SMS envoyé ou retenu
+ est audité. Jamais d'adresse IP ni d'empreinte dans un SMS.
