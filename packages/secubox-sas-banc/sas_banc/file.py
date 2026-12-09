@@ -185,6 +185,38 @@ def _refuses(c: Chemins) -> dict:
     return r if isinstance(r, dict) else {}
 
 
+ABSENT_S = 1800      # élément en file que la box d'analyse ne sert pas (404) : écarté 30 min, la file avance
+ESSAIS_ABSENTS = 5   # éléments absents sautés au plus par tour
+
+
+class _Absent(Exception):
+    """Élément en file mais non servi (HTTP 404) : il ne doit jamais bloquer la file (terrain 09/12, 1 h bloquée)."""
+
+
+def _absents(c: Chemins, maintenant: float | None = None) -> dict:
+    r = _json(c.passages.parent / "file-absents.json", {})
+    r = r if isinstance(r, dict) else {}
+    m = time.time() if maintenant is None else maintenant
+    return {k: v for k, v in r.items() if isinstance(v, (int, float)) and m - v < ABSENT_S}
+
+
+def _marquer_absent(c: Chemins, cle: str) -> None:
+    r = _absents(c)
+    r[cle] = time.time()
+    r = dict(list(r.items())[-REFUSES_MAX:])
+    rapport._ecrire(c.passages.parent / "file-absents.json", json.dumps(r).encode())
+
+
+def _servi(appel, cle: str):
+    """Appel de tirage (échantillon, session) : un 404 devient _Absent, tout autre refus remonte tel quel."""
+    try:
+        return appel()
+    except Refus as e:
+        if "HTTP 404" in str(e):
+            raise _Absent(cle) from e
+        raise
+
+
 def _refuser(c: Chemins, sha: str, raison: str) -> None:
     r = _refuses(c)
     r[sha] = raison
@@ -250,7 +282,7 @@ def _vider(d: Path) -> None:
 def _preparer_session(c: Chemins, t: Transport, ident: str) -> tuple[Path, Path | None, int]:
     """(session écrite dans entrants/, catalogue temporaire ou None, charges posées). Lève Refus/SessionInvalide."""
     from . import rejeu as rj  # noqa: PLC0415
-    brut = t.session(ident)
+    brut = _servi(lambda: t.session(ident), "s-" + ident)
     d = c.passages.parent / "entrants"
     d.mkdir(mode=0o700, exist_ok=True)
     p = d / f"session-{ident}.jsonl"
@@ -311,48 +343,62 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
             return {"etat": "occupe"}
         bilan = {"etat": "vide", "renvoyes": renvoyer(c, t), "sha256": None}
         refuses = _refuses(c)
-        el = next(((ty, i) for ty, i in t.file() if (i if ty == "echantillon" else "s-" + i) not in refuses), None)
-        if el is None:
-            return bilan
-        if el[0] == "session":
-            return _tour_session(c, t, site, passer, el[1], dict(bilan, sha256=None, session=el[1]))
-        sha = el[1]
-        bilan["sha256"] = sha
-        z = t.echantillon(sha)
-        try:
-            _, clair = zipae.lire(z)
-        except zipae.ZipInvalide as e:
-            _refuser(c, sha, "zip_invalide")
-            return dict(bilan, etat="refuse", raison=str(e)[:100])
-        if hashlib.sha256(clair).hexdigest() != sha:
-            _refuser(c, sha, "empreinte")
-            return dict(bilan, etat="refuse", raison="empreinte")
-        entrant = _ecrire_entrant(c, sha, clair)
-        cat = None
-        if _est_script(clair):  # #4574 : un chargeur rejoué reçoit les robots qu'il nomme, déjà collectés
+        absents = _absents(c)
+        sautes: list[str] = []
+        for ty, i in t.file():
+            cle = i if ty == "echantillon" else "s-" + i
+            if cle in refuses or cle in absents:
+                continue
             try:
-                cat, bilan["catalogue"] = _tirer_catalogue(t, c.passages.parent / "entrants", sha[:16],
-                                                           clair[:256 * 1024].decode("utf-8", "replace"))
-            except Refus as e:
-                log.info("catalogue non tiré pour %s : %s", sha[:12], str(e)[:100])
-        del clair, z
-        try:
-            dossier = passer(entrant, chemins=c, catalogue=cat) if cat is not None else passer(entrant, chemins=c)
-        except ErreurBanc as e:
-            if e.raison in ("arch_inconnue", "echantillon_taille", "echantillon_invalide"):
-                _refuser(c, sha, e.raison)
-                return dict(bilan, etat="refuse", raison=e.raison)
-            return dict(bilan, etat="reporte", raison=e.raison)  # passage en cours, isolement non prouvé : plus tard
-        finally:
-            entrant.unlink(missing_ok=True)
-            if cat is not None:
-                _vider(cat)
-        ev = rapport.ecrire(Path(dossier), site)
-        t.rapport(rapport.enveloppe(sha, ev, rapport.resume(Path(dossier))))
-        (Path(dossier) / "envoye").touch()
-        return dict(bilan, etat="passe", passage=Path(dossier).name)
+                if ty == "session":
+                    return _tour_session(c, t, site, passer, i, dict(bilan, sha256=None, session=i, sautes=sautes))
+                return _tour_echantillon(c, t, site, passer, i, dict(bilan, sautes=sautes))
+            except _Absent:
+                _marquer_absent(c, cle)
+                sautes.append(cle)
+                log.warning("file du banc : %s non servi (404), écarté %d min", cle[:40], ABSENT_S // 60)
+                if len(sautes) >= ESSAIS_ABSENTS:
+                    break
+        return dict(bilan, sautes=sautes) if sautes else bilan
     finally:
         os.close(fd)
+
+
+def _tour_echantillon(c: Chemins, t: Transport, site: str, passer, sha: str, bilan: dict) -> dict:
+    bilan["sha256"] = sha
+    z = _servi(lambda: t.echantillon(sha), sha)
+    try:
+        _, clair = zipae.lire(z)
+    except zipae.ZipInvalide as e:
+        _refuser(c, sha, "zip_invalide")
+        return dict(bilan, etat="refuse", raison=str(e)[:100])
+    if hashlib.sha256(clair).hexdigest() != sha:
+        _refuser(c, sha, "empreinte")
+        return dict(bilan, etat="refuse", raison="empreinte")
+    entrant = _ecrire_entrant(c, sha, clair)
+    cat = None
+    if _est_script(clair):  # #4574 : un chargeur rejoué reçoit les robots qu'il nomme, déjà collectés
+        try:
+            cat, bilan["catalogue"] = _tirer_catalogue(t, c.passages.parent / "entrants", sha[:16],
+                                                       clair[:256 * 1024].decode("utf-8", "replace"))
+        except Refus as e:
+            log.info("catalogue non tiré pour %s : %s", sha[:12], str(e)[:100])
+    del clair, z
+    try:
+        dossier = passer(entrant, chemins=c, catalogue=cat) if cat is not None else passer(entrant, chemins=c)
+    except ErreurBanc as e:
+        if e.raison in ("arch_inconnue", "echantillon_taille", "echantillon_invalide"):
+            _refuser(c, sha, e.raison)
+            return dict(bilan, etat="refuse", raison=e.raison)
+        return dict(bilan, etat="reporte", raison=e.raison)  # passage en cours, isolement non prouvé : plus tard
+    finally:
+        entrant.unlink(missing_ok=True)
+        if cat is not None:
+            _vider(cat)
+    ev = rapport.ecrire(Path(dossier), site)
+    t.rapport(rapport.enveloppe(sha, ev, rapport.resume(Path(dossier))))
+    (Path(dossier) / "envoye").touch()
+    return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
 def _tour_session(c: Chemins, t: Transport, site: str, passer, ident: str, bilan: dict) -> dict:
