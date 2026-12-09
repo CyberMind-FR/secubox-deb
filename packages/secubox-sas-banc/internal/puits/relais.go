@@ -230,6 +230,9 @@ func (p *Puits) serveurHTTP(schema string) *http.Server {
 			if tc, ok := c.(*tls.Conn); ok {
 				c = tc.NetConn()
 			}
+			if cp, ok := c.(*connPrefixe); ok {
+				c = cp.Conn // GET reçu sur l'écouteur « autre » (http_haut.go)
+			}
 			if cb, ok := c.(*connBornee); ok {
 				c = cb.Conn // SO_ORIGINAL_DST se lit sur la socket TCP réelle
 			}
