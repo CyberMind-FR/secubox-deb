@@ -265,6 +265,7 @@ recommande:
   - secubox-health
 suggere:
   - secubox-led-heartbeat
+  - secubox-led-espressobin     # LED pulse de l ESPRESSObin, règle udev seule (#4604)
   - secubox-console
   - secubox-kiosk               # kiosque graphique : jamais installé sans le demander (#2504)
   - secubox-plymouth            # thème de démarrage : tiré par le kiosque, jamais installé seul

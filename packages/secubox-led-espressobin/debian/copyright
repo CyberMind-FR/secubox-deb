@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: secubox-led-espressobin
+Source: https://secubox.in
+
+Files: *
+Copyright: 2024-2026 CyberMind / Gérald Kerma <devel@cybermind.fr>
+License: LicenseRef-CMSD-1.0
+ Source-Disclosed License — All rights reserved except as expressly granted.
+ See LICENCE-CMSD-1.0.md for terms.
+

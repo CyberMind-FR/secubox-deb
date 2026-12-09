@@ -1,0 +1,7 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_install:
+	install -D -m 644 udev/90-secubox-led-espressobin.rules \
+		debian/secubox-led-espressobin/usr/lib/udev/rules.d/90-secubox-led-espressobin.rules

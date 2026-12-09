@@ -1,0 +1,15 @@
+Source: secubox-led-espressobin
+Section: admin
+Priority: optional
+Maintainer: Gérald Kerma <devel@cybermind.fr>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://secubox.in
+
+Package: secubox-led-espressobin
+Architecture: all
+Depends: ${misc:Depends}, udev
+Description: SecuBox — LED pulse de l'ESPRESSObin
+ La LED utilisateur (led2) de l'ESPRESSObin bat au rythme du noyau
+ (déclencheur heartbeat, pouls accéléré par la charge). Règle udev seule,
+ sans démon ; sans effet sur toute autre carte.
