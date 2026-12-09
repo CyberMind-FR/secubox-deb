@@ -1,0 +1,10 @@
+{
+  "id": "sensor",
+  "name": "Sonde",
+  "category": "mind",
+  "icon": "📡",
+  "path": "/sensor/",
+  "order": 713,
+  "description": "Sonde en coupure : pont et ports, débits, appareils, applications, maillage et lien au maître",
+  "theme": "supervision"
+}

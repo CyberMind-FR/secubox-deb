@@ -369,7 +369,8 @@ Architecture: all
 Depends: ${misc:Depends},
          secubox-dpi,
          secubox-ndpid-engine
-Suggests: secubox-interceptor
+Suggests: secubox-interceptor,
+         secubox-sensor
 Description: SecuBox — service « Inspection de flux »
  nDPId et sbxdpi : quelle application parle, sur quel flux.
  .

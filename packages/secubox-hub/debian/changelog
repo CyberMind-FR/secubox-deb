@@ -1,3 +1,9 @@
+secubox-hub (1.13.31-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : entrée « sensor » (page Sonde de la sonde en coupure) rangée dans l'espace surveillance (ref #4604).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 18:00:00 +0100
+
 secubox-hub (1.13.30-1~trixie1) trixie; urgency=medium
 
   * espaces.json : entrée « sas-banc » (Labo d'analyses du banc simulateur) rangée dans l'espace surveillance

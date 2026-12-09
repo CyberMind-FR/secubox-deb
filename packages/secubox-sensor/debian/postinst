@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+set -e
+
+case "$1" in
+    configure)
+        getent group secubox >/dev/null || groupadd --system secubox
+        # Compte dédié, sans shell ; groupe secubox : la socket 0660 est ouverte au relais du pilotage (SupplementaryGroups=secubox).
+        id -u secubox-sensor >/dev/null 2>&1 || \
+          adduser --system --ingroup secubox --no-create-home --home /nonexistent \
+            --shell /usr/sbin/nologin secubox-sensor >/dev/null
+        # Lecture du distributeur nDPIsrvd : son groupe est secubox-toolbox s'il existe, sinon secubox-ndpi (box minimale,
+        # secubox-ndpisrvd-run). Rejoint chaque groupe présent ; rien d'autre n'est ouvert.
+        for g in secubox-ndpi secubox-toolbox; do
+            if getent group "$g" >/dev/null; then
+                usermod -a -G "$g" secubox-sensor || true
+            fi
+        done
+        # Profil AppArmor AVANT le démarrage (l'unité le nomme ; « - » : ignoré là où AppArmor est absent).
+        if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] \
+           && command -v apparmor_parser >/dev/null 2>&1; then
+            apparmor_parser -r /etc/apparmor.d/secubox-sensor \
+              || echo "secubox-sensor : profil AppArmor non chargé (apparmor_parser -r /etc/apparmor.d/secubox-sensor ; journalctl -k)" >&2
+        fi
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload
+            systemctl enable --now secubox-sensor.service || true
+            # Mise à jour : enable --now laisserait tourner l'ancienne API ; redémarrage explicite (groupes relus aussi).
+            systemctl restart secubox-sensor.service || true
+            if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; fi
+        fi
+        ;;
+esac
+
+#DEBHELPER#
+exit 0
