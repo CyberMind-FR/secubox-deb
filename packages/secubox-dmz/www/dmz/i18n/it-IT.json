@@ -133,7 +133,7 @@
  "dmz.err.refuse": "Rifiutato: {motif}",
  "dmz.err.geste": "API irraggiungibile: azione non inviata.",
  "dmz.err.noms": "Nome/i DNS non valido/i.",
- "dmz.err.cible": "Target atteso: http(s)://indirizzo[:porta].",
+ "dmz.err.cible": "Target atteso: http(s)://indirizzo[:porta][/percorso].",
  "dmz.err.port_source": "Porta sorgente non valida.",
  "dmz.conf.ajouter_nom": "Aggiungere « {id} »: {noms} sulla porta {port} ({proto}) → {cible}? Viene aggiunto disattivato; i certificati sono richiesti dopo l'attivazione, se il DNS punta qui.",
  "dmz.err.dest": "Destinazione obbligatoria.",

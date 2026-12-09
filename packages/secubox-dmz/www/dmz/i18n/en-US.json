@@ -133,7 +133,7 @@
  "dmz.err.refuse": "Refused: {motif}",
  "dmz.err.geste": "API unreachable: action not sent.",
  "dmz.err.noms": "Invalid DNS name(s).",
- "dmz.err.cible": "Expected target: http(s)://address[:port].",
+ "dmz.err.cible": "Expected target: http(s)://address[:port][/path].",
  "dmz.err.port_source": "Invalid source port.",
  "dmz.conf.ajouter_nom": "Add « {id} »: {noms} on port {port} ({proto}) → {cible}? It is added disabled; certificates are requested after activation, if the DNS points here.",
  "dmz.err.dest": "Destination required.",

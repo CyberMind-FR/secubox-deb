@@ -133,7 +133,7 @@
  "dmz.err.refuse": "Abgelehnt: {motif}",
  "dmz.err.geste": "API nicht erreichbar: Aktion nicht gesendet.",
  "dmz.err.noms": "Ungültige(r) DNS-Name(n).",
- "dmz.err.cible": "Erwartetes Ziel: http(s)://Adresse[:Port].",
+ "dmz.err.cible": "Erwartetes Ziel: http(s)://Adresse[:Port][/Pfad].",
  "dmz.err.port_source": "Ungültiger Quellport.",
  "dmz.conf.ajouter_nom": "« {id} » hinzufügen: {noms} auf Port {port} ({proto}) → {cible}? Sie wird deaktiviert angelegt; Zertifikate werden nach der Aktivierung angefordert, wenn der DNS hierher zeigt.",
  "dmz.err.dest": "Ziel erforderlich.",
