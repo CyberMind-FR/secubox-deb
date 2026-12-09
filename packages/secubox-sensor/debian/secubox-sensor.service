@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SecuBox Sensor — API locale en lecture seule (#4604). Compte dédié, aucune capacité, aucun réseau IP : lit /sys, /proc,
+# /run/secubox/p2p (poignées de main publiques) et le distributeur nDPIsrvd (socket Unix). Aucun dossier d'exécution géré
+# par l'unité : /run/secubox est partagé (parent 1777) et ne doit pas être effacé à l'arrêt.
+[Unit]
+Description=SecuBox Sensor — API locale de la sonde (lecture seule)
+After=network.target secubox-core.service secubox-ndpisrvd.service
+
+[Service]
+Type=simple
+User=secubox-sensor
+Group=secubox
+WorkingDirectory=/usr/lib/secubox/sensor
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=+/bin/rm -f /run/secubox/sensor.sock
+ExecStart=/usr/bin/python3 -m uvicorn api.main:app --uds /run/secubox/sensor.sock --workers 1 --log-level warning
+# uvicorn force sa socket en 0666 : remise en 0660 (groupe secubox : relais du pilotage, nginx) dès qu'elle existe.
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 1200); do [ -S /run/secubox/sensor.sock ] && break; sleep 0.1; done; chmod 660 /run/secubox/sensor.sock'
+UMask=0027
+AppArmorProfile=-secubox-sensor
+Restart=on-failure
+RestartSec=5
+# Box de 1 Go : interpréteur + FastAPI ≈ 45-60 Mio, agrégats bornés (4096 flux, 256 applications, 512 adresses).
+MemoryHigh=80M
+MemoryMax=96M
+CPUQuota=20%
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ReadWritePaths=/run/secubox
+# Journaux écrits par les gardes de secubox_core (délégation, refus du porteur délégué du pilotage).
+ReadWritePaths=-/var/log/secubox/delegation.log -/var/log/secubox/audit.log
+
+[Install]
+WantedBy=multi-user.target

@@ -381,6 +381,7 @@ requiert:
 recommande:
 suggere:
   - secubox-interceptor
+  - secubox-sensor              # webview légère de la sonde en coupure (POC ESPRESSObin gk5, #4604)
 
 meta: secubox-service-detection
 niveau: service

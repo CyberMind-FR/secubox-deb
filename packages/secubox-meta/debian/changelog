@@ -1,6 +1,12 @@
-secubox-meta (0.1.59-1~trixie1) trixie; urgency=medium
+secubox-meta (0.1.60-1~trixie1) trixie; urgency=medium
 
   * secubox-service-soc : secubox-alertes-sms en Suggests (alertes SMS Free Mobile de la box maître, ref #4626).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 19:00:00 +0100
+
+secubox-meta (0.1.59-1~trixie1) trixie; urgency=medium
+
+  * secubox-service-dpi : secubox-sensor en Suggests (webview légère de la sonde en coupure, ref #4604).
 
  -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 18:00:00 +0100
 

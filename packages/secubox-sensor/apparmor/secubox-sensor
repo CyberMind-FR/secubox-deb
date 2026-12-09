@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de SecuBox Sensor (#4604), nommé par AppArmorProfile= dans secubox-sensor.service, chargé par
+# le postinst. LECTURE de /sys/class/net, /proc (réseau, charge, mémoire), des poignées de main publiques du maillage et du
+# distributeur nDPIsrvd ; ÉCRITURE de sa seule socket et des journaux des gardes. Aucun secret, aucun sudo, aucun réseau IP.
+
+#include <tunables/global>
+
+profile secubox-sensor flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  /usr/bin/python3* rix,
+  /usr/lib/secubox/sensor/ r,
+  /usr/lib/secubox/sensor/** r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+  /usr/local/lib/python3*/** r,
+
+  # ExecStartPost : remettre la socket en 0660.
+  /{usr/,}bin/sh ix,
+  /{usr/,}bin/dash ix,
+  /{usr/,}bin/seq ix,
+  /{usr/,}bin/sleep ix,
+  /{usr/,}bin/chmod ix,
+
+  # Gardes de l'API (require_lecture de secubox_core) : réglages, comptes, sessions, journal de délégation.
+  /etc/secubox/ r,
+  /etc/secubox/secubox.conf r,
+  /etc/secubox/users.json r,
+  /etc/secubox/auth.toml r,
+  /var/lib/secubox/auth/ r,
+  /var/lib/secubox/auth/sessions.json r,
+  /var/log/secubox/delegation.log w,
+  deny /etc/secubox/secrets/** rwklx,
+  # Porteur délégué du pilotage (#3126 L5) : clé PUBLIQUE du relais, déclarations d'écriture (aucune pour ce module),
+  # refus audités.
+  /etc/secubox-pilotage/ r,
+  /etc/secubox-pilotage/relais.pub r,
+  /usr/share/secubox/pilotage/routes-ouvertes.d/ r,
+  /usr/share/secubox/pilotage/routes-ouvertes.d/** r,
+  /var/log/secubox/audit.log w,
+  /dev/null rw,
+  /proc/sys/net/core/somaxconn r,
+
+  # Mesures (lecture seule).
+  /sys/class/net/ r,
+  /sys/class/net/** r,
+  /sys/devices/** r,
+  /sys/class/thermal/** r,
+  @{PROC}/uptime r,
+  @{PROC}/loadavg r,
+  @{PROC}/meminfo r,
+  @{PROC}/stat r,
+  @{PROC}/@{pid}/net/route r,
+  @{PROC}/@{pid}/net/fib_trie r,
+  @{PROC}/@{pid}/net/if_inet6 r,
+  @{PROC}/@{pid}/net/arp r,
+  owner @{PROC}/@{pid}/** r,
+  /run/secubox/p2p/wg-mesh-handshakes.json r,
+  /usr/share/ieee-data/oui.txt r,
+
+  # Distributeur nDPIsrvd (socket Unix) et socket de l'API.
+  /run/secubox/ r,
+  /run/secubox/ndpi/ r,
+  /run/secubox/ndpi/distributor.sock rw,
+  /run/secubox/sensor.sock rw,
+  network unix stream,
+}
