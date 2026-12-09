@@ -16,8 +16,10 @@
 #                              (kernel.unprivileged_userns_clone = 0 : aucun outil LXC sous secubox-sas-banc) ; le
 #                              clone reste non privilégié par lxc.idmap (root du clone = uid 1325000 de l'hôte)
 #   etat NOM | veth NOM        état (RUNNING…) ou port veth du clone (lxc-info)
-#   deposer NOM                entrée standard → /tmp/banc/x du clone (0555), par le root DU CLONE (lxc-attach)
-#   executer NOM ARCH [COMPTE] échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
+#   deposer NOM [FICHIER]      entrée standard → /tmp/banc/FICHIER du clone (0555), par le root DU CLONE (lxc-attach) ;
+#                              FICHIER = x (échantillon, défaut) ou r1|r2 (copie déposée par la charge, rejouée, 0.9.2)
+#   executer NOM ARCH [COMPTE [FICHIER]]  (FICHIER x|r1|r2, défaut x ; r1|r2 : ELF seulement)
+#                              échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
 #                              environnement vidé ; strace sur la sortie d'erreur. COMPTE = invite (uid/gid 1000, défaut)
 #                              ou racine (root DU CLONE, sans capacité ; décision du propriétaire du 08/12, #4574).
 #                              Depuis 0.9.0, l'invité reçoit QEMU_STRACE=1 et QEMU_LOG_FILENAME=/tmp/.banc-strace-%d
@@ -143,19 +145,29 @@ case "$verbe" in
     echo "$v"
     ;;
   deposer)
-    [ $# -eq 1 ] && nom_ok "$1" || usage
+    { [ $# -eq 1 ] || [ $# -eq 2 ]; } && nom_ok "$1" || usage
+    f=${2:-x}
+    if [ $# -eq 2 ]; then case "$f" in r1|r2) ;; *) usage ;; esac; fi
     clone_ok "$1"
-    attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
+    if [ "$f" = x ]; then
+      attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
+    else
+      # FICHIER validé ci-dessus (r1|r2) : passé en argument positionnel, jamais interpolé dans le script.
+      attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox chmod 0755 /tmp/banc && /bin/busybox cat > "/tmp/banc/$0" && /bin/busybox chmod 0555 "/tmp/banc/$0" /tmp/banc' "$f"
+    fi
     ;;
   executer)
-    { [ $# -eq 2 ] || [ $# -eq 3 ]; } && nom_ok "$1" || usage
+    { [ $# -ge 2 ] && [ $# -le 4 ]; } && nom_ok "$1" || usage
     qui=${3:-invite}
+    f=${4:-x}
     compte_ok "$qui" || usage
+    # 4e argument : r1|r2 seulement (x reste implicite, jamais écrit) ; jamais pour un script sh.
+    if [ $# -eq 4 ]; then case "$f" in r1|r2) [ "$2" != sh ] || usage ;; *) usage ;; esac; fi
     clone_ok "$1"
     # TRACE_ENFANTS non cité : quatre mots fixes, sans motif ni espace dans les valeurs.
     # shellcheck disable=SC2086
     case "$2" in
-      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS /tmp/banc/x ;;
+      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS "/tmp/banc/$f" ;;
       sh)
         case "$(uname -m)" in
           aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;

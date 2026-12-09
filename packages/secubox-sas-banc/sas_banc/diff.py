@@ -26,7 +26,9 @@ _BLOC = 1 << 16
 # du passage ; jamais un binaire. Persistance : préfixes relevés à part dans le rapport.
 TEXTE_MAX = 8 << 10
 TEXTES_MAX = 32
-PERSISTANCE = ("/etc/", "/var/spool/cron/", "/usr/lib/", "/var/cache/", "/var/tmp/")
+# 0.9.2 : binaires système (copie déguisée en /lib/systemd/systemd-journald, terrain 09/12) et /root.
+PERSISTANCE = ("/etc/", "/var/spool/cron/", "/usr/lib/", "/var/cache/", "/var/tmp/", "/lib/", "/bin/", "/sbin/",
+               "/usr/bin/", "/usr/sbin/", "/usr/local/", "/root/")
 ELF_MAX = 20 << 20          # charge exécutée gardée (chiffrée ensuite) par fichier…
 ELFS_MAX = 32 << 20         # …et en tout
 TRACE_MAX = 4 << 20         # trace qemu d'un processus enfant

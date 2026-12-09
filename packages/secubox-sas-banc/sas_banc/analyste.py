@@ -29,6 +29,10 @@ from pathlib import Path
 FORMAT = "secubox-sas-banc/analyse/1"
 KB = Path(__file__).with_name("exploits.json")
 KEV = Path(os.environ.get("SBX_SAS_BANC_KEV", "/var/lib/secubox-sas-banc/kev.json"))
+RELANCES_LUES = 2
+FENETRE_MIN = 60            # s : sous CONTACTS_DEBIT contacts, débit /min jamais extrapolé d'une fenêtre plus courte
+CONTACTS_DEBIT = 10        # (0.9.2 : 1 contact en 1 s affichait « 60 cibles/min »)
+_SYSTEME = re.compile(r"/(?:usr/)?(?:s?bin|lib(?:exec)?)/")
 STRACE_LU = 4 << 20        # octets de strace.txt lus (début du fichier : installation, démonisation)
 KEV_MAX = 32 << 20
 PREUVES_MAX = 5
@@ -51,6 +55,8 @@ TECHNIQUES = {
     "T1070.004": ("Indicator Removal: File Deletion", "Évasion", "effacement de fichiers"),
     "T1489": ("Service Stop", "Impact", "arrêt de services"),
     "T1564.001": ("Hide Artifacts: Hidden Files and Directories", "Évasion", "fichiers cachés"),
+    "T1036.005": ("Masquerading: Match Legitimate Name or Location", "Évasion",
+                  "copie déposée sous un nom ou un chemin du système"),
     "T1053.003": ("Scheduled Task/Job: Cron", "Persistance", "tâche cron"),
     "T1037.004": ("Boot or Logon Initialization Scripts: RC Scripts", "Persistance", "script de démarrage"),
 }
@@ -346,10 +352,14 @@ def analyser(r: dict, dossier: Path | None = None, kb: dict | None = None, kev: 
     _preuves_commandes(cmds, preuves)
     if dossier is not None:
         _preuves_strace(_lire_texte(Path(dossier) / "strace.txt", STRACE_LU), preuves, comportements)
+        for rel in sorted((Path(dossier) / "relances").glob("*.txt"))[:RELANCES_LUES]:  # 0.9.2 : copies déposées
+            _preuves_strace(_lire_texte(rel, STRACE_LU), preuves, comportements)
     for f in r.get("fichiers") or []:
         ch = str(f.get("chemin") or "") if isinstance(f, dict) else ""
         if _CACHE.search(ch) and not ch.startswith(_REJEU):
             _ajouter(preuves, "T1564.001", "fichier déposé : " + ch)
+        if f.get("zone") == "rootfs" and _SYSTEME.match(ch):
+            _ajouter(preuves, "T1036.005", "fichier déposé : " + ch)
     if any(e["id"] == "upnp-m-search" for e in exploits):
         comportements.append({"cle": "upnp", "texte": "diffuse des M-SEARCH UPnP (découverte des équipements voisins)"})
 
@@ -363,6 +373,8 @@ def analyser(r: dict, dossier: Path | None = None, kb: dict | None = None, kev: 
     ch = _chronologie(r, groupes)
     actif = len(ch.get("paquets") or ch.get("flux") or []) if ch else 0
     fenetre = max(1, min(duree, actif) if actif else duree)
+    if contacts_total < CONTACTS_DEBIT:
+        fenetre = max(FENETRE_MIN, fenetre)
     cibles_min = round(contacts_total * 60 / fenetre)
     cves = sorted({c for x in familles for c in x["cve"]})
     kev_n = len({c for x in familles for c in x["kev"]}) if kev is not None else None

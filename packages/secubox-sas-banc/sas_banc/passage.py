@@ -101,8 +101,9 @@ def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o644) -> None:
     os.replace(tmp, chemin)
 
 
-def _copier(clone: Clone, octets: bytes) -> None:
-    p = clone.deposer(stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def _copier(clone: Clone, octets: bytes, fichier: str = "x") -> None:
+    a = (fichier,) if fichier != "x" else ()  # x implicite (doublures de test et ctl d'avant 0.9.2)
+    p = clone.deposer(*a, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         p.communicate(octets, timeout=60)
     except subprocess.TimeoutExpired:
@@ -127,15 +128,19 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
     etat["octets"] = ecrit
 
 
-def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = "invite") -> dict:
+def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = "invite", fichier: str = "x",
+              strace: Path | None = None, sortie: Path | None = None) -> dict:
     etat = {"octets": 0, "tronque": False}
-    p = clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    t = threading.Thread(target=_drainer_borne, args=(p.stderr, dossier / "strace.txt", MAX_STRACE, etat),
+    strace = strace or dossier / "strace.txt"
+    sortie = sortie or dossier / "sortie.txt"
+    kw = {"fichier": fichier} if fichier != "x" else {}
+    p = clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
+    t = threading.Thread(target=_drainer_borne, args=(p.stderr, strace, MAX_STRACE, etat),
                          daemon=True)
     t.start()
     # Sortie propre de la charge (stdout), d'ordinaire perdue : gardée pour être relue (#4574).
     etat_sortie = {"octets": 0, "tronque": False}
-    ts = threading.Thread(target=_drainer_borne, args=(p.stdout, dossier / "sortie.txt", MAX_SORTIE, etat_sortie),
+    ts = threading.Thread(target=_drainer_borne, args=(p.stdout, sortie, MAX_SORTIE, etat_sortie),
                           daemon=True)
     ts.start()
     echeance = False
@@ -160,7 +165,7 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
     t.join(10)
     ts.join(10)
     try:
-        apercu = (dossier / "sortie.txt").read_bytes()[:APERCU_SORTIE].decode("utf-8", "replace")
+        apercu = sortie.read_bytes()[:APERCU_SORTIE].decode("utf-8", "replace")
     except OSError:
         apercu = ""
     return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat,
@@ -357,6 +362,71 @@ def _executions(dossier: Path, traces: dict, elfs: dict) -> list[dict]:
     return secs
 
 
+RELANCES_MAX = 2
+DUREE_RELANCE = 60
+_MACHINES = {183: "aarch64", 40: "arm", 62: "x86_64", 3: "i386"}
+
+
+def arch_elf(b: bytes) -> str | None:
+    """Architecture d'un ELF lue dans son en-tête (e_machine, boutisme de EI_DATA) ; None si inconnue.
+    MIPS : mips (grand-boutiste) ou mipsel selon EI_DATA."""
+    if len(b) < 20 or b[:4] != b"\x7fELF" or b[5] not in (1, 2):
+        return None
+    m = int.from_bytes(b[18:20], "little" if b[5] == 1 else "big")
+    if m == 8:
+        return "mipsel" if b[5] == 1 else "mips"
+    return _MACHINES.get(m)
+
+
+def choisir_relances(elfs: dict, deja: set[str]) -> list[tuple[str, str, bytes]]:
+    """Copies ELF déposées par la charge à rejouer sous qemu -strace (#4574, 0.9.2) : empreintes distinctes, jamais
+    l'échantillon ni une charge déjà tracée (deja = empreintes), architecture reconnue ; RELANCES_MAX au plus,
+    chemins triés (reproductible). Retour : (chemin, arch, octets)."""
+    vues, out = set(deja), []
+    for chemin in sorted(elfs):
+        b = elfs[chemin]
+        sha = hashlib.sha256(b).hexdigest()
+        a = arch_elf(b)
+        if sha in vues or a is None:
+            continue
+        vues.add(sha)
+        out.append((chemin, a, b))
+        if len(out) >= RELANCES_MAX:
+            break
+    return out
+
+
+def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: str) -> list[dict]:
+    """Rejoue chaque copie choisie dans le MÊME clone (même puits, capture toujours ouverte), trace en
+    relances/<n>.txt ; les sections produites portent genre « relance » et le chemin d'origine."""
+    out = []
+    choix = choisir_relances(elfs, deja)
+    if choix:
+        (dossier / "relances").mkdir(mode=0o750, exist_ok=True)
+    for i, (chemin, a, b) in enumerate(choix, 1):
+        f = f"r{i}"
+        sha = hashlib.sha256(b).hexdigest()
+        res: dict = {"chemin": chemin, "arch": a, "sha256": sha, "taille": len(b), "fichier": f"relances/{i}.txt"}
+        try:
+            _copier(clone, b, f)
+            r = _executer(clone, a, DUREE_RELANCE, dossier, compte, f, dossier / "relances" / f"{i}.txt",
+                          dossier / "relances" / f"{i}.sortie")
+            res.update({"code_sortie": r["code_sortie"], "echeance": r["echeance"], "strace": r["strace"]})
+            texte = (dossier / "relances" / f"{i}.txt").read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
+            secs = tr.sections(texte, {}, {})
+            if secs:
+                s = secs[0]
+                s.update({"genre": "relance", "chemin": chemin, "sha256": sha})
+                res["section"] = s
+            z = dossier / "charges" / f"{sha}.zip"
+            if not z.exists():
+                _ecrire_atomique_octets(z, zipae.ecrire([(sha, b)]))
+        except ErreurBanc as e:
+            res["erreur"] = e.raison
+        out.append(res)
+    return out
+
+
 def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalogue: Path | None = None,
                        info: dict | None = None, compte: str = "invite") -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
@@ -368,7 +438,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
                      "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "persistance": [], "textes": [],
-                     "executions": [], "traces_enfants": []}
+                     "executions": [], "traces_enfants": [], "relances": []}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
                             "logins": int(info.get("logins") or 0),
@@ -399,6 +469,18 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         tmpfs = _relever_tmpfs(clone, sorties, compte, textes=textes_tmp, elfs=elfs, traces=traces)
         rapport["traces_enfants"] = _garder_traces(dossier, traces)
         rapport["executions"] = _executions(dossier, traces, elfs)
+        # 0.9.2 : copies ELF déposées (déballées, souvent natives donc jamais tracées) rejouées sous qemu -strace.
+        deja = {rapport["sha256"]} | {s["sha256"] for s in rapport["executions"]
+                                      if s.get("sha256") and s.get("trace") == "qemu"}
+        rapport["relances"] = _relancer(clone, dossier, elfs, deja, compte)
+        if rapport["relances"]:
+            avant = {f["chemin"] for f in tmpfs}
+            t2: list = []
+            tmpfs += [f for f in _relever_tmpfs(clone, sorties, compte, textes=t2, elfs={}, traces={})
+                      if f["chemin"] not in avant]
+            vus = {t["chemin"] for t in textes_tmp}
+            textes_tmp += [t for t in t2 if t["chemin"] not in vus]
+            rapport["executions"] += [r["section"] for r in rapport["relances"] if r.get("section")]
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False

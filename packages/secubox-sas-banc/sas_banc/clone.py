@@ -42,6 +42,15 @@ def verifier_compte(compte: str) -> str:
     return compte
 
 
+FICHIERS = ("x", "r1", "r2")  # /tmp/banc/<fichier> du clone : échantillon, puis copies déposées rejouées (0.9.2)
+
+
+def verifier_fichier(fichier: str) -> str:
+    if fichier not in FICHIERS:
+        raise ErreurBanc("fichier_invalide")
+    return fichier
+
+
 def lire_compte(chemin: Path | None = None) -> str:
     """[execution] compte de sas-banc.toml ; absent, illisible ou invalide : « invite » (le défaut le plus sûr)."""
     try:
@@ -139,14 +148,18 @@ class Clone:
             return v
         raise ErreurBanc("veth_introuvable")
 
-    def deposer(self, **kw) -> subprocess.Popen:
-        """Échantillon lu sur l'entrée standard, écrit en /tmp/banc/x du clone (0555), par le root DU CLONE."""
-        return ctl_flux("deposer", self.nom, **kw)
+    def deposer(self, fichier: str = "x", **kw) -> subprocess.Popen:
+        """Échantillon lu sur l'entrée standard, écrit en /tmp/banc/<fichier> du clone (0555), par le root DU CLONE ;
+        fichier = x (échantillon) ou r1|r2 (copie déposée par la charge, rejouée, 0.9.2)."""
+        extra = [] if verifier_fichier(fichier) == "x" else [fichier]  # x implicite : argv inchangé
+        return ctl_flux("deposer", self.nom, *extra, **kw)
 
     def executer(self, arch: str, compte: str = "invite", **kw) -> subprocess.Popen:
         """Échantillon sous qemu-<arch>-static -strace, sous le compte choisi (invite = uid 1000, racine = root DU
         CLONE, #4574 0.9.0) ; strace sur la sortie d'erreur. Compte TOUJOURS passé explicitement au ctl."""
-        return ctl_flux("executer", self.nom, arch, verifier_compte(compte), **kw)
+        fichier = verifier_fichier(kw.pop("fichier", "x"))
+        extra = [] if fichier == "x" else [fichier]
+        return ctl_flux("executer", self.nom, arch, verifier_compte(compte), *extra, **kw)
 
     def tuer(self, compte: str = "invite", **kw) -> subprocess.Popen:
         """kill -9 -1 sous le compte de l'exécution : tous ses processus (l'init, uid 1000 et pid 1, survit)."""
