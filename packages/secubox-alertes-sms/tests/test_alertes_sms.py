@@ -38,6 +38,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "RAPPORTS_BANC", rapports)
     monkeypatch.setattr(m, "ETAT", etat)
     monkeypatch.setattr(m, "SECRET", secret)
+    monkeypatch.setattr(m, "UID_SECRET", os.getuid())
     return tmp_path
 
 
@@ -283,7 +284,7 @@ def test_secret_erreurs(env, contenu, motif):
 
 def test_secret_ouvert_a_tous_refuse(env):
     (env / "free-sms.toml").chmod(0o644)
-    with pytest.raises(m.ErreurSecret, match="ouvert"):
+    with pytest.raises(m.ErreurSecret, match="au-delà"):
         m.lire_secret()
 
 

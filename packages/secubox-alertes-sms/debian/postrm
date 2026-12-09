@@ -1,0 +1,59 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# remove : retire toute ACL nommée (et par défaut, héritage de la 0.1.0) du compte, rend le secret à root:root 0600
+# s'il porte encore le groupe du module (0.1.0), retire les drop-ins OnFailure=. purge : configuration, état, compte.
+set -e
+U=secubox-alertes-sms
+
+retirer_acl() {
+    # $1 = chemin ; rien si absent ou lien.
+    if [ -e "$1" ] && [ ! -L "$1" ]; then
+        setfacl --physical -x "u:$U" "$1" 2>/dev/null || true
+        if [ -d "$1" ]; then
+            setfacl --physical -d -x "u:$U" "$1" 2>/dev/null || true
+        fi
+    fi
+}
+
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    if command -v setfacl >/dev/null 2>&1 && getent passwd "$U" >/dev/null 2>&1; then
+        for p in /etc/secubox/secrets /etc/secubox/secrets/free-sms.toml /var/log/secubox/audit.log \
+                 /var/lib/secubox/waf /var/lib/secubox/waf/bans.jsonl /var/lib/secubox-sas-analyse \
+                 /var/lib/secubox-sas-analyse/banc /var/lib/secubox-sas-analyse/banc/rapports; do
+            retirer_acl "$p"
+        done
+        if [ -d /var/lib/secubox-sas-analyse/banc/rapports ] && [ ! -L /var/lib/secubox-sas-analyse/banc/rapports ]; then
+            find /var/lib/secubox-sas-analyse/banc/rapports -maxdepth 1 -type f -name '*.json' \
+                -exec setfacl --physical -x "u:$U" {} + 2>/dev/null || true
+        fi
+    fi
+    F=/etc/secubox/secrets/free-sms.toml
+    if [ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %G "$F")" = "$U" ]; then
+        chown root:root "$F" && chmod 0600 "$F"
+    fi
+    for f in /etc/systemd/system/*.service.d/50-secubox-alertes-sms.conf; do
+        if [ -f "$f" ] && [ ! -L "$f" ] && [ ! -L "$(dirname "$f")" ]; then
+            rm -f "$f"
+        fi
+    done
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [ "$1" = purge ]; then
+    rm -f /etc/secubox/alertes-sms.toml
+    if [ -d /var/lib/secubox/alertes-sms ] && [ ! -L /var/lib/secubox/alertes-sms ]; then
+        rm -rf /var/lib/secubox/alertes-sms
+    fi
+    if getent passwd "$U" >/dev/null 2>&1; then
+        deluser --system "$U" >/dev/null 2>&1 || true
+    fi
+    if getent group "$U" >/dev/null 2>&1; then
+        delgroup --system "$U" >/dev/null 2>&1 || true
+    fi
+fi
+#DEBHELPER#
+exit 0

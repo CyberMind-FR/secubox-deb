@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de secubox-alertes-sms-panne@ (#4626) : dépose une panne dans la file du démon, rien
+# d'autre. Ni secret, ni réseau, ni journal d'audit, ni journaux surveillés.
+
+#include <tunables/global>
+
+profile secubox-alertes-sms-panne {
+  #include <abstractions/base>
+  #include <abstractions/python>
+
+  /usr/bin/python3* rix,
+  /usr/sbin/secubox-alertes-sms r,
+  /usr/lib/secubox/alertes-sms/ r,
+  /usr/lib/secubox/alertes-sms/** r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+
+  /var/lib/secubox/alertes-sms/ r,
+  /var/lib/secubox/alertes-sms/pannes/ rw,
+  /var/lib/secubox/alertes-sms/pannes/* w,
+}

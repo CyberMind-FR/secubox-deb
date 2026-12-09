@@ -32,22 +32,39 @@ Pour le banc : identifiant du passage et verdict seulement.
 
 ## Secret
 
-`/etc/secubox/secrets/free-sms.toml` (clés `utilisateur`, `cle`) reste la propriété de root ; le postinst le passe en
-`root:secubox-alertes-sms 0640` et pose une ACL de simple traversée (`--x`) sur `/etc/secubox/secrets`. Le démon le
-lit à chaque envoi (refus d'un lien symbolique ou d'un fichier ouvert à tous), ne le garde pas, ne le copie pas.
-L'URL d'appel porte les identifiants : elle n'est jamais journalisée.
+`/etc/secubox/secrets/free-sms.toml` (clés `utilisateur`, `cle`) reste `root:root 0600` ; le postinst y ajoute une ACL
+nommée `u:secubox-alertes-sms:r--` (masque `r`) et une ACL de simple traversée (`--x`) sur `/etc/secubox/secrets`.
+Le démon le lit à chaque envoi et refuse un lien symbolique, un fichier qui n'est pas à root, inscriptible par le
+groupe ou lisible par tous ; il ne le garde pas et ne le copie pas. L'appel HTTPS se fait sans suivi de redirection ni
+proxy, contexte TLS par défaut ; l'URL (qui porte les identifiants) n'est jamais journalisée.
 
-## Droits posés par le postinst (ACL nommées)
+## Droits (ACL nommées seulement, jamais d'ACL par défaut)
 
-- `audit.log` : `rw` (suivi + ajout), recopiée à chaque rotation par le `postrotate` de secubox-core ;
-- `/var/lib/secubox/waf` : `--x`, ACL par défaut `r--` (le compactage recrée `bans.jsonl`), `r--` sur `bans.jsonl` ;
-- `/var/lib/secubox-sas-analyse/banc/rapports` : `r-x`, ACL par défaut `r--` ; parents en `--x`.
+- `audit.log` : `rw` (suivi + ajout), recopiée à chaque rotation par le `postrotate` de secubox-core. Le profil
+  AppArmor accorde `w` et non `a` : règle du dépôt (`RULES-CODE.md` § 11, `test_droits_reels_3126.py`), une écriture
+  sur descripteur `O_APPEND` est refusée sous `a`. L'ajout seul tient au code (`O_WRONLY|O_APPEND`, épinglé par test).
+- `/var/lib/secubox/waf` : `--x` ; `bans.jsonl` : `r--`.
+- `/var/lib/secubox-sas-analyse` et `banc` : `--x` ; `banc/rapports` : `r-x` ; chaque rapport : `r--`.
+
+Les fichiers recréés par d'autres modules (compactage horaire de `bans.jsonl`, nouveaux rapports du banc) reçoivent
+leur ACL de `secubox-alertes-sms-acl.timer` (root, toutes les 5 min, fichiers réguliers seulement, liens refusés). En
+attendant, le démon signale une fois `source_illisible` et réessaie un rapport du banc pendant 20 min.
+
+Retrait (`postrm remove`) : toutes ces ACL ôtées, secret rendu à `root:root 0600` s'il porte encore le groupe du module
+(0.1.0), drop-ins `OnFailure=` retirés. `purge` : configuration, état et compte supprimés.
+
+## Échecs d'envoi
+
+402, 403, erreur serveur, réseau ou secret : la clé est notée (pas de nouvel essai avant la fenêtre de dédup) et un
+recul exponentiel (10 min puis doublé, 24 h au plus) retient les alertes suivantes, comptées et envoyées en un SMS
+après. Plafonds bornés : 1-30 par heure, 1-100 par jour.
 
 ## Commandes
 
 ```
 secubox-alertes-sms test               # root : SMS de test (audité)
 secubox-alertes-sms appliquer-unites   # root : drop-ins OnFailure= selon [unites], puis systemctl daemon-reload
+secubox-alertes-sms acl                # root : reprise des ACL de lecture (lancé par le minuteur)
 ```
 
 Configuration : `/etc/secubox/alertes-sms.toml` (sans secret), relue au redémarrage du service.

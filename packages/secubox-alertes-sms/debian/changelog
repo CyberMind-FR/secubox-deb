@@ -1,3 +1,22 @@
+secubox-alertes-sms (0.1.1-1~trixie1) trixie; urgency=medium
+
+  * Revue de sécurité de la PR #4628 (ref #4626) :
+    - plus aucune ACL par défaut : ACL nommées sur les fichiers existants,
+      reprises toutes les 5 min par secubox-alertes-sms-acl.timer (root) ;
+      source illisible signalée une fois, rapport du banc réessayé 20 min ;
+    - secret : root:root 0600 + ACL nommée r-- (plus de chgrp), exigé à root,
+      ni inscriptible par le groupe ni lisible par tous ;
+    - postrm : retrait des ACL, secret rendu à root:root 0600, drop-ins
+      OnFailure= retirés ; purge : configuration, état, compte ;
+    - HTTPS sans redirection ni proxy, contexte TLS par défaut ;
+    - échec d'envoi : dédup de la clé et recul exponentiel (10 min → 24 h) ;
+      plafonds bornés (1-30/h, 1-100/j) ;
+    - profil AppArmor dédié et minimal de l'unité de panne ; filtre d'appels
+      système, ProtectProc=invisible, ProcSubset=pid ;
+    - appliquer-unites refuse un dossier .service.d en lien.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 09 Dec 2026 20:00:00 +0100
+
 secubox-alertes-sms (0.1.0-1~trixie1) trixie; urgency=medium
 
   * Premier paquet : alertes SMS Free Mobile de la box maître (alerte rouge

@@ -20,4 +20,7 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-alertes-sms.service $(P)/usr/lib/systemd/system/secubox-alertes-sms.service
 	install -D -m 0644 systemd/secubox-alertes-sms-panne@.service \
 		$(P)/usr/lib/systemd/system/secubox-alertes-sms-panne@.service
+	install -D -m 0644 systemd/secubox-alertes-sms-acl.service $(P)/usr/lib/systemd/system/secubox-alertes-sms-acl.service
+	install -D -m 0644 systemd/secubox-alertes-sms-acl.timer $(P)/usr/lib/systemd/system/secubox-alertes-sms-acl.timer
 	install -D -m 0644 apparmor/secubox-alertes-sms $(P)/etc/apparmor.d/secubox-alertes-sms
+	install -D -m 0644 apparmor/secubox-alertes-sms-panne $(P)/etc/apparmor.d/secubox-alertes-sms-panne

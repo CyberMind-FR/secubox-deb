@@ -21,6 +21,8 @@ import json
 import os
 import re
 import socket
+import ssl
+import subprocess
 import sys
 import time
 import tomllib
@@ -50,6 +52,9 @@ TECHNIQUES_ROUGES = ("T1036.005", "T1053.003", "T1037.004")
 CODES_HTTP = {200: "envoye", 400: "parametre_manquant", 402: "trop_de_sms", 403: "service_inactif_ou_identifiants",
               500: "erreur_serveur"}
 DROPIN_NOM = "50-secubox-alertes-sms.conf"
+ATTENTE_BANC_S = 1200
+UID_SECRET = 0  # propriétaire exigé du fichier d identifiants (root)
+COMPTE = "secubox-alertes-sms"
 RE_UNITE = re.compile(r"[A-Za-z0-9:_.\\-]{1,128}\.service")
 RE_PASSAGE = re.compile(r"[A-Za-z0-9._:-]{1,128}")
 RE_CLE_RAPPORT = re.compile(r"(s-[A-Za-z0-9._:-]{1,128}|[0-9a-f]{64})")
@@ -72,6 +77,13 @@ _RE_HEX = re.compile(r"[0-9A-Fa-f]{32,}")
 
 class ErreurSecret(Exception):
     """Fichier d'identifiants absent, illisible ou mal formé (le motif ne contient jamais la clé)."""
+
+
+def borner(v, bas: int, haut: int, defaut: int) -> int:
+    """Entier du TOML ramené dans [bas, haut] ; valeur absente ou non entière : défaut."""
+    if type(v) is not int:
+        return defaut
+    return max(bas, min(haut, v))
 
 
 def maintenant() -> str:
@@ -122,8 +134,10 @@ def lire_secret(chemin: Path | None = None) -> tuple[str, str]:
         raise ErreurSecret(f"fichier d'identifiants illisible ({e.__class__.__name__})") from None
     try:
         st = os.fstat(fd)
-        if st.st_mode & 0o007:
-            raise ErreurSecret("fichier d'identifiants ouvert à tous : refusé")
+        if st.st_uid != UID_SECRET:
+            raise ErreurSecret("fichier d'identifiants hors de root : refusé")
+        if st.st_mode & 0o026:
+            raise ErreurSecret("fichier d'identifiants inscriptible ou lisible au-delà de root : refusé")
         if st.st_size > 4096:
             raise ErreurSecret("fichier d'identifiants trop gros")
         brut = os.read(fd, 4097)
@@ -168,7 +182,7 @@ def envoyer_sms(texte: str, secret: Path | None = None, ouvrir=None) -> tuple[bo
         return False, f"secret : {e}"
     url = API + "?" + urllib.parse.urlencode({"user": u, "pass": c, "msg": texte})
     del u, c
-    ouvrir = ouvrir or urllib.request.urlopen
+    ouvrir = ouvrir or ouvreur().open
     try:
         with ouvrir(url, timeout=DELAI_HTTP) as r:
             code = r.status
@@ -181,6 +195,14 @@ def envoyer_sms(texte: str, secret: Path | None = None, ouvrir=None) -> tuple[bo
         del url
     motif = CODES_HTTP.get(code, f"http_{code}")
     return code == 200, motif
+
+
+def ouvreur() -> urllib.request.OpenerDirector:
+    """HTTPS seul, contexte TLS par défaut (certificats et nom vérifiés), AUCUN suivi de redirection ni de proxy :
+    une réponse 3xx reste un code, jamais une seconde requête qui emporterait les identifiants ailleurs."""
+    o = urllib.request.OpenerDirector()
+    o.add_handler(urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    return o
 
 
 def auditer(evenement: str, **champs) -> None:
@@ -270,13 +292,33 @@ def niveau_banc(ev: dict | None, resume: dict | None) -> tuple[str | None, list[
     return ("rouge" if raisons else None), raisons
 
 
+def _cle_rapport(ligne: dict) -> str | None:
+    session, sha = ligne.get("session"), ligne.get("sha256")
+    cle = ("s-" + session) if isinstance(session, str) else sha
+    return cle if isinstance(cle, str) and RE_CLE_RAPPORT.fullmatch(cle) else None
+
+
+def rapport_illisible(ligne: dict, rapports: Path | None = None) -> bool:
+    """Le rapport existe mais ce compte ne peut pas encore le lire (ACL reprise par le minuteur `acl`)."""
+    cle = _cle_rapport(ligne)
+    if cle is None:
+        return False
+    for nom in (f"{cle}.json", f"{cle}.resume.json"):
+        try:
+            os.close(os.open((rapports or RAPPORTS_BANC) / nom, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC))
+        except PermissionError:
+            return True
+        except OSError:
+            continue
+    return False
+
+
 def alerte_banc(ligne: dict, rapports: Path | None = None) -> dict | None:
     """Ligne d'audit sas_banc_rapport → alerte rouge {cle, texte} ou None."""
     if ligne.get("module") != "sas-analyse" or ligne.get("evenement") != "sas_banc_rapport":
         return None
-    session, sha = ligne.get("session"), ligne.get("sha256")
-    cle = ("s-" + session) if isinstance(session, str) else sha
-    if not isinstance(cle, str) or not RE_CLE_RAPPORT.fullmatch(cle):
+    cle = _cle_rapport(ligne)
+    if cle is None:
         return None
     base = rapports or RAPPORTS_BANC
     ev = _lire_json(base / f"{cle}.json")
@@ -353,12 +395,18 @@ def appliquer_unites(cfg: dict, racine: Path | None = None) -> list[str]:
     racine = racine or DROPINS
     voulues = [u for u in cfg["unites"].get("liste") or [] if isinstance(u, str) and RE_UNITE.fullmatch(u)] \
         if cfg["unites"].get("actif") and cfg.get("actif") else []
+    if racine.is_symlink():
+        raise ValueError(f"{racine} est un lien : refusé")
     for d in racine.glob("*.service.d"):
+        if d.is_symlink():
+            continue
         f = d / DROPIN_NOM
         if f.is_file() and not f.is_symlink() and d.name[:-2] not in voulues:
             f.unlink()
     for u in voulues:
         d = racine / f"{u}.d"
+        if d.is_symlink():
+            raise ValueError(f"{d} est un lien : refusé")
         d.mkdir(mode=0o755, exist_ok=True)
         f = d / DROPIN_NOM
         if f.is_symlink():
@@ -368,6 +416,37 @@ def appliquer_unites(cfg: dict, racine: Path | None = None) -> list[str]:
         tmp.chmod(0o644)
         os.replace(tmp, f)
     return voulues
+
+
+def cibles_acl() -> list[Path]:
+    """Fichiers que le démon lit et que d'autres comptes recréent (compactage du WAF, rapports neufs)."""
+    out = [BANS_WAF]
+    try:
+        out += [p for p in RAPPORTS_BANC.iterdir() if p.name.endswith(".json") and not p.name.startswith(".")]
+    except OSError:
+        pass
+    return out
+
+
+def reprendre_acl(cibles: list[Path] | None = None, executer=subprocess.run) -> int:
+    """(root, minuteur) ACL nommée `u:secubox-alertes-sms:r--` sur les seuls fichiers réguliers existants, jamais
+    par ACL par défaut (qui changerait les droits de tout fichier futur du dossier). Liens refusés (--physical et
+    lstat). Rend le nombre de fichiers traités."""
+    n = 0
+    for p in cibles if cibles is not None else cibles_acl():
+        try:
+            st = os.lstat(p)
+        except OSError:
+            continue
+        if not (st.st_mode & 0o170000 == 0o100000) or p.parent.is_symlink():
+            continue
+        try:
+            executer(["setfacl", "--physical", "-m", f"u:{COMPTE}:r--", "--", str(p)], check=True, timeout=10,
+                     capture_output=True, text=True)
+            n += 1
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as e:
+            journal(f"ACL non posée sur {p.name} ({e.__class__.__name__})")
+    return n
 
 
 def noter_panne(unite: str, etat: Path | None = None) -> bool:
@@ -390,12 +469,20 @@ class Suivi:
         etat = etat or {}
         self.inode, self.pos = etat.get("inode"), int(etat.get("pos") or 0)
         self.rotation = False
+        self.illisible = False
 
     def lignes(self, depuis_fin: bool = False) -> list[dict]:
         try:
             fd = os.open(self.chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        except PermissionError:
+            if not self.illisible:  # p. ex. bans.jsonl recréé 0600 par le compactage, avant la reprise des ACL
+                self.illisible = True
+                journal(f"{self.chemin} illisible : déclencheur suspendu jusqu'à la reprise des ACL")
+                auditer("source_illisible", source=self.chemin.name)
+            return []
         except OSError:
             return []
+        self.illisible = False
         with os.fdopen(fd, "rb") as f:
             st = os.fstat(f.fileno())
             self.rotation = False
@@ -432,18 +519,23 @@ class Demon:
         self.cfg, self.etat_dir, self.envoyer, self.horloge = cfg, etat_dir or ETAT, envoyer, horloge
         e = _lire_json(self.etat_dir / "etat.json") or {}
         p = cfg["plafonds"]
-        self.limiteur = Limiteur(p["par_heure"], p["par_jour"], int(p["dedup_minutes"]) * 60, e.get("limiteur"))
+        self.limiteur = Limiteur(borner(p.get("par_heure"), 1, 30, 6), borner(p.get("par_jour"), 1, 100, 20),
+                                 borner(p.get("dedup_minutes"), 1, 1440, 30) * 60, e.get("limiteur"))
+        self.pause_jusqua = float(e.get("pause_jusqua") or 0)
+        self.pause_s = float(e.get("pause_s") or 0)
+        self.attente_banc: dict[str, tuple[float, dict]] = {}
         self.premier = "audit" not in e
         self.audit = Suivi(AUDIT, e.get("audit"))
         self.waf = Suivi(BANS_WAF, e.get("waf"))
         self.waf_max = float(e.get("waf_max") or 0)
         b = cfg["bans"]
-        self.bans = CompteurBans(b["seuil"], int(b["fenetre_minutes"]) * 60)
+        self.bans = CompteurBans(borner(b.get("seuil"), 2, 100000, 50),
+                                 borner(b.get("fenetre_minutes"), 1, 1440, 10) * 60)
         self.box = nom_box(cfg)
 
     def sauver(self) -> None:
         d = {"limiteur": self.limiteur.etat(), "audit": self.audit.etat(), "waf": self.waf.etat(),
-             "waf_max": self.waf_max}
+             "waf_max": self.waf_max, "pause_jusqua": self.pause_jusqua, "pause_s": self.pause_s}
         tmp = self.etat_dir / f".etat.json.{os.getpid()}"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
         with os.fdopen(fd, "w") as f:
@@ -453,23 +545,40 @@ class Demon:
     def alerter(self, a: dict) -> str:
         t = self.horloge()
         decision = self.limiteur.decider(a["cle"], t)
+        if decision == "envoyer" and t < self.pause_jusqua:
+            decision = "pause"  # échec d'authentification, quota ou réseau récent : retenue, comptée
+            self.limiteur.retenues += 1
+            self.limiteur.vus[a["cle"]] = t
         if decision != "envoyer":
             auditer("sms_retenu", type=a["type"], cle=a["cle"], raison=decision, retenues=self.limiteur.retenues)
             return decision
         texte = assainir(f"SecuBox {self.box} : {a['texte']}")
         ok, motif = self.envoyer(texte)
+        self.apres_envoi(ok, motif, t)
         if ok:
             self.limiteur.noter_envoi(a["cle"], t)
+        else:
+            self.limiteur.vus[a["cle"]] = t  # pas de nouvel essai de la même alerte avant la fenêtre de dédup
         auditer("sms_envoye" if ok else "sms_echec", type=a["type"], cle=a["cle"], resultat=motif,
                 nombre=a.get("nombre"))
         return "envoye" if ok else "echec"
 
+    def apres_envoi(self, ok: bool, motif: str, t: float) -> None:
+        """Recul exponentiel (10 min → 24 h) après 402, 403, erreur serveur, réseau ou secret ; remis à zéro par un
+        succès."""
+        if ok:
+            self.pause_s, self.pause_jusqua = 0.0, 0.0
+        elif motif != "texte_refuse":
+            self.pause_s = min(86400.0, max(600.0, self.pause_s * 2))
+            self.pause_jusqua = t + self.pause_s
+
     def vider_retenues(self) -> None:
         t = self.horloge()
-        if self.limiteur.retenues <= 0 or not self.limiteur.capacite(t):
+        if self.limiteur.retenues <= 0 or t < self.pause_jusqua or not self.limiteur.capacite(t):
             return
         n = self.limiteur.retenues
         ok, motif = self.envoyer(assainir(f"SecuBox {self.box} : {n} alertes non envoyées (plafond SMS atteint)"))
+        self.apres_envoi(ok, motif, t)
         if ok:
             self.limiteur.envois.append(t)
             self.limiteur.retenues = 0
@@ -484,7 +593,11 @@ class Demon:
         for ligne in self.audit.lignes(depuis_fin=self.premier):
             if ligne.get("module") == MODULE:
                 continue
-            a = alerte_banc(ligne) if self.cfg["banc"].get("actif") else None
+            a = None
+            if self.cfg["banc"].get("actif") and ligne.get("evenement") == "sas_banc_rapport":
+                a = alerte_banc(ligne)
+                if a is None and rapport_illisible(ligne):
+                    self.attente_banc[str(ligne.get("session") or ligne.get("sha256"))] = (t, ligne)
             if a is None and b.get("actif") and b.get("sas_telnet") and ban_audit(ligne):
                 a = self.bans.ajouter(t, "sas", t)
             if a:
@@ -500,6 +613,12 @@ class Demon:
                 if a:
                     out.append(self.alerter(a))
         self.premier = False
+        for k, (t0, ligne) in list(self.attente_banc.items()):
+            a = alerte_banc(ligne)
+            if a or not rapport_illisible(ligne) or t - t0 > ATTENTE_BANC_S:
+                del self.attente_banc[k]
+            if a:
+                out.append(self.alerter(a))
         d = self.etat_dir / "pannes"
         if d.is_dir():
             for f in sorted(d.iterdir()):
@@ -524,11 +643,15 @@ def main(argv: list[str] | None = None) -> int:
             time.sleep(5)
     if cmd == "panne" and len(argv) == 2:
         return 0 if noter_panne(argv[1]) else 2
-    if cmd in ("test", "appliquer-unites"):
+    if cmd in ("test", "appliquer-unites", "acl"):
         if os.geteuid() != 0:
             journal("réservé à root")
             return 1
         cfg = lire_config()
+        if cmd == "acl":
+            n = reprendre_acl()
+            journal(f"ACL nommées reprises : {n} fichier(s)")
+            return 0
         if cmd == "appliquer-unites":
             posees = appliquer_unites(cfg)
             journal("drop-ins OnFailure= : " + (", ".join(posees) or "aucun") + " (faire systemctl daemon-reload)")

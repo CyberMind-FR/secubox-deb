@@ -45,6 +45,10 @@ RestrictNamespaces=yes
 RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+ProcSubset=pid
 CapabilityBoundingSet=
 AmbientCapabilities=
 # AF_INET/AF_INET6 : smsapi.free-mobile.fr (HTTPS) et le résolveur.
