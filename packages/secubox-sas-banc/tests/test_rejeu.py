@@ -203,3 +203,20 @@ def test_echantillon_demarre_dans_tmp():
     ctl = (Path(__file__).resolve().parents[1] / "sbin" / "secubox-sas-bancctl").read_text()
     assert "DANS_TMP='cd /tmp || exit 1; exec \"$0\" \"$@\"'" in ctl
     assert ctl.count('-c "$DANS_TMP"') == 3
+
+
+def test_redirection_ratee_ne_tue_pas_le_rejeu(tmp_path):
+    """Une redirection ratée sur une primitive spéciale (« : > /absent/x ») ne doit pas arrêter le rejeu (#4574)."""
+    import shutil
+    import subprocess
+    import pytest
+    sh = shutil.which("busybox") or shutil.which("dash")
+    if not sh:
+        pytest.skip("ni busybox ni dash")
+    from sas_banc import rejeu
+    info = {"session": "t", "commandes": [{"n": 1, "commande": ": > /absent-4574/x"}, {"n": 2, "commande": "echo vivant"}]}
+    f = tmp_path / "r.sh"
+    f.write_bytes(rejeu.script(info, rep=str(tmp_path / "R")))
+    args = [sh, "sh", str(f)] if sh.endswith("busybox") else [sh, str(f)]
+    subprocess.run(args, timeout=30, check=False)
+    assert (tmp_path / "R" / "2.out").read_text().strip() == "vivant"
