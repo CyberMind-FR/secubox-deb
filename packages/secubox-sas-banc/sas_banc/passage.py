@@ -101,14 +101,38 @@ def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o644) -> None:
     os.replace(tmp, chemin)
 
 
+def _signaler(p: subprocess.Popen) -> None:
+    """kill d'un `sudo -n secubox-sas-bancctl …` : le processus appartient à root, le compte du banc n'a pas le droit
+    de le signaler (PermissionError, passages « erreur interne » du 09/12). Refus ignoré : fermer ses tubes suffit
+    (le ctl reçoit SIGPIPE et sort)."""
+    try:
+        p.kill()
+    except (PermissionError, ProcessLookupError):
+        pass
+
+
+def _clore(p: subprocess.Popen, delai: float = 30) -> None:
+    """Fin d'un flux du ctl : tubes fermés (SIGPIPE au ctl), signal tenté, attente bornée ; jamais d'exception."""
+    for f in (p.stdin, p.stdout, p.stderr):
+        try:
+            if f:
+                f.close()
+        except OSError:
+            pass
+    _signaler(p)
+    try:
+        p.wait(timeout=delai)
+    except subprocess.TimeoutExpired:
+        pass
+
+
 def _copier(clone: Clone, octets: bytes, fichier: str = "x") -> None:
     a = (fichier,) if fichier != "x" else ()  # x implicite (doublures de test et ctl d'avant 0.9.2)
     p = clone.deposer(*a, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         p.communicate(octets, timeout=60)
     except subprocess.TimeoutExpired:
-        p.kill()
-        p.wait()
+        _clore(p)
     if p.returncode != 0:
         raise ErreurBanc("copie_echec")
 
@@ -159,8 +183,7 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
         try:
             p.wait(timeout=10)
         except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
+            _clore(p)
     _tuer_invite(clone, compte)
     t.join(10)
     ts.join(10)
@@ -197,15 +220,14 @@ class _Borne:
 def _relever_tmpfs(clone: Clone, garder: dict | None = None, compte: str = "invite", textes: list | None = None,
                    elfs: dict | None = None, traces: dict | None = None) -> list[dict]:
     p = clone.relever(compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    minuteur = threading.Timer(DELAI_RELEVE, p.kill)
+    minuteur = threading.Timer(DELAI_RELEVE, _signaler, args=(p,))
     minuteur.start()
     try:
         return tmpfs_depuis_tar(_Borne(p.stdout, MAX_TAR), exclure=frozenset({"/tmp/banc", DANS_CLONE}), garder=garder,
                                 prefixe=rj.REP + "/", textes=textes, elfs=elfs, traces=traces)
     finally:
         minuteur.cancel()
-        p.kill()
-        p.wait()
+        _clore(p)
 
 
 CATALOGUE_MAX = 20
