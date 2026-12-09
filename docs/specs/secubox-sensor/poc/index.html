@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecuBox Sensor — maquette POC</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#14213d;--mut:#51607a;--line:#dde5f0;--nav:#0f2547;--nav2:#16345f;--acc:#1677e5;--ok:#15803d;--okb:#e3f6e9;--inf:#1d5fc4;--infb:#e3eefc;--wrn:#a85a00;--wrnb:#fff1dc}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Inter,"Helvetica Neue",Arial,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;display:flex;align-items:center;gap:20px;padding:10px 20px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.35rem;font-weight:700;letter-spacing:.2px}
+.logo b{color:#38bdf8}.logo small{display:block;font-size:.72rem;font-weight:400;color:#b9c8e0;letter-spacing:0}
+.dev{border-left:1px solid #3b5278;padding-left:18px;font-size:.85rem;color:#c9d6ea;flex:1;min-width:220px}
+.dev strong{display:block;color:#fff;font-size:.95rem}
+.hr{display:flex;align-items:center;gap:12px}
+.pill{border:1.5px solid #4ade80;background:#0e3a2a;color:#d7ffe6;border-radius:8px;padding:5px 12px;font-weight:600;font-size:.88rem;white-space:nowrap}
+.ib{position:relative;background:none;border:0;color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.ib:hover,.ib:focus-visible{background:var(--nav2);outline:2px solid #38bdf8}
+.ib svg{width:22px;height:22px}
+.ib i{position:absolute;top:2px;right:0;background:#1677e5;color:#fff;font:700 .68rem/1 sans-serif;border-radius:9px;padding:3px 5px;font-style:normal}
+.banner{background:var(--wrnb);color:#7a4100;border-bottom:1px solid #f1c88a;text-align:center;padding:8px 16px;font-weight:600;font-size:.9rem}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:64px;align-self:flex-start;width:250px;flex:none;height:calc(100vh - 64px);overflow:auto;background:linear-gradient(180deg,var(--nav),#0a1a36);padding:14px 10px}
+nav a{display:flex;align-items:center;gap:11px;color:#dbe6f6;text-decoration:none;padding:10px 12px;border-radius:7px;margin-bottom:3px;font-size:.93rem}
+nav a svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a:hover{background:var(--nav2)}
+nav a:focus-visible{outline:2px solid #38bdf8}
+nav a.on{background:var(--acc);color:#fff;font-weight:600}
+nav .foot{margin-top:18px;padding:12px;font-size:.78rem;color:#9fb2d0;border-top:1px solid #254170}
+main{flex:1;min-width:0;padding:22px 28px 60px;max-width:1260px}
+section{margin-bottom:40px}
+h1{margin:0;font-size:2rem;letter-spacing:.2px}
+h2{margin:0 0 4px;font-size:1.55rem}
+.sub{color:var(--mut);margin:0 0 16px}
+h3{margin:0 0 10px;font-size:1.02rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+h3 small{font-weight:400;color:var(--mut);font-size:.85rem}
+.g{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.g21{grid-template-columns:1.25fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px 2px rgba(20,33,61,.04);min-width:0}
+.st{display:flex;align-items:center;gap:12px}
+.st svg{width:36px;height:36px;flex:none;stroke:var(--acc);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.st b{display:block;font-size:1rem}
+.tag{display:inline-block;border-radius:6px;padding:2px 10px;font-weight:600;font-size:.85rem}
+.ok{background:var(--okb);color:var(--ok)}.inf{background:var(--infb);color:var(--inf)}.wrn{background:var(--wrnb);color:var(--wrn)}.off{background:#e8ecf2;color:#4a5568}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#16a34a}
+.dot.b{background:#2563eb}.dot.g{background:#94a3b8}.dot.o{background:#e08a00}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:#f0f4fa;color:#34445f;font-weight:600}
+.tw{overflow-x:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.9rem}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.chart{width:100%;height:auto;display:block}
+.leg{display:flex;gap:16px;justify-content:flex-end;font-size:.82rem;color:var(--mut)}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.rate div{border-radius:8px;padding:8px 12px;font-size:.82rem}.rate b{display:block;font-size:1.25rem}
+.ev{list-style:none;margin:0;padding:0;font-size:.88rem}
+.ev li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ev time{color:var(--mut);white-space:nowrap}
+.btn{display:block;width:100%;text-align:left;background:var(--infb);border:1px solid #b6d0f5;color:#123e86;border-radius:7px;padding:9px 12px;margin-bottom:8px;font:inherit;cursor:pointer}
+.btn:hover{background:#d3e4fb}.btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.btn.p:hover{background:#0f63c4}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{width:auto;margin:0}
+label{font-size:.82rem;color:var(--mut);display:block;margin-bottom:3px}
+input,select{font:inherit;width:100%;padding:7px 9px;border:1px solid #b8c4d8;border-radius:7px;background:#fff;color:var(--ink)}
+input:focus-visible,select:focus-visible{outline:2px solid var(--acc)}
+.cmd{background:#0f2547;color:#d7e8ff;border-radius:8px;padding:10px 12px;font:.85rem/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;margin:8px 0}
+.bar{height:8px;background:#e3e9f2;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#2f8ae8}
+.toast{position:fixed;bottom:18px;right:18px;background:#0f2547;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+.toast.s{opacity:1}
+.sr{position:absolute;left:-9999px}
+.topo text{font-family:inherit}
+@media(max-width:1100px){.g4{grid-template-columns:1fr 1fr}.g21,.g3{grid-template-columns:1fr}}
+@media(max-width:820px){
+ header{position:static;gap:10px;padding:10px 14px}.dev{border:0;padding:0;order:3;flex-basis:100%}
+ .wrap{display:block}
+ nav{position:sticky;top:0;z-index:15;width:auto;height:auto;display:flex;overflow-x:auto;padding:6px;gap:4px;background:var(--nav)}
+ nav a{white-space:nowrap;margin:0;padding:8px 10px;font-size:.85rem}nav .foot{display:none}
+ html{scroll-padding-top:60px}main{padding:16px 14px 50px}.g2{grid-template-columns:1fr}
+}
+@media(max-width:560px){.g4{grid-template-columns:1fr}h1{font-size:1.6rem}.pill{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M20 3l14 8v18l-14 8-14-8V11z"/><path d="M20 3v17m0 0l14-9M20 20L6 11M20 20v17"/></svg><div>SecuBox <b>Sensor</b><small>Sonde réseau (Network TAP)</small></div></div>
+ <div class="dev">GL.iNet Brume (GL-MV1000W) · OpenWrt 19.07.8 · SecuBox Sensor POC</div>
+ <div class="hr"><span class="pill">&#10003; Connecté à GK1</span>
+  <button class="ib" aria-label="Notifications : 2 non lues"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/></svg><i>2</i></button>
+  <button class="ib" aria-label="Aide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01"/></svg></button></div>
+</header>
+<div class="banner" role="note">Maquette POC — données de démonstration, aucun capteur actif</div>
+<div class="wrap">
+<nav aria-label="Navigation principale" id="nav">
+ <a href="#tableau"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Tableau de bord</a>
+ <a href="#decouverte"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Découverte SBX Smesh</a>
+ <a href="#flux"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Flux et Capture</a>
+ <a href="#reseau"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M11 7.5L6 16M13 7.5l5 8.5M8 18h8"/></svg>Réseau et Équipements</a>
+ <a href="#gk1"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/></svg>Connexion GK1</a>
+ <a href="#analyse"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Analyse et Cartographie</a>
+ <a href="#services"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 01-.5-9A6 6 0 0118 10a4 4 0 010 8z"/></svg>Services et Cloud</a>
+ <a href="#config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Configuration</a>
+ <a href="#maj"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>Mises à jour</a>
+ <a href="#maint"><svg viewBox="0 0 24 24"><path d="M14 6a4 4 0 005 5l-9 9a2.1 2.1 0 01-3-3l9-9a4 4 0 01-2-2z"/></svg>Maintenance</a>
+ <a href="#fabrique" style="margin-top:12px;border-top:1px solid #254170;border-radius:0 0 7px 7px"><svg viewBox="0 0 24 24"><path d="M3 21V9l6 4V9l6 4V5h6v16z"/></svg>Fabrique de paquets</a>
+ <div class="foot">SecuBox-DEB<br>Module SecuBox Sensor — POC</div>
+</nav>
+<main>
+
+<section id="tableau">
+ <h1>Tableau de bord</h1><p class="sub">État du capteur, connexions et activité réseau</p>
+ <div class="g g4" style="margin-bottom:14px">
+  <div class="card st"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></svg><div><b>SecuBox Sensor</b><span class="tag ok">Actif</span></div></div>
+  <div class="card st"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg><div><b>Connexion GK1</b><span class="tag ok">Connectée</span></div></div>
+  <div class="card st"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="2"/><path d="M8 7a5.5 5.5 0 000 8M16 7a5.5 5.5 0 010 8M12 13l-3 8M12 13l3 8"/></svg><div><b>SBX Smesh</b><span class="tag ok">Détecté</span></div></div>
+  <div class="card st"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><div><b>Capture réseau</b><span class="tag ok">En cours</span></div></div>
+ </div>
+ <div class="g g21" style="margin-bottom:14px">
+  <div class="card"><h3>Topologie <small>(vue simplifiée)</small></h3>
+  <svg class="topo chart" viewBox="0 0 640 250" role="img" aria-label="Topologie : réseau local vers GL.iNet Brume Sensor puis GK1, arc SBX Smesh en pointillés">
+   <rect x="10" y="95" width="150" height="120" rx="10" fill="#eef4fc" stroke="#c4d5ee"/><text x="85" y="120" text-anchor="middle" font-weight="700" font-size="15" fill="#14213d">Réseau local</text>
+   <g fill="none" stroke="#1677e5" stroke-width="2"><rect x="30" y="135" width="34" height="22" rx="2"/><rect x="82" y="132" width="30" height="22" rx="2"/><path d="M125 150a12 12 0 0124 0M131 155a6 6 0 0112 0"/><rect x="50" y="170" width="28" height="14" rx="3"/></g>
+   <text x="85" y="205" text-anchor="middle" font-size="12" fill="#51607a">LAN · Wi-Fi · IoT</text>
+   <path d="M160 175h42" stroke="#1677e5" stroke-width="2.5"/>
+   <rect x="204" y="130" width="130" height="88" rx="10" fill="#e3f6e9" stroke="#9bd8b0"/><rect x="226" y="165" width="86" height="24" rx="6" fill="#1b2d52"/><path d="M240 165l-4-32M300 165l4-32" stroke="#1b2d52" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="250" cy="177" r="2" fill="#4ade80"/><circle cx="262" cy="177" r="2" fill="#4ade80"/><circle cx="274" cy="177" r="2" fill="#4ade80"/>
+   <text x="269" y="203" text-anchor="middle" font-size="12" font-weight="700" fill="#14213d">GL.iNet Brume</text><text x="269" y="214" text-anchor="middle" font-size="11" fill="#14532d">SecuBox Sensor</text>
+   <path d="M334 175h150" stroke="#16a34a" stroke-width="3"/><path d="M484 175l-9-6v12z" fill="#16a34a"/>
+   <rect x="352" y="150" width="112" height="22" rx="11" fill="#e3f6e9" stroke="#9bd8b0"/><text x="408" y="165" text-anchor="middle" font-size="12" fill="#14532d">&#128274; Connexion directe</text>
+   <rect x="490" y="120" width="120" height="110" rx="10" fill="#1b2d52"/><path d="M550 140l22 12v24l-22 12-22-12v-24z" fill="none" stroke="#38bdf8" stroke-width="3"/><text x="550" y="212" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">GK1</text>
+   <rect x="250" y="12" width="150" height="46" rx="23" fill="#fff1dc" stroke="#e8a64a"/><text x="325" y="33" text-anchor="middle" font-size="14" font-weight="700" fill="#a85a00">SBX Smesh</text><text x="325" y="49" text-anchor="middle" font-size="11" fill="#a85a00">(découverte / inventaire)</text>
+   <path d="M250 35H110q-20 0-20 20v36M400 35h140q20 0 20 20v58" fill="none" stroke="#e08a00" stroke-width="2.2" stroke-dasharray="7 5"/><path d="M90 98l-5-9h10zM560 111l-5-9h10z" fill="#e08a00" transform="translate(-0 0)"/>
+  </svg></div>
+  <div class="card"><h3>Trafic réseau <small>(temps réel, données simulées)</small></h3>
+   <div class="leg"><span><span class="dot b"></span>Entrant</span><span><span class="dot"></span>Sortant</span></div>
+   <svg id="tc" class="chart" viewBox="0 0 420 170" role="img" aria-label="Courbes de trafic entrant et sortant">
+    <g font-size="10" fill="#51607a"><text x="0" y="20">150 Mb/s</text><text x="0" y="68">100 Mb/s</text><text x="0" y="116">50 Mb/s</text><text x="0" y="160">0</text></g>
+    <g stroke="#e3e9f2"><path d="M58 16H416M58 64H416M58 112H416M58 156H416"/></g>
+    <path id="ai" fill="#2f8ae8" fill-opacity=".2"/><path id="li" fill="none" stroke="#2f8ae8" stroke-width="2"/>
+    <path id="ao" fill="#16a34a" fill-opacity=".2"/><path id="lo" fill="none" stroke="#16a34a" stroke-width="2"/></svg>
+   <div class="rate"><div class="inf">&#8595; Entrant<b id="ri">128,4 Mb/s</b></div><div class="ok">&#8593; Sortant<b id="ro">46,7 Mb/s</b></div></div>
+  </div>
+ </div>
+ <div class="g g3">
+  <div class="card"><h3>Interfaces surveillées</h3><div class="tw"><table><tr><th>Interface</th><th>Rôle</th><th>Capture</th><th>État</th></tr>
+   <tr><td><span class="dot"></span>wan0</td><td>Internet (WAN)</td><td>&#10003;</td><td><span class="tag ok">Active</span></td></tr>
+   <tr><td><span class="dot"></span>lan0</td><td>Réseau local</td><td>&#10003;</td><td><span class="tag ok">Active</span></td></tr>
+   <tr><td><span class="dot"></span>wlan0</td><td>Wi-Fi 2,4 GHz</td><td>&#10003;</td><td><span class="tag ok">Active</span></td></tr>
+   <tr><td><span class="dot g"></span>wlan1</td><td>Wi-Fi 5 GHz</td><td>—</td><td><span class="tag off">Inactive</span></td></tr></table></div></div>
+  <div class="card"><h3>Équipements découverts <small>(SBX Smesh)</small></h3><div class="tw"><table><tr><th>Équipement</th><th>Type</th><th>Dernière vue</th></tr>
+   <tr><td>PC-Bureau</td><td>Poste</td><td>il y a 1 min</td></tr><tr><td>Mobile-01</td><td>Mobile</td><td>il y a 1 min</td></tr>
+   <tr><td>Caméra-Entrée</td><td>IoT</td><td>il y a 2 min</td></tr><tr><td>Imprimante</td><td>Périphérique</td><td>il y a 3 min</td></tr>
+   <tr><td>Autres…</td><td></td><td><span class="tag inf">53</span></td></tr></table></div></div>
+  <div class="g" style="grid-template-rows:auto auto">
+   <div class="card"><h3>Événements récents</h3><ul class="ev">
+    <li><span><span class="dot"></span>Connexion à GK1 établie</span><time>il y a 2 min</time></li>
+    <li><span><span class="dot b"></span>Découverte : 3 nouveaux équipements</span><time>il y a 5 min</time></li>
+    <li><span><span class="dot"></span>Capture réseau démarrée</span><time>il y a 6 min</time></li>
+    <li><span><span class="dot o"></span>SBX Smesh : inventaire mis à jour</span><time>il y a 10 min</time></li></ul></div>
+   <div class="card"><h3>Actions rapides</h3>
+    <button class="btn" data-t="Démo : scan réseau non exécuté">&#9655; Lancer un scan réseau</button>
+    <button class="btn" data-go="#analyse">Voir la cartographie</button>
+    <button class="btn" style="margin:0" data-go="#maj">Vérifier les mises à jour</button></div>
+  </div>
+ </div>
+</section>
+
+<section id="decouverte">
+ <h2>Découverte SBX Smesh</h2><p class="sub">Équipements, SecuBox disponibles et choix de la cible de transmission.</p>
+ <div class="g g2">
+  <div class="card"><h3>SecuBox disponibles</h3><div class="tw"><table><tr><th>Nom</th><th>Rôle</th><th>Adresse</th><th>État</th></tr>
+   <tr><td>GK1</td><td>Collecte et analyse</td><td>10.10.0.8</td><td><span class="tag ok">Joignable</span></td></tr>
+   <tr><td>GK2</td><td>Master</td><td>10.10.0.1</td><td><span class="tag ok">Joignable</span></td></tr>
+   <tr><td>GK3</td><td>Pair maillage</td><td>10.10.0.5</td><td><span class="tag wrn">Lent</span></td></tr></table></div></div>
+  <div class="card"><h3>Sélection de la cible</h3><label for="cible">Cible des observations</label>
+   <select id="cible"><option>GK1 — 10.10.0.8 (recommandée)</option><option>GK2 — 10.10.0.1</option></select>
+   <p class="sub" style="margin:8px 0">Le maillage n'est pas obligatoire : le transport reste direct.</p>
+   <div class="row"><button class="btn p" data-t="Démo : cible validée">Valider la cible</button><button class="btn" data-t="Démo : découverte relancée">Relancer la découverte</button></div></div>
+  <div class="card"><h3>Réseaux et interfaces vus</h3><dl class="kv"><dt>LAN</dt><dd>192.168.8.0/24 · 58 équipements</dd><dt>WAN</dt><dd>192.168.1.0/24 · passerelle amont</dd><dt>Wi-Fi</dt><dd>2,4 GHz actif · 5 GHz inactif</dd></dl></div>
+  <div class="card"><h3>Équipements découverts</h3><dl class="kv"><dt>Total</dt><dd>57 (3 nouveaux)</dd><dt>Inventaire</dt><dd>mis à jour il y a 10 min</dd><dt>Méthode</dt><dd>ARP, mDNS, annonces SBX Smesh</dd></dl></div>
+ </div>
+</section>
+
+<section id="flux">
+ <h2>Flux et Capture</h2><p class="sub">Capture passive : aucune perturbation du trafic.</p>
+ <div class="g g2">
+  <div class="card"><h3>Interfaces surveillées et sens</h3><div class="tw"><table><tr><th>Interface</th><th>Entrant</th><th>Sortant</th><th>Volume 24 h</th></tr>
+   <tr><td>wan0</td><td>&#10003;</td><td>&#10003;</td><td>41,2 Go</td></tr><tr><td>lan0</td><td>&#10003;</td><td>&#10003;</td><td>38,9 Go</td></tr><tr><td>wlan0</td><td>&#10003;</td><td>&#10003;</td><td>6,4 Go</td></tr></table></div></div>
+  <div class="card"><h3>Filtres</h3><div class="g g2"><div><label for="f1">Protocole</label><select id="f1"><option>TCP + UDP</option><option>TCP</option><option>UDP</option></select></div><div><label for="f2">Famille</label><select id="f2"><option>IPv4 + IPv6</option><option>IPv4</option><option>IPv6</option></select></div></div>
+   <div style="margin-top:8px"><label for="f3">Filtre (expression)</label><input id="f3" value="not port 22"></div></div>
+  <div class="card"><h3>Compteurs</h3><dl class="kv"><dt>TCP</dt><dd>1 284 031 paquets (78 %)</dd><dt>UDP</dt><dd>341 220 paquets (21 %)</dd><dt>IPv6</dt><dd>12 % du trafic</dd><dt>Métadonnées envoyées</dt><dd>4,1 Mo</dd></dl></div>
+  <div class="card"><h3>Charge du capteur</h3><label>CPU : 18 %</label><div class="bar"><i style="width:18%"></i></div><label style="margin-top:10px">Mémoire : 96 / 512 Mo</label><div class="bar"><i style="width:19%"></i></div></div>
+ </div>
+</section>
+
+<section id="reseau">
+ <h2>Réseau et Équipements</h2><p class="sub">Segments, Wi-Fi et présence des équipements.</p>
+ <div class="g g2">
+  <div class="card"><h3>Segments</h3><div class="tw"><table><tr><th>Segment</th><th>Plage</th><th>Équip.</th></tr><tr><td>LAN</td><td>192.168.8.0/24</td><td>58</td></tr><tr><td>WAN</td><td>192.168.1.0/24</td><td>1</td></tr><tr><td>Invités</td><td>192.168.9.0/24</td><td>0</td></tr></table></div></div>
+  <div class="card"><h3>Wi-Fi</h3><div class="tw"><table><tr><th>Radio</th><th>SSID</th><th>Clients</th></tr><tr><td>2,4 GHz</td><td>Brume-Maison</td><td>14</td></tr><tr><td>5 GHz</td><td>—</td><td>0</td></tr></table></div></div>
+  <div class="card" style="grid-column:1/-1"><h3>Historique de présence</h3><div class="tw"><table><tr><th>Équipement</th><th>Première vue</th><th>Dernière vue</th><th>Présence 7 j</th></tr>
+   <tr><td>PC-Bureau</td><td>02/11</td><td>il y a 1 min</td><td>99 %</td></tr><tr><td>Mobile-01</td><td>14/11</td><td>il y a 1 min</td><td>76 %</td></tr><tr><td>Caméra-Entrée</td><td>20/11</td><td>il y a 2 min</td><td>100 %</td></tr></table></div></div>
+ </div>
+</section>
+
+<section id="gk1">
+ <h2>Connexion GK1</h2><p class="sub">Liaison directe, chiffrée et authentifiée des deux côtés.</p>
+ <div class="g g2">
+  <div class="card"><h3>État <span class="tag ok">Connectée</span></h3><dl class="kv"><dt>Adresse</dt><dd>gk1.secubox.in</dd><dt>Port</dt><dd>8443 (TLS 1.3)</dd><dt>Latence</dt><dd>4 ms</dd><dt>Dernière observation</dt><dd>il y a 2 s</dd><dt>Transmission</dt><dd>active, 0 en file d'attente</dd></dl></div>
+  <div class="card"><h3>Certificats</h3><dl class="kv"><dt>Identité capteur</dt><dd>sensor-brume-01 (valide jusqu'au 09/12/2027)</dd><dt>CA SecuBox</dt><dd>valide</dd><dt>Authentification</dt><dd>mutuelle</dd></dl>
+   <div class="row" style="margin-top:10px"><button class="btn p" data-t="Démo : test de connexion réussi (4 ms)">Tester la connexion</button><button class="btn" data-t="Démo : observation de test envoyée">Envoyer une observation test</button></div></div>
+ </div>
+</section>
+
+<section id="analyse">
+ <h2>Analyse et Cartographie</h2><p class="sub">Synthèse produite par GK1 à partir des observations du capteur.</p>
+ <div class="g g3">
+  <div class="card"><h3>Principaux flux sortants</h3><div class="tw"><table><tr><th>Destination</th><th>Volume</th></tr><tr><td>cdn.exemple.net</td><td>8,1 Go</td></tr><tr><td>video.exemple.org</td><td>5,6 Go</td></tr><tr><td>mise-a-jour.exemple.fr</td><td>1,2 Go</td></tr></table></div></div>
+  <div class="card"><h3>Équipements bavards</h3><div class="tw"><table><tr><th>Équipement</th><th>Flux 24 h</th></tr><tr><td>PC-Bureau</td><td>12,4 Go</td></tr><tr><td>Caméra-Entrée</td><td>6,8 Go</td></tr><tr><td>Mobile-01</td><td>2,1 Go</td></tr></table></div></div>
+  <div class="card"><h3>Alertes</h3><p style="margin:0 0 8px"><span class="tag wrn">1 à examiner</span></p><p class="sub" style="margin:0">Caméra-Entrée : nouvelle destination inhabituelle (démo).</p></div>
+ </div>
+</section>
+
+<section id="services">
+ <h2>Services et Cloud</h2><p class="sub">Services locaux et options facultatives, indépendants des mises à jour.</p>
+ <div class="g g2">
+  <div class="card"><h3>Services locaux</h3><div class="tw"><table><tr><th>Service</th><th>État</th></tr><tr><td>secubox-sensor (capture)</td><td><span class="tag ok">Actif</span></td></tr><tr><td>secubox-discovery</td><td><span class="tag ok">Actif</span></td></tr><tr><td>secubox-exporter (GK1)</td><td><span class="tag ok">Actif</span></td></tr><tr><td>secubox-health</td><td><span class="tag ok">Actif</span></td></tr></table></div></div>
+  <div class="card"><h3>Supervision et synchronisation</h3><dl class="kv"><dt>Supervision distante</dt><dd>GK1, toutes les 30 s</dd><dt>Synchronisation</dt><dd>configuration depuis GK2, il y a 12 min</dd><dt>Signatures</dt><dd>vérifiées (usign)</dd></dl>
+   <h3 style="margin-top:14px">Service Cloud <small>(facultatif)</small> <span class="tag off">Désactivé</span></h3><p class="sub" style="margin:0">Aucune donnée ne quitte l'infrastructure SecuBox.</p></div>
+ </div>
+</section>
+
+<section id="config">
+ <h2>Configuration</h2><p class="sub">Paramètres du capteur (stockés dans UCI sur OpenWrt).</p>
+ <div class="card"><div class="g g3">
+  <div><label for="c1">Nom du capteur</label><input id="c1" value="sensor-brume-01"></div>
+  <div><label for="c2">Cible GK1</label><input id="c2" value="gk1.secubox.in:8443"></div>
+  <div><label for="c3">Interfaces capturées</label><input id="c3" value="wan0, lan0, wlan0"></div>
+  <div><label for="c4">Découverte SBX Smesh</label><select id="c4"><option>Activée</option><option>Désactivée</option></select></div>
+  <div><label for="c5">Taux d'échantillonnage</label><select id="c5"><option>100 % (métadonnées)</option><option>50 %</option></select></div>
+  <div><label for="c6">Langue</label><select id="c6"><option>fr-FR</option></select></div></div>
+  <div class="row" style="margin-top:14px"><button class="btn p" data-t="Démo : configuration enregistrée (aucun effet)">Enregistrer</button><button class="btn" data-t="Démo : configuration restaurée">Annuler</button></div></div>
+</section>
+
+<section id="maj">
+ <h2>Mises à jour</h2><p class="sub">Source SecuBox conservée ; paquets signés vérifiés avant installation.</p>
+ <div class="g g2">
+  <div class="card"><h3>Version <span class="tag inf">À jour</span></h3><dl class="kv"><dt>Installée</dt><dd>secubox-sensor 1.0.0-beta</dd><dt>Source</dt><dd>https://apt.secubox.in/openwrt/aarch64_cortex-a53/</dd><dt>Canal</dt><dd>beta</dd><dt>Dernière vérification</dt><dd>il y a 3 h</dd></dl></div>
+  <div class="card"><h3>Actions</h3><div class="row"><button class="btn p" data-t="Démo : aucune mise à jour disponible">Vérifier</button><button class="btn" data-t="Démo : rien à télécharger">Télécharger et contrôler</button><button class="btn" data-t="Démo : retour arrière indisponible">Retour arrière</button></div>
+   <p class="sub" style="margin:10px 0 0">La configuration est conservée lors des mises à jour.</p></div>
+ </div>
+</section>
+
+<section id="maint">
+ <h2>Maintenance</h2><p class="sub">Diagnostic, journaux, sauvegarde et redémarrage.</p>
+ <div class="g g2">
+  <div class="card"><h3>Journaux récents</h3><div class="cmd">09:41:02 exporter: GK1 ack seq=88121<br>09:40:31 discovery: +3 équipements<br>09:35:10 capture: wan0 up, 128 Mb/s</div></div>
+  <div class="card"><h3>Actions</h3><div class="row"><button class="btn" data-t="Démo : diagnostic OK (6/6)">Lancer le diagnostic</button><button class="btn" data-t="Démo : sauvegarde simulée">Sauvegarder</button><button class="btn" data-t="Démo : redémarrage non exécuté">Redémarrer le service</button></div>
+   <dl class="kv" style="margin-top:12px"><dt>Disponibilité</dt><dd>12 j 4 h</dd><dt>Stockage</dt><dd>41 / 256 Mo libres</dd></dl></div>
+ </div>
+</section>
+
+<section id="fabrique">
+ <h2>Fabrique de paquets <small style="font-size:.9rem;color:var(--mut)">(SecuBox Lab)</small></h2><p class="sub">Générateur de paquets pour équipements distants — écran « Générateur GL.iNet ».</p>
+ <div class="g g21">
+  <div class="card"><div class="tw"><table><tr><th>Zone</th><th>Valeur de démonstration</th></tr>
+   <tr><td>Matériel</td><td>GL.iNet · GL-MV1000W (Brume) · aarch64_cortex-a53</td></tr>
+   <tr><td>Firmware</td><td>OpenWrt 19.07.8 · noyau 4.14 · ABI aarch64_cortex-a53</td></tr>
+   <tr><td>Paquet</td><td>secubox-sensor 1.0.0-beta · dépend de libpcap, usign</td></tr>
+   <tr><td>Configuration</td><td>GK1 gk1.secubox.in · capture wan0, lan0 · découverte activée</td></tr>
+   <tr><td>Dépôt</td><td>apt.secubox.in/openwrt · canal beta · signé usign</td></tr>
+   <tr><td>Publication</td><td>1.0.0-beta · sha256 9f3c…a1d7 · 09/12/2026</td></tr>
+   <tr><td>Installation</td><td>lien de téléchargement + commande ci-contre</td></tr>
+   <tr><td>Maintenance</td><td>3 versions disponibles · historique conservé</td></tr></table></div></div>
+  <div class="card"><h3>Commande d'installation</h3>
+   <div class="cmd" id="cmd">opkg update &amp;&amp; opkg install secubox-sensor</div>
+   <button class="btn p" id="cp">Copier la commande</button>
+   <button class="btn" data-t="Démo : compatibilité vérifiée">Détecter la compatibilité</button>
+   <button class="btn" data-t="Démo : paquet préparé">Préparer le paquet</button>
+   <button class="btn" data-t="Démo : configuration générée">Générer la configuration</button>
+   <button class="btn" data-t="Démo : publication simulée">Publier dans le dépôt</button>
+   <button class="btn" style="margin:0" data-t="Démo : aucune nouvelle version">Vérifier les mises à jour</button></div>
+ </div>
+</section>
+</main></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},tt=$("#toast"),tm;
+function toast(m){tt.textContent=m;tt.className="toast s";clearTimeout(tm);tm=setTimeout(function(){tt.className="toast"},2200)}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[data-go]");if(!b)return;
+ if(b.dataset.go){location.hash=b.dataset.go}else toast(b.dataset.t)});
+$("#cp").onclick=function(){var t=$("#cmd").textContent;
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Commande copiée")},function(){toast("Copie indisponible ici : sélectionnez le texte")})};
+var links=[].slice.call(document.querySelectorAll("#nav a")),secs=links.map(function(a){return $(a.getAttribute("href"))});
+function act(){var y=window.scrollY+120,k=0;secs.forEach(function(s,i){if(s.offsetTop<=y)k=i});
+ if(window.innerHeight+window.scrollY>=document.body.scrollHeight-4)k=secs.length-1;
+ links.forEach(function(a,i){a.classList.toggle("on",i===k);if(i===k)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current")})}
+window.addEventListener("scroll",act,{passive:true});window.addEventListener("resize",act);act();
+var N=40,I=[],O=[],p=0;for(var i=0;i<N;i++){I.push(95+30*Math.sin(i/4)+12*Math.sin(i*1.7));O.push(38+12*Math.sin(i/3+1)+6*Math.sin(i*2.3))}
+function xy(a){return a.map(function(v,i){return(58+i*(358/(N-1))).toFixed(1)+" "+(156-v*0.93).toFixed(1)})}
+function draw(){var a=xy(I),b=xy(O);
+ $("#li").setAttribute("d","M"+a.join("L"));$("#ai").setAttribute("d","M"+a.join("L")+"L416 156L58 156Z");
+ $("#lo").setAttribute("d","M"+b.join("L"));$("#ao").setAttribute("d","M"+b.join("L")+"L416 156L58 156Z");
+ var f=function(v){return v.toFixed(1).replace(".",",")+" Mb/s"};$("#ri").textContent=f(I[N-1]);$("#ro").textContent=f(O[N-1])}
+draw();
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(function(){p++;I.shift();O.shift();
+ I.push(Math.max(20,95+30*Math.sin((N+p)/4)+12*Math.sin((N+p)*1.7)+Math.random()*10));O.push(Math.max(8,38+12*Math.sin((N+p)/3+1)+6*Math.sin((N+p)*2.3)+Math.random()*5));draw()},1500);
+})();
+</script>
+</body>
+</html>
