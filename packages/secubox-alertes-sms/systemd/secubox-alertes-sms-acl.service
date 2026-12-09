@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Reprise des ACL nommées (#4626, 0.1.1) : u:secubox-alertes-sms:r-- sur bans.jsonl du WAF (recréé 0600 par son
+# compactage) et sur les rapports du banc, fichiers réguliers existants seulement, liens refusés. Remplace toute ACL
+# par défaut sur les dossiers d'autres modules. Root (setfacl sur des fichiers d'autres comptes), sans réseau.
+[Unit]
+Description=SecuBox — alertes SMS : reprise des ACL de lecture
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4626
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-alertes-sms acl
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/var/lib/secubox/waf -/var/lib/secubox-sas-analyse/banc/rapports
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=CAP_FOWNER CAP_DAC_READ_SEARCH
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=32M

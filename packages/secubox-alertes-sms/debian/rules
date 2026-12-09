@@ -1,0 +1,26 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+P = debian/secubox-alertes-sms
+%:
+	dh $@
+
+# Unité activée par le postinst APRÈS le compte, les ACL et le profil AppArmor : aucun extrait debhelper.
+override_dh_installsystemd:
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -d $(P)/usr/lib/secubox/alertes-sms/alertes_sms
+	install -m 0644 alertes_sms/__init__.py $(P)/usr/lib/secubox/alertes-sms/alertes_sms/__init__.py
+	install -D -m 0755 sbin/secubox-alertes-sms $(P)/usr/sbin/secubox-alertes-sms
+	install -D -m 0644 conf/alertes-sms.toml $(P)/usr/share/secubox-alertes-sms/alertes-sms.toml
+	install -D -m 0644 systemd/secubox-alertes-sms.service $(P)/usr/lib/systemd/system/secubox-alertes-sms.service
+	install -D -m 0644 systemd/secubox-alertes-sms-panne@.service \
+		$(P)/usr/lib/systemd/system/secubox-alertes-sms-panne@.service
+	install -D -m 0644 systemd/secubox-alertes-sms-acl.service $(P)/usr/lib/systemd/system/secubox-alertes-sms-acl.service
+	install -D -m 0644 systemd/secubox-alertes-sms-acl.timer $(P)/usr/lib/systemd/system/secubox-alertes-sms-acl.timer
+	install -D -m 0644 apparmor/secubox-alertes-sms $(P)/etc/apparmor.d/secubox-alertes-sms
+	install -D -m 0644 apparmor/secubox-alertes-sms-panne $(P)/etc/apparmor.d/secubox-alertes-sms-panne

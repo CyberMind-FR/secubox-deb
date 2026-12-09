@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Alertes SMS Free Mobile (#4626). AUCUN SECRET ICI : identifiants dans /etc/secubox/secrets/free-sms.toml
+# (clés « utilisateur » et « cle », root:secubox-alertes-sms 0640). Relu au redémarrage du service ; après un
+# changement de [unites], lancer « secubox-alertes-sms appliquer-unites » puis « systemctl daemon-reload ».
+
+actif = true
+# Nom de la box dans le SMS ; vide : nom d'hôte.
+nom_box = ""
+
+[plafonds]
+par_heure = 6
+par_jour = 20
+# Même alerte (même clé) envoyée au plus une fois par fenêtre.
+dedup_minutes = 30
+
+[banc]
+# Alerte ROUGE d'un passage du banc d'analyse (rapport reçu par secubox-sas-analyse).
+actif = true
+
+[bans]
+# Ban massif : au moins « seuil » bans en « fenetre_minutes », un SMS récapitulatif.
+actif = true
+seuil = 50
+fenetre_minutes = 10
+waf = true          # journal des bans du WAF (/var/lib/secubox/waf/bans.jsonl)
+sas_telnet = true   # audit sas-telnet ban_malware appliqué
+
+[unites]
+# Module critique tombé : unité entrée en échec (drop-in OnFailure=).
+actif = true
+liste = ["haproxy.service", "nginx.service", "secubox-waf-ng.service", "unbound.service", "secubox-aggregator.service"]

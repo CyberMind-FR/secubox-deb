@@ -63,6 +63,7 @@ on:
       - 'packages/secubox-mqtt/**'
       - 'packages/secubox-metrics/sbin/**'
       - 'packages/secubox-metrics/tests/**'
+      - 'packages/secubox-alertes-sms/**'
       # LXC uniquement (#1743) : toute relation de paquet est relue.
       - 'packages/*/debian/control'
       - 'scripts/tests/test_lxc_uniquement.py'
@@ -176,6 +177,9 @@ jobs:
           - suite: secubox-sas-analyse
             chemin: packages/secubox-sas-analyse/tests
           # DMZ (#4484) : réglage validé, rendu nftables, noms à la demande, jamais bannis (racine substituée).
+          # Alertes SMS Free Mobile (#4626) : déclencheurs, plafonds, secret, codes HTTP (urllib simulé, aucun envoi).
+          - suite: secubox-alertes-sms
+            chemin: packages/secubox-alertes-sms/tests
           - suite: secubox-dmz
             chemin: packages/secubox-dmz/tests
           # Le Coffre P1 (#1367) : MK, serrures, compartiments, journal chaîné, API.

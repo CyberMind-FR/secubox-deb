@@ -1,0 +1,87 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Droits : UNIQUEMENT des ACL nommées du compte secubox-alertes-sms, réversibles (postrm), sur des chemins existants
+# qui ne sont pas des liens. Jamais d'ACL par défaut : elle changerait les droits de tout fichier futur des dossiers
+# d'autres modules. Les fichiers recréés ensuite (compactage de bans.jsonl, rapports neufs du banc) reçoivent leur ACL
+# du minuteur root secubox-alertes-sms-acl.timer (« secubox-alertes-sms acl », toutes les 5 min).
+set -e
+U=secubox-alertes-sms
+
+acl_lien_refuse() {
+    # $1 = droits, $2 = chemin ; rien si absent ou lien.
+    if [ -e "$2" ] && [ ! -L "$2" ]; then
+        setfacl --physical -m "u:$U:$1" "$2" || echo "$U : ACL $1 non posée sur $2" >&2
+    fi
+}
+
+if [ "$1" = configure ]; then
+    getent group "$U" >/dev/null 2>&1 || addgroup --system "$U" >/dev/null
+    id -u "$U" >/dev/null 2>&1 || adduser --system --ingroup "$U" --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin "$U" >/dev/null
+
+    # Configuration (sans secret) : posée si absente, jamais écrasée.
+    if [ ! -e /etc/secubox/alertes-sms.toml ]; then
+        install -D -o root -g "$U" -m 0640 /usr/share/secubox-alertes-sms/alertes-sms.toml /etc/secubox/alertes-sms.toml
+    fi
+
+    if command -v setfacl >/dev/null 2>&1; then
+        # Identifiants Free Mobile : root:root 0600 inchangé, plus une ACL nommée r-- (masque r), groupe inchangé.
+        # Dossier des secrets seulement TRAVERSÉ (--x), jamais listé.
+        F=/etc/secubox/secrets/free-sms.toml
+        if [ -d /etc/secubox/secrets ] && [ ! -L /etc/secubox/secrets ]; then
+            acl_lien_refuse --x /etc/secubox/secrets
+            if [ -f "$F" ] && [ ! -L "$F" ] && [ "$(stat -c %u "$F")" = 0 ]; then
+                # Montée depuis 0.1.0 (groupe du module, 0640) : rendu à root:root 0600 AVANT l'ACL (son masque).
+                if [ "$(stat -c %G "$F")" = "$U" ]; then
+                    chown root:root "$F" && chmod 0600 "$F"
+                fi
+                acl_lien_refuse r-- "$F"
+            else
+                echo "$U : $F absent (ou non root) : aucun SMS ne partira avant sa pose" >&2
+            fi
+        fi
+        # audit.log : lecture (suivi) et ajout de ses lignes ; ACL recopiée à chaque rotation par secubox-core.
+        [ -f /var/log/secubox/audit.log ] && acl_lien_refuse rw /var/log/secubox/audit.log
+        # Montée depuis 0.1.0 : ACL par défaut du compte retirées des dossiers d'autres modules.
+        for d in /var/lib/secubox/waf /var/lib/secubox-sas-analyse/banc/rapports; do
+            if [ -d "$d" ] && [ ! -L "$d" ]; then
+                setfacl --physical -d -x "u:$U" "$d" 2>/dev/null || true
+            fi
+        done
+        # Bans du WAF : traversée du dossier, lecture du journal existant.
+        if [ -d /var/lib/secubox/waf ] && [ ! -L /var/lib/secubox/waf ]; then
+            acl_lien_refuse --x /var/lib/secubox/waf
+            [ -f /var/lib/secubox/waf/bans.jsonl ] && acl_lien_refuse r-- /var/lib/secubox/waf/bans.jsonl
+        fi
+        # Rapports du banc reçus par secubox-sas-analyse : traversée, liste du dossier des rapports.
+        S=/var/lib/secubox-sas-analyse
+        if [ -d "$S/banc/rapports" ] && [ ! -L "$S" ] && [ ! -L "$S/banc" ] && [ ! -L "$S/banc/rapports" ]; then
+            acl_lien_refuse --x "$S"
+            acl_lien_refuse --x "$S/banc"
+            acl_lien_refuse r-x "$S/banc/rapports"
+        fi
+    else
+        echo "$U : setfacl absent (paquet acl) : droits de lecture non posés" >&2
+    fi
+
+    # Drop-ins OnFailure= des unités critiques, profils AppArmor, puis ACL des fichiers existants et démarrage.
+    /usr/sbin/secubox-alertes-sms appliquer-unites || echo "$U : drop-ins OnFailure= non posés" >&2
+    systemctl daemon-reload || true
+    if command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r -W /etc/apparmor.d/secubox-alertes-sms || echo "$U : profil AppArmor non chargé" >&2
+        apparmor_parser -r -W /etc/apparmor.d/secubox-alertes-sms-panne \
+            || echo "$U : profil AppArmor de panne non chargé" >&2
+    fi
+    /usr/sbin/secubox-alertes-sms acl || true
+    systemctl enable --now secubox-alertes-sms-acl.timer || true
+    systemctl enable --now secubox-alertes-sms.service || true
+    if [ -n "$2" ]; then
+        systemctl try-restart secubox-alertes-sms.service || true
+    fi
+fi
+#DEBHELPER#
+exit 0

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Alertes SMS Free Mobile (#4626) : suit audit.log et le journal des bans du WAF, lit la file des pannes.
+[Unit]
+Description=SecuBox — alertes SMS Free Mobile
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4626
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=secubox-alertes-sms
+Group=secubox-alertes-sms
+UMask=0027
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+AppArmorProfile=secubox-alertes-sms
+ExecStart=/usr/sbin/secubox-alertes-sms demon
+Restart=on-failure
+RestartSec=10
+MemoryMax=48M
+# État (curseurs, plafonds, file des pannes) : StateDirectory= et non tmpfiles (transition refusée sous /var/lib/secubox).
+StateDirectory=secubox/alertes-sms
+StateDirectoryMode=0750
+# audit.log : le DOSSIER est rouvert (la rotation remplace le fichier) ; l'ACL nommée rw du compte est recopiée par la
+# rotation (postrotate de secubox-core). Le dossier lui-même n'est pas inscriptible par ce compte.
+ReadWritePaths=-/var/log/secubox
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+ProcSubset=pid
+CapabilityBoundingSet=
+AmbientCapabilities=
+# AF_INET/AF_INET6 : smsapi.free-mobile.fr (HTTPS) et le résolveur.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

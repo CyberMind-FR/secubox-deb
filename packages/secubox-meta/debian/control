@@ -397,7 +397,8 @@ Package: secubox-service-soc
 Architecture: all
 Depends: ${misc:Depends},
          secubox-soc
-Suggests: secubox-soc-agent
+Suggests: secubox-soc-agent,
+         secubox-alertes-sms
 Description: SecuBox — service « Centre opérationnel »
  Agrégation des alertes et son tableau web.
  .

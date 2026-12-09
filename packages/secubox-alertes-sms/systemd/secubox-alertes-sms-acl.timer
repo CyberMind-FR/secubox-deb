@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Toutes les 5 min : un rapport du banc illisible est réessayé 20 min par le démon, bans.jsonl compacté (1 h) retrouve
+# sa lecture en 5 min au plus (le démon le signale une fois, source_illisible, en attendant).
+[Unit]
+Description=SecuBox — alertes SMS : reprise périodique des ACL de lecture
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
