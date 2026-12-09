@@ -100,9 +100,10 @@ def _t(pdf, x, y, w, h, t, taille=9.0, style="", couleur=ENCRE, align="L", mono=
 
 
 def _ajuste(pdf, t: str, w: float) -> str:
-    if pdf.get_string_width(masquer(t)) <= w:
+    t = masquer(t)  # masquer avant de couper : une adresse coupée échapperait au motif
+    if pdf.get_string_width(t) <= w:
         return t
-    while t and pdf.get_string_width(masquer(t) + "…") > w:
+    while t and pdf.get_string_width(t + "…") > w:
         t = t[:-1]
     return t + "…"
 

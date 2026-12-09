@@ -124,8 +124,8 @@ def test_archive_complete_sans_binaire_en_clair(tmp_path):
     (d / "rapport.pdf").write_bytes(b"%PDF-1.4 factice")
     rapport.ecrire(d, "gk6")
     z = dict(zipae.lire_tout((d / f"passage-{fx.ID}.zip").read_bytes(), 128))
-    for n in ("rapport.json", "rapport.pdf", "scenario.json", "sortie.txt", "relances/1.txt", "relances/1.sortie",
-              "c2/001-10.101.0.1_38.bin", f"echantillon/{r['sha256']}.zip", "catalogue/pkgd.arm7.zip",
+    for n in ("rapport.json", "rapport.pdf", "scenario.json", "sortie.txt", "relances/1.txt", "relances/1.sortie.zip",
+              "c2/001-10.101.0.1_38.bin.zip", f"echantillon/{r['sha256']}.zip", "catalogue/pkgd.arm7.zip",
               "c2/002-10.101.0.1_38.bin.zip"):
         assert n in z, n
     assert "catalogue/..x.zip" not in z and not any("pas-un-c2" in n for n in z)

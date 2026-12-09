@@ -659,6 +659,7 @@ def _completer(dossier: Path, rapport: dict, elfs: dict) -> None:
             audit("sas_banc_alerte", rapport["id"], a["niveau"])
     except Exception as e:  # noqa: BLE001
         rapport["alerte_erreur"] = type(e).__name__
+        audit("sas_banc_alerte", rapport["id"], "erreur_" + re.sub(r"[^a-z_]", "", type(e).__name__.lower())[:30])
 
 
 def _rapport_pdf(dossier: Path, rapport: dict) -> bool:

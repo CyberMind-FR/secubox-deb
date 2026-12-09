@@ -294,7 +294,7 @@ def _zip(dossier: Path, complet: dict) -> tuple[bytes, list]:
         if b is None or len(b) > taille:
             omis.append(nom)
             continue
-        if nom.startswith("catalogue/") or (b[:4] == ELF and not nom.endswith(".zip")):
+        if nom.startswith(("catalogue/", "c2/")) or nom.endswith(".sortie") or (b[:4] == ELF and not nom.endswith(".zip")):
             b = zipae.ecrire([(p.name, b)])
             if not nom.endswith(".zip"):
                 nom += ".zip"

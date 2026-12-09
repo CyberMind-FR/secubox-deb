@@ -99,7 +99,7 @@ def noter(chemin: Path, r: dict, t: str) -> dict | None:
     emp = empreinte(r)
     if niv is None or emp is None:
         return None
-    verrou = os.open(chemin.with_name(".alertes.verrou"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o640)
+    verrou = os.open(chemin.with_name(".alertes.verrou"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
     try:
         fcntl.flock(verrou, fcntl.LOCK_EX)
         tout = lire(chemin, 0)
