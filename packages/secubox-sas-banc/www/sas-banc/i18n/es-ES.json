@@ -157,5 +157,7 @@
  "banc.v.scanner": "🔭 barrido de red",
  "banc.v.telechargeur": "📥 descargador",
  "banc.v.ver": "🦠 gusano de {cat}",
- "banc.v.ver_seul": "🦠 gusano"
+ "banc.v.ver_seul": "🦠 gusano",
+ "banc.i.racine": "root del clon",
+ "banc.i.racine.titre": "Muestra lanzada como root DENTRO DEL CLON (sin capacidades, red sin cambios) para observar la persistencia"
 }

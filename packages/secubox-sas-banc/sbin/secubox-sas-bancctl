@@ -17,11 +17,16 @@
 #                              clone reste non privilégié par lxc.idmap (root du clone = uid 1325000 de l'hôte)
 #   etat NOM | veth NOM        état (RUNNING…) ou port veth du clone (lxc-info)
 #   deposer NOM                entrée standard → /tmp/banc/x du clone (0555), par le root DU CLONE (lxc-attach)
-#   executer NOM ARCH          échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
-#                              uid/gid 1000 de l'invité, environnement vidé ; strace sur la sortie d'erreur
-#   tuer NOM                   kill -9 -1 sous l'uid 1000 de l'invité
-#   relever NOM                tar du tmpfs /tmp du clone sur la sortie standard, sous l'uid 1000 de l'INVITÉ (jamais en
-#                              root du clone : un processus root survivant ne peut ni tracer ni signaler l'attache)
+#   executer NOM ARCH [COMPTE] échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
+#                              environnement vidé ; strace sur la sortie d'erreur. COMPTE = invite (uid/gid 1000, défaut)
+#                              ou racine (root DU CLONE, sans capacité ; décision du propriétaire du 08/12, #4574).
+#                              Depuis 0.9.0, l'invité reçoit QEMU_STRACE=1 et QEMU_LOG_FILENAME=/tmp/.banc-strace-%d
+#                              (option -E de qemu) : une charge étrangère lancée par binfmt est tracée par processus.
+#   tuer NOM [COMPTE]          kill -9 -1 sous ce compte (tous ses processus ; l'init, uid 1000 et pid 1, survit)
+#   relever NOM [COMPTE]       tar du tmpfs /tmp du clone sur la sortie standard, sous ce compte. Invite : jamais en root
+#                              du clone (un processus root survivant ne peut ni tracer ni signaler l'attache). Racine :
+#                              les fichiers 0600 du root du clone ne sont lisibles que par lui ; `tuer` racine passe
+#                              d'abord (aucun processus root ne survit) et le seccomp du clone refuse ptrace.
 #   couche-haute NOM           fichiers de la couche haute overlay/delta (JSON, SHA-256), parcours sans suivre aucun
 #                              lien, et SEULEMENT clone arrêté (unité inactive : plus rien ne modifie l'arbre parcouru)
 #   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
@@ -53,9 +58,11 @@ MODELE=sas-banc-modele
 LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH|tuer NOM|relever NOM|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
 id_ok()   { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
 nom_ok()  { case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
+# Compte d'exécution : liste blanche stricte, « invite » par défaut (argument absent).
+compte_ok() { case "$1" in invite|racine) return 0 ;; *) return 1 ;; esac; }
 veth_ok() { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 # Clone existant : répertoire réel (jamais un lien) sous $CL.
 clone_ok() {
@@ -69,6 +76,9 @@ clone_ok() {
 # #4574 : l'échantillon démarre dans /tmp du clone (tmpfs inscriptible, relevé en fin de passage), comme après le
 # « cd /tmp » d'un attaquant ; lancé depuis / (non inscriptible), un chargeur n'enregistrait pas le robot téléchargé.
 DANS_TMP='cd /tmp || exit 1; exec "$0" "$@"'
+# #4574, 0.9.0 : environnement de l'INVITÉ (pas du qemu de tête, qui garde -strace sur la sortie d'erreur) ; hérité
+# par ses execve, il fait tracer chaque qemu lancé par binfmt dans /tmp/.banc-strace-<pid> (toujours présent : tmpfs).
+TRACE_ENFANTS='-E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d'
 attacher() {
   n=$1; qui=$2; shift 2
   if [ "$qui" = invite ]; then exec lxc-attach -P "$CL" -n "$n" --clear-env -u 1000 -g 1000 -- "$@"; fi
@@ -138,30 +148,40 @@ case "$verbe" in
     attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
     ;;
   executer)
-    [ $# -eq 2 ] && nom_ok "$1" || usage
+    { [ $# -eq 2 ] || [ $# -eq 3 ]; } && nom_ok "$1" || usage
+    qui=${3:-invite}
+    compte_ok "$qui" || usage
     clone_ok "$1"
+    # TRACE_ENFANTS non cité : quatre mots fixes, sans motif ni espace dans les valeurs.
+    # shellcheck disable=SC2086
     case "$2" in
-      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace /tmp/banc/x ;;
+      arm|aarch64|mips|mipsel|i386|x86_64) attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/bin/qemu-$2-static" -strace $TRACE_ENFANTS /tmp/banc/x ;;
       sh)
         case "$(uname -m)" in
           aarch64|arm64) h=aarch64 ;; x86_64|amd64) h=x86_64 ;; armv7l) h=arm ;; *) h="" ;;
         esac
         # /usr/lib/banc/<h>/sh -> qemu-<h>-static : le processus s'appelle « sh » (voir secubox-sas-banc-prep).
-        if [ -n "$h" ]; then attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x; fi
-        attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" /bin/busybox sh /tmp/banc/x
+        if [ -n "$h" ]; then attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace $TRACE_ENFANTS /bin/busybox sh /tmp/banc/x; fi
+        attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" /bin/busybox sh /tmp/banc/x
         ;;
       *) usage ;;
     esac
     ;;
   tuer)
-    [ $# -eq 1 ] && nom_ok "$1" || usage
+    { [ $# -eq 1 ] || [ $# -eq 2 ]; } && nom_ok "$1" || usage
+    qui=${2:-invite}
+    compte_ok "$qui" || usage
     clone_ok "$1"
-    attacher "$1" invite /bin/busybox kill -9 -1
+    # kill -1 : tous les processus que CE compte peut signaler, sauf lui-même et l'init (pid 1, uid 1000 : jamais
+    # visé, le root du clone n'a pas CAP_KILL). Le clone reste vivant pour relever et couche-haute.
+    attacher "$1" "$qui" /bin/busybox kill -9 -1
     ;;
   relever)
-    [ $# -eq 1 ] && nom_ok "$1" || usage
+    { [ $# -eq 1 ] || [ $# -eq 2 ]; } && nom_ok "$1" || usage
+    qui=${2:-invite}
+    compte_ok "$qui" || usage
     clone_ok "$1"
-    attacher "$1" invite /bin/busybox tar -cf - -C /tmp .
+    attacher "$1" "$qui" /bin/busybox tar -cf - -C /tmp .
     ;;
   couche-haute)
     [ $# -eq 1 ] && nom_ok "$1" || usage

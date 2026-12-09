@@ -41,6 +41,8 @@ def banc(tmp_path, monkeypatch):
     monkeypatch.setenv("FAUX_DIR", str(faux))
     monkeypatch.setenv("FAUX_RACINE", str(racine))
     monkeypatch.setattr(passage, "ECHELLE", 0.02)
+    from sas_banc import clone as clone_mod
+    monkeypatch.setattr(clone_mod, "CONF", tmp_path / "sas-banc.toml")  # absent : compte « invite »
     ech = tmp_path / "echantillon"
     ech.write_bytes(ELF_ARM)
 
@@ -106,7 +108,7 @@ def test_echeance_tue_le_clone_et_ecrit_rapport(banc, monkeypatch):
     assert r["clone_detruit"] is True
     nom = "banc-" + r["id"]
     s = banc.sudo()
-    assert ["tuer", nom] in s  # kill -9 -1 sous l'uid de l'invité (construit par le ctl)
+    assert ["tuer", nom, "invite"] in s  # kill -9 -1 sous l'uid de l'invité (construit par le ctl)
     assert s.index(["arreter", nom]) < s.index(["detruire", nom])
     assert ["capture-debut", r["id"], "vethab12cd"] in s and ["capture-fin", r["id"]] in s
 
@@ -117,9 +119,9 @@ def test_passage_nominal_invite_qemu_strace(banc):
     assert r["arch"] == "arm" and r["code_sortie"] == 0 and r["sha256"] == hashlib.sha256(ELF_ARM).hexdigest()
     nom = "banc-" + r["id"]
     s = banc.sudo()
-    assert s.index(["deposer", nom]) < s.index(["executer", nom, "arm"]) < s.index(["tuer", nom])
+    assert s.index(["deposer", nom]) < s.index(["executer", nom, "arm", "invite"]) < s.index(["tuer", nom, "invite"])
     # tmpfs relevé clone vivant ; couche haute relevée en root seulement clone ARRÊTÉ (revue #4574)
-    assert s.index(["tuer", nom]) < s.index(["relever", nom]) < s.index(["arreter", nom]) < s.index(["couche-haute", nom])
+    assert s.index(["tuer", nom, "invite"]) < s.index(["relever", nom, "invite"]) < s.index(["arreter", nom]) < s.index(["couche-haute", nom])
     # capture close avant l'arrêt du clone (veth détruit avec lui), une seule fois
     assert s.index(["capture-fin", r["id"]]) < s.index(["arreter", nom]) and s.count(["capture-fin", r["id"]]) == 1
     assert "--immediate-mode" in (PKG / "sbin/secubox-sas-bancctl").read_text()
@@ -497,11 +499,11 @@ def test_demons_vivent_jusqu_a_l_echeance(tmp_path, monkeypatch):
     ordre = []
 
     class FauxClone:
-        def executer(self, arch, **kw):
+        def executer(self, arch, compte="invite", **kw):
             ordre.append(("executer", time.monotonic()))
             return subprocess.Popen(["true"], **kw)
 
-        def tuer(self, **kw):
+        def tuer(self, compte="invite", **kw):
             ordre.append(("tuer", time.monotonic()))
             return subprocess.Popen(["true"], **kw)
 

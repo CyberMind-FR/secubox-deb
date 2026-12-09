@@ -157,5 +157,7 @@
  "banc.v.scanner": "🔭 Netzwerk-Scan",
  "banc.v.telechargeur": "📥 Downloader",
  "banc.v.ver": "🦠 Wurm gegen {cat}",
- "banc.v.ver_seul": "🦠 Wurm"
+ "banc.v.ver_seul": "🦠 Wurm",
+ "banc.i.racine": "Root im Klon",
+ "banc.i.racine.titre": "Probe als root IM KLON gestartet (ohne Capabilities, Netz unverändert), um Persistenz zu beobachten"
 }

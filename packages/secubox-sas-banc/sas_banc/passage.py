@@ -30,11 +30,13 @@ import time
 from pathlib import Path
 
 from .arch import detecter_arch
-from .clone import Chemins, Clone, ErreurBanc, ctl, orphelins
+from .clone import Chemins, Clone, ErreurBanc, ctl, lire_compte, orphelins, verifier_compte
 from .contacts import analyser_pcap, lire_c2_groupes
-from .diff import tmpfs_depuis_tar
+from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import analyste
 from . import rejeu as rj
+from . import traces as tr
+from . import zipae
 
 DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 120, 90
 MAX_ECHANTILLON = 32 << 20
@@ -125,9 +127,9 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
     etat["octets"] = ecrit
 
 
-def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
+def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = "invite") -> dict:
     etat = {"octets": 0, "tronque": False}
-    p = clone.executer(arch, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p = clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     t = threading.Thread(target=_drainer_borne, args=(p.stderr, dossier / "strace.txt", MAX_STRACE, etat),
                          daemon=True)
     t.start()
@@ -154,7 +156,7 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
         except subprocess.TimeoutExpired:
             p.kill()
             p.wait()
-    _tuer_invite(clone)
+    _tuer_invite(clone, compte)
     t.join(10)
     ts.join(10)
     try:
@@ -165,10 +167,10 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path) -> dict:
             "sortie": {**etat_sortie, "apercu": apercu}}
 
 
-def _tuer_invite(clone: Clone) -> None:
-    """kill -9 -1 sous l'uid de l'invité : tous ses processus (forks compris), avant le relevé."""
+def _tuer_invite(clone: Clone, compte: str = "invite") -> None:
+    """kill -9 -1 sous le compte de l'exécution : tous ses processus (forks compris), avant le relevé."""
     try:
-        k = clone.tuer(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        k = clone.tuer(compte, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         k.wait(timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         pass
@@ -187,13 +189,14 @@ class _Borne:
         return b
 
 
-def _relever_tmpfs(clone: Clone, garder: dict | None = None) -> list[dict]:
-    p = clone.relever(stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+def _relever_tmpfs(clone: Clone, garder: dict | None = None, compte: str = "invite", textes: list | None = None,
+                   elfs: dict | None = None, traces: dict | None = None) -> list[dict]:
+    p = clone.relever(compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     minuteur = threading.Timer(DELAI_RELEVE, p.kill)
     minuteur.start()
     try:
         return tmpfs_depuis_tar(_Borne(p.stdout, MAX_TAR), exclure=frozenset({"/tmp/banc", DANS_CLONE}), garder=garder,
-                                prefixe=rj.REP + "/")
+                                prefixe=rj.REP + "/", textes=textes, elfs=elfs, traces=traces)
     finally:
         minuteur.cancel()
         p.kill()
@@ -253,10 +256,12 @@ def _uptime() -> float:
 
 
 def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins | None = None,
-           catalogue: Path | None = None, session: Path | None = None) -> Path:
-    """Passe un échantillon, ou rejoue une session du sas (session=…) ; renvoie le répertoire du passage."""
+           catalogue: Path | None = None, session: Path | None = None, compte: str | None = None) -> Path:
+    """Passe un échantillon, ou rejoue une session du sas (session=…) ; renvoie le répertoire du passage.
+    compte : « invite » ou « racine » ; None = [execution] compte de sas-banc.toml (défaut invite)."""
     c = chemins or Chemins()
     verifier_duree(duree)
+    compte = verifier_compte(lire_compte() if compte is None else compte)
     info = None
     if session is not None:
         info = rj.lire_session(Path(session))
@@ -278,7 +283,7 @@ def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("banc_refus", "-", "preuve_isolement")
             raise ErreurBanc("preuve_isolement")
-        return _passer_verrouille(c, octets, arch, duree, catalogue, info)
+        return _passer_verrouille(c, octets, arch, duree, catalogue, info, compte)
     finally:
         os.close(fd)
 
@@ -290,24 +295,80 @@ def _ecrire_depart(dossier: Path, rapport: dict, info: dict | None) -> None:
     """depart.json (#4574, page du banc) : ce que l'API sert d'un passage EN COURS (début, durée, échéance, commandes
     prévues d'un rejeu). Brut : l'API masque les adresses à la lecture. Bornes : ETAPES_MAX commandes de 512 car."""
     d = {"format": "secubox-sas-banc/depart/1", "id": rapport["id"], "debut": rapport["debut"],
-         "duree": rapport["duree"], "arch": rapport["arch"], "type": "session" if info is not None else "echantillon"}
+         "duree": rapport["duree"], "arch": rapport["arch"], "compte": rapport.get("compte", "invite"), "type": "session" if info is not None else "echantillon"}
     if info is not None:
         d["decor"] = info.get("decor")
         d["commandes"] = [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]
     _ecrire_atomique(dossier / "depart.json", json.dumps(d, ensure_ascii=False) + "\n", 0o640)
 
 
+TRACE_ENFANT_MAX = 4 << 20
+
+
+def _nom_texte(i: int, chemin: str) -> str:
+    base = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in chemin.rsplit("/", 1)[-1])[:64] or "x"
+    return f"textes/{i:02d}-{base}"
+
+
+def _garder_textes(dossier: Path, textes: list[tuple[str, dict]]) -> list[dict]:
+    """Petits fichiers texte (tmpfs, couche haute) : contenu chiffré dans textes.zip (AES « infected »), listé dans
+    rapport.json (zone, chemin, taille, sha256, entrée). Jamais de clair sur disque."""
+    liste, entrees = [], []
+    for zone, t in textes[:TEXTES_MAX]:
+        nom = _nom_texte(len(entrees), t["chemin"])
+        entrees.append((nom, t["contenu"]))
+        liste.append({"zone": zone, "chemin": t["chemin"], "taille": len(t["contenu"]),
+                      "sha256": hashlib.sha256(t["contenu"]).hexdigest(), "entree": nom})
+    if entrees:
+        _ecrire_atomique_octets(dossier / "textes.zip", zipae.ecrire(entrees))
+    return liste
+
+
+def _garder_traces(dossier: Path, traces: dict) -> list[str]:
+    """Traces qemu des charges lancées par binfmt, recopiées en traces/<pid>.txt (bornées comme strace.txt)."""
+    noms = []
+    for chemin, b in sorted(traces.items()):
+        pid = chemin[len(PREFIXE_TRACE):]
+        if not pid.isdigit() or len(pid) > 10:
+            continue
+        d = dossier / "traces"
+        d.mkdir(mode=0o750, exist_ok=True)
+        _ecrire_atomique_octets(d / f"{pid}.txt", b[:TRACE_ENFANT_MAX])
+        noms.append(f"{pid}.txt")
+    return noms
+
+
+def _executions(dossier: Path, traces: dict, elfs: dict) -> list[dict]:
+    """Sections par charge exécutée (traces.sections) ; chaque ELF exécuté encore présent dans /tmp est gardé
+    CHIFFRÉ comme une charge (charges/<sha256>.zip), jamais en clair."""
+    empreintes = {ch: hashlib.sha256(b).hexdigest() for ch, b in elfs.items()}
+    try:
+        strace = (dossier / "strace.txt").read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
+    except OSError:
+        strace = ""
+    secs = tr.sections(strace, traces, empreintes)
+    for s in secs:
+        sha = s.get("sha256")
+        if s["genre"] == "charge" and sha and s["chemin"] in elfs:
+            z = dossier / "charges" / f"{sha}.zip"
+            if not z.exists():
+                _ecrire_atomique_octets(z, zipae.ecrire([(sha, elfs[s["chemin"]])]))
+            s["gardee"] = True
+    return secs
+
+
 def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalogue: Path | None = None,
-                       info: dict | None = None) -> Path:
+                       info: dict | None = None, compte: str = "invite") -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     dossier = c.passages / ident
     (dossier / "charges").mkdir(parents=True, mode=0o750)
     clone = Clone(c, "banc-" + ident)
     rapport: dict = {"id": ident, "arch": arch, "sha256": hashlib.sha256(octets).hexdigest(), "taille": len(octets),
-                     "duree": duree, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
+                     "duree": duree, "compte": compte, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
-                     "contacts_groupes": [], "c2_total": 0, "c2_groupes": []}
+                     "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "persistance": [], "textes": [],
+                     "executions": [], "traces_enfants": []}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
                             "logins": int(info.get("logins") or 0),
@@ -330,8 +391,14 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
         repere = (time.time(), _uptime())
-        rapport.update(_executer(clone, arch, duree, dossier))
-        tmpfs = _relever_tmpfs(clone, sorties)  # clone vivant : le tmpfs disparaît à l'arrêt
+        rapport.update(_executer(clone, arch, duree, dossier, compte))
+        textes_tmp: list = []
+        elfs: dict = {}
+        traces: dict = {}
+        # clone vivant : le tmpfs disparaît à l'arrêt
+        tmpfs = _relever_tmpfs(clone, sorties, compte, textes=textes_tmp, elfs=elfs, traces=traces)
+        rapport["traces_enfants"] = _garder_traces(dossier, traces)
+        rapport["executions"] = _executions(dossier, traces, elfs)
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False
@@ -340,6 +407,13 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         haute, tronque = clone.couche_haute()
         rapport["fichiers"] = tmpfs + haute
         rapport["couche_haute_tronquee"] = tronque
+        # Persistance (#4574, 0.9.0) : fichiers créés ou changés dans la couche haute sous /etc, /var/spool/cron,
+        # /usr/lib, /var/cache, /var/tmp (crontab, init.d, caches du robot).
+        rapport["persistance"] = [f for f in haute if persistant(str(f.get("chemin") or ""))]
+        hautes = [("rootfs", t) for t in getattr(clone, "textes_haute", [])]
+        prio = [x for x in hautes if persistant(x[1]["chemin"])]
+        rapport["textes"] = _garder_textes(dossier, prio + [("tmpfs", t) for t in textes_tmp]
+                                           + [x for x in hautes if x not in prio])
     except ErreurBanc as e:
         rapport["erreur"] = e.raison
     except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive

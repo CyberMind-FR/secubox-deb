@@ -9,3 +9,8 @@
 # [analyse]
 # nom = "gk2"            # nom court de la box d'analyse (audience du jeton)
 # adresse = "10.10.0.1"  # son adresse sur le maillage 10.10.0.0/24
+#
+# [execution]
+# compte = "invite"      # compte de l'échantillon DANS le clone : "invite" (uid 1000, défaut) ou "racine" (root du
+#                        # clone, sans capacité, pour observer une persistance réservée à root : crontab, init.d…).
+#                        # L'isolement réseau ne change pas (puits, table nft de l'hôte). Valeur invalide : "invite".

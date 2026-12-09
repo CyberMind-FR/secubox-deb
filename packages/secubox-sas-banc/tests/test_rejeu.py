@@ -133,7 +133,7 @@ def test_strace_separee_de_la_sortie():
 
 def test_rejeu_sous_le_nom_sh():
     ctl = (PKG / "sbin/secubox-sas-bancctl").read_text()
-    assert 'attacher "$1" invite /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace /bin/busybox sh /tmp/banc/x' in ctl
+    assert 'attacher "$1" "$qui" /bin/busybox sh -c "$DANS_TMP" "/usr/lib/banc/$h/sh" -strace $TRACE_ENFANTS /bin/busybox sh /tmp/banc/x' in ctl
     assert 'ln -sfn "/usr/bin/qemu-$a-static" "$ROOTFS/usr/lib/banc/$a/sh"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
 
 

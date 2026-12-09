@@ -68,7 +68,28 @@ if verbe == "executer":
         (t / ".rejeu").mkdir(exist_ok=True)
         (t / ".rejeu/journal").write_text("1 debut 100.00\n1 fin 0 100.50\n2 debut 101.00\n")
         (t / ".rejeu/1.out").write_text("Connecting to 1.2.3.4\n")
-    if mode == "gros":
+    if mode == "bot":  # #4574 0.9.0 : chargeur qui lance un robot étranger (binfmt → qemu tracé par pid) et persiste
+        (t / "bot.x86_64").write_bytes(b"\x7fELF" + b"\x02\x01\x01" + b"\x00" * 57)
+        (t / ".bot_debug.log").write_text("[bot] c2 ipv4update.st:38\n")
+        (t / ".banc-strace-777").write_text(
+            '777 prctl(PR_SET_NAME,"systemd-journald",0,0,0) = 0\n'
+            '777 memfd_create("upx",0) = 3\n'
+            '777 openat(AT_FDCWD,"/etc/init.d/.kworker",O_WRONLY|O_CREAT|O_TRUNC,0755) = 4\n'
+            '777 unlink("/tmp/bot.x86_64") = 0\n'
+            '777 rename("/tmp/a","/var/tmp/.systemd_journal") = 0\n'
+            '777 fork() = 778\n778 setsid() = 778\n'
+            '778 connect(5,{sin_family=AF_INET,sin_port=htons(38),sin_addr=inet_addr("10.101.0.1")},16) = 0\n')
+        haute = clones / v[0] / "overlay/delta"
+        (haute / "etc/init.d").mkdir(parents=True, exist_ok=True)
+        (haute / "etc/init.d/.kworker").write_text("#!/bin/sh\n/var/tmp/.systemd_journal &\n")
+        (haute / "var/spool/cron/crontabs").mkdir(parents=True, exist_ok=True)
+        (haute / "var/spool/cron/crontabs/root").write_text("@reboot /var/tmp/.systemd_journal\n")
+        (haute / "usr/lib").mkdir(parents=True, exist_ok=True)
+        (haute / "usr/lib/.udevd_cache").write_bytes(b"\x7fELF" + b"\x00" * 60)
+        sys.stderr.buffer.write(b'123 open("/etc/passwd",O_RDONLY) = 3\n'
+                                b'777 execve("./bot.x86_64",{"./bot.x86_64",NULL}) = 0\n'
+                                b'125 execve("./bot.aarch64",{"./bot.aarch64",NULL}) = 0\n')
+    elif mode == "gros":
         sys.stderr.buffer.write(b"x" * 5000)
     else:
         sys.stderr.buffer.write(b'123 open("/etc/passwd",O_RDONLY) = 3\n')
@@ -84,9 +105,12 @@ if verbe == "relever":
     sys.exit(0)
 if verbe == "couche-haute":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import base64
     from sas_banc.diff import couche_haute
     m = int(os.environ.get("FAUX_MAX_ENTREES", "0")) or None
-    f, tr = couche_haute(clones / v[0] / "overlay" / "delta", **({"max_entrees": m} if m else {}))
-    print(json.dumps({"fichiers": f, "tronquee": tr}))
+    tx = []
+    f, tr = couche_haute(clones / v[0] / "overlay" / "delta", **({"max_entrees": m} if m else {}), textes=tx)
+    print(json.dumps({"fichiers": f, "tronquee": tr, "textes": [
+        {"chemin": x["chemin"], "contenu_b64": base64.b64encode(x["contenu"]).decode()} for x in tx]}))
     sys.exit(0)
 sys.exit(0)

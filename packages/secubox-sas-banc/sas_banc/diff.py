@@ -22,6 +22,32 @@ MAX_ENTREES = 100_000
 MAX_OCTETS = 256 << 20
 DELAI_COUCHE = 30.0
 _BLOC = 1 << 16
+# #4574, 0.9.0 : contenu des petits fichiers TEXTE (journal du robot, crontab, script init.d…) gardé pour le zip AES
+# du passage ; jamais un binaire. Persistance : préfixes relevés à part dans le rapport.
+TEXTE_MAX = 8 << 10
+TEXTES_MAX = 32
+PERSISTANCE = ("/etc/", "/var/spool/cron/", "/usr/lib/", "/var/cache/", "/var/tmp/")
+ELF_MAX = 20 << 20          # charge exécutée gardée (chiffrée ensuite) par fichier…
+ELFS_MAX = 32 << 20         # …et en tout
+TRACE_MAX = 4 << 20         # trace qemu d'un processus enfant
+TRACES_MAX = 16 << 20       # traces enfants en tout
+PREFIXE_TRACE = "/tmp/.banc-strace-"
+
+
+def est_texte(b: bytes) -> bool:
+    """Texte : non vide, sans octet nul, UTF-8 valide ou à 90 % imprimable ASCII. Un ELF n'en est jamais."""
+    if not b or b"\0" in b or b[:4] == b"\x7fELF":
+        return False
+    try:
+        b.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        imprimables = sum(1 for c in b if 32 <= c < 127 or c in (9, 10, 13))
+        return imprimables >= 0.9 * len(b)
+
+
+def persistant(chemin: str) -> bool:
+    return any(chemin.startswith(p) for p in PERSISTANCE)
 
 
 def _nom(chemin: str) -> str:
@@ -42,10 +68,23 @@ def _sha256_flux(f: IO[bytes], limite: int | None = None) -> str:
 
 
 def couche_haute(delta: Path, max_entrees: int = MAX_ENTREES, max_octets: int = MAX_OCTETS,
-                 delai: float = DELAI_COUCHE) -> tuple[list[dict], str | None]:
+                 delai: float = DELAI_COUCHE, textes: list | None = None) -> tuple[list[dict], str | None]:
     """Fichiers de la couche haute de l'overlay, sans suivre aucun lien. Bornes : entrées vues (répertoires compris),
-    octets hachés cumulés, durée. Renvoie (fichiers, raison de troncature ou None)."""
+    octets hachés cumulés, durée. Renvoie (fichiers, raison de troncature ou None).
+    textes : si fourni, reçoit {"chemin", "contenu"} des petits fichiers texte (≤ TEXTE_MAX, TEXTES_MAX au plus,
+    chemins de persistance d'abord)."""
     res: list[dict] = []
+    prio: list[dict] = []
+    autres: list[dict] = []
+    try:
+        return _couche_haute(delta, max_entrees, max_octets, delai, res, prio, autres)
+    finally:
+        if textes is not None:
+            textes.extend((prio + autres)[:TEXTES_MAX])
+
+
+def _couche_haute(delta: Path, max_entrees: int, max_octets: int, delai: float, res: list, prio: list,
+                  autres: list) -> tuple[list[dict], str | None]:
     if not delta.is_dir():
         return res, None
     fin = time.monotonic() + delai
@@ -74,7 +113,14 @@ def couche_haute(delta: Path, max_entrees: int = MAX_ENTREES, max_octets: int = 
                 try:
                     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
                     with os.fdopen(fd, "rb") as f:
-                        entree["sha256"] = _sha256_flux(f, max_octets)
+                        if st.st_size <= TEXTE_MAX:
+                            b = f.read(TEXTE_MAX + 1)
+                            entree["sha256"] = hashlib.sha256(b).hexdigest()
+                            cible = prio if persistant(rel) else autres
+                            if len(b) <= TEXTE_MAX and len(cible) < TEXTES_MAX and est_texte(b):
+                                cible.append({"chemin": entree["chemin"], "contenu": b})
+                        else:
+                            entree["sha256"] = _sha256_flux(f, max_octets)
                 except OSError:
                     entree["sha256"] = None
             else:
@@ -91,10 +137,15 @@ GARDER_MAX = 64 << 10  # contenu gardé par fichier du préfixe demandé (sortie
 
 
 def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset(), garder: dict | None = None,
-                     prefixe: str = "/tmp/.rejeu/") -> list[dict]:
+                     prefixe: str = "/tmp/.rejeu/", textes: list | None = None, elfs: dict | None = None,
+                     traces: dict | None = None) -> list[dict]:
     """Fichiers réguliers d'une archive tar du tmpfs (lue en flux), avec SHA-256. Liens et spéciaux listés seulement.
-    garder : si fourni, reçoit le contenu (≤ GARDER_MAX) des fichiers réguliers sous `prefixe` (sorties du rejeu)."""
+    garder : si fourni, reçoit le contenu (≤ GARDER_MAX) des fichiers réguliers sous `prefixe` (sorties du rejeu).
+    textes : reçoit {"chemin", "contenu"} des petits fichiers texte (≤ TEXTE_MAX, TEXTES_MAX au plus).
+    elfs : reçoit {chemin : octets} des ELF (≤ ELF_MAX chacun, ELFS_MAX en tout), en mémoire seulement.
+    traces : reçoit {chemin : octets} des traces qemu enfants /tmp/.banc-strace-<pid> (bornées), non listées."""
     res: list[dict] = []
+    budget = {"elfs": ELFS_MAX, "traces": TRACES_MAX}
     try:
         with tarfile.open(fileobj=flux, mode="r|") as tar:
             for m in tar:
@@ -107,9 +158,24 @@ def tmpfs_depuis_tar(flux: IO[bytes], exclure: frozenset[str] = frozenset(), gar
                 if chemin.rstrip("/") in exclure or m.isdir():
                     continue
                 entree = {"zone": "tmpfs", "chemin": _nom(chemin), "taille": m.size if m.isreg() else 0}
+                if m.isreg() and traces is not None and chemin.startswith(PREFIXE_TRACE):
+                    f = tar.extractfile(m)
+                    b = f.read(max(0, min(TRACE_MAX, budget["traces"]))) if f else b""
+                    budget["traces"] -= len(b)
+                    traces[chemin] = b
+                    continue
                 if m.isreg():
                     f = tar.extractfile(m)
-                    if garder is not None and chemin.startswith(prefixe) and f:
+                    if f and (textes is not None or elfs is not None) and m.size <= ELF_MAX \
+                            and not (garder is not None and chemin.startswith(prefixe)):
+                        b = f.read(ELF_MAX + 1)
+                        entree["sha256"] = hashlib.sha256(b).hexdigest()
+                        if textes is not None and len(b) <= TEXTE_MAX and len(textes) < TEXTES_MAX and est_texte(b):
+                            textes.append({"chemin": entree["chemin"], "contenu": b})
+                        if elfs is not None and b[:4] == b"\x7fELF" and len(b) <= budget["elfs"]:
+                            elfs[chemin] = b
+                            budget["elfs"] -= len(b)
+                    elif garder is not None and chemin.startswith(prefixe) and f:
                         contenu = f.read(GARDER_MAX)
                         garder[chemin[len(prefixe):]] = contenu
                         h = hashlib.sha256(contenu)
@@ -137,8 +203,12 @@ def main(argv: list[str] | None = None) -> int:
     if len(a) != 1 or os.path.islink(a[0]):
         print("usage : diff DELTA (lien refusé)", file=sys.stderr)
         return 2
-    fichiers, tronquee = couche_haute(Path(a[0]))
-    print(json.dumps({"fichiers": fichiers, "tronquee": tronquee}, ensure_ascii=False))
+    import base64
+    textes: list = []
+    fichiers, tronquee = couche_haute(Path(a[0]), textes=textes)
+    print(json.dumps({"fichiers": fichiers, "tronquee": tronquee,
+                      "textes": [{"chemin": t["chemin"], "contenu_b64": base64.b64encode(t["contenu"]).decode()}
+                                 for t in textes]}, ensure_ascii=False))
     return 0
 
 

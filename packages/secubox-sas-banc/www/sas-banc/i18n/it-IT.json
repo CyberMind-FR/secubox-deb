@@ -157,5 +157,7 @@
  "banc.v.scanner": "🔭 scansione di rete",
  "banc.v.telechargeur": "📥 downloader",
  "banc.v.ver": "🦠 worm di {cat}",
- "banc.v.ver_seul": "🦠 worm"
+ "banc.v.ver_seul": "🦠 worm",
+ "banc.i.racine": "root del clone",
+ "banc.i.racine.titre": "Campione avviato come root NEL CLONE (senza capability, rete invariata) per osservare la persistenza"
 }
