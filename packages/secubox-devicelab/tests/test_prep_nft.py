@@ -34,8 +34,8 @@ def test_nft_redirige_vers_le_puits_devicelab():
 
 
 def test_nft_syntaxe_si_disponible(tmp_path):
-    if subprocess.run(["which", "nft"], capture_output=True).returncode != 0 or os.geteuid() != 0:
-        return  # nft -c exige les droits réseau ; non lancé sans root (rapporté, jamais sudo)
+    r = _nft_c(_substitue(tmp_path))  # sans root : espace de noms utilisateur, jamais sudo ; skip explicite sinon
+    assert r.returncode == 0, r.stderr
 
 
 def test_puits_service_adresse_dediee():
@@ -140,11 +140,13 @@ def _substitue(tmp_path):
 
 def _nft_c(fichier):
     """nft -c dans un espace de noms utilisateur+réseau vierge (aucun droit, aucun effet sur l'hôte)."""
-    if subprocess.run(["which", "nft"], capture_output=True).returncode != 0:
-        return None
+    import shutil
+    import pytest
+    if not shutil.which("nft") or not shutil.which("unshare"):
+        pytest.skip("nft ou unshare absent : contrôle nft -c NON lancé")
     r = subprocess.run(["unshare", "-rn", "nft", "-c", "-f", str(fichier)], capture_output=True, text=True)
-    if "Operation not permitted" in r.stderr and "unshare" in r.stderr:
-        return None
+    if "unshare" in r.stderr and ("Operation not permitted" in r.stderr or "Permission" in r.stderr):
+        pytest.skip(f"espace de noms utilisateur refusé : contrôle nft -c NON lancé ({r.stderr.strip()})")
     return r
 
 
@@ -156,8 +158,7 @@ def test_nft_valide_et_jeu_c2_canal_vide_livre(tmp_path):
     assert "size 1" in bloc.group(1)            # une entrée au plus
     assert "elements" not in bloc.group(1)      # livré vide
     r = _nft_c(_substitue(tmp_path))
-    if r is not None:
-        assert r.returncode == 0, r.stderr
+    assert r.returncode == 0, r.stderr
 
 
 def test_regle_canal_avant_redirection_generique():
@@ -193,11 +194,15 @@ def test_compteurs_nommes_presents():
 def test_quota_sur_sortie_tor_9059():
     sortie = [l.strip() for l in _chaine("sortie").splitlines() if l.strip() and not l.strip().startswith("#")]
     tor = [i for i, l in enumerate(sortie) if "tcp dport 9059" in l]
-    assert len(tor) == 1
+    assert len(tor) == 2  # compté + borné, puis accepté sous le quota
+    assert sortie[tor[1]] == 'meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 accept'
     l = sortie[tor[0]]
     assert l.startswith('meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059')
     assert 'counter name "devlab_tor_c2"' in l
-    assert re.search(r"quota over 2097152 bytes drop$", l)  # octets_max (≤ 1 Mio par sens) × 2
+    assert re.search(r'quota name "devlab_quota_tor" drop$', l)
+    # quota NOMMÉ (remis à zéro par prep et à chaque armement), borne = octets_max (≤ 1 Mio par sens) × 2
+    assert re.search(r"^\s*quota devlab_quota_tor \{\s*over 2097152 bytes\s*\}", NFT.read_text(), re.M)
+    assert "quota over" not in NFT.read_text()
     # toute autre sortie de l'utilisateur hors pont et boucle locale : jetée et comptée, APRÈS la règle Tor
     hors = [i for i, l in enumerate(sortie) if 'counter name "devlab_hors_pont" drop' in l]
     assert len(hors) == 1 and hors[0] > tor[0]
@@ -215,8 +220,8 @@ def test_prep_vide_le_canal_et_remet_les_compteurs():
     t = PREP.read_text()
     charge = t.index('nft -f "$NFT"')
     assert t.index('nft -c -f "$NFT"') < charge
-    assert t.index("nft flush set $TABLE c2_canal") > charge
-    assert t.index("nft reset counters table $TABLE") > charge
+    assert t.index('nft flush set "$TABLE" c2_canal') > charge
+    assert t.index('nft reset counters table "$TABLE"') > charge
 
 
 def test_prep_essai_plan_c2(tmp_path):
@@ -224,3 +229,44 @@ def test_prep_essai_plan_c2(tmp_path):
     assert r.returncode == 0, r.stderr
     plan = (tmp_path / "run/secubox-devicelab-prep/plan").read_text()
     assert "jeu=c2_canal vide" in plan and "compteurs=remis_a_zero" in plan
+
+
+def _sortie_utilisateur():
+    return [l.strip() for l in _chaine("sortie").splitlines()
+            if l.strip().startswith('meta skuid "secubox-devicelab"')]
+
+
+def _verdict_utilisateur(daddr, dport, oif):
+    """Évalue (à la main, dans l'ordre) les règles skuid de la chaîne sortie pour un paquet TCP de l'utilisateur."""
+    for l in _sortie_utilisateur():
+        m = l[len('meta skuid "secubox-devicelab" '):]
+        if "ip daddr 127.0.0.1" in m and daddr != "127.0.0.1":
+            continue
+        if "tcp dport 9059" in m and dport != 9059:
+            continue
+        o = re.search(r'oifname "([\w-]+)"', m)
+        if o and o.group(1) != oif:
+            continue
+        if "oifname {" in m:
+            raise AssertionError("ensemble d'interfaces : la boucle locale ne doit plus être ouverte en bloc")
+        if "quota name" in m:
+            continue  # sous le quota, la règle ne joue pas ; la suivante décide
+        return m.rsplit(" ", 1)[1], m
+    return "accept", "politique"
+
+
+def test_boucle_locale_fermee_sauf_tor_9059():
+    for port in (9058, 9050, 53, 8085, 22):
+        v, regle = _verdict_utilisateur("127.0.0.1", port, "lo")
+        assert v == "drop" and "devlab_hors_pont" in regle, port
+    assert _verdict_utilisateur("127.0.0.1", 9059, "lo")[0] == "accept"
+    assert _verdict_utilisateur("10.102.0.5", 23, "br-devlab")[0] == "accept"
+    v, regle = _verdict_utilisateur("1.2.3.4", 443, "eth2")
+    assert v == "drop" and "devlab_hors_pont" in regle
+
+
+def test_prep_remet_le_quota_tor():
+    t = PREP.read_text()
+    assert t.index('nft reset quota "$TABLE" devlab_quota_tor') > t.index('nft -f "$NFT"')
+    assert "quota=remis_a_zero" in (lambda r: r)(t)
+    assert "$TABLE c2_canal" not in t and 'nft flush set "$TABLE" c2_canal' in t

@@ -60,10 +60,11 @@ if [ -z "$RACINE" ]; then
   nft -f "$NFT"
   # Lot 2 (#4650) : la table rechargée part d'un canal C2 vide et de compteurs nuls ; re-dit explicitement (aucun
   # armement ne survit à un rechargement de nftables ; le ctl réarme par geste audité).
-  # shellcheck disable=SC2086
-  nft flush set $TABLE c2_canal
-  # shellcheck disable=SC2086
-  nft reset counters table $TABLE >/dev/null
+  # "$TABLE" cité : nft reçoit la famille et le nom comme un seul mot et les découpe lui-même.
+  nft flush set "$TABLE" c2_canal
+  nft reset counters table "$TABLE" >/dev/null
+  # Quota Tor nommé : remis à zéro ici ET par le ctl à chaque armement (c2-armer, tâche 4).
+  nft reset quota "$TABLE" devlab_quota_tor >/dev/null
   # 2. Pont sans IPv6 ; un pont préexistant ne porte aucun port (aucun clone en cours à ce stade).
   ip link show "$PONT" >/dev/null 2>&1 || ip link add "$PONT" type bridge
   if [ -n "$(ip -br link show master "$PONT" 2>/dev/null)" ]; then echo "$PONT porte déjà des ports : refus" >&2; exit 1; fi
@@ -84,6 +85,7 @@ else
     for s in $SYSCTLS; do echo "$s"; done
     echo "jeu=c2_canal vide"
     echo "compteurs=remis_a_zero"
+    echo "quota=remis_a_zero"
   } > "$d/plan.tmp"
   mv -f "$d/plan.tmp" "$d/plan"
   chmod 0644 "$d/plan"

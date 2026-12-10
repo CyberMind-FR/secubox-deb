@@ -14,8 +14,9 @@
 #   - lot 2 (#4650) : la seule paire `ip . port` du jeu c2_canal (une entrée au plus, VIDE livré, posée par le ctl root
 #     à l'armement) part au canal C2 du puits 10.102.0.1:19998, AVANT toute autre redirection ; tout autre port vers
 #     la même adresse part au puits ordinaire. La sortie de l'utilisateur secubox-devicelab vers le SOCKS Tor dédié
-#     127.0.0.1:9059 est comptée et bornée (quota = octets_max 1 Mio × 2 sens) ; toute autre sortie de cet
-#     utilisateur hors pont et boucle locale est jetée et comptée (déjà vrai par IPAddressDeny, re-dit pour compter).
+#     127.0.0.1:9059 est comptée et bornée (quota nommé = octets_max 1 Mio × 2 sens, remis à zéro par prep et à
+#     chaque armement) ; TOUTE autre sortie de cet utilisateur, boucle locale comprise (Tor 9050/9058 du banc, DNS
+#     local, services de l'hôte), est jetée et comptée ; seul le pont reste ouvert (réponses aux clones, sondes).
 table inet secubox_devicelab { }
 delete table inet secubox_devicelab
 
@@ -24,6 +25,7 @@ table inet secubox_devicelab {
 	counter devlab_forward_sortant { }
 	counter devlab_hors_pont { }
 	counter devlab_tor_c2 { }
+	quota devlab_quota_tor { over 2097152 bytes }
 
 	set c2_canal {
 		type ipv4_addr . inet_service
@@ -53,8 +55,9 @@ table inet secubox_devicelab {
 		type filter hook output priority -200; policy accept;
 		oifname "br-devlab" ip daddr != 10.102.0.0/24 counter drop
 		# Canal C2 par Tor : compté, borné ; passé le quota, jeté (jamais de repli en clair).
-		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 counter name "devlab_tor_c2" quota over 2097152 bytes drop
-		meta skuid "secubox-devicelab" oifname { "lo", "br-devlab" } accept
+		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 counter name "devlab_tor_c2" quota name "devlab_quota_tor" drop
+		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 accept
+		meta skuid "secubox-devicelab" oifname "br-devlab" accept
 		meta skuid "secubox-devicelab" counter name "devlab_hors_pont" drop
 	}
 
