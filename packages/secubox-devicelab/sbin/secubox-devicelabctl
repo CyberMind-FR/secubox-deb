@@ -26,7 +26,15 @@
 #   detruire NOM           arrêt par l'unité, copie vérifiée retirée, suppression par descripteurs (sas_banc.detruire du
 #                          banc) : jamais lxc-destroy. Audité.
 #   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log
-#                          (devicelab_refus|devicelab_passage|devicelab_alerte)
+#                          (devicelab_refus|devicelab_passage|devicelab_alerte|devicelab_c2_capture_armee|
+#                          devicelab_c2_desarme|devicelab_c2_emule)
+#   compteurs              JSON des compteurs nommés de la table et octets consommés du quota Tor (lot 2, #4650)
+#   c2-armer ID DEST       DEST = a.b.c.d:port littéral (octets 0-255 sans zéro de tête, port 1-65535 ; refus de
+#                          0/8, 127/8, 10.102.0.0/24 dont le pont, 224/3) : quota et compteurs remis à zéro, puis
+#                          c2_canal vidé et l'unique entrée posée (un seul lot nft) ; autorisation
+#                          run/secubox-devicelab/c2-autorise-ID.json (0640, remplacée par rename) ; audité.
+#   c2-desarmer ID RAISON  c2_canal vidé, autorisation retirée ; audité.
+#   c2-emuler ID           geste d'émulation (une commande) audité ; aucun nft.
 # L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
 # NOM = devlab-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_DEVICELAB_ESSAI=<racine>, refusé sous root.
 # Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
@@ -56,7 +64,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-emuler ID|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -64,6 +72,20 @@ une_ligne() { case "$1" in *"$NL"*|*"$CR"*) return 1 ;; *) return 0 ;; esac; }
 id_ok()     { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
 nom_ok()    { une_ligne "$1" || return 1; case "$1" in devlab-*) id_ok "${1#devlab-}" ;; *) return 1 ;; esac; }
 modele_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9-]{0,62}'; }
+raison_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z_]{1,40}'; }
+# Destination C2 : forme stricte d'abord (aucun métacaractère, aucun zéro de tête), puis bornes et plages refusées.
+OCT='(0|[1-9][0-9]{0,2})'
+dest_ok() {
+  une_ligne "$1" && printf '%s' "$1" | grep -Eqx "$OCT\\.$OCT\\.$OCT\\.$OCT:[1-9][0-9]{0,4}" || return 1
+  _ip=${1%:*}; _port=${1##*:}
+  [ "$_port" -le 65535 ] || return 1
+  IFS=. read -r _a _b _c _d <<EOT || return 1
+$_ip
+EOT
+  for _o in "$_a" "$_b" "$_c" "$_d"; do [ "$_o" -le 255 ] || return 1; done
+  [ "$_a" -ne 0 ] && [ "$_a" -ne 127 ] && [ "$_a" -lt 224 ] || return 1
+  [ "$_a.$_b.$_c" != 10.102.0 ] || return 1
+}
 veth_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
@@ -207,11 +229,59 @@ case "$verbe" in
     [ $# -eq 1 ] && id_ok "$1" || usage
     arreter_capture "$1"
     ;;
+  compteurs)
+    [ $# -eq 0 ] || usage
+    c=$(nft -j list counters table inet secubox_devicelab)
+    q=$(nft -j list quota inet secubox_devicelab devlab_quota_tor)
+    python3 -I -c '
+import json, sys
+o = {}
+for e in json.loads(sys.argv[1]).get("nftables", []):
+    c = e.get("counter")
+    if c and c.get("table") == "secubox_devicelab":
+        o[c["name"]] = {"paquets": int(c["packets"]), "octets": int(c["bytes"])}
+for e in json.loads(sys.argv[2]).get("nftables", []):
+    q = e.get("quota")
+    if q and q.get("name") == "devlab_quota_tor":
+        o["devlab_quota_tor"] = {"utilise": int(q.get("used", 0)), "plafond": int(q["bytes"])}
+print(json.dumps(o, sort_keys=True))' "$c" "$q"
+    ;;
+  c2-armer)
+    [ $# -eq 2 ] && id_ok "$1" && dest_ok "$2" || usage
+    ip4=${2%:*}; port=${2##*:}
+    nft reset quota inet secubox_devicelab devlab_quota_tor >/dev/null
+    nft reset counters table inet secubox_devicelab >/dev/null
+    # Vidage et pose dans UN lot : jamais plus d'une destination, jamais d'état intermédiaire visible.
+    printf 'flush set inet secubox_devicelab c2_canal\nadd element inet secubox_devicelab c2_canal { %s . %s }\n' \
+      "$ip4" "$port" | nft -f -
+    install -d -m 0755 "$RUNP"
+    t=$(mktemp "$RUNP/.c2-autorise-$1.XXXXXX")
+    printf '{"passage":"%s","destination":"%s","arme_a":%s}\n' "$1" "$2" "$(date -u +%s)" > "$t"
+    chmod 0640 "$t"
+    if [ -z "$R" ]; then chgrp secubox-devicelab "$t"; fi
+    # rename remplace l'entrée (un lien éventuel est remplacé, jamais suivi).
+    mv -fT "$t" "$RUNP/c2-autorise-$1.json"
+    journal devicelab_c2_capture_armee "$1" "$2"
+    ;;
+  c2-desarmer)
+    [ $# -eq 2 ] && id_ok "$1" && raison_ok "$2" || usage
+    nft flush set inet secubox_devicelab c2_canal
+    rm -f "$RUNP/c2-autorise-$1.json"
+    journal devicelab_c2_desarme "$1" "$2"
+    ;;
+  c2-emuler)
+    [ $# -eq 1 ] && id_ok "$1" || usage
+    journal devicelab_c2_emule "$1" geste
+    ;;
   audit)
     [ $# -eq 3 ] || usage
-    case "$1" in devicelab_refus|devicelab_passage|devicelab_alerte) ;; *) usage ;; esac
+    case "$1" in
+      devicelab_refus|devicelab_passage|devicelab_alerte) ;;
+      devicelab_c2_capture_armee|devicelab_c2_desarme|devicelab_c2_emule) ;;
+      *) usage ;;
+    esac
     [ "$2" = - ] || id_ok "$2" || usage
-    une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+    raison_ok "$3" || usage
     journal "$1" "$2" "$3"
     ;;
   *) usage ;;
