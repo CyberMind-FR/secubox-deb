@@ -29,6 +29,10 @@ appareils. Seul un dialogue C2 **complet** le montre. Le lot 2 a donc trois mode
    rétro-ingénierie de l'échantillon), pour tester ce qu'un C2 pourrait faire faire au botnet. Entièrement dans
    `br-devlab`, chaque commande est un geste audité.
 
+En complément de premier rang, une **approche vivante** (front multi-service du sas, § dédié) amène le **vrai
+attaquant** d'Internet sur l'émulateur du bon appareil, par service de destination, et remplit le corpus que les
+modes rejeu et émulé consomment ensuite hors ligne.
+
 ## État réel vérifié dans le code (pas dans la doc)
 
 Lu le 2026-12-10 sur `origin/master` (`packages/secubox-sas-banc`) et sur la branche du lot 1 :
@@ -345,6 +349,89 @@ Le résultat (`isolement.json`) est joint au rapport ; un échec refuse le passa
 Rapport figé (0640, administrateurs) : destinations C2 en clair, arbitrage du 10/12. `GET` anonyme ou de lecture :
 destinations masquées (`masquer_destination`), signatures nettoyées (`signature_propre`), aucun segment brut.
 
+## Approche vivante : front multi-service du sas, routage de l'attaquant vers l'émulateur (complément)
+
+Direction ajoutée par le propriétaire (10/12), **de premier rang**, qui **complète** les modes capture/rejeu/émulé
+sans les remplacer. Jusqu'ici le corpus d'attaque vient soit d'une session telnet rejouée (lot 1), soit d'un dialogue
+C2 enregistré. Ici, le **vrai attaquant** d'Internet est amené en direct sur l'émulateur du bon appareil : le sas
+(leurre) écoute les ports sur lesquels les appareils émulés sont réellement attaqués, et **route selon le service de
+destination** vers le clone émulateur correspondant sur `br-devlab`. Le corpus colle alors naturellement à la
+victime, en direct, au lieu d'être seulement rejoué.
+
+### Principe
+
+Le sas telnet existant (`secubox-sas-telnet`, vérifié dans le code) redirige déjà, par nftables en priorité NAT
+`-120`, le `23/tcp` du WAN vers le leurre telnet `10.231.23.2:2323` et le `22/tcp` vers un faux SSH `:2222`, avec un
+jeu `actif` de ports ouverts (éléments expirants), un jeu `vus4` des sources vues par le noyau, et un **mode
+observation** par port. Le cas telnet existe donc déjà : il faut le **généraliser** à plusieurs services, et faire
+pointer la redirection, par service, vers l'émulateur d'appareil de DeviceLab plutôt que vers le seul leurre telnet.
+
+- Un **front multi-service** (le sas) accepte, par port de destination, la session entrante de l'attaquant et la
+  redirige vers le bon clone émulateur de `br-devlab` : `23 → victime telnet`, `22 → émulateur ssh`,
+  `80/554 → émulateur caméra`, etc.
+- **Seule la session entrante de l'attaquant** atteint l'émulateur. Le trafic d'attaque ou sortant **émis par
+  l'émulateur** reste enfermé au puits, exactement comme aux modes 1 à 3 : la politique `br-devlab` (`DEFAULT DROP`,
+  sortie hors pont jetée, tout vers le puits) ne change pas. Isolement prouvé à chaque passage.
+- Chaque nouveau port de capture **démarre en observation** (le port est vu, la session terminée est rejouée hors
+  ligne sur l'émulateur ; rien n'est routé en direct tant que l'administrateur ne l'arme pas), puis passe en direct
+  par geste audité, port par port.
+
+### Composants (complément)
+
+| Composant | Paquet | Changement |
+|---|---|---|
+| front multi-service | `secubox-sas-telnet` (généralisé) ou `secubox-sas` nouveau | écoute par service, jeu `actif` étendu aux ports des émulateurs, redirection par port de destination |
+| mappage port → modèle | `secubox-devicelab` (`modeles.d`) | champ déclaratif reliant un port attaqué à un modèle d'émulateur |
+| passerelle d'entrée vers `br-devlab` | `secubox-devicelab` nft | admet la **seule** session entrante redirigée vers l'émulateur ; tout le reste de l'émulateur reste jeté/au puits |
+| drop-ins d'exposition | `haproxy.toml` + nft du WAN | un drop-in par port ouvert ; OBSERVATION d'abord ; audité |
+
+### Mappage port attaqué → modèle d'émulateur (`modeles.d`)
+
+Le modèle du lot 1 déclare déjà ses `services` (ex. la caméra OpenIPC : `services = [23, 80, 554]`). On s'en sert
+pour le routage : un service attaqué choisit le modèle qui le déclare. Table portée par `modeles.d`, par exemple
+
+| Port attaqué | Service | Modèle d'émulateur | Emoji |
+|---|---|---|---|
+| 23 | telnet | `camera-arm-openipc` (ou victime telnet générique) | 📷 |
+| 22 | ssh | émulateur ssh | 🖥️ |
+| 80 | http | `camera-arm-openipc` | 📷 |
+| 554 | rtsp | `camera-arm-openipc` | 📷 |
+
+Un port réclamé par plusieurs modèles est tranché par une règle déclarative (priorité du modèle, ou choix de
+l'administrateur à l'armement du port). Aucun port n'est routé sans entrée explicite : pas d'entrée ⇒ le sas garde
+son comportement de leurre.
+
+### Enregistrement d'une session routée et scénario rejouable
+
+Une session routée en direct est enregistrée comme les autres (traces hôte de l'émulateur, flux du puits, dialogue
+C2 si le robot en ouvre un). À la fin, elle **alimente la même chaîne capture → scénario** déjà décrite : la session
+d'entrée devient une session rejouable (format du sas, déjà utilisé par `rejeu_reseau.py` du lot 1), et tout dialogue
+C2 observé devient un `echange.json` puis un scénario pour le simulateur (mode 2) et, s'il est complet, une grammaire
+(mode 1). Autrement dit, l'approche vivante **remplit le corpus** que les modes rejeu/émulé consomment ensuite hors
+ligne.
+
+### Arbitrages (vs record-then-replay)
+
+- Pour : corpus réel, par service, naturellement accordé à la victime ; pas besoin d'avoir d'abord capté la session
+  ailleurs ; découvre des attaques que le rejeu ne connaît pas encore.
+- Pour : réutilise un motif prouvé (redirection par port, jeu `actif`, observation, `vus4`) ; généralisation, pas
+  invention.
+- Contre : expose de nouveaux ports WAN sur gk2 (voir ci-dessous) ; non déterministe (l'attaquant fait ce qu'il
+  veut), donc moins reproductible que le rejeu — d'où l'intérêt de figer chaque session routée en scénario.
+- Contre : un émulateur plus crédible qu'un leurre telnet peut tenir l'attaquant plus longtemps : durée et mémoire
+  bornées (cgroup du lot 1), échéance dure, 3 émulateurs LXC au plus.
+- **Complémentarité** : le vivant (mode 1 et front multi-service) nourrit le corpus ; le rejeu (mode 2) le reproduit à
+  bas coût ; l'émulé (mode 3) l'explore. Les trois cohabitent.
+
+### Exposition (gk2) — décidée
+
+Le sas tourne sur **gk2, la seule box exposée à Internet**. Ouvrir des ports de capture supplémentaires passe par
+**HAProxy + nftables** (drop-in par port) et chaque nouveau port **démarre en observation**. Arbitrage du
+propriétaire (10/12) : **approuvé**, le leurre est en **DMZ** ; ce n'est pas un bloqueur. L'hygiène d'ingénierie est
+gardée : un drop-in par port, OBSERVATION d'abord, armement du direct par geste audité, port par port. L'isolement de
+`br-devlab` et le confinement au puits restent intacts : l'ouverture ne concerne que l'**entrée** de l'attaquant,
+jamais une **sortie** de l'émulateur.
+
 ## Modèle de menace du relais Tor
 
 | Menace | Parade |
@@ -405,6 +492,8 @@ Rapporter chaque état prouvé séparément ; sans l'étape 2 : `VALIDATION CAPT
 3. Scénario figé + mode `script` du puits + rejeu simulé (paquet `secubox-sas-banc` monté, banc revalidé).
 4. Grammaire (statique puis dynamique, tirée du texte enregistré par le puits).
 5. C2 émulé (mode 3), commande par geste.
+6. Approche vivante : généralisation du front multi-service du sas (mappage port → modèle dans `modeles.d`,
+   redirection par service vers l'émulateur, drop-ins d'exposition), chaque port en OBSERVATION d'abord.
 
 ## Laissé au constructeur
 
@@ -428,3 +517,6 @@ Les quatre points irréversibles ont été tranchés ; ils sont intégrés à la
 3. **Catalogue de grammaire et scénarios en clair** : conservés en clair, réservés aux administrateurs, mode 0640,
    conformément à l'arbitrage du 10/12 — jamais dans une lecture anonyme ni un contenu public. Confirmé.
 4. **Conservation des scénarios** : gardés tant que le modèle existe ; la destruction est définitive. Confirmé.
+5. **Ouverture des ports attaqués sur le sas** (approche vivante) : **approuvée**, le leurre est en **DMZ** ; ce n'est
+   pas un bloqueur. Hygiène gardée : HAProxy + nftables, un drop-in par port, chaque nouveau port de capture démarre
+   en OBSERVATION, armement du direct par geste audité, port par port.
