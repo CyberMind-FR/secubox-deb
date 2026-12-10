@@ -340,3 +340,39 @@ def test_shell_propre(script):
     if shutil.which("shellcheck"):
         r = subprocess.run(["shellcheck", "-s", "sh", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, r.stdout
+
+
+# --- valeurs sur plusieurs lignes (revue Tâche 4, fix 1) ------------------------------------------------------------
+
+@sous_root
+def test_ctl_refuse_toute_valeur_multiligne(tmp_path):
+    # grep -x valide ligne par ligne : une 2e ligne ne doit jamais passer, quel que soit le verbe.
+    r = _essai(tmp_path)
+    mauvais_nom = f"{NOM}\ndevlab-../../x"
+    for fin in ("\n", "\r"):
+        for args in (["creer", mauvais_nom, "camera-arm-openipc"], ["creer", NOM, "camera-arm-openipc\n../x"],
+                     ["creer", NOM + fin, "camera-arm-openipc"],
+                     *[[v, mauvais_nom] for v in ("demarrer", "arreter", "redemarrer", "etat", "veth", "tracer",
+                                                  "relever", "couche-haute", "detruire")],
+                     ["capture-debut", ID + fin + "x", "veth1"], ["capture-debut", ID, "veth1" + fin + "eth0"],
+                     ["capture-fin", ID + fin + "x"],
+                     ["audit", "devicelab_passage", ID + fin + "x", "fini"],
+                     ["audit", "devicelab_passage", ID, "fini" + fin + "x"]):
+            p, _ = _ctl(r, *args)
+            assert p.returncode == 2, args
+
+
+@sous_root
+def test_ctl_audit_non_forgeable(tmp_path):
+    r = _essai(tmp_path)
+    faux = 'x"}\n{"ts":"2026","module":"devicelab","event":"devicelab_passage","passage":"-","raison":"faux'
+    for args in (["audit", "devicelab_passage", ID, "fini\n" + faux], ["audit", "devicelab_passage", ID + "\n" + faux, "x"]):
+        p, ev = _ctl(r, *args)
+        assert p.returncode == 2 and ev == []
+    assert not (r / "var/log/secubox/audit.log").exists()
+
+
+def test_conf_reseau_devicelab():
+    t = (PKG / "conf" / "devicelab.toml").read_text()
+    assert 'pont = "br-devlab"' in t and 'adresse = "10.102.0.1/24"' in t
+    assert "br-banc" not in t and "10.66." not in t

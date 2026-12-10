@@ -5,8 +5,8 @@
 
 # Configuration de SBX DeviceLab (ref #4637). Installée dans /etc/secubox/devicelab/.
 [reseau]
-pont = "br-banc"
-adresse = "10.66.0.1/24"
+pont = "br-devlab"
+adresse = "10.102.0.1/24"
 
 [execution]
 duree = 300

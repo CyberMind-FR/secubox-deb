@@ -55,10 +55,14 @@ MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
 usage() { echo "usage : $0 preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
-id_ok()     { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
-nom_ok()    { case "$1" in devlab-*) id_ok "${1#devlab-}" ;; *) return 1 ;; esac; }
-modele_ok() { printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9-]{0,62}'; }
-veth_ok()   { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+# grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
+NL=$(printf '\nx'); NL=${NL%x}
+CR=$(printf '\r')
+une_ligne() { case "$1" in *"$NL"*|*"$CR"*) return 1 ;; *) return 0 ;; esac; }
+id_ok()     { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
+nom_ok()    { une_ligne "$1" || return 1; case "$1" in devlab-*) id_ok "${1#devlab-}" ;; *) return 1 ;; esac; }
+modele_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9-]{0,62}'; }
+veth_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
   printf '{"ts":"%s","module":"devicelab","event":"%s","passage":"%s","raison":"%s"}\n' \
@@ -207,7 +211,7 @@ except (d.Refus, OSError) as e:
     [ $# -eq 3 ] || usage
     case "$1" in devicelab_refus|devicelab_passage|devicelab_alerte) ;; *) usage ;; esac
     [ "$2" = - ] || id_ok "$2" || usage
-    printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+    une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     journal "$1" "$2" "$3"
     ;;
   *) usage ;;
