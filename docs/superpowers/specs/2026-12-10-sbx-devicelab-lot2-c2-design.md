@@ -74,7 +74,7 @@ Lu le 2026-12-10 sur `origin/master` (`packages/secubox-sas-banc`) et sur la bra
 - Relayer un C2 UDP, ou un C2 désigné par un nom de domaine : Tor ne porte que TCP, et le relais exige une
   destination `ip:port` littérale. Un C2 par nom reste servi par le simulateur.
 - Forger des ordres **vers le vrai C2** ou vers des bots réels : le C2 émulé ne parle qu'à notre victime, dans le pont.
-- mitmproxy (interdit) : l'homme du milieu est `sbxmitm`, notre moteur Go.
+- Un homme du milieu ou une terminaison TLS : le canal visé est du texte en clair, capté passivement au puits.
 - Le direct SSE, la matrice ATT&CK et la frise (autres volets du lot 2 du lot 1) : hors de ce document.
 - Plusieurs victimes reliées au même C2 dans un même passage.
 
@@ -144,7 +144,6 @@ prouvé, et elle met la séparation canal / attaque dans nftables, là où elle 
 | `nft/secubox-devicelab.nft` | `secubox-devicelab` | règle C2 vers 19998 (jeu `c2_canal`, vide par défaut) ; compteurs nommés ; quota sur la sortie Tor |
 | `devicelab/c2.py` (nouveau) | `secubox-devicelab` | choix du script, écriture de `<Run>/c2.json`, lecture des compteurs, corrélation `ordre_attaque` |
 | ctl root `devicelab` | `secubox-devicelab` | verbes `c2-armer`, `c2-desarmer`, `c2-emuler`, `compteurs` (nft), toujours audités |
-| `sbxmitm` | `secubox-toolbox-ng` | option `-amont-socks` (Tor seul, preuve `estTor`) ; instance dédiée DeviceLab, canal TLS seulement |
 | `devicelab/grammaire.py` (nouveau) | `secubox-devicelab` | catalogue de commandes, ajout seul ; analyse statique lancée dans un LXC sans réseau |
 | API | `secubox-devicelab` | `GET /api/v1/devicelab/c2` (lecture, masquée) ; `GET …/c2/vivant` (`require_jwt`, clair) ; `POST …/c2/capture`, `…/c2/couper`, `…/c2/emuler` (`require_jwt` + `X-SBX-Geste: 1`) |
 | Tor | `secubox-devicelab` | drop-in propre : `SocksPort 127.0.0.1:9059 IsolateDestAddr` (distinct du 9058 du banc, compteurs séparés) |
@@ -218,30 +217,27 @@ d'après redémarrage, `persistance_prouvee` seulement si cette trace montre le 
 - les segments ⬆️ servent de **repères** (préfixe ou longueur), pas d'égalité stricte : les identifiants de bot
   varient d'un passage à l'autre ;
 - la destination d'origine est gardée (clair, réservé aux administrateurs) pour que nft reproduise le même canal ;
-- **limite** : `conversation.go` ne garde que 64 segments × 512 octets. Pour un scénario complet, la capture vivante
-  enregistre sans troncature les octets ⬇️ du canal C2 (borne : `octets_max`, déjà ≤ 1 Mio par sens) ; un dialogue
+- **limite** : `conversation.go` ne garde que 64 segments × 512 octets. Pour un scénario complet, le puits
+  enregistre aussi le canal C2 sans troncature (`….canal.txt`) (borne : `octets_max`, déjà ≤ 1 Mio par sens) ; un dialogue
   tronqué est marqué `incomplet` et le rejeu s'arrête là, en le disant ;
 - le scénario porte la référence du passage source, l'empreinte du firmware et de la session ; il est immuable
   (création exclusive), détruit seulement par un geste audité.
 
-### Homme du milieu sur le canal de commande (`sbxmitm`)
+### Capture du canal de commande : un puits qui enregistre du texte
 
-Vérifié dans le code (`packages/secubox-toolbox-ng/cmd/sbxmitm/`) : proxy HTTP(S) Go, mode transparent par
-`SO_ORIGINAL_DST`, autorité de certification fournie par `-ca-cert/-ca-key`, relais WebSocket présent
-(`websocket.go`, contrairement à une note ancienne : à revérifier sur gk6) ; **aucun client SOCKS**. mitmproxy reste
-interdit.
+Nous tenons tout le chemin (la victime est notre LXC, le pont et le puits sont à nous) : nous sommes la passerelle.
+Les commandes C2 des familles visées (Mirai et apparentées) sont du **texte en clair** ; un simple enregistreur suffit,
+du même genre que le puits qui garde déjà les charges. Aucun homme du milieu, aucune terminaison TLS.
 
-- **Canal en clair (TCP brut, cas courant des robots IoT)** : pas de TLS à terminer ; le relais du puits voit et
-  enregistre déjà tout. L'homme du milieu, c'est le puits ; `sbxmitm` n'est pas lancé.
-- **Canal TLS ou HTTP(S)** : une instance dédiée `sbxmitm` (unité `secubox-devicelab-mitm`, utilisateur
-  `secubox-devicelab`, AppArmor, écoute 10.102.0.1:19997, transparente) reçoit le seul flux du jeu `c2_canal` (nft
-  l'y envoie au lieu de 19998). Côté victime, elle termine le TLS avec une **CA jetable propre au passage** (générée
-  au démarrage dans `/run`, détruite à la fin, jamais la CA de la toolbox), injectée dans le magasin de confiance de
-  la victime avant démarrage si le robot vérifie les certificats ; un robot qui épingle son certificat fait échouer la
-  terminaison : on le note (`tls = epingle`) et on relaie en opaque. Côté C2, elle ouvre son TLS **uniquement par
-  le SOCKS Tor 9059** : ajout requis d'une option `-amont-socks` à `sbxmitm`, avec la preuve `estTor` reprise du
-  puits, et refus de tout autre amont. Bornes et quota nft identiques au relais du puits.
-- Dans les deux cas, seul le canal de commande traverse l'homme du milieu ; le trafic d'attaque reste au puits.
+- Le canal C2 (jeu `c2_canal` → 10.102.0.1:19998) est servi par le puits existant, même binaire, même motif
+  `-adresse/-etat/-run`, même instance DeviceLab : l'écouteur 19998 relaie par Tor (mode 1) ou rejoue (mode 2) et
+  **enregistre passivement** chaque segment dans les deux sens, en texte, horodaté, orienté
+  (`passages/<id>/c2/….echange.json` et, non tronqué, `….canal.txt`, borné par `octets_max`).
+- C'est cet enregistrement qui produit le dialogue complet, le scénario rejouable et la grammaire.
+- Contrôle : si les premiers octets du canal ressemblent à une poignée de main TLS (`0x16 0x03`), le passage note
+  `canal = chiffre`, la grammaire dynamique n'est pas dérivée (statique seulement), et rien d'autre ne change.
+  Si un jour un canal chiffré compte vraiment, un homme du milieu (`sbxmitm`, jamais mitmproxy) pourra être étudié
+  dans un lot à part ; il ne fait pas partie de cette conception.
 
 ### Grammaire C2 : catalogue de commandes
 
@@ -369,7 +365,7 @@ Unitaires (sans réseau) :
 - `c2.py` : corrélation sur traces strace et flux factices (vrai positif, ordre sans effet, effet sans ordre, effet
   hors fenêtre, pid non descendant) ; classement des comportements ; `null` sans trace ;
 - `octets_sortis` : compteur illisible → `null`, jamais 0 ;
-- `sbxmitm -amont-socks` : refus d'un amont non Tor, aucun dial direct (test sur composeur simulé) ;
+- puits : enregistrement texte non tronqué du canal (borne `octets_max`), détection `canal = chiffre` ;
 - grammaire : ajout seul, `hypothese` → `observee` seulement avec preuve ; mode 3 : cible publique refusée, une
   commande par appel, refus sans entrée `observee` ;
 - API : `POST` sans jeton ou sans `X-SBX-Geste` refusé, destination privée refusée, destination non contactée refusée, autorisation
@@ -405,7 +401,7 @@ Rapporter chaque état prouvé séparément ; sans l'étape 2 : `VALIDATION CAPT
    (API, ctl, drop-in 9059), corrélation `ordre_attaque`, persistance avec rappel, en observation
    (`couper_sur_ordre = false`).
 3. Scénario figé + mode `script` du puits + rejeu simulé (paquet `secubox-sas-banc` monté, banc revalidé).
-4. Grammaire (statique puis dynamique), `sbxmitm -amont-socks` pour les canaux TLS.
+4. Grammaire (statique puis dynamique, tirée du texte enregistré par le puits).
 5. C2 émulé (mode 3), commande par geste.
 
 ## Laissé au constructeur
