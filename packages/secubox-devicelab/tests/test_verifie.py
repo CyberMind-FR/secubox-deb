@@ -336,6 +336,14 @@ def test_sudoers_verbes_fixes():
     assert "secubox-devicelabctl preuve" in s and "devicelabctl creer devlab-* *" in s
     cmds = re.findall(r"/usr/sbin/(\S+)", "\n".join(lignes))
     assert set(cmds) == {"secubox-devicelabctl"}
+    # Lot 2 (#4650) : verbes c2 aux motifs serrés (le ctl revalide tout).
+    assert "/usr/sbin/secubox-devicelabctl compteurs," in s
+    assert "devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\\:[1-9]*" in s
+    assert "devicelabctl c2-desarmer [0-9]*-[0-9a-f]* [a-z_]*" in s
+    assert "devicelabctl c2-emuler [0-9]*-[0-9a-f]* [a-z0-9_]*" in s
+    for ev in ("devicelab_c2_capture_armee", "devicelab_c2_desarme", "devicelab_c2_emule"):
+        assert f"devicelabctl audit {ev} *" in s
+    assert "audit devicelab_c2_*" not in s and "c2-armer *" not in s
     assert "Defaults!SBX_DEVICELAB_CTL env_reset, !setenv" in s
     assert "secubox-devicelab ALL=(root) NOPASSWD: SBX_DEVICELAB_CTL" in s
 

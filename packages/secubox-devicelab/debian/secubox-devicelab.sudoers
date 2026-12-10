@@ -14,6 +14,13 @@ Cmnd_Alias SBX_DEVICELAB_CTL = /usr/sbin/secubox-devicelabctl preuve, \
   /usr/sbin/secubox-devicelabctl capture-debut * veth*, /usr/sbin/secubox-devicelabctl capture-fin *, \
   /usr/sbin/secubox-devicelabctl audit devicelab_refus *, \
   /usr/sbin/secubox-devicelabctl audit devicelab_passage *, \
-  /usr/sbin/secubox-devicelabctl audit devicelab_alerte *
+  /usr/sbin/secubox-devicelabctl audit devicelab_alerte *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_c2_capture_armee *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_c2_desarme *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_c2_emule *, \
+  /usr/sbin/secubox-devicelabctl compteurs, \
+  /usr/sbin/secubox-devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\:[1-9]*, \
+  /usr/sbin/secubox-devicelabctl c2-desarmer [0-9]*-[0-9a-f]* [a-z_]*, \
+  /usr/sbin/secubox-devicelabctl c2-emuler [0-9]*-[0-9a-f]* [a-z0-9_]*
 Defaults!SBX_DEVICELAB_CTL env_reset, !setenv
 secubox-devicelab ALL=(root) NOPASSWD: SBX_DEVICELAB_CTL

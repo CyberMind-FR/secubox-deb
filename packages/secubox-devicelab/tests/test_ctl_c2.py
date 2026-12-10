@@ -8,6 +8,7 @@ Le ctl tourne en mode essai : un faux `nft` (dans $R/bin) journalise chaque appe
 standard et rend un JSON fixe pour les listes. Un refus ne doit appeler aucun nft ni écrire d'audit."""
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -35,7 +36,7 @@ QUOTA = {"nftables": [
 ]}
 
 
-def _ctl(tmp_path, *args):
+def _ctl(tmp_path, *args, env_sup=None):
     r = tmp_path / "essai"
     (r / "bin").mkdir(parents=True, exist_ok=True)
     (tmp_path / "compteurs.json").write_text(json.dumps(COMPTEURS))
@@ -48,12 +49,13 @@ def _ctl(tmp_path, *args):
         "a = sys.argv[1:]\n"
         "e = sys.stdin.read() if a[-2:] == ['-f', '-'] else ''\n"
         f"open({str(trace)!r}, 'a').write(json.dumps({{'args': a, 'stdin': e}}) + '\\n')\n"
+        f"import os\nif os.path.exists({str(tmp_path / 'nft-echec')!r}): sys.exit(1)\n"
         "if 'counters' in a:\n"
         f"    print(open({str(tmp_path / 'compteurs.json')!r}).read())\n"
         "elif 'quota' in a and 'list' in a:\n"
         f"    print(open({str(tmp_path / 'quota.json')!r}).read())\n")
     nft.chmod(0o755)
-    env = {"SECUBOX_DEVICELAB_ESSAI": str(r), "PATH": "/usr/bin:/bin"}
+    env = {"SECUBOX_DEVICELAB_ESSAI": str(r), "PATH": "/usr/bin:/bin", **(env_sup or {})}
     p = subprocess.run([str(CTL), *args], capture_output=True, text=True, env=env)
     audit = r / "var/log/secubox/audit.log"
     lignes = [json.loads(x) for x in audit.read_text().splitlines()] if audit.exists() else []
@@ -73,42 +75,91 @@ def test_ctl_compteurs_json(tmp_path):
     assert audit == []
 
 
+LOT = ("flush set inet secubox_devicelab c2_canal\n"
+       "reset quota inet secubox_devicelab devlab_quota_tor\n"
+       "reset counter inet secubox_devicelab devlab_forward_sortant\n"
+       "reset counter inet secubox_devicelab devlab_hors_pont\n"
+       "reset counter inet secubox_devicelab devlab_tor_c2\n"
+       "add element inet secubox_devicelab c2_canal { 203.0.113.7 . 23 }\n")
+
+
+def _aut(r):
+    return r / "run/secubox-devicelab/c2" / f"c2-autorise-{ID}.json"
+
+
 def test_ctl_armer_ecrit_jeu_et_audite(tmp_path):
     p, audit, appels, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
     assert p.returncode == 0, p.stderr
-    args = [a["args"] for a in appels]
-    # Remise à zéro du quota et des compteurs AVANT la pose ; jeu vidé puis une seule entrée, dans un même lot.
-    i_quota = args.index(["reset", "quota", "inet", "secubox_devicelab", "devlab_quota_tor"])
-    i_cpt = args.index(["reset", "counters", "table", "inet", "secubox_devicelab"])
-    i_lot = args.index(["-f", "-"])
-    assert i_quota < i_lot and i_cpt < i_lot
-    lot = appels[i_lot]["stdin"]
-    assert lot.index("flush set inet secubox_devicelab c2_canal") < lot.index("add element")
-    assert "add element inet secubox_devicelab c2_canal { 203.0.113.7 . 23 }" in lot
-    aut = r / "run/secubox-devicelab" / f"c2-autorise-{ID}.json"
-    d = json.loads(aut.read_text())
+    # UN seul lot atomique : vidage, remises à zéro, pose de l'unique entrée — dans cet ordre.
+    assert [a["args"] for a in appels] == [["-f", "-"]]
+    assert appels[0]["stdin"] == LOT
+    d = json.loads(_aut(r).read_text())
     assert d["passage"] == ID and d["destination"] == "203.0.113.7:23" and isinstance(d["arme_a"], int)
-    assert oct(aut.stat().st_mode & 0o777) == "0o640"
+    assert oct(_aut(r).stat().st_mode & 0o777) == "0o640"
+    assert oct(_aut(r).parent.stat().st_mode & 0o777) == "0o750"
     assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
         [("devicelab_c2_capture_armee", ID, "203.0.113.7:23")]
 
 
-def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
+def test_ctl_armer_echec_nft_audite_et_sans_autorisation(tmp_path):
+    (tmp_path / "nft-echec").touch()
+    p, audit, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    assert p.returncode != 0
+    assert [(x["event"], x["passage"], x["raison"]) for x in audit] == [("devicelab_refus", ID, "nft_echec")]
+    assert not _aut(r).exists()
+
+
+def test_lot_armer_accepte_par_nft(tmp_path):
+    """Syntaxe du lot vérifiée par le vrai nft dans un espace de noms réseau non privilégié."""
+    if not shutil.which("nft") or not shutil.which("unshare"):
+        pytest.skip("nft/unshare absents")
+    table = (PKG / "nft/secubox-devicelab.nft").read_text().replace('"secubox-devicelab"', '"root"')
+    (tmp_path / "t.nft").write_text(table)
+    (tmp_path / "b.nft").write_text(LOT)
+    p = subprocess.run(["unshare", "-rn", "sh", "-c",
+                        f"nft -f {tmp_path}/t.nft || exit 77; nft -c -f {tmp_path}/b.nft && nft -f {tmp_path}/b.nft"
+                        f" >/dev/null && nft -f {tmp_path}/b.nft >/dev/null && "
+                        "nft list set inet secubox_devicelab c2_canal"], capture_output=True, text=True)
+    if p.returncode == 77 or "Operation not permitted" in p.stderr:
+        pytest.skip("espace de noms non privilégié indisponible")
+    assert p.returncode == 0, p.stderr
+    assert "elements = { 203.0.113.7 . 23 }" in p.stdout
+
+
+@pytest.mark.parametrize("cas", ["lien", "proprietaire"])
+def test_ctl_armer_refuse_repertoire_c2_douteux(tmp_path, cas):
     r = tmp_path / "essai"
     (r / "run/secubox-devicelab").mkdir(parents=True)
+    env = None
+    if cas == "lien":
+        (tmp_path / "ailleurs").mkdir()
+        (r / "run/secubox-devicelab/c2").symlink_to(tmp_path / "ailleurs")
+    else:
+        (r / "run/secubox-devicelab/c2").mkdir()
+        env = {"SECUBOX_DEVICELAB_ESSAI_PROPRIO": "12345"}  # attendu ≠ propriétaire réel (root en production)
+    p, audit, appels, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", env_sup=env)
+    assert p.returncode != 0
+    assert appels == []
+    assert [(x["event"], x["raison"]) for x in audit] == [("devicelab_refus", "c2_repertoire")]
+    assert not list((tmp_path / "ailleurs").iterdir()) if cas == "lien" else True
+
+
+def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab/c2").mkdir(parents=True)
     cible = tmp_path / "victime.txt"
     cible.write_text("intact")
-    (r / "run/secubox-devicelab" / f"c2-autorise-{ID}.json").symlink_to(cible)
+    _aut(r).symlink_to(cible)
     p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
     assert p.returncode == 0, p.stderr
     assert cible.read_text() == "intact"
-    assert not (r / "run/secubox-devicelab" / f"c2-autorise-{ID}.json").is_symlink()
+    assert not _aut(r).is_symlink()
 
 
 def test_ctl_desarmer_vide_jeu_et_audite(tmp_path):
     r = tmp_path / "essai"
-    (r / "run/secubox-devicelab").mkdir(parents=True)
-    aut = r / "run/secubox-devicelab" / f"c2-autorise-{ID}.json"
+    (r / "run/secubox-devicelab/c2").mkdir(parents=True)
+    aut = _aut(r)
     aut.write_text("{}")
     p, audit, appels, _ = _ctl(tmp_path, "c2-desarmer", ID, "fin_de_passage")
     assert p.returncode == 0, p.stderr
@@ -119,10 +170,11 @@ def test_ctl_desarmer_vide_jeu_et_audite(tmp_path):
 
 
 def test_ctl_emuler_audite_sans_nft(tmp_path):
-    p, audit, appels, _ = _ctl(tmp_path, "c2-emuler", ID)
+    p, audit, appels, _ = _ctl(tmp_path, "c2-emuler", ID, "attaque_udp_flood")
     assert p.returncode == 0, p.stderr
     assert appels == []
-    assert [(x["event"], x["passage"]) for x in audit] == [("devicelab_c2_emule", ID)]
+    assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
+        [("devicelab_c2_emule", ID, "attaque_udp_flood")]
 
 
 MAUVAIS = [
@@ -153,8 +205,20 @@ MAUVAIS = [
     ["c2-desarmer", ID, "Raison Libre"],
     ["c2-desarmer", ID + "\n", "fin"],
     ["c2-desarmer", "../x", "fin"],
-    ["c2-emuler", ID + "\n"],
-    ["c2-emuler", ID, "en-trop"],
+    ["c2-armer", ID, "10.0.0.5:23"],
+    ["c2-armer", ID, "172.16.0.1:23"],
+    ["c2-armer", ID, "172.31.255.254:23"],
+    ["c2-armer", ID, "192.168.1.1:23"],
+    ["c2-armer", ID, "100.64.0.1:23"],
+    ["c2-armer", ID, "100.127.255.1:23"],
+    ["c2-armer", ID, "169.254.1.1:23"],
+    ["c2-emuler", ID + "\n", "x"],
+    ["c2-emuler", ID],
+    ["c2-emuler", ID, "Attaque"],
+    ["c2-emuler", ID, "x" * 33],
+    ["c2-emuler", ID, "a\nb"],
+    ["c2-emuler", ID, "a b"],
+    ["c2-emuler", ID, "x", "en-trop"],
     ["compteurs", "en-trop"],
 ]
 
@@ -167,6 +231,13 @@ def test_ctl_refuse_argument_multiligne(tmp_path, args):
     assert appels == []
     assert audit == []
     assert not list((r / "run").rglob("c2-autorise-*")) if (r / "run").exists() else True
+
+
+@pytest.mark.parametrize("dest", ["172.15.255.1:23", "172.32.0.1:23", "100.63.0.1:23", "100.128.0.1:23",
+                                  "11.0.0.1:23", "192.169.0.1:23", "203.0.113.7:65535"])
+def test_ctl_armer_accepte_hors_plages_privees(tmp_path, dest):
+    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, dest)
+    assert p.returncode == 0, p.stderr
 
 
 @pytest.mark.parametrize("ev", ["devicelab_c2_inconnu", "devicelab_c2_capture_armee\n", "banc_refus", "autre"])

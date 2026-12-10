@@ -30,11 +30,14 @@
 #                          devicelab_c2_desarme|devicelab_c2_emule)
 #   compteurs              JSON des compteurs nommés de la table et octets consommés du quota Tor (lot 2, #4650)
 #   c2-armer ID DEST       DEST = a.b.c.d:port littéral (octets 0-255 sans zéro de tête, port 1-65535 ; refus de
-#                          0/8, 127/8, 10.102.0.0/24 dont le pont, 224/3) : quota et compteurs remis à zéro, puis
-#                          c2_canal vidé et l'unique entrée posée (un seul lot nft) ; autorisation
-#                          run/secubox-devicelab/c2-autorise-ID.json (0640, remplacée par rename) ; audité.
+#                          0/8, 10/8 (dont le pont 10.102.0.0/24), 100.64/10, 127/8, 169.254/16, 172.16/12,
+#                          192.168/16, 224/3) ; UN lot nft atomique : c2_canal vidé, quota et compteurs nommés remis
+#                          à zéro, unique entrée posée (échec ⇒ devicelab_refus nft_echec) ; autorisation
+#                          run/secubox-devicelab/c2/c2-autorise-ID.json (0640 root:secubox-devicelab), répertoire c2
+#                          à root (0750, créé s'il manque, refusé et audité si lien ou autre propriétaire) ; audité.
 #   c2-desarmer ID RAISON  c2_canal vidé, autorisation retirée ; audité.
-#   c2-emuler ID           geste d'émulation (une commande) audité ; aucun nft.
+#   c2-emuler ID COMMANDE  geste d'émulation audité ; COMMANDE = identifiant fermé [a-z0-9_]{1,32} du catalogue ;
+#                          aucun nft, aucun argument libre.
 # L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
 # NOM = devlab-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_DEVICELAB_ESSAI=<racine>, refusé sous root.
 # Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
@@ -53,6 +56,12 @@ if [ -n "${SECUBOX_DEVICELAB_ESSAI:-}" ]; then
 fi
 PASSAGES=$R/data/devicelab/passages
 RUNP=$R/run/secubox-devicelab
+# Autorisations C2 : sous-répertoire à root (le parent appartient à secubox-devicelab, qui pourrait y substituer
+# un fichier temporaire de root). Essai : propriétaire attendu = l'utilisateur courant (ou SECUBOX_DEVICELAB_ESSAI_PROPRIO).
+C2AUT=$RUNP/c2
+PROPRIO=0
+GROUPE=secubox-devicelab
+if [ -n "$R" ]; then PROPRIO=${SECUBOX_DEVICELAB_ESSAI_PROPRIO:-$(id -u)}; GROUPE=$(id -g); fi
 ETAT=$R/run/secubox-devicelabctl
 VERIF=$R/run/secubox-devicelab-verifie
 AUDIT=$R/var/log/secubox/audit.log
@@ -64,7 +73,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-emuler ID|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-emuler ID COMMANDE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -83,8 +92,21 @@ dest_ok() {
 $_ip
 EOT
   for _o in "$_a" "$_b" "$_c" "$_d"; do [ "$_o" -le 255 ] || return 1; done
-  [ "$_a" -ne 0 ] && [ "$_a" -ne 127 ] && [ "$_a" -lt 224 ] || return 1
-  [ "$_a.$_b.$_c" != 10.102.0 ] || return 1
+  case "$_a" in 0|10|127) return 1 ;; esac
+  [ "$_a" -lt 224 ] || return 1
+  [ "$_a" -ne 100 ] || [ "$_b" -lt 64 ] || [ "$_b" -gt 127 ] || return 1
+  [ "$_a" -ne 172 ] || [ "$_b" -lt 16 ] || [ "$_b" -gt 31 ] || return 1
+  [ "$_a.$_b" != 192.168 ] && [ "$_a.$_b" != 169.254 ] || return 1
+}
+commande_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z0-9_]{1,32}'; }
+# Répertoire des autorisations : créé à root s'il manque ; sinon répertoire RÉEL (jamais un lien) à PROPRIO.
+c2_repertoire() {
+  if [ ! -e "$C2AUT" ] && [ ! -L "$C2AUT" ]; then
+    [ -d "$RUNP" ] || install -d -m 0755 "$RUNP"
+    mkdir -m 0750 "$C2AUT" || refus "$1" c2_repertoire
+    chgrp "$GROUPE" "$C2AUT" || refus "$1" c2_repertoire
+  fi
+  [ ! -L "$C2AUT" ] && [ -d "$C2AUT" ] && [ "$(stat -c %u "$C2AUT")" = "$PROPRIO" ] || refus "$1" c2_repertoire
 }
 veth_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 journal() {
@@ -249,29 +271,33 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
   c2-armer)
     [ $# -eq 2 ] && id_ok "$1" && dest_ok "$2" || usage
     ip4=${2%:*}; port=${2##*:}
-    nft reset quota inet secubox_devicelab devlab_quota_tor >/dev/null
-    nft reset counters table inet secubox_devicelab >/dev/null
-    # Vidage et pose dans UN lot : jamais plus d'une destination, jamais d'état intermédiaire visible.
-    printf 'flush set inet secubox_devicelab c2_canal\nadd element inet secubox_devicelab c2_canal { %s . %s }\n' \
-      "$ip4" "$port" | nft -f -
-    install -d -m 0755 "$RUNP"
-    t=$(mktemp "$RUNP/.c2-autorise-$1.XXXXXX")
+    c2_repertoire "$1"
+    # UN lot atomique (nft >= 1.0.9 accepte reset dans un lot) : jamais plus d'une destination, compteurs neufs.
+    printf '%s\n' \
+      "flush set inet secubox_devicelab c2_canal" \
+      "reset quota inet secubox_devicelab devlab_quota_tor" \
+      "reset counter inet secubox_devicelab devlab_forward_sortant" \
+      "reset counter inet secubox_devicelab devlab_hors_pont" \
+      "reset counter inet secubox_devicelab devlab_tor_c2" \
+      "add element inet secubox_devicelab c2_canal { $ip4 . $port }" \
+      | nft -f - >/dev/null || refus "$1" nft_echec
+    umask 027
+    t=$(mktemp "$C2AUT/.c2-autorise-$1.XXXXXX")
     printf '{"passage":"%s","destination":"%s","arme_a":%s}\n' "$1" "$2" "$(date -u +%s)" > "$t"
-    chmod 0640 "$t"
-    if [ -z "$R" ]; then chgrp secubox-devicelab "$t"; fi
-    # rename remplace l'entrée (un lien éventuel est remplacé, jamais suivi).
-    mv -fT "$t" "$RUNP/c2-autorise-$1.json"
+    chmod 0640 "$t"; chgrp "$GROUPE" "$t"
+    # rename dans un répertoire à root : un lien éventuel en place est remplacé, jamais suivi.
+    mv -fT "$t" "$C2AUT/c2-autorise-$1.json"
     journal devicelab_c2_capture_armee "$1" "$2"
     ;;
   c2-desarmer)
     [ $# -eq 2 ] && id_ok "$1" && raison_ok "$2" || usage
-    nft flush set inet secubox_devicelab c2_canal
-    rm -f "$RUNP/c2-autorise-$1.json"
+    nft flush set inet secubox_devicelab c2_canal || refus "$1" nft_echec
+    [ -L "$C2AUT" ] || rm -f "$C2AUT/c2-autorise-$1.json"
     journal devicelab_c2_desarme "$1" "$2"
     ;;
   c2-emuler)
-    [ $# -eq 1 ] && id_ok "$1" || usage
-    journal devicelab_c2_emule "$1" geste
+    [ $# -eq 2 ] && id_ok "$1" && commande_ok "$2" || usage
+    journal devicelab_c2_emule "$1" "$2"
     ;;
   audit)
     [ $# -eq 3 ] || usage
