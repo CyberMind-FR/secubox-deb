@@ -299,8 +299,11 @@ with tempfile.TemporaryFile() as t:
     r = subprocess.run(a + ['cat > "/tmp/$1" && chmod 755 "/tmp/$1"', "sh", fichier], stdin=t, timeout=30)
 if r.returncode != 0:
     sys.exit(1)
-r = subprocess.run(a + ['cd /tmp && ./"$1" </dev/null >/dev/null 2>&1 &', "sh", fichier],
-                   stdin=subprocess.DEVNULL, timeout=30)
+# Lancée détachée ; 8 s plus tard : « vivant » ou « sortie <code> » (ex. instance unique du ver déjà en cours).
+r = subprocess.run(a + ['cd /tmp && { ./"$1" </dev/null >/dev/null 2>&1 & p=$!; sleep 8; '
+                        'if kill -0 "$p" 2>/dev/null; then echo vivant; else wait "$p"; echo "sortie $?"; fi; }',
+                        "sh", fichier], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=40)
+print((r.stdout or "").strip().splitlines()[-1:][0] if (r.stdout or "").strip() else "inconnu")
 sys.exit(r.returncode)
 PY
     ;;

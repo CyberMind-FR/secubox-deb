@@ -1,3 +1,11 @@
+secubox-devicelab (0.5.10-1~trixie1) trixie; urgency=medium
+
+  * execution_seconde dit ce qu'est devenue la seconde charge : seconde-executer attend 8 s et rend
+    « vivant » ou « sortie <code> » ; statut executee | executee_sortie (lancée puis sortie, ex. instance
+    unique du ver) | non_executable (126/127) | non_vue (#4655).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:15:35 +0100
+
 secubox-devicelab (0.5.9-1~trixie1) trixie; urgency=medium
 
   * Seconde charge exécutée et évaluée (#4655) : verbe root seconde-executer NOM ID SHA FICHIER (lecture par

@@ -749,7 +749,11 @@ def _suivre_annonces(rapport: dict, clone, dossier: Path, ecoute: list[int] | No
             x = ctl("seconde-executer", clone.nom, dossier.name, r["sha256"], nom, delai=60)
             r["lancee"] = x.returncode == 0
             if r["lancee"]:
-                rapport["execution_seconde"] = {"nom": nom, "sha256": r["sha256"], "statut": "non_vue", "preuves": []}
+                etat = (x.stdout or "").strip()
+                m = re.fullmatch(r"sortie ([0-9]{1,3})", etat)
+                rapport["execution_seconde"] = {"nom": nom, "sha256": r["sha256"], "statut": "non_vue", "preuves": [],
+                                                "apres_8s": "vivant" if etat == "vivant" else ("sortie" if m else "inconnu"),
+                                                "code_sortie": int(m.group(1)) if m else None}
             return
 
 
@@ -784,7 +788,10 @@ def _evaluer_execution(rapport: dict, clone, veille, fin: float, dossier: Path |
                 for x in procs:
                     if isinstance(x, dict) and _nom_lance(x) == es["nom"] and len(es["preuves"]) < PREUVES_MAX and x.get("pid") not in {q["pid"] for q in es["preuves"]}:
                         es["preuves"].append({k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")})
-                es["statut"] = "executee" if es["preuves"] else "non_vue"
+                # Sortie avant 8 s : la seconde charge S'EST exécutée puis a quitté (ex. instance unique du ver).
+                es["statut"] = "executee" if es["preuves"] else (
+                    "non_executable" if es.get("code_sortie") in (126, 127) else
+                    "executee_sortie" if es.get("apres_8s") == "sortie" else "non_vue")
         if dossier is not None and ev["statut"] == "executee":
             _suivre_annonces(rapport, clone, dossier, ecoute)
         reste = fin - time.monotonic()
