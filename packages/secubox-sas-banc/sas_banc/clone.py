@@ -64,7 +64,8 @@ REPONSES_C2 = ("rien", "echo", "ligne")
 RELAIS_DUREE_MAX = 600
 RELAIS_OCTETS_MAX = 1 << 20
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
-_SOCKS = re.compile(r"(127\.0\.0\.1|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}):([0-9]{1,5})")
+_SOCKS = re.compile(r"(127\.0\.0\.1):([0-9]{1,5})")  # boucle locale seulement (IPAddressDeny du puits)
+SOCKS_DEFAUT = "127.0.0.1:9058"  # SocksPort dédié du banc (/usr/share/secubox-sas-banc/tor-sas-banc.conf)
 
 
 def lire_c2(chemin: Path | None = None) -> dict:
@@ -82,7 +83,7 @@ def lire_c2(chemin: Path | None = None) -> dict:
         out["reponse"] = d["reponse"]
     t = d.get("relais_tor")
     if isinstance(t, dict) and t.get("actif") is True:
-        dest, socks = str(t.get("destination") or ""), str(t.get("socks") or "127.0.0.1:9050")
+        dest, socks = str(t.get("destination") or ""), str(t.get("socks") or SOCKS_DEFAUT)
         md, ms = _DEST.fullmatch(dest), _SOCKS.fullmatch(socks)
         if md and ms and 0 < int(md.group(2)) < 65536 and 0 < int(ms.group(2)) < 65536:
             def borne(cle, defaut, maxi):
