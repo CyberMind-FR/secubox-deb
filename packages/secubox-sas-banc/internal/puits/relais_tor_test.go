@@ -64,7 +64,7 @@ func fauxSOCKS(t *testing.T) (string, *atomic.Value) {
 
 func dialoguer(t *testing.T, b *banc, lignes ...string) []string {
 	t.Helper()
-	c, err := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,6 +82,7 @@ func dialoguer(t *testing.T, b *banc, lignes ...string) []string {
 
 func bancRelais(t *testing.T, id, reglage string, dest string, tor func(context.Context, string, netip.AddrPort) (net.Conn, error)) *banc {
 	return nouveauBancAvec(t, id, func(b *banc) {
+		b.p.CanalC2 = portLibre(t) // le relais n'existe que sur l'écouteur de canal (#4650)
 		b.p.Garde = boucleLocaleAdmise
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return netip.MustParseAddrPort(dest), nil }
 		if tor != nil {
@@ -241,7 +242,7 @@ func TestRelaisTorReponseApresFinRobot(t *testing.T) {
 	socks, _ := fauxSOCKS(t)
 	reg := `{"relais":{"actif":true,"destination":"8.8.4.4:9111","socks":"` + socks + `","duree_max":3}}`
 	b := bancRelais(t, "p-demi", reg, "8.8.4.4:9111", nil)
-	c, _ := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	c, _ := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
 	c.Write([]byte("REGISTER fin\n"))
 	c.(*net.TCPConn).CloseWrite()
 	c.SetDeadline(time.Now().Add(4 * time.Second))

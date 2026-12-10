@@ -100,12 +100,14 @@ type Echange struct {
 	Segments []Segment `json:"segments"`
 	Omis     int       `json:"segments_omis,omitempty"`
 	Relais   string    `json:"relais,omitempty"` // issue du relais : ok | refus_<raison>
+	Canal    string    `json:"canal,omitempty"`  // canal C2 (19998) : clair | chiffre (entête TLS), vide ailleurs
 }
 
 type conversation struct {
 	mu    sync.Mutex
 	debut time.Time
 	e     Echange
+	txt   *os.File // canal.txt (canal.go) : copie complète, non tronquée, ou nil
 }
 
 func nouvelleConversation(port int, mode, reponse string) *conversation {
@@ -125,6 +127,7 @@ func (c *conversation) noter(sens string, x []byte) {
 	} else {
 		c.e.Envoyes += int64(len(x))
 	}
+	c.ecrireCanal(sens, x) // sous c.mu ; non tronqué, contrairement à l'échange.json
 	if len(c.e.Segments) >= SegmentsMax {
 		c.e.Omis++
 		return

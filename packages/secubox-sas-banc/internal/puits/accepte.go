@@ -105,56 +105,83 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 		if get && p.remettreHTTP(c, flux) {
 			return
 		}
-		c.SetDeadline(time.Now().Add(acceptantDelai))
-		id := p.Passage()
-		f, nom := p.enregistrerC2(id, dest, port)
-		// Début de l'échange toujours gardé en mémoire (signature du groupe), même au-delà de C2FichiersMax.
-		tete := &tampon{n: SignatureOctets}
-		var sortie io.Writer = tete
+		p.traiterC2(c, flux, dest, port, false)
+	})
+}
+
+// traiterC2 : corps commun des écouteurs 19999 (acceptant) et 19998 (canal C2, canal.go). Le RELAIS par Tor n'existe
+// QUE sur le canal (canal=true) : le 19999 ne le prend jamais, même réglé (#4650).
+func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, canal bool) {
+	c.SetDeadline(time.Now().Add(acceptantDelai))
+	id := p.Passage()
+	f, nom := p.enregistrerC2(id, dest, port)
+	// Début de l'échange toujours gardé en mémoire (signature du groupe), même au-delà de C2FichiersMax.
+	tete := &tampon{n: SignatureOctets}
+	var sortie io.Writer = tete
+	if f != nil {
+		sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
+	}
+	debut := time.Now()
+	// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
+	reg := p.reglageC2()
+	conv := nouvelleConversation(port, "simulateur", reg.Reponse)
+	var txt *os.File
+	if canal {
+		conv.e.Canal = CanalClair
 		if f != nil {
-			sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
+			txt = conv.ouvrirCanal(p.dossier(id), nom)
 		}
-		debut := time.Now()
-		// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
-		reg := p.reglageC2()
-		conv := nouvelleConversation(port, "simulateur", reg.Reponse)
-		var n int64
-		verdict, raison := "puits", "c2_"
-		// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
-		// jamais de repli en clair.
-		if ap, err := netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port)); err == nil && p.prendreRelaisTor(id, ap, reg.Relais) {
-			var issue string
-			conv.e.Mode, conv.e.Reponse = "relais_tor", ""
-			n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
-			conv.e.Relais = issue
-			if issue == "ok" {
-				verdict, raison = "relaye", "c2_tor_"
-			} else {
-				conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
-				raison = "c2_" + issue + "_"
-				c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
-				n = simuler(c, flux, sortie, conv, reg.Reponse)
-			}
+		flux = conv.detecterTLS(c, flux)
+	}
+	var n int64
+	verdict, raison := "puits", "c2_"
+	// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
+	// jamais de repli en clair.
+	var ap netip.AddrPort
+	relaie := false
+	if canal {
+		var err error
+		ap, err = netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port))
+		relaie = err == nil && p.prendreRelaisTor(id, ap, reg.Relais)
+	}
+	if relaie {
+		var issue string
+		conv.e.Mode, conv.e.Reponse = "relais_tor", ""
+		n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
+		conv.e.Relais = issue
+		if issue == "ok" {
+			verdict, raison = "relaye", "c2_tor_"
 		} else {
+			conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
+			raison = "c2_" + issue + "_"
+			c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
 			n = simuler(c, flux, sortie, conv, reg.Reponse)
 		}
-		p.noterC2(id, "tcp", dest, port, n, tete.b)
-		echange := ""
-		if f != nil {
-			f.Close()
-			if n == 0 {
-				os.Remove(filepath.Join(p.dossier(id), nom))
-			} else {
-				echange = conv.ecrire(p.dossier(id), nom)
-			}
-			if n == 0 {
-				nom = ""
-			}
+	} else {
+		n = simuler(c, flux, sortie, conv, reg.Reponse)
+	}
+	p.noterC2(id, "tcp", dest, port, n, tete.b)
+	echange := ""
+	if txt != nil {
+		conv.fermerCanal()
+		if n == 0 {
+			os.Remove(txt.Name())
 		}
-		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
-			Verdict: verdict, Raison: raison + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
-			Echange: echange})
-	})
+	}
+	if f != nil {
+		f.Close()
+		if n == 0 {
+			os.Remove(filepath.Join(p.dossier(id), nom))
+		} else {
+			echange = conv.ecrire(p.dossier(id), nom)
+		}
+		if n == 0 {
+			nom = ""
+		}
+	}
+	p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
+		Verdict: verdict, Raison: raison + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
+		Echange: echange})
 }
 
 // servirAutreUDP : la destination d'origine d'un datagramme redirigé n'est pas disponible (REDIRECT ne la rend pas
