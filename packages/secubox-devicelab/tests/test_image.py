@@ -187,3 +187,13 @@ def test_audit_image(tmp_path):
     ev = json.loads(a.read_text())
     assert ev["module"] == "devicelab" and ev["event"] == "devicelab_image" and ev["modele"] == "camera-arm-openipc"
     assert ev["sha256"] == "ab" * 32
+
+
+def test_modele_lxc_porte_le_nom_du_modele(tmp_path, monkeypatch):
+    """lxc-copy exige que le rootfs d'origine contienne le nom du conteneur : modèle LXC = <modele> (T12, gk6)."""
+    monkeypatch.setattr(image, "LXCP", str(tmp_path))
+    monkeypatch.setattr(image, "GABARIT", str(PKG / "lxc/modele.conf.in"))
+    img = "/data/devicelab/images/camera-arm-openipc/v1/rootfs"
+    image._modele_lxc("camera-arm-openipc", img)
+    cfg = (tmp_path / "devicelab-modeles/camera-arm-openipc/config").read_text()
+    assert f"lxc.rootfs.path = dir:{img}" in cfg and "camera-arm-openipc" in img

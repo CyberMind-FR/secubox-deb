@@ -9,7 +9,7 @@
 #   preuve                 isolement : table inet secubox_devicelab chargée, forward en policy drop, aucun
 #                          masquerade/snat, puits-pret présent, br-devlab porte 10.102.0.1/24 (sinon rc 1 + audit).
 #                          Le réseau est posé par secubox-devicelab-prep.
-#   creer NOM MODELE       clone overlay du modèle LXC devicelab-modele-MODELE, SANS démarrage : config du modèle
+#   creer NOM MODELE       clone overlay du modèle LXC MODELE (/data/lxc/devicelab-modeles), SANS démarrage : config du modèle
 #                          revérifiée, rootfs RÉSOLU à l'exécution (realpath : aucun lien, toujours sous
 #                          /data/devicelab/images), puis `lxc-copy -s -B overlay` (jamais -e) en root ; le clone reste
 #                          non privilégié par lxc.idmap (root du clone = uid 1327000 de l'hôte). Audité.
@@ -110,12 +110,15 @@ case "$verbe" in
   creer)
     [ $# -eq 2 ] && nom_ok "$1" && modele_ok "$2" || usage
     id=${1#devlab-}
-    M=devicelab-modele-$2
-    MC=$LXCP/$M/config
+    # Modèle LXC nommé comme le modèle, dans son lxcpath : lxc-copy refuse un rootfs dont le chemin ne contient pas
+    # le nom du conteneur copié (storage_copy) ; l'image est donc obligatoirement sous $IMAGES/MODELE/.
+    MP=$LXCP/devicelab-modeles
+    M=$2
+    MC=$MP/$M/config
     [ ! -e "$CL/$1" ] && [ ! -L "$CL/$1" ] || { echo "clone $1 déjà présent" >&2; exit 1; }
-    [ -f "$MC" ] && [ ! -L "$MC" ] && [ ! -L "$LXCP/$M" ] || refus "$id" modele_absent
+    [ -f "$MC" ] && [ ! -L "$MC" ] && [ ! -L "$MP/$M" ] && [ ! -L "$MP" ] || refus "$id" modele_absent
     if [ -z "$R" ]; then
-      [ "$(stat -c %u "$LXCP/$M")" = 0 ] && [ "$(stat -c %u "$MC")" = 0 ] || refus "$id" modele_proprietaire
+      [ "$(stat -c %u "$MP/$M")" = 0 ] && [ "$(stat -c %u "$MC")" = 0 ] || refus "$id" modele_proprietaire
     fi
     # Config du modèle revérifiée (clés permises, image sans lien) : refus audité par le vérificateur lui-même.
     "$VERIFIE" "$MC" --audit "$AUDIT" || exit 1
@@ -124,9 +127,10 @@ case "$verbe" in
     # Résolution À L'EXÉCUTION : un rootfs validé au chargement peut avoir été remplacé par un lien depuis.
     reel=$(realpath -e -- "$R$bas" 2>/dev/null) || refus "$id" image_absente
     case "$reel" in "$IMAGES"/*) ;; *) refus "$id" image_hors_racine ;; esac
+    case "$reel" in "$IMAGES/$2"/*) ;; *) refus "$id" image_hors_modele ;; esac
     [ "$reel" = "$R$bas" ] && [ -d "$reel" ] || refus "$id" image_lien
     if [ -z "$R" ]; then [ "$(stat -c %u "$reel")" = 0 ] || refus "$id" image_proprietaire; fi
-    lxc-copy -P "$LXCP" -n "$M" -p "$CL" -N "$1" -s -B overlay
+    lxc-copy -P "$MP" -n "$M" -p "$CL" -N "$1" -s -B overlay
     # lxc-copy donne le répertoire au root du clone : ramené à root, config 0644 root (le root du clone traverse
     # sans pouvoir réécrire la config). Seuls rootfs et overlay/ restent au root du clone.
     [ ! -L "$CL/$1" ] && [ ! -L "$CL/$1/config" ] || { echo "lien dans le clone : refus" >&2; exit 1; }

@@ -6,7 +6,7 @@
 # secubox-devicelab-image extraire FIRMWARE MODELE VERSION — geste HORS LIGNE de l'administrateur (root), JAMAIS par
 # sudoers ni par l'API (#4637). binwalk (repérage) + unsquashfs, liste vérifiée avant écriture, arbre assaini, rootfs
 # root en lecture seule déplacé atomiquement vers /data/devicelab/images/MODELE/VERSION/rootfs, qemu-<arch>-static
-# copié (jamais exécuté sur l'hôte), modèle LXC devicelab-modele-MODELE écrit, audité. Détail : devicelab/image.py.
+# copié (jamais exécuté sur l'hôte), modèle LXC MODELE (lxcpath /data/lxc/devicelab-modeles) écrit, audité. Détail : devicelab/image.py.
 # Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
 # shellcheck disable=SC2015
 set -eu

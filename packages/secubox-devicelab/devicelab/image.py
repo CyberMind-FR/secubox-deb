@@ -10,7 +10,7 @@ Chaîne : binwalk (repérage du squashfs seulement, jamais -e) → tranche copi�
 travers un lien de l'image → `unsquashfs` dans ce répertoire → assainissement sans suivre de lien (périphériques,
 tubes et sockets retirés, suid/sgid retirés, tout à root et sans écriture) → `qemu-<arch>-static` copié dans
 usr/bin (jamais exécuté sur l'hôte : il servira dans le clone) → déplacement atomique vers
-/data/devicelab/images/<modele>/<version>/rootfs → modèle LXC devicelab-modele-<modele> → ligne d'audit.
+/data/devicelab/images/<modele>/<version>/rootfs → modèle LXC <modele> (lxcpath /data/lxc/devicelab-modeles) → ligne d'audit.
 Rien de l'arbre extrait n'est jamais exécuté sur l'hôte.
 """
 from __future__ import annotations
@@ -247,7 +247,7 @@ def extraire(firmware: str, modele: str, version: str) -> dict:
 
 def _modele_lxc(modele: str, image: str) -> None:
     t = Path(GABARIT).read_text().replace("@MODELE@", modele).replace("@IMAGE@", image)
-    d = f"{LXCP}/devicelab-modele-{modele}"
+    d = f"{LXCP}/devicelab-modeles/{modele}"  # nom = modèle : lxc-copy exige ce nom dans le rootfs
     os.makedirs(d, 0o755, exist_ok=True)
     _sans_lien(d)
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".config.")

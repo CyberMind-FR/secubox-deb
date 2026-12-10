@@ -10,7 +10,7 @@ La config d'un clone ne peut contenir QUE
   lxc.include = /usr/share/secubox-devicelab/commun.conf   (obligatoire, exactement une fois)
   lxc.uts.name = <nom>
   lxc.net.0.hwaddr = <MAC>                                  (facultatif)
-  lxc.rootfs.path = dir:<image>                             (modèle LXC devicelab-modele-<modele>)
+  lxc.rootfs.path = dir:<image>                             (modèle LXC <modele>)          
                   | overlay:<image>:/data/lxc/devicelab-clones/<clone>/overlay/delta   (clone, <clone> = ce répertoire)
 où <image> = /data/devicelab/images/<modele>/<version>/rootfs, sans aucun lien sur le chemin (chemin résolu = chemin
 écrit : un rootfs échangé par un lien après validation du modèle est refusé ici, au démarrage).

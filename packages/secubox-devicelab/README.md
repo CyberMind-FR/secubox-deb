@@ -13,7 +13,7 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
 
 - Mode observation : rien ne s'exécute de soi-même ; un passage n'est lancé que par le geste administrateur.
 - Service sous l'utilisateur dédié `secubox-devicelab`, socket Unix `/run/secubox/devicelab.sock`.
-- Version `0.1.0-1~trixie1`. Dépend de `secubox-sas-banc (>= 0.15~)`.
+- Version `0.1.1-1~trixie1`. Dépend de `secubox-sas-banc (>= 0.15~)`.
 
 ## Cycle d'un passage
 
@@ -27,7 +27,7 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
    (avec l'acteur) dans `/var/log/secubox/audit.log`, puis seulement lance `secubox-devicelab-passer` sous
    `secubox-devicelab` (runuser). Refus : `devicelab_refus` avec une raison fermée.
 4. Le passage (`devicelab.passage`) prouve l'isolement (`secubox-devicelabctl preuve`), clone la victime
-   (`lxc-copy -s -B overlay`, non privilégiée par idmap 1327000:2000), rejoue la session, redémarre, relève, détruit le
+   (`lxc-copy -s -B overlay` depuis le modèle LXC `/data/lxc/devicelab-modeles/<modele>`, non privilégiée par idmap 1327000:2000), rejoue la session, redémarre, relève, détruit le
    clone, fige `passages/<id>/rapport.json` (0640) et `textes.zip` (AES). Victime bornée à 300 s (`RuntimeMaxSec`).
 
 ## API (socket `/run/secubox/devicelab.sock`, nginx `/api/v1/devicelab/`)

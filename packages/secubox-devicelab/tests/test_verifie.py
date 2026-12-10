@@ -230,7 +230,9 @@ def test_ctl_preuve(tmp_path):
 
 
 def _modele_lxc(r, image):
-    m = r / "data/lxc/devicelab-modele-camera-arm-openipc"
+    # LXC (storage_copy) exige que le chemin du rootfs d'origine contienne le nom du conteneur copié : le modèle
+    # porte donc le nom du modèle, dans son propre lxcpath (constat gk6, T12).
+    m = r / "data/lxc/devicelab-modeles/camera-arm-openipc"
     m.mkdir(parents=True, exist_ok=True)
     t = (PKG / "lxc" / "modele.conf.in").read_text()
     (m / "config").write_text(t.replace("@MODELE@", "camera-arm-openipc").replace("@IMAGE@", image))
@@ -253,7 +255,7 @@ def test_ctl_creer_clone_overlay_et_audit(tmp_path):
     p, ev = _ctl(r, "creer", NOM, "camera-arm-openipc")
     assert p.returncode == 0, p.stderr
     args = (r / "lxc-copy.args").read_text().split()
-    assert args == ["-P", f"{r}/data/lxc", "-n", "devicelab-modele-camera-arm-openipc", "-p",
+    assert args == ["-P", f"{r}/data/lxc/devicelab-modeles", "-n", "camera-arm-openipc", "-p",
                     f"{r}/data/lxc/devicelab-clones", "-N", NOM, "-s", "-B", "overlay"]
     assert "-e" not in args
     assert ev[-1]["event"] == "devicelab_creation" and ev[-1]["passage"] == ID
@@ -296,6 +298,18 @@ def test_ctl_creer_refuse_modele_absent_ou_config_non_conforme(tmp_path):
         f.write("lxc.apparmor.profile = unconfined\n")
     p, _ = _ctl(r, "creer", NOM, "camera-arm-openipc")
     assert p.returncode == 1 and not (r / "lxc-copy.args").exists()
+
+
+@sous_root
+def test_ctl_creer_refuse_image_hors_du_dossier_du_modele(tmp_path):
+    """L'image doit être sous /data/devicelab/images/<modele>/ : sinon lxc-copy échouerait (nom absent du chemin)."""
+    r = _essai(tmp_path)
+    autre = "/data/devicelab/images/autre-modele/1/rootfs"
+    (r / autre.lstrip("/")).mkdir(parents=True)
+    _modele_lxc(r, autre)
+    p, ev = _ctl(r, "creer", NOM, "camera-arm-openipc")
+    assert p.returncode == 1 and not (r / "lxc-copy.args").exists()
+    assert ev[-1]["event"] == "devicelab_refus" and ev[-1]["raison"] == "image_hors_modele"
 
 
 def test_ctl_unites_et_verbes():

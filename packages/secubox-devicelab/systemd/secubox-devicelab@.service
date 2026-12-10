@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 # Victime éphémère de DeviceLab %i (#4637) : `secubox-devicelabctl demarrer <nom>` ; le clone <nom> est créé SANS
-# démarrage par `lxc-copy -P /data/lxc -n devicelab-modele-<modele> -p /data/lxc/devicelab-clones -N <nom> -s -B overlay`
+# démarrage par `lxc-copy -P /data/lxc/devicelab-modeles -n <modele> -p /data/lxc/devicelab-clones -N <nom> -s -B overlay`
 # (jamais `-e`). La config vérifiée est une COPIE root (/run/secubox-devicelab-verifie/<nom>.conf) : lxc-start ne lit
 # qu'elle (-f). Lancé par root (kernel.unprivileged_userns_clone = 0), le clone reste NON PRIVILÉGIÉ par lxc.idmap
 # (root du clone = uid 1327000 de l'hôte, plage 1327000:2000). Delegate=yes : cgroup2 (memory.max, pids.max).
