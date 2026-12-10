@@ -60,7 +60,7 @@ elif os.geteuid() != 0:
     print("root requis", file=sys.stderr)
     sys.exit(2)
 sys.path.insert(0, bib)
-from devicelab import modeles  # noqa: E402
+from devicelab import geste, modeles  # noqa: E402
 
 RUN = R + "/run/secubox-devicelab"
 MODELES = R + "/etc/secubox/devicelab/modeles.d"
@@ -72,6 +72,7 @@ class Refus(Exception):
     def __init__(self, raison: str, acteur: str = "-"):
         super().__init__(raison)
         self.raison = raison
+        self.passage = None  # identifiant C2 validé : le refus est alors noté dans c2-fin.json (bouton « terminé »)
         self.acteur = acteur  # « - » tant que l'acteur n'est pas validé : jamais d'acteur non vérifié dans l'audit
 
 
@@ -156,6 +157,16 @@ def valider() -> tuple[dict, str]:
     if mode is not None:
         if not isinstance(d["passage"], str) or not IDENT.fullmatch(d["passage"]):
             raise Refus("passage_invalide", acteur)
+        try:
+            return _valider_suite(d, acteur, mode)
+        except Refus as e:
+            e.passage = d["passage"]
+            raise
+    return _valider_suite(d, acteur, mode)
+
+
+def _valider_suite(d: dict, acteur: str, mode) -> tuple[dict, str]:
+    if mode is not None:
         if "scenario" in d and (not isinstance(d["scenario"], str) or not NOM.fullmatch(d["scenario"])):
             raise Refus("scenario_invalide", acteur)
         if "catalogue" in d:
@@ -177,13 +188,30 @@ def valider() -> tuple[dict, str]:
     return d, SESSIONS + "/" + nom
 
 
+def noter_refus_c2(passage: str, raison: str) -> None:
+    """Refus d'une demande C2 (I-2) : c2-fin.json (code fermé) pour que le bouton passe à « terminé » au lieu de rester
+    « armé », et la demande d'autorisation de CE passage retirée. Fichier rendu à secubox-devicelab (lu par l'API)."""
+    try:
+        geste.ecrire_fin(RUN, passage, raison)
+        if not R:
+            u = pwd.getpwnam(USAGER)
+            os.chown(RUN + "/" + geste.FIN, u.pw_uid, u.pw_gid, follow_symlinks=False)
+        a = geste.lire(RUN + "/c2-demande.json")
+        if a and a.get("passage") == passage:
+            os.unlink(RUN + "/c2-demande.json")
+    except (OSError, KeyError):
+        pass  # le refus est déjà audité ; l'état « armé » expirera de lui-même (15 min)
+
+
 def main() -> int:
     if not os.path.lexists(RUN + "/demande-file"):
         return 0
     try:
         d, session = valider()
     except Refus as e:
-        journal("devicelab_refus", passage="-", acteur=e.acteur, raison=e.raison)
+        journal("devicelab_refus", passage=e.passage or "-", acteur=e.acteur, raison=e.raison)
+        if e.passage:
+            noter_refus_c2(e.passage, e.raison)
         print(f"refus : {e.raison}", file=sys.stderr)
         return 1
     except OSError:

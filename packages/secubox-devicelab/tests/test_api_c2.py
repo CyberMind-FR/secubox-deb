@@ -36,8 +36,10 @@ MODELE = "camera-arm-openipc"
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    for n in ("passages", "run", "modeles.d", "scenarios", "grammaires"):
+    for n in ("passages", "run", "modeles.d", "scenarios", "grammaires", "sessions"):
         (tmp_path / n).mkdir()
+    (tmp_path / "sessions" / "s1.jsonl").write_text('{"type":"debut"}\n')
+    monkeypatch.setattr(main, "SESSIONS", tmp_path / "sessions")
     (tmp_path / "modeles.d" / f"{MODELE}.toml").write_text((PKG / "modeles.d" / f"{MODELE}.toml").read_text())
     monkeypatch.setattr(main, "PASSAGES", tmp_path / "passages")
     monkeypatch.setattr(main, "RUN", tmp_path / "run")
@@ -371,3 +373,63 @@ def test_scenario_lien_jamais_suivi(admin, env, tmp_path):
     os.symlink(secret, env / "scenarios" / MODELE / "s-lien.json")
     j = admin.get("/c2/scenarios").json()
     assert j["scenarios"] == [] and "1.2.3.4" not in json.dumps(j)
+
+
+# --- Fix round 1 (revue T12) ---
+
+def test_deux_armements_concurrents_un_seul_passe(admin, env):
+    """I-1 : verrou d'armement — deux gestes simultanés, exactement un succès et un 409."""
+    import threading
+    codes, barriere = [], threading.Barrier(2)
+
+    def armer(i):
+        barriere.wait()
+        if i == 0:
+            codes.append(_capture(admin).status_code)
+        else:
+            codes.append(admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, "session": "s1"}).status_code)
+    for _ in range(5):
+        for f in ("demande-file", geste.SUIVI, autorise.FICHIER):
+            (env / "run" / f).unlink(missing_ok=True)
+        codes.clear()
+        fils = [threading.Thread(target=armer, args=(i,)) for i in range(2)]
+        [f.start() for f in fils]
+        [f.join() for f in fils]
+        assert sorted(codes) == [200, 409], codes
+        d = json.loads((env / "run" / "demande-file").read_text())
+        assert geste.lire_suivi(env / "run")["passage"] == d["passage"]  # suivi et demande du MÊME geste
+
+
+def test_depot_en_echec_retire_le_suivi(admin, env):
+    (env / "run" / "demande-file").write_text("{}")  # posée hors API (course) : dépôt refusé
+    main_occupe = main._occupe
+    try:
+        main._occupe = lambda: False
+        assert admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, "session": "s1"}).status_code == 409
+    finally:
+        main._occupe = main_occupe
+    assert geste.lire_suivi(env / "run") is None
+
+
+def test_rejeu_session_absente_refuse(admin, env):
+    for corps in ({"session": "absente"}, {"session": "absente", "catalogue": "mirai/f-01"}):
+        r = admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, **corps})
+        assert r.status_code == 404
+    os.symlink(env / "sessions" / "s1.jsonl", env / "sessions" / "lien.jsonl")
+    assert admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, "session": "lien"}).status_code == 404
+    assert not (env / "run" / "demande-file").exists() and geste.lire_suivi(env / "run") is None
+
+
+def test_rejeu_refuse_par_le_consommateur_termine_puis_eteint(admin, env, monkeypatch):
+    """I-2 : le refus root (c2-fin.json) fait passer « armé » à « terminé », puis « éteint » ; réarmement libre."""
+    r = admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, "session": "s1"})
+    ident = r.json()["passage"]
+    (env / "run" / "demande-file").unlink()      # prise par le consommateur…
+    geste.ecrire_fin(env / "run", ident, "session_absente")   # …qui refuse (noter_refus_c2)
+    j = admin.get("/c2").json()
+    assert j["etat"] == "termine" and j["erreur"] == "autre"  # code hors liste fermée de l'API ⇒ « autre »
+    assert admin.post("/c2/rejeu", headers=GESTE, json={"modele": MODELE, "session": "s1"}).status_code == 200
+    (env / "run" / "demande-file").unlink()
+    geste.ecrire_fin(env / "run", admin.get("/c2").json()["passage"], "preuve_tor")
+    monkeypatch.setattr(main, "TERMINE_AFFICHE", -1)
+    assert admin.get("/c2").json()["etat"] == "eteint"

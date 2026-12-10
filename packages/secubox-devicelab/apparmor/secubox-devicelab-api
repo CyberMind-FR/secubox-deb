@@ -51,6 +51,9 @@ profile secubox-devicelab-api {
   # Relais C2 (#4650, tâche 12) : état du bouton, gestes d'administrateur relevés par le passage (devicelab/geste.py) ;
   # passage courant et verrou (flock non bloquant, relâché aussitôt) : un seul passage à la fois.
   /run/secubox-devicelab/passage r,
+  /run/secubox-devicelab/c2-armement.verrou rwk,
+  # Existence de la session avant un rejeu ou un émulé (lstat seulement, jamais lue).
+  /var/lib/secubox-devicelab-sessions/ r,
   /run/secubox-devicelab/passage.verrou rwk,
   /run/secubox-devicelab/c2-suivi.json rw,
   /run/secubox-devicelab/c2-geste.json rwl,

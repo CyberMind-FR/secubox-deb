@@ -216,3 +216,23 @@ def test_ctl_scenario_retirer_lien_jamais_suivi(tmp_path):
     (d / "s-lien.json").symlink_to(cible)
     p, ev, _ = _ctl(tmp_path, "scenario-retirer", "camera-arm-openipc", "s-lien")
     assert p.returncode == 1 and cible.exists() and ev[-1]["raison"] == "scenario_absent"
+
+
+def test_refus_c2_note_la_fin_et_retire_l_autorisation(racine):
+    """I-2 : refus root d'une demande C2 dont l'identifiant est valide ⇒ c2-fin.json (code fermé) et demande
+    d'autorisation de CE passage retirée ; celle d'un autre passage est gardée."""
+    run = racine / "run/secubox-devicelab"
+    (run / "c2-demande.json").write_text(json.dumps({"passage": IDENT, "destination": "1.2.3.4:5", "pose_a": 1}))
+    p, sortie, ev = _lancer(racine, {**BASE, "session": "absente-1", "mode": "rejeu", "passage": IDENT})
+    assert p.returncode == 1 and sortie is None
+    assert ev[-1]["raison"] == "session_absente" and ev[-1]["passage"] == IDENT
+    assert geste.lire_fin(run, IDENT)["erreur"] == "session_absente"
+    assert not (run / "c2-demande.json").exists()
+    autre = "20261210120000-ffffffff"
+    (run / "c2-demande.json").write_text(json.dumps({"passage": autre}))
+    p, _, _ = _lancer(racine, {**BASE, "modele": "inconnu-x", "mode": "capture", "passage": IDENT})
+    assert p.returncode == 1 and (run / "c2-demande.json").exists()
+    # identifiant invalide : rien n'est noté (jamais un fichier pour un identifiant non validé)
+    (run / geste.FIN).unlink()
+    _lancer(racine, {**BASE, "mode": "capture", "passage": "../x"})
+    assert not (run / geste.FIN).exists()

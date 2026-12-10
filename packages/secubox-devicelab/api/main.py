@@ -34,6 +34,7 @@ modèle connu, session = simple nom validé par motif (résolu par le consommate
 from __future__ import annotations
 
 import base64
+import contextlib
 import fcntl
 import hashlib
 import json
@@ -65,6 +66,7 @@ app = FastAPI(title="secubox-devicelab", docs_url=None, redoc_url=None, openapi_
 PASSAGES = Path(os.environ.get("SBX_DEVICELAB_PASSAGES", "/data/devicelab/passages"))
 RUN = Path(os.environ.get("SBX_DEVICELAB_RUN", "/run/secubox-devicelab"))
 MODELES = Path(os.environ.get("SBX_DEVICELAB_MODELES", "/etc/secubox/devicelab/modeles.d"))
+SESSIONS = Path(os.environ.get("SBX_DEVICELAB_SESSIONS", "/var/lib/secubox-devicelab-sessions"))
 SCENARIOS = Path(os.environ.get("SBX_DEVICELAB_SCENARIOS", "/data/devicelab/scenarios"))
 GRAMMAIRES = Path(os.environ.get("SBX_DEVICELAB_GRAMMAIRES", "/data/devicelab/grammaires"))
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
@@ -307,9 +309,10 @@ def passer(corps: Demande, request: Request, utilisateur=Depends(require_jwt)):
         raise HTTPException(503, "modèles illisibles") from None
     if corps.modele not in connus:
         raise HTTPException(404, "modèle inconnu")
-    if _occupe():
-        raise HTTPException(409, "une demande est déjà en attente ou un passage tourne")
-    _deposer({"acteur": _acteur(utilisateur), "modele": corps.modele, "session": corps.session})
+    with _verrou_armement():
+        if _occupe():
+            raise HTTPException(409, "une demande est déjà en attente ou un passage tourne")
+        _deposer({"acteur": _acteur(utilisateur), "modele": corps.modele, "session": corps.session})
     return {"etat": "demande"}
 
 
@@ -323,6 +326,31 @@ def _acteur(utilisateur) -> str:
 def _geste(request: Request) -> None:
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
+
+
+@contextlib.contextmanager
+def _verrou_armement():
+    """I-1 : UN verrou exclusif (flock) couvre « occupé ? » → suivi → dépôt, pour /passer, /c2/capture et /c2/rejeu :
+    deux armements simultanés (même avec plusieurs processus uvicorn) ne passent jamais tous les deux."""
+    try:
+        fd = os.open(RUN / "c2-armement.verrou", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except OSError:
+        raise HTTPException(503, "devicelab indisponible") from None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _session_presente(nom: str) -> None:
+    """Rejeu/émulé : la session doit exister (fichier régulier, jamais un lien), sinon 404 avant tout dépôt."""
+    try:
+        if stat.S_ISREG(os.lstat(SESSIONS / (nom + ".jsonl")).st_mode):
+            return
+    except OSError:
+        pass
+    raise HTTPException(404, "session inconnue")
 
 
 def _deposer(demande: dict) -> None:
@@ -667,6 +695,21 @@ def _contacts_c2(modele: str, session: str) -> set[str]:
     return vus
 
 
+def _suivi_puis_depot(ident: str, mode: str, dest, acteur: str, demande: dict, autorisation: bool = False) -> None:
+    """Sous le verrou d'armement : suivi D'ABORD (l'état « armé » est visible avant que la demande puisse être prise),
+    puis dépôt ; un dépôt en échec retire le suivi (et la demande d'autorisation de capture)."""
+    try:
+        geste.poser_suivi(RUN, ident, mode, dest, acteur)
+        _deposer(demande)
+    except BaseException:
+        s = geste.lire_suivi(RUN)
+        if s and s["passage"] == ident:
+            geste.retirer(RUN, geste.SUIVI)
+        if autorisation:
+            geste.retirer(RUN, autorise.FICHIER)
+        raise
+
+
 def _nouvel_id() -> str:
     return time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
 
@@ -684,20 +727,17 @@ def c2_capture(corps: Capture, request: Request, utilisateur=Depends(require_jwt
         raise HTTPException(400, "destination refusée : ip:port IPv4 publique seulement")
     if dest not in _contacts_c2(corps.modele, corps.session):
         raise HTTPException(400, "destination jamais contactée par ce robot dans cette session")
-    if _occupe():
-        raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
     ident, acteur = _nouvel_id(), _acteur(utilisateur)
-    try:
-        autorise.poser(RUN, ident, dest)
-    except ErreurDevicelab as e:
-        raise HTTPException(409 if e.raison == "autorisation_en_attente" else 400, e.raison) from None
-    try:
-        _deposer({"acteur": acteur, "modele": corps.modele, "session": corps.session, "mode": "capture",
-                  "passage": ident})
-    except HTTPException:
-        geste.retirer(RUN, autorise.FICHIER)
-        raise
-    geste.poser_suivi(RUN, ident, "capture", dest, acteur)
+    with _verrou_armement():
+        if _occupe():
+            raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
+        try:
+            autorise.poser(RUN, ident, dest)
+        except ErreurDevicelab as e:
+            raise HTTPException(409 if e.raison == "autorisation_en_attente" else 400, e.raison) from None
+        _suivi_puis_depot(ident, "capture", dest, acteur, {"acteur": acteur, "modele": corps.modele,
+                                                           "session": corps.session, "mode": "capture",
+                                                           "passage": ident}, autorisation=True)
     return {"etat": "arme", "passage": ident, "expire_a": int(time.time()) + autorise.EXPIRATION}
 
 
@@ -713,8 +753,7 @@ def c2_rejeu(corps: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
         if len(parts) != 2 or not all(grammaire._NOM.fullmatch(x) for x in parts):
             raise HTTPException(400, "catalogue invalide (famille/empreinte)")
     _modele_connu(corps.modele)
-    if _occupe():
-        raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
+    _session_presente(corps.session)
     ident, acteur = _nouvel_id(), _acteur(utilisateur)
     mode = "emule" if corps.catalogue else "rejeu"
     d = {"acteur": acteur, "modele": corps.modele, "session": corps.session, "mode": mode, "passage": ident}
@@ -722,8 +761,10 @@ def c2_rejeu(corps: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
         d["scenario"] = corps.scenario
     if corps.catalogue:
         d["catalogue"] = corps.catalogue
-    _deposer(d)
-    geste.poser_suivi(RUN, ident, mode, None, acteur)
+    with _verrou_armement():
+        if _occupe():
+            raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
+        _suivi_puis_depot(ident, mode, None, acteur, d)
     return {"etat": "arme", "passage": ident, "mode": mode}
 
 

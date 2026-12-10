@@ -44,7 +44,7 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
 | `GET /c2/vivant` | `require_jwt` | dialogue C2 orienté en clair (`haut`/`bas`, `t_ms`, texte ≤ 512 o) et réaction de la victime ; anonyme : 401 |
 | `GET /c2/scenarios` | `require_jwt` | scénarios capturés (destination en clair) et catalogues de commandes (`lignes_ignorees`) |
 | `POST /c2/capture` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, destination, confirmation}` : IPv4 publique `ip:port` contactée en TCP par ce robot dans un passage de cette session ; `autorise.poser` + demande `mode: capture` |
-| `POST /c2/rejeu` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, scenario?, catalogue?}` : demande `mode: rejeu` (ou `emule` si `catalogue` = `famille/empreinte`) |
+| `POST /c2/rejeu` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, scenario?, catalogue?}` (`session` obligatoire : le passage la rejoue ; absente ⇒ 404) : demande `mode: rejeu` (ou `emule` si `catalogue` = `famille/empreinte`) |
 | `POST /c2/couper` | `require_jwt` + `X-SBX-Geste: 1` | coupe le passage C2 armé ou en cours (`c2-coupe.json`) : le passage désarme, audit root, jamais de réarmement |
 | `POST /c2/emuler` | `require_jwt` + `X-SBX-Geste: 1` | `{commande, arguments: {ip?, port?, duree? ≤ 60}}` : UN geste à la fois pour le passage émulé en cours (`c2-geste.json`, 60 s) |
 | `DELETE /c2/scenarios/{modele}/{empreinte}` | `require_jwt` + `X-SBX-Geste: 1` | demande `mode: scenario_retirer` → verbe root `scenario-retirer`, audité |

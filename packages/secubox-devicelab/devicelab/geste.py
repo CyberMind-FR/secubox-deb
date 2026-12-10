@@ -29,7 +29,8 @@ import stat
 import time
 from pathlib import Path
 
-from .clone import MOTIF_ID
+MOTIF_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")  # = clone.MOTIF_ID ; sans import de clone (le consommateur root
+# importe ce module sans la bibliothèque sas_banc)
 
 SUIVI = "c2-suivi.json"
 GESTE = "c2-geste.json"

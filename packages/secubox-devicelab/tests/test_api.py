@@ -115,7 +115,8 @@ def test_passer_demande_en_attente_409(client_admin, env):
     r = client_admin.post("/passer", headers=GESTE, json=dict(corps, session="s2"))
     assert r.status_code == 409
     assert json.loads((env / "run" / "demande-file").read_text())["session"] == "s1"
-    assert [p.name for p in (env / "run").iterdir()] == ["demande-file"]
+    # seuls la demande et le verrou d'armement (fichier vide, flock) : aucun temporaire laissé
+    assert sorted(p.name for p in (env / "run").iterdir()) == ["c2-armement.verrou", "demande-file"]
 
 
 @pytest.mark.parametrize("corps", [
