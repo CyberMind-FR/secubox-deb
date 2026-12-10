@@ -85,15 +85,18 @@ type Puits struct {
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 
-	mu       sync.Mutex
-	etats    map[string]*etatPassage
-	memoDNS  map[netip.Addr]memo
-	pasv     map[string]*attentePASV
-	fermes   []func() error
-	httpHaut *ecouteurInterne    // GET HTTP reçus sur l écouteur « autre » (http_haut.go)
-	Lies     map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
-	tlsConf  *tls.Config
-	pretPose bool
+	mu    sync.Mutex
+	etats map[string]*etatPassage
+	// emuleConsommee : autorisation root du C2 émulé déjà servie (emule.go) ; le puits ne peut pas la retirer
+	// (répertoire root en lecture seule) : jamais servie deux fois.
+	emuleConsommee empreinteAut
+	memoDNS        map[netip.Addr]memo
+	pasv           map[string]*attentePASV
+	fermes         []func() error
+	httpHaut       *ecouteurInterne    // GET HTTP reçus sur l écouteur « autre » (http_haut.go)
+	Lies           map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
+	tlsConf        *tls.Config
+	pretPose       bool
 }
 
 type memo struct {

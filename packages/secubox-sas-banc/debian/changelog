@@ -4,6 +4,9 @@ secubox-sas-banc (0.17.0-1~trixie1) trixie; urgency=medium
     relayée, relève de la requête <Run>/c2-injecter.json (O_NOFOLLOW, fichier régulier ≤ 4 Kio, passage
     courant) ; requête valide retirée puis écrite une seule fois sur la connexion de la victime (segment ⬇️
     d'origine « emule ») ; requête périmée, malformée, d'un autre passage ou lien : retirée sans envoi.
+  * Injection exigée par une autorisation root c2-emule-<passage>.json (sha256 des octets, commande, passage ;
+    jamais servie deux fois) ; témoin c2-injecter.envoye.json après un envoi réussi ; c2.json « canal_tenu »
+    (mode 3, avec autorisation root du passage, jamais avec un relais) : connexion du canal tenue 300 s.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 20:00:00 +0100
 

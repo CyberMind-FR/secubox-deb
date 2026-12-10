@@ -148,12 +148,19 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	conv.script = scenarioC2
 	conv.journal = p.journalPuits
 	var txt *os.File
+	tenu := canal && p.canalTenu(reg, id) // mode 3 : connexion tenue CanalTenuMax, injection émulée relevée
+	echeanceLecture := time.Now().Add(acceptantDelai)
+	if tenu {
+		conv.echeance = debut.Add(CanalTenuMax)
+		echeanceLecture = conv.echeance
+		c.SetDeadline(conv.echeance)
+	}
 	if canal {
 		conv.e.Canal = CanalClair
 		if f != nil {
 			txt = conv.ouvrirCanal(p.dossier(id), nom)
 		}
-		flux = conv.detecterTLS(c, flux, time.Now().Add(acceptantDelai))
+		flux = conv.detecterTLS(c, flux, echeanceLecture)
 	}
 	var n int64
 	verdict, raison := "puits", "c2_"
@@ -166,10 +173,10 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 		ap, err = netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port))
 		relaie = err == nil && p.prendreRelaisTor(id, ap, reg.Relais)
 	}
-	// #4650 mode 3 : C2 émulé, seulement sur le canal d'un passage, jamais pendant un relais vers le vrai C2.
+	// #4650 mode 3 : C2 émulé, seulement sur un canal tenu (canal_tenu + autorisation root), jamais pendant un relais.
 	// Arrêtée avant l'écriture de l'échange : aucun segment ⬇️ ne lui échappe.
 	arreterEmule := func() {}
-	if canal && !relaie && id != HorsPassage {
+	if tenu && !relaie && id != HorsPassage {
 		fin := make(chan struct{})
 		fini := make(chan struct{})
 		go func() { defer close(fini); p.injecterEmule(c, conv, id, fin) }()
@@ -186,6 +193,7 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 			conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
 			raison = "c2_" + issue + "_"
 			c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
+			conv.echeance = time.Time{}                   // relais tenté : jamais de canal tenu
 			n = simuler(c, flux, sortie, conv, reg.Reponse)
 		}
 	} else {

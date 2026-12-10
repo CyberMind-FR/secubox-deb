@@ -37,6 +37,9 @@ type ReglageC2 struct {
 	Reponse string         `json:"reponse"`
 	Script  string         `json:"script,omitempty"` // mode « script » : scénario, chemin RELATIF sous -etat (script.go)
 	Relais  *ReglageRelais `json:"relais,omitempty"`
+	// CanalTenu (#4650, mode 3) : connexion du canal tenue CanalTenuMax et injection émulée relevée (emule.go),
+	// seulement avec une autorisation root du passage courant.
+	CanalTenu bool `json:"canal_tenu,omitempty"`
 }
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
@@ -70,6 +73,7 @@ func (p *Puits) reglageC2() ReglageC2 {
 	if lu.Relais != nil && lu.Relais.Actif {
 		r.Relais = lu.Relais
 	}
+	r.CanalTenu = lu.CanalTenu
 	return r
 }
 
@@ -134,6 +138,7 @@ type conversation struct {
 	txtOctets map[string]int64
 	journal   func(string, ...any)
 	script    *scenario // mode « script » (script.go), nil sinon ; touché par la seule goroutine de simuler
+	echeance  time.Time // non nulle : fin de lecture de simuler (canal tenu, mode 3) au lieu de acceptantDelai
 }
 
 func nouvelleConversation(port int, mode, reponse string) *conversation {
@@ -210,6 +215,9 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 	fin := false
 	nrecu := 0
 	echeance := time.Now().Add(acceptantDelai)
+	if !conv.echeance.IsZero() {
+		echeance = conv.echeance
+	}
 	for !fin && n < acceptantMax {
 		lim := min(int64(len(buf)), acceptantMax-n)
 		if sc := conv.script; sc != nil { // mode script : lecture bornée par l'échéance du prochain ⬇️ en attente
