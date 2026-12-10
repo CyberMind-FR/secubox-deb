@@ -200,7 +200,7 @@ def test_quota_sur_sortie_tor_9059():
     assert l.startswith('meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059')
     assert 'counter name "devlab_tor_c2"' in l
     assert re.search(r'quota name "devlab_quota_tor" drop$', l)
-    # quota NOMMÉ (remis à zéro par prep et à chaque armement), borne = octets_max (≤ 1 Mio par sens) × 2
+    # quota NOMMÉ (remis à zéro par prep et à chaque armement) : 2 Mio sur les seuls octets sortants vers 9059
     assert re.search(r"^\s*quota devlab_quota_tor \{\s*over 2097152 bytes\s*\}", NFT.read_text(), re.M)
     assert "quota over" not in NFT.read_text()
     # toute autre sortie de l'utilisateur hors pont et boucle locale : jetée et comptée, APRÈS la règle Tor

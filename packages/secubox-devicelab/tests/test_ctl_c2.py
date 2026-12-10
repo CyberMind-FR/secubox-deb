@@ -89,22 +89,58 @@ def _aut(r):
 
 
 def test_ctl_armer_ecrit_jeu_et_audite(tmp_path):
-    p, audit, appels, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    p, audit, appels, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais")
     assert p.returncode == 0, p.stderr
     # UN seul lot atomique : vidage, remises à zéro, pose de l'unique entrée — dans cet ordre.
     assert [a["args"] for a in appels] == [["-f", "-"]]
     assert appels[0]["stdin"] == LOT
     d = json.loads(_aut(r).read_text())
     assert d["passage"] == ID and d["destination"] == "203.0.113.7:23" and isinstance(d["arme_a"], int)
+    assert d["mode"] == "relais"
+    assert not _canal(r).exists()
     assert oct(_aut(r).stat().st_mode & 0o777) == "0o640"
     assert oct(_aut(r).parent.stat().st_mode & 0o777) == "0o750"
     assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
-        [("devicelab_c2_capture_armee", ID, "203.0.113.7:23")]
+        [("devicelab_c2_capture_armee", ID, "203.0.113.7:23_relais")]
+
+
+def _canal(r):
+    return r / "run/secubox-devicelab-c2" / f"c2-canal-{ID}.json"
+
+
+def test_ctl_armer_canal_n_ecrit_jamais_l_autorisation_de_relais(tmp_path):
+    """I2 (#4650) : rejeu et émulé arment le canal (même lot nft) mais n'écrivent que c2-canal-ID.json, que le puits
+    n'accepte jamais comme permission de relais ; audité avec le mode."""
+    p, audit, appels, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "canal")
+    assert p.returncode == 0, p.stderr
+    assert [a["args"] for a in appels] == [["-f", "-"]] and appels[0]["stdin"] == LOT
+    assert not _aut(r).exists()
+    d = json.loads(_canal(r).read_text())
+    assert d["passage"] == ID and d["destination"] == "203.0.113.7:23" and d["mode"] == "canal"
+    assert oct(_canal(r).stat().st_mode & 0o777) == "0o640"
+    assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
+        [("devicelab_c2_canal_arme", ID, "203.0.113.7:23_canal")]
+
+
+def test_ctl_armer_retire_l_autorisation_de_l_autre_mode(tmp_path):
+    p, _, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais")
+    assert p.returncode == 0 and _aut(r).exists()
+    p, _, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "canal")
+    assert p.returncode == 0 and not _aut(r).exists() and _canal(r).exists()
+
+
+def test_ctl_desarmer_et_purger_retirent_le_canal(tmp_path):
+    for verbe in (["c2-desarmer", ID, "fin"], ["c2-purger", "debut_passage"]):
+        p, _, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "canal")
+        assert p.returncode == 0 and _canal(r).exists()
+        p, _, _, _ = _ctl(tmp_path, *verbe)
+        assert p.returncode == 0, p.stderr
+        assert not _canal(r).exists()
 
 
 def test_ctl_armer_echec_nft_audite_et_sans_autorisation(tmp_path):
     (tmp_path / "nft-echec").touch()
-    p, audit, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    p, audit, _, r = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais")
     assert p.returncode != 0
     assert [(x["event"], x["passage"], x["raison"]) for x in audit] == [("devicelab_refus", ID, "nft_echec")]
     assert not _aut(r).exists()
@@ -138,7 +174,7 @@ def test_ctl_armer_refuse_repertoire_c2_douteux(tmp_path, cas):
     else:
         (r / "run/secubox-devicelab-c2").mkdir()
         env = {"SECUBOX_DEVICELAB_ESSAI_PROPRIO": "12345"}  # attendu ≠ propriétaire réel (root en production)
-    p, audit, appels, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", env_sup=env)
+    p, audit, appels, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais", env_sup=env)
     assert p.returncode != 0
     assert appels == []
     assert [(x["event"], x["raison"]) for x in audit] == [("devicelab_refus", "c2_repertoire")]
@@ -148,13 +184,13 @@ def test_ctl_armer_refuse_repertoire_c2_douteux(tmp_path, cas):
 def test_ctl_attaque_lien_a_la_place_du_repertoire_refusee(tmp_path):
     """Ancienne attaque (C1) : le répertoire des autorisations remplacé par un lien vers un répertoire de l'attaquant."""
     r = tmp_path / "essai"
-    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais")
     assert p.returncode == 0, p.stderr
     d = r / "run/secubox-devicelab-c2"
     shutil.rmtree(d)
     (tmp_path / "attaquant").mkdir()
     d.symlink_to(tmp_path / "attaquant")
-    for args in (["c2-armer", ID, "203.0.113.7:23"], ["c2-desarmer", ID, "fin"]):
+    for args in (["c2-armer", ID, "203.0.113.7:23", "relais"], ["c2-desarmer", ID, "fin"]):
         p, audit, _, _ = _ctl(tmp_path, *args)
         assert p.returncode != 0
         assert audit[-1]["event"] == "devicelab_refus" and audit[-1]["raison"] == "c2_repertoire"
@@ -174,6 +210,8 @@ def test_chemin_autorisations_sous_run_a_root():
     assert "ReadOnlyPaths=-/run/secubox-devicelab-c2" in unite
     aa = (PKG / "apparmor/secubox-devicelab-api").read_text()
     assert "/run/secubox-devicelab-c2/c2-autorise-*.json r," in aa
+    pa = (PKG / "apparmor/secubox-devicelab-puits").read_text()
+    assert "/run/secubox-devicelab-c2/c2-canal-*.json r," in pa
 
 
 def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
@@ -182,7 +220,7 @@ def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
     cible = tmp_path / "victime.txt"
     cible.write_text("intact")
     _aut(r).symlink_to(cible)
-    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", "relais")
     assert p.returncode == 0, p.stderr
     assert cible.read_text() == "intact"
     assert not _aut(r).is_symlink()
@@ -255,40 +293,45 @@ def test_ctl_emule_retirer_desarmer_purger(tmp_path):
 
 
 MAUVAIS = [
-    ["c2-armer", ID, "203.0.113.7:23\nflush ruleset"],
-    ["c2-armer", ID, "203.0.113.7:23\r"],
-    ["c2-armer", ID, "203.0.113.7:23;reboot"],
-    ["c2-armer", ID, "203.0.113.7:23 } ; flush ruleset ; add element x { 1.1.1.1 . 1"],
-    ["c2-armer", ID, "$(id):23"],
-    ["c2-armer", ID + "\nx", "203.0.113.7:23"],
-    ["c2-armer", ID, "203.0.113.256:23"],
-    ["c2-armer", ID, "203.0.113.7:0"],
-    ["c2-armer", ID, "203.0.113.7:65536"],
-    ["c2-armer", ID, "203.0.113.7:023"],
-    ["c2-armer", ID, "203.0.113.07:23"],
-    ["c2-armer", ID, "203.0.113.7"],
-    ["c2-armer", ID, "c2.example.org:23"],
-    ["c2-armer", ID, "[2001:db8::1]:23"],
-    ["c2-armer", ID, "127.0.0.1:9050"],
-    ["c2-armer", ID, "127.1.2.3:80"],
-    ["c2-armer", ID, "10.102.0.1:19998"],
-    ["c2-armer", ID, "10.102.0.77:23"],
-    ["c2-armer", ID, "0.0.0.0:23"],
-    ["c2-armer", ID, "255.255.255.255:23"],
-    ["c2-armer", ID, "224.0.0.1:23"],
+    ["c2-armer", ID, "203.0.113.7:23\nflush ruleset", "relais"],
+    ["c2-armer", ID, "203.0.113.7:23\r", "relais"],
+    ["c2-armer", ID, "203.0.113.7:23;reboot", "relais"],
+    ["c2-armer", ID, "203.0.113.7:23 } ; flush ruleset ; add element x { 1.1.1.1 . 1", "relais"],
+    ["c2-armer", ID, "$(id):23", "relais"],
+    ["c2-armer", ID + "\nx", "203.0.113.7:23", "relais"],
+    ["c2-armer", ID, "203.0.113.256:23", "relais"],
+    ["c2-armer", ID, "203.0.113.7:0", "relais"],
+    ["c2-armer", ID, "203.0.113.7:65536", "relais"],
+    ["c2-armer", ID, "203.0.113.7:023", "relais"],
+    ["c2-armer", ID, "203.0.113.07:23", "relais"],
+    ["c2-armer", ID, "203.0.113.7", "relais"],
+    ["c2-armer", ID, "c2.example.org:23", "relais"],
+    ["c2-armer", ID, "[2001:db8::1]:23", "relais"],
+    ["c2-armer", ID, "127.0.0.1:9050", "relais"],
+    ["c2-armer", ID, "127.1.2.3:80", "relais"],
+    ["c2-armer", ID, "10.102.0.1:19998", "relais"],
+    ["c2-armer", ID, "10.102.0.77:23", "relais"],
+    ["c2-armer", ID, "0.0.0.0:23", "relais"],
+    ["c2-armer", ID, "255.255.255.255:23", "relais"],
+    ["c2-armer", ID, "224.0.0.1:23", "relais"],
     ["c2-armer", ID],
     ["c2-armer", ID, "203.0.113.7:23", "en-trop"],
+    ["c2-armer", ID, "203.0.113.7:23"],
+    ["c2-armer", ID, "203.0.113.7:23", "relais", "en-trop"],
+    ["c2-armer", ID, "203.0.113.7:23", "Relais"],
+    ["c2-armer", ID, "203.0.113.7:23", "relais\n"],
+    ["c2-armer", ID, "203.0.113.7:23", "canal;reboot"],
     ["c2-desarmer", ID, "fin\nx"],
     ["c2-desarmer", ID, "Raison Libre"],
     ["c2-desarmer", ID + "\n", "fin"],
     ["c2-desarmer", "../x", "fin"],
-    ["c2-armer", ID, "10.0.0.5:23"],
-    ["c2-armer", ID, "172.16.0.1:23"],
-    ["c2-armer", ID, "172.31.255.254:23"],
-    ["c2-armer", ID, "192.168.1.1:23"],
-    ["c2-armer", ID, "100.64.0.1:23"],
-    ["c2-armer", ID, "100.127.255.1:23"],
-    ["c2-armer", ID, "169.254.1.1:23"],
+    ["c2-armer", ID, "10.0.0.5:23", "relais"],
+    ["c2-armer", ID, "172.16.0.1:23", "relais"],
+    ["c2-armer", ID, "172.31.255.254:23", "relais"],
+    ["c2-armer", ID, "192.168.1.1:23", "relais"],
+    ["c2-armer", ID, "100.64.0.1:23", "relais"],
+    ["c2-armer", ID, "100.127.255.1:23", "relais"],
+    ["c2-armer", ID, "169.254.1.1:23", "relais"],
     ["c2-emuler", ID + "\n", "x", SHA],
     ["c2-emuler", ID],
     ["c2-emuler", ID, "x"],
@@ -316,13 +359,13 @@ def test_ctl_refuse_argument_multiligne(tmp_path, args):
     assert p.returncode != 0
     assert appels == []
     assert audit == []
-    assert not list((r / "run").rglob("c2-autorise-*")) if (r / "run").exists() else True
+    assert not list((r / "run").rglob("c2-*")) if (r / "run").exists() else True
 
 
 @pytest.mark.parametrize("dest", ["172.15.255.1:23", "172.32.0.1:23", "100.63.0.1:23", "100.128.0.1:23",
                                   "11.0.0.1:23", "192.169.0.1:23", "203.0.113.7:65535"])
 def test_ctl_armer_accepte_hors_plages_privees(tmp_path, dest):
-    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, dest)
+    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, dest, "relais")
     assert p.returncode == 0, p.stderr
 
 

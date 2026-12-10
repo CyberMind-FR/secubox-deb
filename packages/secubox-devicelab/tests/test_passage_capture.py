@@ -151,10 +151,10 @@ def test_capture_ordre_et_armement(env):
     env.passer()
     noms = _noms(env)
     assert noms.index("preuve") < noms.index("c2-armer") < noms.index("creer")
-    assert ["c2-armer", IDENT, DEST] in env.verbes()
+    assert ["c2-armer", IDENT, DEST, "relais"] in env.verbes()
     tout = env.verbes()
     assert tout.index(["audit", "devicelab_passage", IDENT, "c2_autorisation_consommee"]) < \
-        tout.index(["c2-armer", IDENT, DEST])
+        tout.index(["c2-armer", IDENT, DEST, "relais"])
     assert ["c2-desarmer", IDENT, "fin_passage"] == [v for v in env.verbes() if v[0] == "c2-desarmer"][-1]
     assert json.loads((env.c.run / "c2.json").read_text()) == {"reponse": "rien"}
     assert not (env.c.run / autorise.FICHIER).exists()
@@ -208,6 +208,9 @@ def test_une_reconnexion_apres_redemarrage_puis_desarme(env, monkeypatch):
 
 def test_infection_persistante_exige_rappel_c2(env, monkeypatch):
     autorise.poser(env.c.run, IDENT, DEST)
+    # Fenêtre large (le faux traceur est un sous-processus Python : 0,1 s ne suffit pas sur un hôte chargé) ; il
+    # termine dès sa ligne écrite, donc trace2.wait() rend la main tout de suite et le test reste rapide.
+    monkeypatch.setattr(passage, "OBSERVATION_REDEMARRAGE", 2.0)
     monkeypatch.setattr(passage.rejeu_reseau, "rejouer", env.fabrique(trace=EXEC))
     env.passer()
     r = env.rapport()
@@ -217,6 +220,9 @@ def test_infection_persistante_exige_rappel_c2(env, monkeypatch):
 
 def test_infection_persistante_avec_rappel_c2(env, monkeypatch):
     autorise.poser(env.c.run, IDENT, DEST)
+    # Fenêtre large (le faux traceur est un sous-processus Python : 0,1 s ne suffit pas sur un hôte chargé) ; il
+    # termine dès sa ligne écrite, donc trace2.wait() rend la main tout de suite et le test reste rapide.
+    monkeypatch.setattr(passage, "OBSERVATION_REDEMARRAGE", 2.0)
     monkeypatch.setattr(passage.rejeu_reseau, "rejouer", env.fabrique(trace=EXEC + CONNECT))
     env.passer()
     r = env.rapport()

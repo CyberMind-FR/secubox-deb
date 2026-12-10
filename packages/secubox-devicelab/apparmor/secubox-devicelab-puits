@@ -28,6 +28,8 @@ profile secubox-devicelab-puits {
   /run/secubox-devicelab/.c2-injecter.envoye.json.*.tmp rw,
   /run/secubox-devicelab-c2/ r,
   /run/secubox-devicelab-c2/c2-autorise-*.json r,
+  # Armement du canal (rejeu, émulé ; ctl c2-armer … canal) : canal tenu, jamais une permission de relais (I2).
+  /run/secubox-devicelab-c2/c2-canal-*.json r,
   # Autorisation root du C2 émulé (ctl c2-emuler, après audit) : lecture seule.
   /run/secubox-devicelab-c2/c2-emule-*.json r,
   /run/secubox-devicelab/puits-pret rw,

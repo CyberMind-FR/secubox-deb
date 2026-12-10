@@ -6,8 +6,13 @@ secubox-devicelab (0.5.0-1~trixie1) trixie; urgency=medium
     seulement, aucune sortie d'émulateur), chargée par prep après la table. Ports captables : liste blanche
     PORTS_FRONT_IOT { 554, 7547 } (miroir de PORTS_IOT du sas) ; garde_front_meme_boite (br-devlab et table
     locaux, sinon audit devicelab_refus front_hors_boite) préalable à tout remplissage futur.
+  * Revue finale (ref #4650) : `c2-armer ID DEST relais|canal` ; seul le mode relais (capture, après la demande
+    consommée) écrit c2-autorise-ID.json {"mode":"relais"} ; rejeu et émulé écrivent c2-canal-ID.json (canal
+    tenu, jamais une permission de relais) ; audit avec le mode (devicelab_c2_capture_armee / _canal_arme).
+    sudoers : c2-armer limité aux deux modes, `audit devicelab_c2_*` retiré (événements écrits par le ctl seul).
+    DELETE /c2/scenarios sous le verrou d'armement, 409 pendant un passage. README : section Tor 9059.
 
- -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 18:00:00 +0100
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 23:00:00 +0100
 
 secubox-devicelab (0.4.0-1~trixie1) trixie; urgency=medium
 

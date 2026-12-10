@@ -116,6 +116,27 @@ en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), e
 (ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
 `br-devlab` que si DeviceLab tourne sur la même box que le sas.
 
+## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
+
+La capture vivante ne relaie le canal C2 que par un SOCKS Tor dédié, `127.0.0.1:9059`. Sans lui, chaque capture
+est refusée (`preuve_tor`) : rien ne sort, mais le mode 1 est inutilisable. Activation, une fois, en root :
+
+```sh
+cp /usr/share/secubox-devicelab/tor/10-secubox-devicelab.conf /etc/tor/torrc.d/10-secubox-devicelab.conf
+systemctl reload tor
+ss -ltn | grep 9059      # attendu : LISTEN 127.0.0.1:9059
+```
+
+Pourquoi ce n'est pas automatique : le mode 1 contacte un vrai C2 (par Tor). C'est un choix de l'administrateur, pas
+un effet de l'installation. Le paquet ne modifie pas non plus la configuration de `tor`, partagée avec le banc
+(9058) et `secubox-tor`. Le rejeu (mode 2) et le C2 émulé (mode 3) n'en ont pas besoin. Retrait : supprimer le
+fichier puis `systemctl reload tor`.
+
+Autorisations root (`/run/secubox-devicelab-c2`, écrites par `secubox-devicelabctl c2-armer ID DEST MODE`) :
+- `relais` (capture seulement, après la demande consommée) écrit `c2-autorise-ID.json` avec `"mode":"relais"`. C'est
+  la seule permission de relais que le puits accepte.
+- `canal` (rejeu, émulé) écrit `c2-canal-ID.json`. Ce fichier tient le canal mais n'autorise jamais un relais.
+
 ## Limites (LOT 1)
 
 - Une seule victime à la fois ; pas de flux direct (SSE) ni de bouton « Rejouer » dans la page.

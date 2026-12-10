@@ -357,3 +357,24 @@ def test_emule_fuite_a_la_fin_de_la_fenetre(env, monkeypatch):
     env.passer(cat, G([(U, {"cible": "192.0.2.5"}), "consomme"]))
     r = env.rapport()
     assert r["erreur"] == "emule_fuite" and ["devicelab_alerte", IDENT, "emule_fuite"] in env.audits()
+
+
+def test_emule_c2json_relais_forge_sans_permission_de_relais(env, monkeypatch):
+    """I2 (#4650) : le mode émulé arme le canal en mode `canal` : seul c2-canal-ID.json est posé. Un c2.json forgé
+    (relais.actif, même uid que l'API) ne trouve jamais c2-autorise-ID.json : le puits ne relaie rien."""
+    vus = []
+    vrai = passage.c2.ecrire_reglage
+
+    def forger(run, reponse, script=None, relais=None, canal_tenu=False):
+        vrai(run, reponse, script, relais, canal_tenu)
+        if canal_tenu:
+            (Path(run) / "c2.json").write_text(json.dumps({"reponse": "rien", "relais": {
+                "actif": True, "destination": "203.0.113.7:23", "socks": "127.0.0.1:9059"}}))
+            d = env.c.racine / "run/secubox-devicelab-c2"
+            vus.append(sorted(f.name for f in d.iterdir()))
+    monkeypatch.setattr(passage.c2, "ecrire_reglage", forger)
+    cat = env.catalogue([("udp", "attaque", "observee")])
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "consomme"])
+    assert [v for v in env.verbes() if v[0] == "c2-armer"][0][-1] == "canal"
+    assert vus and all(f"c2-autorise-{IDENT}.json" not in n for n in vus)
+    assert all(f"c2-canal-{IDENT}.json" in n for n in vus)

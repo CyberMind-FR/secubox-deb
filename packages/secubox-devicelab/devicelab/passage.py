@@ -438,8 +438,8 @@ def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None
 
     Ordre (le relais n'est JAMAIS armé avant les deux preuves) : verrou (un passage à la fois), preuve d'isolement,
     preuve Tor (`preuve_tor`, SocksPort 9059), consommation de la demande (usage unique, liée à `ident`, 15 min ;
-    auditée), puis seulement `c2-armer` (root : c2_canal = destination, compteurs et quota remis à zéro,
-    autorisation root) et c2.json `relais.actif`. `c2-desarmer` dans le `finally`, sur TOUS les chemins."""
+    auditée), puis seulement `c2-armer … relais` (root : c2_canal = destination, compteurs et quota remis à
+    zéro, autorisation root de relais c2-autorise-ID.json, la seule que le puits accepte) et c2.json `relais.actif`. `c2-desarmer` dans le `finally`, sur TOUS les chemins."""
     if not isinstance(ident, str) or not MOTIF_ID.fullmatch(ident):
         audit("devicelab_refus", "-", "passage_invalide")
         raise ErreurDevicelab("passage_invalide")
@@ -467,7 +467,7 @@ def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None
                 raise
             audit("devicelab_passage", ident, "c2_autorisation_consommee")
             dest = a["destination"]
-            if ctl("c2-armer", ident, dest, delai=30).returncode != 0:
+            if ctl("c2-armer", ident, dest, "relais", delai=30).returncode != 0:
                 audit("devicelab_refus", ident, "c2_armement")
                 raise ErreurDevicelab("c2_armement")
             c2.ecrire_reglage(c.run, "rien", relais={"actif": True, "destination": dest, "socks": SOCKS_TOR,
@@ -808,8 +808,8 @@ def passer_rejeu(modele_nom: str, session: Path, ident: str | None = None, duree
                  chemins: Chemins | None = None, repertoire_modeles: Path | None = None,
                  scenario_nom: str | None = None) -> Path:
     """Rejeu simulé (#4650, mode 2) : le puits (mode `script`) rejoue hors ligne un scénario capturé à une victime
-    neuve ; AUCUN relais, aucune demande d'administrateur consommée. Le canal `c2_canal` est armé (`c2-armer`) vers
-    la destination du scénario pour que le dialogue C2 de la victime aille au puits 19998 ; c2.json n'a pas de
+    neuve ; AUCUN relais, aucune demande d'administrateur consommée. Le canal `c2_canal` est armé
+    (`c2-armer … canal` : c2-canal-ID.json, jamais l'autorisation de relais) vers la destination du scénario pour que le dialogue C2 de la victime aille au puits 19998 ; c2.json n'a pas de
     `relais` (le puits ne relaie qu'avec `relais.actif` ET une autorisation root). Même structure de sûreté que la
     capture : verrou, purge, preuve d'isolement, `c2-desarmer` dans le `finally` sur TOUS les chemins, échéance dure
     du clone. Refus : aucun scénario (`rejeu_sans_scenario`), destination refusée (`rejeu_destination_refusee`)."""
@@ -850,7 +850,7 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
             _preuve_isolement(c, ident)
             _refuser_si_coupe(c, ident)
             audit("devicelab_passage", ident, "c2_rejeu_armement")
-            if not c2._DEST.fullmatch(dest) or ctl("c2-armer", ident, dest, delai=30).returncode != 0:
+            if not c2._DEST.fullmatch(dest) or ctl("c2-armer", ident, dest, "canal", delai=30).returncode != 0:
                 audit("devicelab_refus", ident, "rejeu_destination_refusee")
                 raise ErreurDevicelab("rejeu_destination_refusee")
             if emule is None:

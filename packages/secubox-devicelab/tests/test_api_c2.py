@@ -366,6 +366,18 @@ def test_retirer_un_scenario_par_demande_root(admin, env):
     assert not (env / "run" / "demande-file").exists()
 
 
+def test_retirer_un_scenario_refuse_pendant_un_passage(admin, env):
+    """M3 (#4650) : même verrou d'armement que /passer, /c2/capture et /c2/rejeu ; un passage tourne ⇒ 409, aucune
+    demande déposée (le rejeu en cours lit peut-être ce scénario)."""
+    _scenario(env)
+    (env / "run" / "passage").write_text("20261210000000-cafe0003")
+    r = admin.delete(f"/c2/scenarios/{MODELE}/s-0123", headers=GESTE)
+    assert r.status_code == 409
+    assert not (env / "run" / "demande-file").exists()
+    (env / "run" / "passage").unlink()
+    assert admin.delete(f"/c2/scenarios/{MODELE}/s-0123", headers=GESTE).status_code == 200
+
+
 def test_scenario_lien_jamais_suivi(admin, env, tmp_path):
     (env / "scenarios" / MODELE).mkdir(parents=True)
     secret = tmp_path / "secret.json"

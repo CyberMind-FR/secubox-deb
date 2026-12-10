@@ -14,8 +14,8 @@
 #   - lot 2 (#4650) : la seule paire `ip . port` du jeu c2_canal (une entrée au plus, VIDE livré, posée par le ctl root
 #     à l'armement) part au canal C2 du puits 10.102.0.1:19998, AVANT toute autre redirection ; tout autre port vers
 #     la même adresse part au puits ordinaire. La sortie de l'utilisateur secubox-devicelab vers le SOCKS Tor dédié
-#     127.0.0.1:9059 est comptée et bornée (quota nommé = octets_max 1 Mio × 2 sens, remis à zéro par prep et à
-#     chaque armement) ; TOUTE autre sortie de cet utilisateur, boucle locale comprise (Tor 9050/9058 du banc, DNS
+#     127.0.0.1:9059 est comptée et bornée (quota nommé 2 Mio sur les seuls octets SORTANTS vers 9059, remis à
+#     zéro par prep et à chaque armement ; l'entrant est borné par sens par octets_max du puits) ; TOUTE autre sortie de cet utilisateur, boucle locale comprise (Tor 9050/9058 du banc, DNS
 #     local, services de l'hôte), est jetée et comptée ; seul le pont reste ouvert (réponses aux clones, sondes).
 table inet secubox_devicelab { }
 delete table inet secubox_devicelab

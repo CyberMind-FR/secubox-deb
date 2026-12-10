@@ -330,8 +330,8 @@ def _geste(request: Request) -> None:
 
 @contextlib.contextmanager
 def _verrou_armement():
-    """I-1 : UN verrou exclusif (flock) couvre « occupé ? » → suivi → dépôt, pour /passer, /c2/capture et /c2/rejeu :
-    deux armements simultanés (même avec plusieurs processus uvicorn) ne passent jamais tous les deux."""
+    """I-1 : UN verrou exclusif (flock) couvre « occupé ? » → suivi → dépôt, pour /passer, /c2/capture, /c2/rejeu
+    et le retrait d'un scénario : deux armements simultanés (même avec plusieurs processus uvicorn) ne passent jamais tous les deux."""
     try:
         fd = os.open(RUN / "c2-armement.verrou", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     except OSError:
@@ -822,5 +822,9 @@ def c2_retirer_scenario(modele: str, empreinte: str, request: Request, utilisate
             raise HTTPException(404, "scénario absent")
     except OSError:
         raise HTTPException(404, "scénario absent") from None
-    _deposer({"acteur": _acteur(utilisateur), "mode": "scenario_retirer", "modele": modele, "empreinte": empreinte})
+    with _verrou_armement():  # M3 : jamais pendant un passage (un rejeu en cours peut lire ce scénario)
+        if _occupe():
+            raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
+        _deposer({"acteur": _acteur(utilisateur), "mode": "scenario_retirer", "modele": modele,
+                  "empreinte": empreinte})
     return {"etat": "demande"}

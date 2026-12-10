@@ -446,6 +446,15 @@ jamais une **sortie** de l'émulateur.
 | Compromission du puits par des octets hostiles | Go sans interprétation des données, AppArmor enforce, utilisateur dédié, `NoNewPrivileges`, bornes de lecture |
 | Effet sur des tiers : notre victime compte dans le botnet | durée ≤ 600 s, aucune attaque sortante ; fait assumé (décision du 10/12) |
 
+**Limite connue (revue finale, I2).** L'autorisation de relais porte son mode : seul `c2-armer ID DEST relais` écrit
+`c2-autorise-ID.json` avec `"mode":"relais"`, et le puits l'exige. Le rejeu et le mode émulé arment en `canal`
+(`c2-canal-ID.json`), qui n'autorise jamais un relais. Un `c2.json` forgé pendant ces passages ne relaie donc rien.
+Il reste un risque : une API compromise (uid `secubox-devicelab`) peut encore appeler
+`sudo secubox-devicelabctl c2-armer … relais` sans consommer de demande d'administrateur. Les autres bornes tiennent
+(Tor seul, quota nft, `octets_max`, `duree_max`, audit `devicelab_c2_capture_armee` de l'armement). Pour fermer
+cette voie, l'armement devrait passer par le consommateur root des demandes : c'est un changement de conception,
+laissé à un lot ultérieur.
+
 ## Tests
 
 Unitaires (sans réseau) :

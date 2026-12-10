@@ -121,7 +121,7 @@ def test_rejeu_regle_script_et_pas_de_relais(env, monkeypatch):
     assert all(r is None for _, _, r in reglages)  # jamais de relais
     noms = env.noms()
     assert noms.index("c2-purger") < noms.index("preuve") < noms.index("c2-armer") < noms.index("creer")
-    assert ["c2-armer", IDENT, DEST] in env.verbes()
+    assert ["c2-armer", IDENT, DEST, "canal"] in env.verbes()
     assert ["devicelab_passage", IDENT, "c2_rejeu_armement"] in env.audits()
     assert [v for v in env.verbes() if v[0] == "c2-desarmer"][-1] == ["c2-desarmer", IDENT, "fin_passage"]
     assert json.loads((env.c.run / "c2.json").read_text()) == {"reponse": "rien"}
@@ -260,3 +260,23 @@ def test_racine_scenarios_egale_etat_du_puits():
     (ligne,) = [x for x in u.splitlines() if x.startswith("ExecStart=")]
     mots = ligne.split()
     assert Path(mots[mots.index("-etat") + 1]) == scenario.RACINE == passage.RACINE_SCENARIOS
+
+
+def test_rejeu_c2json_relais_forge_sans_permission_de_relais(env, monkeypatch):
+    """I2 (#4650) : le rejeu arme le canal en mode `canal` (c2-canal-ID.json seul). Un c2.json forgé avec
+    relais.actif ne trouve jamais l'autorisation de relais c2-autorise-ID.json : le puits ne relaie rien."""
+    _scenario(env.racine)
+    vus = []
+    vrai = passage.c2.ecrire_reglage
+
+    def forger(run, reponse, script=None, relais=None, **k):
+        vrai(run, reponse, script, relais, **k)
+        if reponse == "script":
+            (Path(run) / "c2.json").write_text(json.dumps({"reponse": "rien", "relais": {
+                "actif": True, "destination": DEST, "socks": "127.0.0.1:9059"}}))
+            d = env.c.racine / "run/secubox-devicelab-c2"
+            vus.append(sorted(f.name for f in d.iterdir()))
+    monkeypatch.setattr(passage.c2, "ecrire_reglage", forger)
+    env.passer()
+    assert vus and all(f"c2-autorise-{IDENT}.json" not in n for n in vus)
+    assert all(f"c2-canal-{IDENT}.json" in n for n in vus)
