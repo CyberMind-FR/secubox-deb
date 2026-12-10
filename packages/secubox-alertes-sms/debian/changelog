@@ -1,3 +1,11 @@
+secubox-alertes-sms (0.1.2-1~trixie1) trixie; urgency=medium
+
+  * Fausse alerte « module critique en échec : secubox-waf-ng.service » à 01:59 : le recyclage prévu
+    (RuntimeMaxSec=12h) finit en « timeout » et déclenche OnFailure=. Une panne n'est plus envoyée qu'après
+    90 s si l'unité ne tourne toujours pas (cgroup vide) ; sinon ligne d'audit panne_reprise, sans SMS (ref #4626).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 08:30:00 +0100
+
 secubox-alertes-sms (0.1.1-1~trixie1) trixie; urgency=medium
 
   * Revue de sécurité de la PR #4628 (ref #4626) :

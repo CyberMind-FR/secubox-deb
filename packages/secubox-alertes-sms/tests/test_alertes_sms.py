@@ -67,6 +67,7 @@ def demon(env, cfg=None, envoyes=None, ok=True):
     h = Horloge()
     d = m.Demon(cfg, env / "etat", envoyer=lambda t: (envoyes.append(t), (ok, "envoye" if ok else "trop_de_sms"))[1],
                 horloge=h)
+    d.delai_panne, d.tourne = 0, (lambda u: False)  # pannes jugées tout de suite ; le délai a ses propres tests
     d.tour()  # premier tour : se place en fin de journaux (rien d'ancien n'est rejoué)
     return d, envoyes, h
 
@@ -196,9 +197,32 @@ def test_panne_file_et_demon(env):
     d, envoyes, _ = demon(env)
     assert m.noter_panne("nginx.service", env / "etat")
     assert not m.noter_panne("../x.service", env / "etat")
+    d.delai_panne = m.DELAI_PANNE_S
+    assert d.tour() == []                      # délai de grâce : Restart= peut encore relancer l'unité
+    d.horloge.t += m.DELAI_PANNE_S
     assert d.tour() == ["envoye"]
     assert "module critique en échec : nginx.service" in envoyes[0]
     assert not list((env / "etat" / "pannes").iterdir())
+
+
+def test_panne_reprise_seule_sans_sms(env):
+    """RuntimeMaxSec= (recyclage prévu de waf-ng) : échec « timeout » puis relance en 5 s → aucun SMS."""
+    d, envoyes, _ = demon(env)
+    d.delai_panne, d.tourne = m.DELAI_PANNE_S, (lambda u: True)
+    assert m.noter_panne("secubox-waf-ng.service", env / "etat")
+    assert d.tour() == []
+    d.horloge.t += m.DELAI_PANNE_S
+    assert d.tour() == ["reprise"] and envoyes == []
+    assert not list((env / "etat" / "pannes").iterdir())
+
+
+def test_unite_tourne(tmp_path):
+    (tmp_path / "a.service").mkdir()
+    (tmp_path / "a.service" / "cgroup.events").write_text("populated 1\nfrozen 0\n")
+    (tmp_path / "b.service").mkdir()
+    (tmp_path / "b.service" / "cgroup.events").write_text("populated 0\nfrozen 0\n")
+    assert m.unite_tourne("a.service", tmp_path)
+    assert not m.unite_tourne("b.service", tmp_path) and not m.unite_tourne("c.service", tmp_path)
 
 
 def test_appliquer_unites(tmp_path):
@@ -349,6 +373,7 @@ def test_cle_jamais_dans_audit_ni_sortie(env, capsys):
         raise urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(b""))
     d = m.Demon(m.lire_config(env / "absente.toml"), env / "etat",
                 envoyer=lambda t: m.envoyer_sms(t, ouvrir=ouvrir), horloge=Horloge())
+    d.delai_panne, d.tourne = 0, (lambda u: False)
     d.tour()
     m.noter_panne("nginx.service", env / "etat")
     d.tour()

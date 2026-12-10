@@ -53,6 +53,19 @@ CODES_HTTP = {200: "envoye", 400: "parametre_manquant", 402: "trop_de_sms", 403:
               500: "erreur_serveur"}
 DROPIN_NOM = "50-secubox-alertes-sms.conf"
 ATTENTE_BANC_S = 1200
+# Une panne n'est envoyée que si l'unité ne tourne toujours pas après ce délai : RuntimeMaxSec= (recyclage prévu de
+# secubox-waf-ng toutes les 12 h) se termine en « timeout » et déclenche OnFailure=, puis Restart= relance en 5 s.
+DELAI_PANNE_S = 90
+CGROUPS = Path("/sys/fs/cgroup/system.slice")
+
+
+def unite_tourne(unite: str, racine: Path | None = None) -> bool:
+    """Vrai si le cgroup de l'unité contient au moins un processus (`populated 1`) ; illisible ou absent : faux."""
+    try:
+        txt = ((racine or CGROUPS) / unite / "cgroup.events").read_text(encoding="ascii", errors="replace")
+    except OSError:
+        return False
+    return "populated 1" in txt.splitlines()
 UID_SECRET = 0  # propriétaire exigé du fichier d identifiants (root)
 COMPTE = "secubox-alertes-sms"
 RE_UNITE = re.compile(r"[A-Za-z0-9:_.\\-]{1,128}\.service")
@@ -515,8 +528,10 @@ class Suivi:
 # ── démon ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 class Demon:
-    def __init__(self, cfg: dict, etat_dir: Path | None = None, envoyer=envoyer_sms, horloge=time.time):
+    def __init__(self, cfg: dict, etat_dir: Path | None = None, envoyer=envoyer_sms, horloge=time.time, tourne=unite_tourne):
         self.cfg, self.etat_dir, self.envoyer, self.horloge = cfg, etat_dir or ETAT, envoyer, horloge
+        self.tourne, self.delai_panne = tourne, DELAI_PANNE_S
+        self.pannes_vues: dict[str, float] = {}
         e = _lire_json(self.etat_dir / "etat.json") or {}
         p = cfg["plafonds"]
         self.limiteur = Limiteur(borner(p.get("par_heure"), 1, 30, 6), borner(p.get("par_jour"), 1, 100, 20),
@@ -622,9 +637,16 @@ class Demon:
         d = self.etat_dir / "pannes"
         if d.is_dir():
             for f in sorted(d.iterdir()):
-                a = alerte_panne(f.name) if self.cfg["unites"].get("actif") else None
+                t0 = self.pannes_vues.setdefault(f.name, t)
+                if t - t0 < self.delai_panne:
+                    continue  # laisser Restart= agir avant de juger
+                del self.pannes_vues[f.name]
                 f.unlink(missing_ok=True)
-                if a:
+                a = alerte_panne(f.name) if self.cfg["unites"].get("actif") else None
+                if a and self.tourne(f.name):
+                    auditer("panne_reprise", type="module_tombe", cle=a["cle"], resultat="sans_sms")
+                    out.append("reprise")
+                elif a:
                     out.append(self.alerter(a))
         self.vider_retenues()
         self.sauver()
