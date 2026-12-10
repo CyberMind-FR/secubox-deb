@@ -266,6 +266,21 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   figée, mêmes valeurs que les décors du sas telnet), pas celle de l'hôte.
 - `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.
 
+## Réglage du relais Tor, rejeu et dialogue C2 (0.15.0, #4634)
+
+- `GET /relais[?passage=ID]` (`require_lecture`) : `actif`, `valide`, `destination_masquee` (« 203.x.x.x:6667 »), `tor`
+  (`drop_in`, `ecoute` : SOCKS 127.0.0.1:9058 à l'écoute, lu dans /proc/net/tcp), `demande_en_attente`, `dernier`
+  (résultat du ctl), `suggestion` (C2 du passage, masqué). `POST /relais` (`require_jwt` + `X-SBX-Geste: 1`) :
+  `{actif, destination? | depuis_passage?}` ; destination = IPv4 publique `ip:port`. L'API dépose
+  `/run/secubox-sas-banc/demande-relais` ; `secubox-sas-banc-relais.path` lance en root `secubox-sas-bancctl
+  relais-appliquer` (`sas_banc/reglage.py` : double tampon `.nouveau` → validation → `.avant` → remplacement atomique →
+  relecture, audit `banc_relais`, résultat dans `/run/secubox-sas-banc-reglage/resultat.json`). Le drop-in tor n'est posé
+  (et tor rechargé) qu'à une activation. Désactivé par défaut. Modèle `sas-banc.toml` : voir `[c2.relais_tor]`.
+- Bouton « Rejouer ce passage » : `POST /api/v1/sas-analyse/banc/mettre-en-file {sha256}` (route existante de la box
+  d'analyse, échantillons seulement) ; le prochain tour de file le rejoue. Depuis une box sans `sas-analyse` (gk6), la
+  page indique que la mise en file se fait depuis la box d'analyse.
+- `/passages/{id}/analyse` et `/direct` portent `c2_conversations` (50 × 40 lignes, masquées) : section « Dialogue avec le C2 ».
+
 ## Analyseur automatique (0.6.0)
 
 La box d'analyse met en file, sans geste, chaque échantillon collecté et chaque session du sas avec commandes (les

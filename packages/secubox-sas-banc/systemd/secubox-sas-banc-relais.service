@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4634 — applique, EN ROOT, le réglage [c2.relais_tor] demandé par l'API (qui n'a aucun droit d'écriture sur /etc) :
+# double tampon + audit dans secubox-sas-bancctl relais-appliquer. Aucun réseau (la désactivation n'en a pas besoin ;
+# l'activation recharge tor par D-Bus). Ne lance AUCUN passage et ne contacte aucun serveur.
+[Unit]
+Description=SecuBox banc simulateur — application du réglage du relais Tor
+ConditionPathExists=/run/secubox-sas-banc/demande-relais
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-sas-bancctl relais-appliquer
+# Le verbe rend 1 sur un refus (déjà journalisé et rendu à la page) : l'unité n'est pas en échec pour autant.
+SuccessExitStatus=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/secubox /etc/tor/torrc.d /run/secubox-sas-banc /run/secubox-sas-banc-reglage /var/log/secubox
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+IPAddressDeny=any
+UMask=0027

@@ -33,6 +33,14 @@ profile secubox-sas-banc-api {
   /run/secubox/ r,
   /run/secubox/sas-banc.sock rwk,
   /run/secubox-sas-banc/ r,
+  # 0.15.0 (#4634) : réglage du relais Tor : lecture de la config, dépôt de la demande (appliquée en root par le ctl),
+  # lecture du résultat (dossier à root) et de l'état de Tor (SOCKS à l'écoute, drop-in posé). Aucune écriture dans /etc.
+  /etc/secubox/sas-banc.toml r,
+  /run/secubox-sas-banc/demande-relais rw,
+  /run/secubox-sas-banc/.demande-relais.* rw,
+  /run/secubox-sas-banc-reglage/resultat.json r,
+  /proc/net/tcp r,
+  /etc/tor/torrc.d/80-secubox-sas-banc.conf r,
   /run/secubox-sas-banc/demande-file w,
   /run/secubox-sas-banc/.demande-file.* rw,
   /proc/sys/net/core/somaxconn r,
@@ -52,6 +60,8 @@ profile secubox-sas-banc-api {
   /var/lib/secubox-sas-banc/passages/*/c2_groupes.json r,
   /var/lib/secubox-sas-banc/passages/*/scenario.json r,
   /var/lib/secubox-sas-banc/passages/*/flux.pcap r,
+  /var/lib/secubox-sas-banc/passages/*/c2/ r,                     # 0.15.0 : dialogues du simulateur de C2 en direct
+  /var/lib/secubox-sas-banc/passages/*/c2/*.echange.json r,
   /var/lib/secubox-sas-banc/kev.json r,   # copie locale du catalogue KEV (analyste 0.8.0, facultative)
   deny /var/lib/secubox-sas-banc/** x,
   @{PROC}/@{pid}/** r,

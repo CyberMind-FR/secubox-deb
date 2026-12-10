@@ -1,3 +1,18 @@
+secubox-sas-banc (0.15.0-1~trixie1) trixie; urgency=medium
+
+  * Page « Labo d'analyses » (#4634) : section « Dialogue avec le C2 » (conversations du simulateur ou du relais Tor, ligne
+    par ligne, ⬆️ robot → C2 / ⬇️ C2 → robot, en direct pendant le passage) ; /analyse et /direct exposent
+    c2_conversations (50 conversations, 40 lignes, adresses masquées).
+  * Bouton « Relais C2 (Tor) » : GET/POST /relais (lecture : actif, destination masquée, état de Tor en lecture seule ;
+    écriture : require_jwt + X-SBX-Geste, dépôt d'une demande que l'unité secubox-sas-banc-relais.path fait appliquer en
+    root par `secubox-sas-bancctl relais-appliquer` : double tampon, retour arrière, audit banc_relais, drop-in tor posé
+    à l'activation seulement). L'API n'écrit rien dans /etc ; AppArmor de l'API élargi en lecture ; sudoers inchangé.
+    Relais INACTIF par défaut, jamais activé par l'installation.
+  * Bouton « Rejouer ce passage » : remet l'échantillon en file par la route existante de la box d'analyse
+    (/api/v1/sas-analyse/banc/mettre-en-file) ; rien n'est lancé par la page.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 10:16:39 +0100
+
 secubox-sas-banc (0.14.1-1~trixie1) trixie; urgency=medium
 
   * Relais Tor (#4634) : la sonde « est-ce bien Tor » attend l'échéance du relais (60 s) et lit jusqu'à la marque ;

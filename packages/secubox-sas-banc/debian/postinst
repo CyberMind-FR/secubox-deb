@@ -41,6 +41,8 @@ if [ "$1" = "configure" ]; then
       # #4574 : API locale, file (minuterie 5 min + demande de l'API). Sans clé ni [analyse] : le tour ne fait rien.
       systemctl enable --now secubox-sas-banc-api.service >/dev/null 2>&1 || echo "secubox-sas-banc : API non démarrée" >&2
       systemctl enable --now secubox-sas-banc-file.timer secubox-sas-banc-file.path >/dev/null 2>&1 || true
+      # #4634 : réglage du relais Tor par l'API (demande déposée, appliquée en root par le ctl) ; n'active rien de lui-même.
+      systemctl enable --now secubox-sas-banc-relais.path >/dev/null 2>&1 || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
     fi
 fi
