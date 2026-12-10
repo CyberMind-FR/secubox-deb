@@ -87,6 +87,24 @@ def _lire(s: socket.socket, fin: float) -> bytes:
     return tampon[:SORTIE_MAX]
 
 
+def _tenir(s: socket.socket, fin: float) -> bytes:
+    """Garde la session ouverte jusqu'à `fin` (monotonic) ou la fermeture par la victime ; sortie bornée."""
+    tampon = b""
+    while time.monotonic() < fin:
+        s.settimeout(max(0.05, min(1.0, fin - time.monotonic())))
+        try:
+            d = s.recv(4096)
+        except socket.timeout:
+            continue
+        except OSError:
+            break
+        if not d:
+            break
+        if len(tampon) < SORTIE_MAX:
+            tampon += _nettoyer(s, d)
+    return tampon[:SORTIE_MAX]
+
+
 def _etape(c: dict) -> dict:
     return {"n": c["n"], "commande": c["commande"], "t_session": c.get("t"), "jouee": False,
             "debut": None, "fin": None, "code": None, "sortie": "", "strace_lignes": 0, "flux": []}
@@ -102,8 +120,10 @@ def _cible_ok(hote) -> bool:
             and ip not in (PONT.network_address, PONT.broadcast_address))
 
 
-def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float, float]) -> dict:
-    """Joue info["commandes"] sur la victime `cible` ; `duree` (s) borne tout le rejeu."""
+def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float, float], tenir: float = 0.0) -> dict:
+    """Joue info["commandes"] sur la victime `cible` ; `duree` (s) borne tout le rejeu. `tenir` (s, #4655) : session
+    gardée ouverte après la dernière commande (sa sortie suit), pour qu'une chaîne en cours (téléchargement puis
+    exécution de la charge) ne meure pas avec le shell à la fermeture de telnet ; bornée aussi par `duree`."""
     if not (isinstance(cible, tuple) and len(cible) == 2 and isinstance(cible[0], str) and _cible_ok(cible[0])):
         return {"erreur": "cible_hors_pont", "etapes": []}  # avant toute socket
     limite = time.monotonic() + max(1, duree)
@@ -130,6 +150,14 @@ def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float,
             e["jouee"] = True
             e["debut"], e["fin"] = _horodater(debut, repere), _horodater(_uptime(), repere)
             e["sortie"], e["strace_lignes"] = separer_strace(brut.decode("utf-8", "replace"))
+        derniere = next((e for e in reversed(etapes) if e["jouee"]), None)
+        if tenir > 0 and derniere is not None:
+            suite = _tenir(s, min(limite, time.monotonic() + tenir))
+            if suite:
+                sortie, n = separer_strace(suite.decode("utf-8", "replace"))
+                derniere["sortie"] = (derniere["sortie"] + sortie)[:SORTIE_MAX]
+                derniere["strace_lignes"] += n
+                derniere["fin"] = _horodater(_uptime(), repere)
     return {"format": "secubox-sas-banc/scenario/1", "session": info.get("session"), "decor": info.get("decor"),
             "debut_session": info.get("debut"), "etapes": etapes,
             "interrompu_a": next((e["n"] for e in etapes if not e["jouee"]), None)}

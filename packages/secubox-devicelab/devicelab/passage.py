@@ -621,16 +621,13 @@ def _tirer_catalogue(info: dict, ident: str) -> list[dict]:
     return res
 
 
-def _observer_charge(rapport: dict, clone, veille) -> None:
-    """Après le rejeu, si une charge du catalogue a été posée (#4655) : la laisser s'exécuter et contacter, sous la
-    vie restante du clone (réserve gardée pour le redémarrage). Sans charge : aucune attente (lot 1 inchangé)."""
+def _duree_observation(rapport: dict, clone) -> float:
+    """Session tenue après le rejeu si une charge du catalogue a été posée (#4655) : la chaîne du chargeur
+    (téléchargement puis exécution) va au bout et la charge contacte, sous la vie restante du clone (réserve gardée
+    pour le redémarrage). Sans charge : 0 (lot 1 inchangé)."""
     if not rapport.get("catalogue"):
-        return
-    fin = time.monotonic() + max(0.0, min(OBSERVATION_APRES_REJEU, clone.restant() - RESERVE_REDEMARRAGE))
-    while time.monotonic() < fin:
-        veille.verifier()
-        time.sleep(min(1.0, max(0.0, fin - time.monotonic())))
-    rapport["observation_charge"] = True
+        return 0.0
+    return max(0.0, min(OBSERVATION_APRES_REJEU, clone.restant() - RESERVE_REDEMARRAGE))
 
 
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
@@ -691,10 +688,12 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         audit("devicelab_passage", ident, "attaque")
         repere = (time.time(), rejeu_reseau._uptime())
         # Cible = adresse du clone sur br-devlab (jamais une entrée) ; budget borné par la vie restante.
+        tenir = _duree_observation(rapport, clone)
+        if tenir:
+            rapport["observation_charge"] = round(tenir)
         rapport["scenario"] = rejeu_reseau.rejouer((clone.adresse, port), info,
-                                                   max(1, min(duree, int(clone.restant()))), repere)
+                                                   max(1, min(duree, int(clone.restant()))), repere, tenir=tenir)
         veille.verifier()
-        _observer_charge(rapport, clone, veille)
         if emule:  # victime « enregistrée » (rejeu du scénario) : nous jouons le C2, une commande par geste
             _phase_emulee(c, ident, clone, veille, emule, rapport)
         if capture:  # close AVANT l'arrêt : le veth disparaît avec le clone

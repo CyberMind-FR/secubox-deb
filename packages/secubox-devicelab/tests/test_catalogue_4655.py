@@ -84,27 +84,48 @@ class _Clone:
         return self._r
 
 
-class _Veille:
-    def __init__(self):
-        self.n = 0
-
-    def verifier(self):
-        self.n += 1
-
-
-def test_observation_seulement_avec_charge(monkeypatch):
-    monkeypatch.setattr(passage, "OBSERVATION_APRES_REJEU", 0.3)
-    v = _Veille()
-    r: dict = {"catalogue": []}
-    passage._observer_charge(r, _Clone(300), v)
-    assert v.n == 0 and "observation_charge" not in r
-    r = {"catalogue": [{"nom": "i"}]}
-    passage._observer_charge(r, _Clone(300), v)
-    assert v.n >= 1 and r["observation_charge"] is True
+def test_observation_seulement_avec_charge():
+    assert passage._duree_observation({"catalogue": []}, _Clone(300)) == 0
+    assert passage._duree_observation({"catalogue": [{"nom": "i"}]}, _Clone(300)) == passage.OBSERVATION_APRES_REJEU
+    # la réserve du redémarrage est gardée
+    assert passage._duree_observation({"catalogue": [{"nom": "i"}]}, _Clone(passage.RESERVE_REDEMARRAGE - 5)) == 0
+    assert passage._duree_observation({"catalogue": [{"nom": "i"}]}, _Clone(passage.RESERVE_REDEMARRAGE + 7)) == 7
 
 
-def test_observation_garde_la_reserve_du_redemarrage(monkeypatch):
-    v = _Veille()
-    r = {"catalogue": [{"nom": "i"}]}
-    passage._observer_charge(r, _Clone(passage.RESERVE_REDEMARRAGE - 5), v)  # plus de marge : aucune attente
-    assert v.n == 0
+def test_rejeu_tient_la_session_apres_la_derniere_commande():
+    """La victime répond APRÈS la dernière commande (téléchargement lent) : la session reste ouverte, la suite est
+    rattachée à la dernière étape ; sans `tenir`, la connexion est fermée aussitôt (comportement du lot 1)."""
+    import socket
+    import threading
+    import time
+    from devicelab import rejeu_reseau as rr
+
+    def victime(srv, recus):
+        c, _ = srv.accept()
+        with c:
+            c.sendall(b"login ok\r\n# ")
+            c.recv(1024)
+            time.sleep(rr.SILENCE + 0.3)  # le rejeu a fini de lire l'étape
+            try:
+                c.sendall(b"charge executee\r\n")
+                recus.append(c.recv(16) == b"")  # fermeture propre par le rejeu, après la fin de « tenir »
+            except OSError:
+                recus.append(False)
+
+    for tenir, attendu in ((3.0, True), (0.0, False)):
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        recus: list = []
+        th = threading.Thread(target=victime, args=(srv, recus))
+        th.start()
+        old = rr._cible_ok
+        rr._cible_ok = lambda h: True
+        try:
+            r = rr.rejouer(srv.getsockname(), {"commandes": [{"n": 1, "commande": "wget x;./i"}]}, 20,
+                           (time.time(), rr._uptime()), tenir=tenir)
+        finally:
+            rr._cible_ok = old
+        th.join(10)
+        srv.close()
+        assert ("charge executee" in r["etapes"][0]["sortie"]) is attendu, tenir

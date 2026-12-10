@@ -1,3 +1,11 @@
+secubox-devicelab (0.5.4-1~trixie1) trixie; urgency=medium
+
+  * Session telnet tenue après la dernière commande (#4655) : la fermeture tuait le shell, donc wget, avant
+    la remise de la charge (pcap gk6 : FIN du rejeu puis RST de wget) ; le rejeu garde la session pendant
+    l'observation (60 s au plus, réserve du redémarrage) et rattache la suite à la dernière étape.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:29:03 +0100
+
 secubox-devicelab (0.5.3-1~trixie1) trixie; urgency=medium
 
   * Observation de la charge (#4655) : quand une charge du catalogue a été posée, le passage garde le clone
