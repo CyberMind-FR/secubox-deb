@@ -1,3 +1,12 @@
+secubox-sas-banc (0.15.2-1~trixie1) trixie; urgency=medium
+
+  * Construction (#4647) : sbx-banc-puits et le cache Go _gocache/ (1850 fichiers)
+    ne sont plus versionnés ; debian/rules compile déjà le puits
+    (CGO_ENABLED=0, -trimpath). GOCACHE et GOPATH sortent de l'arbre
+    ($HOME/.cache/secubox-deb/secubox-sas-banc). Contenu du paquet inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:06:28 +0100
+
 secubox-sas-banc (0.15.1-1~trixie1) trixie; urgency=medium
 
   * secubox-sas-bancctl (#4646) : chaque contrôle d'argument (id_ok, nom_ok, compte_ok, veth_ok, RAISON du verbe

@@ -1,3 +1,11 @@
+secubox-waf-ng (1.76.37-1~trixie1) trixie; urgency=medium
+
+  * Construction (#4647) : sbx-actord n'est plus versionné ; debian/rules le compile
+    (CGO_ENABLED=0, -trimpath). GOCACHE et GOPATH sortent de l'arbre
+    ($HOME/.cache/secubox-deb/secubox-waf-ng). Contenu du paquet inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:06:28 +0100
+
 secubox-waf-ng (1.76.36-1~trixie1) trixie; urgency=medium
 
   * Captures : bloc « 📄 Rapports » (fiche du jour, fiche de la semaine, jours et semaines archivés) et bouton
