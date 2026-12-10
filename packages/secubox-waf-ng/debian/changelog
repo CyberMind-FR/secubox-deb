@@ -1,3 +1,20 @@
+secubox-waf-ng (1.76.38-1~trixie1) trixie; urgency=medium
+
+  * Dossiers par site (#4651) : « Le mur, en 24 h → Requêtes reçues » n'est plus
+    toujours « — ». La tâche de fond relève toutes les 5 min le compteur cumulé
+    `by_vhost` de sbxwaf (requêtes SERVIES : ni 403 arrêté/refusé, ni 421, ni
+    leurre d'IP détourné) dans /var/lib/secubox/waf/debit-sites.jsonl (gardé un peu
+    plus de 24 h) et en fenêtre les écarts sur 24 h glissantes, comme le débit
+    global (#4179) — compteur qui recule = sbxwaf redémarré, l'écart vaut la
+    nouvelle valeur. Reçues = servies (fenêtrées) + arrêtées + refusées +
+    détournées (jamais servies, hors `by_vhost`) : ensembles disjoints, jamais un
+    double compte, total toujours ≥ « Jugées hostiles ». Reste « — » tant que les
+    relevés ne couvrent pas 24 h pour le site : jamais un nombre inventé. Relevé en
+    observation, aucun impact sécurité. Valeur relue telle quelle par le SOC
+    (« Le mur » des situations) via dossiers-vues.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 10 Dec 2026 14:00:00 +0100
+
 secubox-waf-ng (1.76.37-1~trixie1) trixie; urgency=medium
 
   * Construction (#4647) : sbx-actord n'est plus versionné ; debian/rules le compile

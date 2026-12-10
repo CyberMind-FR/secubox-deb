@@ -82,7 +82,34 @@ def test_couches_robots_et_lignes_d_etat(box):
     assert d["totaux"] == {"arrete": 1, "refuse": 1, "detourne": 7, "passe": 1, "robots": 1}
     assert d["total"] == 10 and d["tenu_pct"] == 90.0
     assert {o["cle"]: o["n"] for o in d["origine"]["lignes"]} == {"hebergeur": 10}        # robots à part
-    assert [c["n"] for c in d["chaine"]] == [None, 10, 1, 1, 7, 1]                        # requêtes reçues : jamais inventées
+    assert [c["n"] for c in d["chaine"]] == [None, 10, 1, 1, 7, 1]                        # pas de relevé by_vhost : « — »
+
+
+def _releve_recues(box, site, servies_debut, servies_fin, t=T):
+    """#4651 : deux relevés by_vhost encadrant les 24 h, servies cumulées : la fenêtre vaut servies_fin - servies_debut."""
+    box.c["debit_sites"].write_text(
+        json.dumps({"ts": int(t - 25 * H), "sites": {site: servies_debut}}) + "\n"
+        + json.dumps({"ts": int(t), "sites": {site: servies_fin}}) + "\n")
+
+
+def test_requetes_recues_servies_plus_bloquees_sur_24h(box):
+    # #4651 : reçues = servies (by_vhost, fenêtré) + arrêtées + refusées + détournées (jamais servies, hors by_vhost).
+    box.ecrire(ligne(), ligne(action="warning", category="lfi"), ligne(action="detect", category="recon_crawler"),
+               ligne(action="leurre_redirige", category="leurre_redirige", severity="audit", servies=7))
+    _releve_recues(box, "depot.exemple.test", 1000, 1200)         # 200 servies sur 24 h
+    d = box.site()
+    assert (d["totaux"]["arrete"], d["totaux"]["refuse"], d["totaux"]["detourne"], d["totaux"]["passe"]) == (1, 1, 7, 1)
+    recues = d["chaine"][0]
+    assert recues["cle"] == "recues" and recues["n"] == 200 + 1 + 1 + 7      # servies + arrêtées + refusées + détournées
+    assert recues["n"] >= d["chaine"][1]["n"]                                # toujours ≥ « jugées hostiles »
+
+
+def test_requetes_recues_null_si_tranche_non_couverte(box):
+    # Un seul relevé (ou trop récent) : la tranche n'est pas couverte → « Requêtes reçues » reste null, jamais inventé.
+    box.ecrire(ligne())
+    box.c["debit_sites"].write_text(json.dumps({"ts": int(T - H), "sites": {"depot.exemple.test": 500}}) + "\n")
+    d = box.site()
+    assert d["chaine"][0]["cle"] == "recues" and d["chaine"][0]["n"] is None
 
 
 def test_sites_servis_et_noms_inconnus(box):
