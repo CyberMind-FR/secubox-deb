@@ -46,6 +46,9 @@ type ReglageRelais struct {
 	Socks       string `json:"socks"`       // 127.0.0.1:port du SOCKS de Tor
 	DureeMax    int    `json:"duree_max"`   // secondes
 	OctetsMax   int64  `json:"octets_max"`  // par sens
+	// Connexions : connexions relayées au plus pour ce passage (#4650) : 1 par défaut ; 2 seulement quand l'orchestrateur
+	// de DeviceLab autorise LA reconnexion d'après redémarrage (c2.json réécrit après le redémarrage). Hors bornes : 1.
+	Connexions int `json:"connexions,omitempty"`
 }
 
 func (p *Puits) reglageC2() ReglageC2 {

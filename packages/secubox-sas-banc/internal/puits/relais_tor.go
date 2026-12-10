@@ -143,7 +143,8 @@ func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Co
 	return c, nil
 }
 
-// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois).
+// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois ;
+// une seconde seulement si le réglage l'autorise, connexionsMax).
 func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelais) bool {
 	if r == nil || !r.Actif || id == HorsPassage {
 		return false
@@ -155,11 +156,19 @@ func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelai
 	e := p.etat(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if e.relaisTor {
+	if e.relaisTor >= connexionsMax(r) {
 		return false
 	}
-	e.relaisTor = true
+	e.relaisTor++
 	return true
+}
+
+// connexionsMax : 1 par défaut ; 2 (reconnexion d'après redémarrage, #4650) seulement si demandé ; jamais plus.
+func connexionsMax(r *ReglageRelais) int {
+	if r.Connexions == 2 {
+		return 2
+	}
+	return 1
 }
 
 // borneR : durée et octets du relais, valeurs hors bornes ramenées au défaut.

@@ -62,6 +62,11 @@ def _relais_ok(r: object) -> dict:
             if not isinstance(v, int) or isinstance(v, bool) or not 0 < v <= BORNES[cle]:
                 raise ErreurDevicelab("relais_invalide")
             out[cle] = v
+    v = r.get("connexions")  # 2 = LA reconnexion d'après redémarrage (#4650, capture vivante) ; jamais plus
+    if v is not None:
+        if type(v) is not int or v not in (1, 2):
+            raise ErreurDevicelab("relais_invalide")
+        out["connexions"] = v
     return out
 
 

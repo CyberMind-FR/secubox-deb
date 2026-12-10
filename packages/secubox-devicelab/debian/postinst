@@ -21,6 +21,8 @@ if [ "$1" = "configure" ]; then
     install -d -o root -g root -m 0755 /data/devicelab /data/devicelab/images /data/lxc/devicelab-modeles /data/lxc/devicelab-clones 2>/dev/null || true
     # Passages (rapports figés 0640, pcap, zip) sur /data : jamais sur la racine.
     install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /data/devicelab/passages 2>/dev/null || true
+    # Lot 2 (#4650) : scénarios C2 figés (écrits par le passage, lus par le puits) et grammaires (API), 0640 dedans.
+    install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /data/devicelab/scenarios /data/devicelab/grammaires 2>/dev/null || true
     if [ -d /run/systemd/system ]; then
       if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
         apparmor_parser -r /etc/apparmor.d/secubox-devicelab-api || echo "secubox-devicelab : profil de l'API non chargé" >&2

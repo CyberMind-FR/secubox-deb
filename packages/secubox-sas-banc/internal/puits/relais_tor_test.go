@@ -256,3 +256,22 @@ func TestRelaisTorReponseApresFinRobot(t *testing.T) {
 		t.Fatalf("%q %+v", x, e)
 	}
 }
+
+// #4650 : une seule connexion relayée par défaut ; une seconde seulement si le réglage le dit (connexions=2), jamais
+// une troisième ; une valeur hors bornes vaut 1.
+func TestRelaisTorConnexionsPlafond(t *testing.T) {
+	p := &Puits{etats: map[string]*etatPassage{}}
+	dest := netip.MustParseAddrPort("8.8.4.4:4444")
+	r := &ReglageRelais{Actif: true, Destination: dest.String(), Socks: "127.0.0.1:9059"}
+	if !p.prendreRelaisTor("p1", dest, r) || p.prendreRelaisTor("p1", dest, r) {
+		t.Fatal("défaut : une seule connexion relayée")
+	}
+	r.Connexions = 2
+	if !p.prendreRelaisTor("p1", dest, r) || p.prendreRelaisTor("p1", dest, r) {
+		t.Fatal("connexions=2 : exactement une seconde, jamais une troisième")
+	}
+	r.Connexions = 9
+	if !p.prendreRelaisTor("p2", dest, r) || p.prendreRelaisTor("p2", dest, r) {
+		t.Fatal("hors bornes : 1")
+	}
+}

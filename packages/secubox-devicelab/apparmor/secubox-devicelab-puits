@@ -26,6 +26,9 @@ profile secubox-devicelab-puits {
   /data/devicelab/ r,
   /data/devicelab/passages/ rw,
   /data/devicelab/passages/** rw,
+  # Scénarios C2 (#4650, mode « script ») : lecture seule, jamais une écriture.
+  /data/devicelab/scenarios/ r,
+  /data/devicelab/scenarios/** r,
   @{PROC}/sys/net/core/somaxconn r,
   /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
   deny /** x,
