@@ -132,6 +132,7 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			} else {
 				conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
 				raison = "c2_" + issue + "_"
+				c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
 				n = simuler(c, flux, sortie, conv, reg.Reponse)
 			}
 		} else {

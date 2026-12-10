@@ -18,3 +18,10 @@
 # [c2]                   # simulateur de C2 du puits (#4634) : toute connexion TCP du clone vers une destination non
 # reponse = "rien"       # servie est acceptée et enregistrée (c2/*.echange.json). Réponse au robot : "rien" (défaut),
 #                        # "echo" (renvoie chaque message reçu) ou "ligne" (une ligne vide par message). Aucun contact réel.
+#
+# [c2.relais_tor]        # relais vers le VRAI C2, PAR TOR SEULEMENT (#4634, niveau 2) — désactivé par défaut.
+# actif = false          # true : la connexion du robot vers `destination` est relayée dans les deux sens par le SOCKS
+# destination = "a.b.c.d:port"  # de Tor et enregistrée (script rejouable) ; une seule connexion par passage ; tout
+# socks = "127.0.0.1:9058"      # autre flux reste au puits. SOCKS en boucle locale seulement (copier d'abord
+# duree_max = 120        # /usr/share/secubox-sas-banc/tor-sas-banc.conf dans /etc/tor/torrc.d/ et recharger tor).
+# octets_max = 262144    # Bornes : secondes (≤ 600), octets par sens (≤ 1 Mio). Tor absent : refus, jamais en clair.

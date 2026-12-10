@@ -36,6 +36,7 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-sas-banc-puits.service $(R)/lib/systemd/system/secubox-sas-banc-puits.service
 	install -D -m 0755 sbin/secubox-sas-banc-prep $(R)/usr/sbin/secubox-sas-banc-prep
 	install -D -m 0644 nft/secubox-sas-banc.nft $(R)/usr/share/secubox-sas-banc/secubox-sas-banc.nft
+	install -D -m 0644 tor/tor-sas-banc.conf $(R)/usr/share/secubox-sas-banc/tor-sas-banc.conf
 	install -D -m 0644 lxc/commun.conf $(R)/usr/share/secubox-sas-banc/commun.conf
 	install -D -m 0755 sbin/secubox-sas-banc-verifie $(R)/usr/sbin/secubox-sas-banc-verifie
 	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-banc/lxc.conf.in

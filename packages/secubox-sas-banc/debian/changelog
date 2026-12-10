@@ -1,3 +1,13 @@
+secubox-sas-banc (0.14.0-1~trixie1) trixie; urgency=medium
+
+  * Relais vers le vrai C2 par Tor seulement (#4634, niveau 2), désactivé par défaut ([c2.relais_tor]) : une
+    connexion par passage vers la destination réglée, relayée dans les deux sens par le SOCKS local de Tor
+    (127.0.0.1 exigé), bornée (durée, octets par sens), enregistrée comme script rejouable ; tout autre flux reste
+    au puits ; Tor absent : simulateur et refus dit dans le rapport, jamais de repli en clair. Drop-in torrc
+    fourni (/usr/share/secubox-sas-banc/tor-sas-banc.conf), non installé d'office.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 16:00:00 +0100
+
 secubox-sas-banc (0.13.0-1~trixie1) trixie; urgency=medium
 
   * Simulateur de C2 dans le puits (#4634, niveau 1) : réponse minimale réglable ([c2] reponse = rien | echo |

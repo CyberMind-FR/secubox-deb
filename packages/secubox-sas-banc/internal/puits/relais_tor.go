@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"strings"
 	"sync"
 	"time"
 )
@@ -36,6 +37,7 @@ const (
 var (
 	ErrSocksNonLocal = errors.New("SOCKS de Tor hors boucle locale")
 	ErrSocks         = errors.New("SOCKS de Tor : refus")
+	ErrPasTor        = errors.New("le SOCKS local n'est pas celui de Tor")
 )
 
 // socksValide : 127.0.0.1:<port> seulement (le reste du réseau est fermé au puits, IPAddressDeny).
@@ -47,11 +49,34 @@ func socksValide(s string) (netip.AddrPort, error) {
 	return ap, nil
 }
 
+// estTor : preuve que le SOCKS est celui de Tor et non un autre mandataire local (ssh -D…) qui sortirait en clair :
+// un SocksPort de Tor répond à une requête HTTP par « Tor is not an HTTP Proxy ».
+func estTor(ctx context.Context, s netip.AddrPort) (bool, error) {
+	var d net.Dialer
+	c, err := d.DialContext(ctx, "tcp4", s.String())
+	if err != nil {
+		return false, err
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	c.Write([]byte("GET / HTTP/1.0\r\n\r\n"))
+	b, _ := io.ReadAll(io.LimitReader(c, 4096))
+	return strings.Contains(string(b), "Tor is not an HTTP Proxy"), nil
+}
+
 // composerTor : CONNECT SOCKS5 (sans authentification, adresse IPv4) vers dest par le SOCKS local de Tor.
 func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error) {
 	s, err := socksValide(socks)
 	if err != nil {
 		return nil, err
+	}
+	if !dest.Addr().Is4() {
+		return nil, ErrSocks
+	}
+	if tor, err := estTor(ctx, s); err != nil {
+		return nil, err
+	} else if !tor {
+		return nil, ErrPasTor
 	}
 	var d net.Dialer
 	c, err := d.DialContext(ctx, "tcp4", s.String())
@@ -147,6 +172,9 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 		if errors.Is(err, ErrSocksNonLocal) {
 			return 0, "refus_socks_non_local"
 		}
+		if errors.Is(err, ErrPasTor) {
+			return 0, "refus_socks_pas_tor"
+		}
 		if errors.Is(err, ErrSocks) {
 			return 0, "refus_tor_connexion"
 		}
@@ -176,8 +204,12 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 				break
 			}
 		}
-		amont.Close()
-		c.SetDeadline(time.Now())
+		// Demi-fermeture : le C2 peut encore répondre (enregistré, remis) jusqu'à sa fin ou l'échéance.
+		if tc, ok := amont.(interface{ CloseWrite() error }); ok {
+			tc.CloseWrite()
+		} else {
+			amont.Close()
+		}
 	}()
 	go func() { // C2 → robot
 		defer wg.Done()

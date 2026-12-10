@@ -252,6 +252,16 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   (format `secubox-sas-banc/c2-echange/1`, script rejouable) ; ligne de flux : `envoyes`, `echange`. Rapport :
   `c2_reglage`, `c2_conversations` (16 au plus, 8 lignes assainies et masquées chacune), page PDF « Conversations avec
   le C2 », API `/passages/{id}/analyse`. Aucun contact réel.
+- Relais vers le vrai C2 par Tor (0.14.0, #4634, niveau 2) — DÉSACTIVÉ par défaut, démarre en observation :
+  `[c2.relais_tor] actif = true`, `destination = "ip:port"` (le C2 identifié, adresse publique), `socks`
+  (`127.0.0.1:9058` par défaut, boucle locale exigée), `duree_max` (s, ≤ 600, défaut 120), `octets_max` (par sens,
+  ≤ 1 Mio, défaut 256 Kio). Prérequis : `cp /usr/share/secubox-sas-banc/tor-sas-banc.conf
+  /etc/tor/torrc.d/80-secubox-sas-banc.conf && systemctl reload tor`. La PREMIÈRE connexion du robot vers cette
+  destination est relayée dans les deux sens par SOCKS5 (le robot reçoit les ordres, le C2 voit ses réponses) et tout
+  est enregistré dans le même `.echange.json` (mode `relais_tor`, script orienté et horodaté, rejouable par le
+  simulateur) ; ligne de flux `relaye`, raison `c2_tor_<s>`. Toute autre connexion (autres destinations, second flux
+  vers le C2, attaques déclenchées par les ordres) reste au puits. Tor absent ou refus : la connexion est servie par le
+  simulateur, `relais = refus_tor_indisponible | refus_tor_connexion | refus_socks_non_local | refus_socks_pas_tor` (le SOCKS doit répondre comme Tor : « Tor is not an HTTP Proxy »), jamais de repli en clair.
 - Rejeu d'une session : `uname` (fonction shell en tête du script) annonce la machine du décor de la session (table
   figée, mêmes valeurs que les décors du sas telnet), pas celle de l'hôte.
 - `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.

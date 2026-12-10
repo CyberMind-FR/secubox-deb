@@ -602,7 +602,10 @@ def _page_extraits(pdf, r: dict):
         if y + 4 + 3 * len(lignes) > 276:
             _note(pdf, y, f"… {len(convs) - i} autre(s) conversation(s) dans rapport.json (clé c2_conversations).", 7)
             break
-        mode = "relais Tor" if c.get("mode") == "relais_tor" else f"simulateur, réponse {c.get('reponse') or 'rien'}"
+        mode = "relais Tor (deux sens)" if c.get("mode") == "relais_tor" else \
+            f"simulateur, réponse {c.get('reponse') or 'rien'}"
+        if c.get("relais") and c.get("relais") != "ok":
+            mode += f", relais Tor refusé ({c.get('relais')}, rien n'est sorti)"
         _t(pdf, G, y, L, 3.8, f"tcp/{c.get('port')} · {mode} · reçus {_nb(c.get('recus'))} o · renvoyés "
            f"{_nb(c.get('envoyes'))} o · {_nb(c.get('duree_ms'))} ms", 7.4, "B", CYAN, mono=True)
         y += 4

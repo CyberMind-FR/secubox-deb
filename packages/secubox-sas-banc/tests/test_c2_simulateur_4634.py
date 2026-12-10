@@ -37,10 +37,11 @@ def test_relais_tor_actif_seulement_explicite(tmp_path):
     assert "relais" not in lire_c2(_toml(tmp_path, "[c2.relais_tor]\nactif = false\ndestination = \"1.2.3.4:9111\"\n"))
     r = lire_c2(_toml(tmp_path, "[c2.relais_tor]\nactif = true\ndestination = \"1.2.3.4:9111\"\n"
                                 "duree_max = 99999\noctets_max = 1000\n"))
-    assert r["relais"] == {"actif": True, "destination": "1.2.3.4:9111", "socks": "127.0.0.1:9050",
+    assert r["relais"] == {"actif": True, "destination": "1.2.3.4:9111", "socks": "127.0.0.1:9058",
                            "duree_max": 120, "octets_max": 1000}
     # Destination ou SOCKS invalides (SOCKS public : ce serait une sortie en clair) : refus, jamais de relais.
-    for t in ("destination = \"exemple.com:1\"", "destination = \"1.2.3.4:9111\"\nsocks = \"8.8.8.8:9050\""):
+    for t in ("destination = \"exemple.com:1\"", "destination = \"1.2.3.4:9111\"\nsocks = \"8.8.8.8:9050\"",
+              "destination = \"1.2.3.4:9111\"\nsocks = \"10.10.0.11:9050\""):
         r = lire_c2(_toml(tmp_path, f"[c2.relais_tor]\nactif = true\n{t}\n"))
         assert "relais" not in r and r["relais_refus"] == "reglage_invalide"
 
@@ -93,3 +94,11 @@ def test_pdf_porte_les_conversations():
     rapport_pdf.generer(r, capture=texte)
     tout = "\n".join(map(str, texte))
     assert "REGISTER linux arm64" in tout and "Conversations avec le C2" in tout
+
+
+def test_pdf_dit_le_refus_du_relais():
+    r = {"id": "p", "c2_conversations": [{"fichier": "c2/x", "port": 9111, "mode": "simulateur", "reponse": "rien",
+                                          "relais": "refus_tor_indisponible", "lignes": ["+0.000s robot → 4 o : A"]}]}
+    texte = []
+    rapport_pdf.generer(r, capture=texte)
+    assert "relais Tor refusé (refus_tor_indisponible, rien n'est sorti)" in "\n".join(map(str, texte))
