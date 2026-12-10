@@ -5,6 +5,7 @@
 #
 # API locale de DeviceLab (#4637) : lit les passages, dépose une demande de passage (geste admin). Ne lance rien, ne lit aucune clé.
 [Unit]
+RequiresMountsFor=/data/devicelab
 Description=SecuBox DeviceLab — API locale
 After=network.target secubox-core.service
 

@@ -7,6 +7,7 @@
 # ProtectSystem ni NoNewPrivileges : le passage appelle sudo secubox-devicelabctl (lxc, nft, strace) dans CET espace
 # de noms ; ses gardes sont celles du ctl et des unités secubox-devicelab@ et -puits.
 [Unit]
+RequiresMountsFor=/data/devicelab
 Description=SecuBox DeviceLab — passage demandé par l'administrateur
 ConditionPathExists=/run/secubox-devicelab/demande-file
 Requires=secubox-devicelab-puits.service

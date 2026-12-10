@@ -17,9 +17,10 @@ if [ "$1" = "configure" ]; then
       grep -q '^root:1327000:2000$' "$_f" 2>/dev/null || echo 'root:1327000:2000' >> "$_f"
     done
     # État : passages (utilisateur du service) ; sessions à rejouer déposées par root (lues par le passage, 0640).
-    install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /var/lib/secubox-devicelab
     install -d -o root -g secubox-devicelab -m 0750 /var/lib/secubox-devicelab-sessions
     install -d -o root -g root -m 0755 /data/devicelab /data/devicelab/images /data/lxc/devicelab-modeles /data/lxc/devicelab-clones 2>/dev/null || true
+    # Passages (rapports figés 0640, pcap, zip) sur /data : jamais sur la racine.
+    install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /data/devicelab/passages 2>/dev/null || true
     if [ -d /run/systemd/system ]; then
       if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
         apparmor_parser -r /etc/apparmor.d/secubox-devicelab-api || echo "secubox-devicelab : profil de l'API non chargé" >&2

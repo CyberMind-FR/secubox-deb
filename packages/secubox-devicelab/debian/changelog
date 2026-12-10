@@ -1,3 +1,10 @@
+secubox-devicelab (0.1.2-1~trixie1) trixie; urgency=medium
+
+  * Passages (rapports, pcap, zip) sur /data/devicelab/passages : la racine eMMC de gk6 est pleine ; mêmes
+    droits (0750, rapport 0640, secubox-devicelab), AppArmor et ReadWritePaths alignés (ref #4637).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:50:00 +0100
+
 secubox-devicelab (0.1.1-1~trixie1) trixie; urgency=medium
 
   * Modèle LXC nommé comme le modèle (lxcpath /data/lxc/devicelab-modeles) : lxc-copy exige que le rootfs

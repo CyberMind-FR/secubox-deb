@@ -156,6 +156,8 @@ répondre.*
 
 ## Addenda
 
+**2026-12-10 — secubox-devicelab (#4637), 🔄 en cours :** banc d'analyse de micrologiciels (lot 1), 0.1.2 installé sur gk6, branche non fusionnée ; rejeu de l'attaque contre la victime OpenIPC non encore validé.
+
 **2026-05-12 — Issue #92 extension:** `secubox-metrics` gains three public live-panel endpoints (`visitor-origin`, `live-hosts`, `cert-status`) consumed by the health banner.
 
 ---

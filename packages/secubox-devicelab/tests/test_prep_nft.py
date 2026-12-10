@@ -41,7 +41,7 @@ def test_nft_syntaxe_si_disponible(tmp_path):
 def test_puits_service_adresse_dediee():
     s = (SD / "secubox-devicelab-puits.service").read_text()
     assert "sbx-banc-puits" in s and "-adresse 10.102.0.1" in s
-    assert "-run /run/secubox-devicelab" in s and "-etat /var/lib/secubox-devicelab" in s
+    assert "-run /run/secubox-devicelab" in s and "-etat /data/devicelab" in s
     actif = "\n".join(l for l in s.splitlines() if not l.lstrip().startswith("#"))
     assert "secubox-sas-banc" not in actif and "10.101" not in actif  # jamais les chemins ni le réseau du banc
     assert "User=secubox-devicelab" in s and "AppArmorProfile=secubox-devicelab-puits" in s
@@ -60,7 +60,7 @@ def test_prep_service():
 def test_apparmor_profil_devicelab():
     p = (PKG / "apparmor" / "secubox-devicelab-puits").read_text()
     assert "profile secubox-devicelab-puits {" in p  # sans attachement : le binaire est celui du banc
-    assert "/run/secubox-devicelab/puits-pret rw" in p and "/var/lib/secubox-devicelab/passages/** rw" in p
+    assert "/run/secubox-devicelab/puits-pret rw" in p and "/data/devicelab/passages/** rw" in p
     assert "secubox-sas-banc" not in "\n".join(l for l in p.splitlines() if not l.startswith("#"))
     assert "deny /** x" in p
 

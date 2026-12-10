@@ -7,6 +7,7 @@
 # secubox-sas-banc, jamais recopié), liée à 10.102.0.1 seulement, avec ses propres répertoires. Pose
 # /run/secubox-devicelab/puits-pret une fois les écouteurs liés et le retire à l'arrêt. Ports > 1024 : aucune capacité.
 [Unit]
+RequiresMountsFor=/data/devicelab
 Description=SecuBox DeviceLab — instance du puits (binaire du banc)
 # jamais sans la table nft et br-devlab ; s'arrête si prep tombe (redémarrage de nftables…).
 Requires=secubox-devicelab-prep.service
@@ -23,15 +24,15 @@ User=secubox-devicelab
 Group=secubox-devicelab
 AppArmorProfile=secubox-devicelab-puits
 # br-devlab (posé par secubox-devicelab-prep.service) porte 10.102.0.1 avant que le puits ne lie.
-ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.102.0.1 -etat /var/lib/secubox-devicelab -run /run/secubox-devicelab
+ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.102.0.1 -etat /data/devicelab -run /run/secubox-devicelab
 ExecStopPost=/bin/rm -f /run/secubox-devicelab/puits-pret
 Restart=on-failure
 RestartSec=5
 RuntimeDirectory=secubox-devicelab
 RuntimeDirectoryMode=0750
 RuntimeDirectoryPreserve=yes
-StateDirectory=secubox-devicelab
-StateDirectoryMode=0750
+# Passages sur /data (la racine eMMC de gk6 est pleine) : répertoire posé par le postinst (0750, secubox-devicelab).
+ReadWritePaths=/data/devicelab/passages
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
@@ -64,7 +65,7 @@ UMask=0027
 MemoryMax=192M
 Environment=GOMEMLIMIT=150MiB
 CPUQuota=25%
-NoExecPaths=/var/lib/secubox-devicelab /run/secubox-devicelab
+NoExecPaths=/data/devicelab/passages /run/secubox-devicelab
 
 [Install]
 WantedBy=multi-user.target

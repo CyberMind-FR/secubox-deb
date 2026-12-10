@@ -140,7 +140,7 @@ def test_chemins_devicelab(chemins):
     r = chemins.racine
     assert chemins.clones == r / "data/lxc/devicelab-clones"
     assert chemins.run == r / "run/secubox-devicelab"
-    assert chemins.passages == r / "var/lib/secubox-devicelab/passages"
+    assert chemins.passages == r / "data/devicelab/passages"
     assert chemins.puits_pret == chemins.run / "puits-pret"
     assert chemins.passage_courant == chemins.run / "passage"
     assert chemins.verrou == chemins.run / "passage.verrou"

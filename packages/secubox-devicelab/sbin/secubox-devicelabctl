@@ -43,7 +43,7 @@ if [ -n "${SECUBOX_DEVICELAB_ESSAI:-}" ]; then
   VERIFIE=$(cd "$(dirname "$0")" && pwd)/secubox-devicelab-verifie
   DETRUIRE=$(cd "$(dirname "$0")" && pwd)/secubox-devicelab-detruire
 fi
-PASSAGES=$R/var/lib/secubox-devicelab/passages
+PASSAGES=$R/data/devicelab/passages
 RUNP=$R/run/secubox-devicelab
 ETAT=$R/run/secubox-devicelabctl
 VERIF=$R/run/secubox-devicelab-verifie

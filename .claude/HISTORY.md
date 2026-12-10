@@ -9,6 +9,22 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — SBX DeviceLab lot 1 : paquet 0.1.2 publié, installé gk6, premier passage réel (ref #4637)
+
+- **secubox-devicelab 0.1.2-1~trixie1**, branche `feature/4637-devicelab-lot1` (non fusionnée, relecture finale en attente).
+  Publié sur apt.secubox.in, installé sur gk6. Les unités prep, puits, api et demande.path sont actives ; AppArmor api et puits en enforce ; socket 0660.
+- Garde : `secubox-devicelab-demande` (root, .path) revalide la demande de l'API et écrit `devicelab_demande` (acteur) AVANT le passage
+  (sous secubox-devicelab). Isolement de br-devlab prouvé : ICMP bloqué ; tout TCP et UDP finit au puits 10.102.0.1 ;
+  0 paquet hors du pont.
+- Correctifs du terrain : modèle LXC `/data/lxc/devicelab-modeles/<modele>` (0.1.1, lxc-copy exige le nom dans le
+  rootfs) ; passages sur `/data/devicelab/passages` (0.1.2, racine eMMC à 98 %). Place libérée sur la racine de gk6 :
+  apt-get clean, journal, journaux tournés ; de 137 Mo à ~500 Mo libres.
+- Passage 20261210113559-b78acc30 : OpenIPC hi3516ev300 nightly-20261209 en aarch32 natif ; session gk2
+  20261210T031909Z-f7a43542fe11. Clone détruit, rapport 0640, audit demande + passage, 0 sortie. LIMITE : l'init
+  BusyBox du micrologiciel ne lance pas telnetd ni httpd dans le LXC (getty sur /dev/console absent). La cible est
+  injoignable (RST sur 23) et l'attaque n'a PAS été rejouée : niveaux vides, pas de textes.zip. VALIDATION : NON TESTÉE
+  (rejeu de l'attaque).
+
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 
 - **sas-banc 0.9.2 → 0.11.2** (PR #4611 à #4620), fusionnées, publiées, installées sur gk6 : copies déposées rejouées sous qemu, persistance des binaires système (0.9.2) ; fin des flux du ctl et échéance sans PermissionError sur le sudo root (0.9.3, 0.10.1) ; élément 404 qui ne bloque plus la file (0.9.4) ; étape du rejeu isolée par `command eval` (0.9.5) ; archive complète, aperçus, rapport PDF fpdf2 et alertes (0.10.0, revue sécurité : 3 mineurs corrigés) ; rejeu chaîné des sessions liées dans un même clone (0.11.0, #4617) ; GET HTTP sur port haut remis au relais et au catalogue, plus gardé comme flux C2 (0.11.1) ; /dev/shm et /run inscriptibles et relevés (0.11.2).

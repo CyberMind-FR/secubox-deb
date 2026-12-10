@@ -4,6 +4,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 
 """Squelette du paquet secubox-devicelab : enregistrement, version, dépendances, import (ref #4637)."""
+import re
 import sys
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def test_paquet_enregistre():
 
 def test_version_trixie():
     cl = (PKG / "debian/changelog").read_text()
-    assert cl.splitlines()[0].startswith("secubox-devicelab (0.1.0-1~trixie1) trixie")
+    assert re.match(r"secubox-devicelab \(0\.1\.[0-9]+-1~trixie1\) trixie", cl.splitlines()[0])
 
 
 def test_control_depends():

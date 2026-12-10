@@ -55,7 +55,7 @@ class Chemins:
         self.lxcpath = r / "data/lxc"
         self.clones = r / "data/lxc/devicelab-clones"
         self.run = r / "run/secubox-devicelab"
-        self.passages = r / "var/lib/secubox-devicelab/passages"
+        self.passages = r / "data/devicelab/passages"
 
     @property
     def puits_pret(self) -> Path:

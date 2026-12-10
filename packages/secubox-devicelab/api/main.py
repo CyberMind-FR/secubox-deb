@@ -42,7 +42,7 @@ from devicelab import modeles, niveaux  # noqa: E402
 
 app = FastAPI(title="secubox-devicelab", docs_url=None, redoc_url=None, openapi_url=None)
 
-PASSAGES = Path(os.environ.get("SBX_DEVICELAB_PASSAGES", "/var/lib/secubox-devicelab/passages"))
+PASSAGES = Path(os.environ.get("SBX_DEVICELAB_PASSAGES", "/data/devicelab/passages"))
 RUN = Path(os.environ.get("SBX_DEVICELAB_RUN", "/run/secubox-devicelab"))
 MODELES = Path(os.environ.get("SBX_DEVICELAB_MODELES", "/etc/secubox/devicelab/modeles.d"))
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")

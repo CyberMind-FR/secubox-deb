@@ -90,3 +90,13 @@ def test_unites_run_0750():
     for f in (PKG / "systemd").glob("*.service"):
         for m in re.findall(r"RuntimeDirectoryMode=(\d+)", f.read_text()):
             assert m == "0750", f.name
+
+
+def test_passages_sur_data():
+    """Passages sur /data/devicelab/passages (racine eMMC pleine sur gk6) : code, unités, AppArmor, postinst."""
+    for f in ("api/main.py", "devicelab/clone.py", "sbin/secubox-devicelabctl", "apparmor/secubox-devicelab-api",
+              "apparmor/secubox-devicelab-puits", "systemd/secubox-devicelab-puits.service", "debian/postinst"):
+        t = (PKG / f).read_text()
+        assert "data/devicelab/passages" in t and "var/lib/secubox-devicelab/" not in t, f
+    assert "-m 0750 /data/devicelab/passages" in (PKG / "debian/postinst").read_text()
+    assert "deny /data/devicelab/** rwx" not in (PKG / "apparmor/secubox-devicelab-api").read_text()
