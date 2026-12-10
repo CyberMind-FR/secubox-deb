@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — sas-banc : le ctl refuse toute valeur sur plusieurs lignes (closes #4646)
+
+- `secubox-sas-bancctl` : `grep -Eqx` validait ligne par ligne ; une RAISON ou un ID à LF/CR forgeait une ligne JSON dans audit.log ou glissait `../` dans un nom. Helper `une_ligne` (case pur, LF/CR littéraux, patron devicelabctl) en tête de `id_ok`, `nom_ok`, `compte_ok`, `veth_ok` et de la RAISON du verbe `audit`.
+- Tests `tests/test_une_ligne_4646.py` : 19 cas × LF/CR + 2 valides (40 passent ; 17 échouent sur l'ancien script). `avant-commit.sh` rc 0. PR #4648 fusionnée.
+- Paquet 0.15.1-1~trixie1 publié sur apt.secubox.in, installé sur gk6 (ligne `deploiement` dans audit.log).
+- Validé sur gk6 : `sudo -u secubox-sas-banc sudo -n secubox-sas-bancctl audit banc_refus - "<2 lignes>"` → rc 2, ID à LF → rc 2, audit.log inchangé (73 → 73 lignes), aucune ligne forgée.
+
 ## 2026-12-10 — sas telnet : ban réel de 7 j en fin de session, audité (closes #4643)
 
 - Constat : le « ban de fin de session » n'existait pas (fins.log sans lecteur). Option (a) du propriétaire.
