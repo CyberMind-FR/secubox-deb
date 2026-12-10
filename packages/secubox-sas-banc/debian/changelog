@@ -7,6 +7,9 @@ secubox-sas-banc (0.17.0-1~trixie1) trixie; urgency=medium
   * Injection exigée par une autorisation root c2-emule-<passage>.json (sha256 des octets, commande, passage ;
     jamais servie deux fois) ; témoin c2-injecter.envoye.json après un envoi réussi ; c2.json « canal_tenu »
     (mode 3, avec autorisation root du passage, jamais avec un relais) : connexion du canal tenue 300 s.
+  * Revue finale (ref #4650) : le relais exige "mode":"relais" dans c2-autorise-<passage>.json ; le canal tenu
+    vient de c2-canal-<passage>.json (armement du canal) ou c2-emule-<passage>.json, jamais de l'autorisation de
+    relais. README : -canal-c2, -c2-autorise, mode script, origine, c2-injecter.json et témoin.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 20:00:00 +0100
 

@@ -86,12 +86,13 @@ func (p *Puits) fichierRootRegulier(nom string) (os.FileInfo, bool) {
 }
 
 // canalTenu : la connexion du passage `id` peut être tenue CanalTenuMax (mode 3) : réglage `canal_tenu` ET une
-// autorisation root de CE passage (c2-autorise-<id>.json de l'armement, ou c2-emule-<id>.json d'un geste).
+// autorisation root de CE passage (c2-canal-<id>.json de l'armement du canal, ou c2-emule-<id>.json d'un geste).
+// L'autorisation de relais (c2-autorise-<id>.json, mode relais) n'en tient jamais lieu : modes distincts (I2).
 func (p *Puits) canalTenu(reg ReglageC2, id string) bool {
 	if !reg.CanalTenu || reg.Relais != nil || !motifPassageC2.MatchString(id) { // jamais avec un relais
 		return false
 	}
-	_, a := p.fichierRootRegulier("c2-autorise-" + id + ".json")
+	_, a := p.fichierRootRegulier("c2-canal-" + id + ".json")
 	_, e := p.fichierRootRegulier("c2-emule-" + id + ".json")
 	return a || e
 }

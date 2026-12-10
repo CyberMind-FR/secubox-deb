@@ -288,7 +288,7 @@ func TestRelaisTorExigeAutorisationRoot(t *testing.T) {
 	r := &ReglageRelais{Actif: true, Destination: dest.String(), Socks: "127.0.0.1:9059"}
 	id := "20261210120000-0123abcd"
 	ecrire := func(nom, passage, d string) {
-		os.WriteFile(filepath.Join(dir, nom), []byte(`{"passage":"`+passage+`","destination":"`+d+`","arme_a":1}`), 0o640)
+		os.WriteFile(filepath.Join(dir, nom), []byte(`{"passage":"`+passage+`","destination":"`+d+`","mode":"relais","arme_a":1}`), 0o640)
 	}
 	if p.prendreRelaisTor(id, dest, r) {
 		t.Fatal("fichier absent : jamais de relais")
@@ -309,6 +309,20 @@ func TestRelaisTorExigeAutorisationRoot(t *testing.T) {
 		t.Fatal("lien : jamais suivi")
 	}
 	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	// I2 : une autorisation sans "mode":"relais" (ou d'un autre mode) n'autorise jamais le relais.
+	for _, corps := range []string{`{"passage":"` + id + `","destination":"8.8.4.4:4444"}`,
+		`{"passage":"` + id + `","destination":"8.8.4.4:4444","mode":"canal"}`} {
+		os.WriteFile(filepath.Join(dir, "c2-autorise-"+id+".json"), []byte(corps), 0o640)
+		if p.prendreRelaisTor(id, dest, r) {
+			t.Fatalf("autorisation sans mode relais : jamais de relais (%s)", corps)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "c2-canal-"+id+".json"),
+		[]byte(`{"passage":"`+id+`","destination":"8.8.4.4:4444","mode":"canal"}`), 0o640)
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("armement du canal (rejeu, émule) : jamais de relais")
+	}
 	ecrire("c2-autorise-"+id+".json", id, dest.String())
 	if !p.prendreRelaisTor(id, dest, r) {
 		t.Fatal("autorisation du passage courant, même destination : relais")

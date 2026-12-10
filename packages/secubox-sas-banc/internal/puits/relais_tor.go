@@ -272,7 +272,8 @@ var motifPassageC2 = regexp.MustCompile(`^[0-9]{14}-[0-9a-f]{8}$`)
 
 // autorisationRoot (#4650, défense en profondeur) : "" si <C2Autorise>/c2-autorise-<id>.json, écrit par le ctl root à
 // l'armement et retiré au désarmement ou à la purge, est un fichier régulier (répertoire ni fichier atteints par un
-// lien) qui nomme ce passage et cette destination ; sinon la raison du refus. Un relais resté armé après un passage
+// lien) qui nomme ce passage, cette destination et le mode "relais" (I2 : l'armement du canal des modes rejeu et
+// émulé écrit c2-canal-<id>.json, jamais ce fichier ; le mode exigé ici est la défense en profondeur) ; sinon la raison du refus. Un relais resté armé après un passage
 // tué ne sert donc jamais le passage suivant.
 func (p *Puits) autorisationRoot(id string, dest netip.AddrPort) string {
 	if !motifPassageC2.MatchString(id) {
@@ -288,9 +289,13 @@ func (p *Puits) autorisationRoot(id string, dest netip.AddrPort) string {
 	var a struct {
 		Passage     string `json:"passage"`
 		Destination string `json:"destination"`
+		Mode        string `json:"mode"`
 	}
 	if json.Unmarshal(b, &a) != nil || a.Passage != id {
 		return "illisible"
+	}
+	if a.Mode != "relais" {
+		return "mode"
 	}
 	if voulu, err := netip.ParseAddrPort(a.Destination); err != nil || voulu != dest {
 		return "autre_destination"

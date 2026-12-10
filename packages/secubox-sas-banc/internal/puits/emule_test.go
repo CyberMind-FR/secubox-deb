@@ -34,8 +34,8 @@ func bancEmule(t *testing.T, reglage string) *banc {
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return netip.MustParseAddrPort("8.8.4.4:9111"), nil }
 		b.p.InjectionPas = pasTest
 		b.p.C2Autorise = t.TempDir()
-		os.WriteFile(filepath.Join(b.p.C2Autorise, "c2-autorise-"+idEmule+".json"),
-			[]byte(`{"passage":"`+idEmule+`","destination":"8.8.4.4:9111"}`), 0o640)
+		os.WriteFile(filepath.Join(b.p.C2Autorise, "c2-canal-"+idEmule+".json"),
+			[]byte(`{"passage":"`+idEmule+`","destination":"8.8.4.4:9111","mode":"canal"}`), 0o640)
 		os.WriteFile(filepath.Join(b.p.Run, FichierReglageC2), []byte(reglage), 0o644)
 	})
 }
@@ -306,5 +306,24 @@ func TestCanalTenuAuDelaDeAcceptantDelai(t *testing.T) {
 			t.Fatalf("canal non tenu : fermé à acceptantDelai : %q", recu)
 		}
 		attendreLignes(t, b.p, idEmule, 1)
+	}
+}
+
+// I2 (#4650) : le canal tenu vient de l'armement du canal (c2-canal-<id>.json) ou d'un geste (c2-emule-<id>.json),
+// jamais de l'autorisation de relais seule (c2-autorise-<id>.json, mode relais).
+func TestCanalTenuSourceDesAutorisations(t *testing.T) {
+	dir := t.TempDir()
+	p := &Puits{C2Autorise: dir}
+	reg := ReglageC2{CanalTenu: true}
+	if p.canalTenu(reg, idEmule) {
+		t.Fatal("aucune autorisation : canal non tenu")
+	}
+	os.WriteFile(filepath.Join(dir, "c2-autorise-"+idEmule+".json"), []byte(`{"mode":"relais"}`), 0o640)
+	if p.canalTenu(reg, idEmule) {
+		t.Fatal("autorisation de relais seule : canal non tenu")
+	}
+	os.WriteFile(filepath.Join(dir, "c2-canal-"+idEmule+".json"), []byte(`{"mode":"canal"}`), 0o640)
+	if !p.canalTenu(reg, idEmule) {
+		t.Fatal("armement du canal : canal tenu")
 	}
 }
