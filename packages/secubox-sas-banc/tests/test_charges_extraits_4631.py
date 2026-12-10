@@ -28,7 +28,8 @@ HOTE = "\n".join([
     '101 1765323402.000004 execve("/usr/lib/banc/aarch64/sh", ["sh", "-strace", "-E", "QEMU_STRACE=1",'
     ' "/bin/busybox", "sh", "/tmp/banc/x"], 0x3 /* 0 vars */) = 0',
     '101 1765323402.000005 clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD <unfinished ...>',
-    '102 1765323402.000006 execveat(3, "", ["tr", "-d", " "], 0x4 /* 0 vars */, AT_EMPTY_PATH) = 0',
+    '102 1765323402.000006 execveat(3, "", ["tr", "-d", " "], 0x4 /* 0 vars */, AT_EMPTY_PATH <unfinished ...>',
+    '102 1765323402.000006 <... execveat resumed>) = 0',
     '101 1765323402.000007 <... clone resumed>) = 102',
     '102 1765323402.000008 exit_group(0) = ?',
     '101 1765323402.000009 clone(child_stack=NULL, flags=SIGCHLD) = 103',
@@ -92,7 +93,7 @@ def _ctl(tmp_path, strace: bool, *args):
 @pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
 def test_ctl_executer_sous_strace_hote(tmp_path):
     a = _ctl(tmp_path, True, "executer", NOM, "arm").stdout.splitlines()
-    assert a[0] == "STRACE" and "-f" in a and "-ttt" in a and a[a.index("--") + 1] == "lxc-attach"
+    assert a[0] == "STRACE" and "-f" in a and "-ttt" in a and a[a.index("-o") + 1] == "/dev/stderr" and a[a.index("--") + 1] == "lxc-attach"
     assert a[a.index("-u") + 1] == "1000" and "/usr/bin/qemu-arm-static" in a
     # seul executer est tracé : tuer/relever/deposer jamais
     assert _ctl(tmp_path, True, "tuer", NOM).stdout.splitlines()[0] == "-P"

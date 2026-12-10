@@ -85,7 +85,8 @@ TRACE_ENFANTS='-E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d'
 # d'un ELF de l'architecture de l'hôte (busybox relancé par /proc/self/exe, charge aarch64 sur gk6 : natifs, binfmt
 # n'intervient pas) et sa trace -strace part sur la sortie d'erreur de l'invité, qu'un démon ferme (close(0..1023)
 # après setsid) : la suite était perdue. strace hôte n'est pas touché par ces fermetures ; le seccomp du clone ne
-# refuse ptrace qu'À l'invité. Lignes horodatées (-ttt) pour les séparer de celles de qemu sur la même sortie.
+# refuse ptrace qu'À l'invité. Lignes horodatées (-ttt) pour les séparer de celles de qemu sur la même sortie ;
+# -o /dev/stderr : seul -o préfixe CHAQUE ligne du pid (sinon « [pid N] » et rien pour le premier processus).
 TRACE_HOTE=""
 TRACE_HOTE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 attacher() {
@@ -96,7 +97,7 @@ attacher() {
   # mode essai : seul un strace de l'arbre d'essai compte (jamais celui du poste de test)
   case "$st" in "$R"/*) ;; *) [ -z "$R" ] || st="" ;; esac
   if [ -n "$TRACE_HOTE" ] && [ -n "$st" ]; then
-    set -- "$st" -f -qq -ttt -s 200 -e signal=none -e "trace=$TRACE_HOTE_APPELS" -- "$@"
+    set -- "$st" -f -qq -ttt -o /dev/stderr -s 200 -e signal=none -e "trace=$TRACE_HOTE_APPELS" -- "$@"
   fi
   exec "$@"
 }
