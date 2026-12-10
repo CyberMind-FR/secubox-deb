@@ -35,7 +35,7 @@
 #                          à zéro, unique entrée posée (échec ⇒ devicelab_refus nft_echec) ; autorisation
 #                          /run/secubox-devicelab-c2/c2-autorise-ID.json (0640 root:secubox-devicelab), répertoire c2
 #                          à root (0750, créé s'il manque, refusé et audité si lien ou autre propriétaire) ; audité.
-#   c2-desarmer ID RAISON  c2_canal vidé, autorisation retirée ; audité.
+#   c2-desarmer ID RAISON  autorisation et c2.json retirés PUIS c2_canal vidé ; audité.
 #   c2-purger RAISON       SANS identifiant (celui d'un passage tué peut être perdu) : c2_canal vidé, TOUTES les
 #                          autorisations c2-autorise-*.json retirées, réglage c2.json retiré (le puits retombe sur
 #                          « rien », relais inactif) ; idempotent, audité. Début de passage et arrêt de l'unité.
@@ -297,17 +297,21 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     ;;
   c2-desarmer)
     [ $# -eq 2 ] && id_ok "$1" && raison_ok "$2" || usage
-    nft flush set inet secubox_devicelab c2_canal || refus "$1" nft_echec
+    # Fichiers d'abord (I-N1) : un nft en échec ne laisse jamais l'autorisation root ni c2.json actif derrière lui.
+    rm -f "$RUNP/c2.json"
     c2_repertoire "$1"
     rm -f "$C2AUT/c2-autorise-$1.json"
+    nft flush set inet secubox_devicelab c2_canal || refus "$1" nft_echec
     journal devicelab_c2_desarme "$1" "$2"
     ;;
   c2-purger)
     [ $# -eq 1 ] && raison_ok "$1" || usage
-    nft flush set inet secubox_devicelab c2_canal || refus - nft_echec
+    # Fichiers d'abord (I-N1), nft ensuite. rm sur des noms : un lien est retiré, jamais suivi ; le joker ne vise
+    # que le répertoire root des autorisations.
+    rm -f "$RUNP/c2.json"
     c2_repertoire -
-    # rm sur des noms : un lien est retiré, jamais suivi ; le joker ne vise que le répertoire root des autorisations.
-    rm -f "$C2AUT"/c2-autorise-*.json "$RUNP/c2.json"
+    rm -f "$C2AUT"/c2-autorise-*.json
+    nft flush set inet secubox_devicelab c2_canal || refus - nft_echec
     journal devicelab_c2_desarme - "$1"
     ;;
   c2-emuler)

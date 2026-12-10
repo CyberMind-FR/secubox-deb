@@ -337,3 +337,15 @@ def test_service_demande_purge_a_l_arret():
     assert "ExecStopPost=+/usr/sbin/secubox-devicelabctl c2-purger arret_service" in u
     pu = (PKG / "systemd/secubox-devicelab-puits.service").read_text()
     assert "-c2-autorise /run/secubox-devicelab-c2" in pu
+
+
+def test_unite_puits_drapeaux_figes():
+    """Unité du puits DeviceLab : canal C2 19998 (= dnat nft vers 10.102.0.1:19998, accepté en entrée) et
+    autorisations root exigées."""
+    u = (PKG / "systemd/secubox-devicelab-puits.service").read_text()
+    (ligne,) = [x for x in u.splitlines() if x.startswith("ExecStart=")]
+    assert ligne.split() == ["ExecStart=/usr/sbin/sbx-banc-puits", "-adresse", "10.102.0.1", "-etat", "/data/devicelab",
+                             "-run", "/run/secubox-devicelab", "-c2-autorise", "/run/secubox-devicelab-c2",
+                             "-canal-c2", "19998"]
+    nft = (PKG / "nft/secubox-devicelab.nft").read_text()
+    assert "dnat ip to 10.102.0.1:19998" in nft and "19998, 19999 } accept" in nft

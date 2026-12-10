@@ -334,3 +334,20 @@ def test_ctl_purger_echec_nft_refuse(tmp_path):
     p, audit, _, _ = _ctl(tmp_path, "c2-purger", "debut_passage")
     assert p.returncode != 0
     assert ("devicelab_refus", "-", "nft_echec") in [(x["event"], x["passage"], x["raison"]) for x in audit]
+
+
+@pytest.mark.parametrize("args", [["c2-purger", "debut_passage"], ["c2-desarmer", ID, "fin_passage"]])
+def test_ctl_echec_nft_retire_quand_meme_les_fichiers(tmp_path, args):
+    """I-N1 (#4650) : flush nft en échec ⇒ refus audité, mais APRÈS le retrait de l'autorisation root et de c2.json."""
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
+    (r / "run/secubox-devicelab").mkdir(parents=True)
+    _aut(r).write_text("{}")
+    c2j = r / "run/secubox-devicelab/c2.json"
+    c2j.write_text('{"reponse":"rien","relais":{"actif":true}}')
+    (tmp_path / "nft-echec").touch()
+    p, audit, _, _ = _ctl(tmp_path, *args)
+    assert p.returncode != 0
+    assert not _aut(r).exists() and not c2j.exists()
+    ident = ID if args[0] == "c2-desarmer" else "-"
+    assert ("devicelab_refus", ident, "nft_echec") in [(x["event"], x["passage"], x["raison"]) for x in audit]
