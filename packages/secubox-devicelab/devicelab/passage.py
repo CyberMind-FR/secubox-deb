@@ -582,6 +582,43 @@ _RESULTAT_OK = re.compile(r"\)\s*=\s*0\b")
 _RESULTAT_ANY = re.compile(r"\)\s*=\s*-?\d+")
 
 
+# Catalogue du passage (#4655) : charges que la session fait télécharger (URL des commandes) et que le banc a déjà
+# relayées ; le ctl root ne copie que la charge relayée de ce même hôte, port et nom, de la même taille.
+_URL_CHARGE = re.compile(r"\b(https?|ftp)://([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)(?::([0-9]{1,5}))?/([^\s;|&'\"<>`()]{0,1024})")
+_PORT_SCHEMA = {"http": 80, "https": 443, "ftp": 21}
+CATALOGUE_TIRE_MAX = 5
+
+
+def _charges_de_session(info: dict) -> list[tuple[str, int, str]]:
+    vus: list[tuple[str, int, str]] = []
+    for c in info.get("commandes") or []:
+        cmd = c.get("commande") if isinstance(c, dict) else None
+        if not isinstance(cmd, str):
+            continue
+        for schema, hote, port, chemin in _URL_CHARGE.findall(cmd):
+            nom = chemin.split("?", 1)[0].split("#", 1)[0].rsplit("/", 1)[-1]
+            p = int(port) if port else _PORT_SCHEMA[schema]
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", nom) or ".." in nom or not 1 <= p <= 65535:
+                continue
+            if (hote, p, nom) not in vus:
+                vus.append((hote, p, nom))
+    return vus[:CATALOGUE_TIRE_MAX]
+
+
+def _tirer_catalogue(info: dict, ident: str) -> list[dict]:
+    """Jamais bloquant : une charge absente du banc laisse le puits répondre comme avant (relais ou refus)."""
+    res = []
+    for hote, port, nom in _charges_de_session(info):
+        try:
+            r = ctl("catalogue-tirer", ident, hote, str(port), nom, delai=60)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        sha = (r.stdout or "").strip() if r.returncode == 0 else ""
+        if re.fullmatch(r"[0-9a-f]{64}", sha):
+            res.append({"nom": nom, "port": port, "sha256": sha})
+    return res
+
+
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
                        ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None,
                        rejeu: dict | None = None, emule: dict | None = None) -> Path:
@@ -617,6 +654,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
     trace = trace2 = None
     try:
         _ecrire_atomique(c.passage_courant, ident + "\n", 0o644)
+        rapport["catalogue"] = _tirer_catalogue(info, ident)
         clone.creer(modele.nom)
         avant, etat_avant = clone.couche_haute()  # relevé AVANT l'attaque (clone jamais démarré) : base de la persistance
         # Preuve refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés pendant la création).

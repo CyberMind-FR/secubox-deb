@@ -48,6 +48,9 @@
 #                          root:secubox-devicelab, temporaire puis mv -fT) ; le puits n'envoie les octets de la requête
 #                          que si leur sha256 y figure. COMMANDE = [a-z0-9_]{1,32}, SHA256 = 64 hex minuscules ; aucun nft.
 #   c2-emule-retirer ID    autorisation c2-emule-ID.json retirée (commande consommée par le puits) ; idempotent.
+#   catalogue-tirer ID HOTE PORT NOM  charge déjà relayée par le banc (même hôte, port, nom et taille, #4655) copiée
+#                          dans passages/ID/catalogue/NOM (par descripteurs, au propriétaire du passage) ; audité
+#                          (devicelab_catalogue, sha256). Le puits la sert si le serveur de distribution est tombé.
 #   (c2-desarmer et c2-purger retirent aussi c2-canal-*.json et c2-emule-*.json.)
 # L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
 # NOM = devlab-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_DEVICELAB_ESSAI=<racine>, refusé sous root.
@@ -85,7 +88,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -125,6 +128,10 @@ c2_repertoire() {
   fi
   [ ! -L "$C2AUT" ] && [ -d "$C2AUT" ] && [ "$(stat -c %u "$C2AUT")" = "$PROPRIO" ] || refus "$1" c2_repertoire
 }
+# Charge du catalogue (#4655) : hôte = IPv4 littérale ou nom DNS simple, port 1-65535, nom = motif du puits.
+hote_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?'; }
+port_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[1-9][0-9]{0,4}' && [ "$1" -le 65535 ]; }
+charge_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[A-Za-z0-9][A-Za-z0-9._-]{0,63}' && case "$1" in *..*) return 1 ;; esac; }
 veth_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
@@ -357,6 +364,77 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     [ -f "$f" ] && [ ! -L "$f" ] || refus - scenario_absent
     rm -f -- "$f" || refus - scenario_retrait_echec
     journal devicelab_c2_scenario_retire - "$1/$2"  # motifs fermés validés ci-dessus : ni guillemet ni barre oblique inverse
+    ;;
+  catalogue-tirer)
+    # Charge déjà relayée par le banc (#4655) → passages/ID/catalogue/NOM : le puits la sert si le serveur de
+    # distribution est tombé. Prise SEULEMENT d'un passage du banc dont flux.jsonl porte un GET relayé de HOTE/…/NOM
+    # sur PORT, de la même taille ; fichier régulier, sans lien, 20 Mo au plus. Audité avec le sha256.
+    [ $# -eq 4 ] && id_ok "$1" && hote_ok "$2" && port_ok "$3" && charge_ok "$4" || usage
+    D=$PASSAGES/$1
+    [ -d "$D" ] && [ ! -L "$D" ] && [ ! -L "$PASSAGES" ] || refus "$1" passage_absent
+    BANC=$R/var/lib/secubox-sas-banc/passages
+    sha=$(python3 -I - "$BANC" "$D" "$2" "$3" "$4" "${SECUBOX_DEVICELAB_ESSAI:+essai}" <<'PY'
+import hashlib, json, os, stat, sys
+banc, dest, hote, port, nom, essai = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], sys.argv[6]
+MAX = 20 << 20
+try:
+    ids = sorted((n for n in os.listdir(banc) if len(n) == 23), reverse=True)[:400]
+except OSError:
+    sys.exit(1)
+for n in ids:
+    try:
+        lignes = open(os.path.join(banc, n, "flux.jsonl"), "rb").read(8 << 20).decode("utf-8", "replace").splitlines()
+    except OSError:
+        continue
+    tailles = set()
+    for l in lignes:
+        try:
+            x = json.loads(l)
+        except ValueError:
+            continue
+        d = x.get("dest") if isinstance(x, dict) else None
+        if isinstance(d, str) and x.get("verdict") == "relaye" and x.get("port") == port and type(x.get("octets")) is int \
+                and d.split("/", 1)[0] == hote and d.rsplit("/", 1)[-1] == nom and "/" in d:
+            tailles.add(x["octets"])
+    if not tailles:
+        continue
+    try:
+        fd = os.open(os.path.join(banc, n, "catalogue", nom), os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        continue
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size not in tailles or st.st_size > MAX:
+            continue
+        b = f.read(MAX + 1)
+    # Le dossier du passage est écrit par secubox-devicelab : tout par descripteurs, jamais un lien suivi.
+    dfd = os.open(dest, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.mkdir("catalogue", 0o750, dir_fd=dfd)
+    except FileExistsError:
+        pass
+    cfd = os.open("catalogue", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dfd)
+    proprio = os.fstat(dfd)
+    tmp = "." + nom + ".tmp"
+    try:
+        os.unlink(tmp, dir_fd=cfd)
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=cfd)
+    with os.fdopen(fd, "wb") as f:
+        f.write(b)
+        if not essai:
+            os.fchown(f.fileno(), proprio.st_uid, proprio.st_gid)
+    if not essai:
+        os.fchown(cfd, proprio.st_uid, proprio.st_gid)
+    os.replace(tmp, nom, src_dir_fd=cfd, dst_dir_fd=cfd)
+    print(hashlib.sha256(b).hexdigest())
+    sys.exit(0)
+sys.exit(1)
+PY
+) || refus "$1" catalogue_absent
+    journal devicelab_catalogue "$1" "$sha"
+    echo "$sha"
     ;;
   audit)
     [ $# -eq 3 ] || usage

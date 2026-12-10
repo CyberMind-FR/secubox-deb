@@ -1,3 +1,12 @@
+secubox-devicelab (0.5.2-1~trixie1) trixie; urgency=medium
+
+  * Catalogue du passage (#4655) : verbe root catalogue-tirer ID HOTE PORT NOM, qui copie la charge déjà
+    relayée par le banc (même hôte, port, nom et taille ; par descripteurs, jamais un lien), audité
+    devicelab_catalogue avec le sha256 ; le passage tire les URL des commandes de la session (5 au plus)
+    avant le clone. Serveur de distribution tombé : le puits sert cette copie, rien ne sort.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:17:57 +0100
+
 secubox-devicelab (0.5.1-1~trixie1) trixie; urgency=medium
 
   * Relais des charges comme le banc (#4655) : le puits DeviceLab peut aller chercher le binaire demandé par
