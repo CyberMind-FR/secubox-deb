@@ -60,6 +60,7 @@ type Ligne struct {
 type Puits struct {
 	Adresse string // seule adresse d'écoute ; jamais non spécifiée
 	Ports   Ports
+	rangC2  rangC2                        // rang de la connexion C2 du passage (script.go), jamais copié
 	CanalC2 int                           // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
 	Log     func(format string, a ...any) // diagnostic (défaut : log.Printf)
 	Etat    string                        // /var/lib/secubox-sas-banc

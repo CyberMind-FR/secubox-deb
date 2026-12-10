@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,7 +35,32 @@ const (
 	ReponseScript      = "script"
 	ScenarioOctetsMax  = 1 << 20 // taille du fichier lu
 	ScenarioSegmentMax = 4096    // segments gardés
+	ScenarioConnexMax  = 64      // entrées connexions[] acceptées
 )
+
+// rangsScenario : rang de la connexion C2 dans le passage en cours (compteur du puits, remis à zéro à son démarrage
+// et à chaque changement de passage). La k-ième connexion rejoue connexions[k] ; au-delà, la dernière.
+type rangC2 struct {
+	mu sync.Mutex
+	id string
+	n  int
+}
+
+func (p *Puits) rangScenario() int {
+	r := &p.rangC2
+	id := p.Passage()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.id != id {
+		r.id, r.n = id, 0
+	}
+	r.n++
+	return r.n - 1
+}
+
+type connexScript struct {
+	Segments []segScript `json:"segments"`
+}
 
 type segScript struct {
 	Sens    string `json:"sens"`
@@ -48,6 +74,8 @@ type scenario struct {
 	Format    string      `json:"format"`
 	Incomplet bool        `json:"incomplet,omitempty"`
 	Segments  []segScript `json:"segments"`
+	// Connexions : un jeu de segments par connexion C2 capturée (avant/après redémarrage) ; Segments = la première.
+	Connexions []connexScript `json:"connexions,omitempty"`
 
 	// état du rejeu d'UNE connexion (jamais partagé)
 	pos      int
@@ -83,15 +111,28 @@ func (p *Puits) chargerScenario(rel string) *scenario {
 		return nil
 	}
 	var sc scenario
-	if json.Unmarshal(b, &sc) != nil || sc.Format != FormatScenario || len(sc.Segments) > ScenarioSegmentMax {
+	if json.Unmarshal(b, &sc) != nil || sc.Format != FormatScenario || len(sc.Connexions) > ScenarioConnexMax {
 		return nil
 	}
-	for i, s := range sc.Segments {
-		if raison := s.invalide(); raison != "" {
-			p.journalPuits("puits : scénario %q refusé (segment %d : %s), repli sur « rien »", rel, i, raison)
+	jeux := [][]segScript{sc.Segments}
+	for _, c := range sc.Connexions {
+		jeux = append(jeux, c.Segments)
+	}
+	for j, jeu := range jeux { // toutes les entrées validées, même celles qui ne seront pas rejouées
+		if len(jeu) > ScenarioSegmentMax {
 			return nil
 		}
+		for i, s := range jeu {
+			if raison := s.invalide(); raison != "" {
+				p.journalPuits("puits : scénario %q refusé (jeu %d, segment %d : %s), repli sur « rien »", rel, j, i, raison)
+				return nil
+			}
+		}
 	}
+	if n := len(sc.Connexions); n > 0 {
+		sc.Segments = sc.Connexions[min(p.rangScenario(), n-1)].Segments
+	}
+	sc.Connexions = nil
 	sc.ref = time.Now()
 	sc.derniere = sc.ref
 	sc.programmer()

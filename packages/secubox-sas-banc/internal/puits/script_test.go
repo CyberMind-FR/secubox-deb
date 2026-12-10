@@ -232,3 +232,66 @@ func TestScriptReponsesConsecutivesRespectentChacuneLeurDelai(t *testing.T) {
 		t.Fatalf("B %q à %v", g, time.Since(t0))
 	}
 }
+
+// premierBas : octets du premier ⬇️ du jeu choisi au chargement.
+func premierBas(sc *scenario) string {
+	for _, g := range sc.Segments {
+		if g.Sens == SensBas {
+			return string(g.Donnees)
+		}
+	}
+	return ""
+}
+
+func TestScriptConnexionsParRang(t *testing.T) {
+	b := bancCanal(t, "p-rang", `{"reponse":"script","script":"scenarios/m/r.json"}`, nil)
+	jeu := func(x string) []segScript {
+		return []segScript{{Sens: SensHaut, Repere: "prefixe", Donnees: []byte("HELO")}, {Sens: SensBas, Donnees: []byte(x)}}
+	}
+	x, _ := json.Marshal(scenario{Format: FormatScenario, Segments: jeu("A"),
+		Connexions: []connexScript{{jeu("A")}, {jeu("B")}, {jeu("C")}}})
+	os.MkdirAll(filepath.Join(b.p.Etat, "scenarios/m"), 0o755)
+	if err := os.WriteFile(filepath.Join(b.p.Etat, "scenarios/m/r.json"), x, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	for k, attendu := range []string{"A", "B", "C", "C", "C"} { // k = 0, 1, … puis au-delà : la dernière
+		sc := b.p.chargerScenario("scenarios/m/r.json")
+		if sc == nil || premierBas(sc) != attendu {
+			t.Fatalf("connexion %d : %v", k, sc)
+		}
+	}
+	// entrée invalide dans connexions[] (même non rejouée) : tout le scénario refusé.
+	x, _ = json.Marshal(scenario{Format: FormatScenario, Segments: jeu("A"),
+		Connexions: []connexScript{{jeu("A")}, {[]segScript{{Sens: SensHaut, Repere: "prefixe"}}}}})
+	os.WriteFile(filepath.Join(b.p.Etat, "scenarios/m/inv.json"), x, 0o640)
+	if b.p.chargerScenario("scenarios/m/inv.json") != nil {
+		t.Fatal("connexion invalide acceptée")
+	}
+}
+
+// Sans connexions[] : segments rejoués à chaque connexion (comportement d'avant).
+func TestScriptSansConnexionsRejoueSegments(t *testing.T) {
+	b := bancCanal(t, "p-seul", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", segsDeBase(), false)
+	a, c := b.p.chargerScenario("scenarios/m/e.json"), b.p.chargerScenario("scenarios/m/e.json")
+	if a == nil || c == nil || premierBas(a) != premierBas(c) || premierBas(a) == "" {
+		t.Fatal("segments non rejoués à l'identique")
+	}
+}
+
+// Fixture produite par devicelab.scenario.construire (test_fixture_go_a_jour) : le VRAI chargeur l'accepte.
+func TestScriptFixturePython(t *testing.T) {
+	b := bancCanal(t, "p-fix", `{"reponse":"script","script":"scenarios/m/py.json"}`, nil)
+	x, err := os.ReadFile("testdata/scenario-python.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Join(b.p.Etat, "scenarios/m"), 0o755)
+	os.WriteFile(filepath.Join(b.p.Etat, "scenarios/m/py.json"), x, 0o640)
+	for k, attendu := range []string{"WELCOME\n", "B2\n", "C3\n", "C3\n"} {
+		sc := b.p.chargerScenario("scenarios/m/py.json")
+		if sc == nil || premierBas(sc) != attendu || len(sc.Segments) == 0 {
+			t.Fatalf("connexion %d : %v", k, sc)
+		}
+	}
+}

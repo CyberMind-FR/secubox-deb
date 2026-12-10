@@ -9,6 +9,7 @@ import os
 import stat
 
 import pytest
+from pathlib import Path
 
 from devicelab import scenario
 
@@ -93,7 +94,7 @@ def test_reperes_amont_par_prefixe_pas_egalite(tmp_path):
 
 @pytest.mark.parametrize("msg,attendu", [
     (b"GET /a HTTP/1.1\r\nHost: x\r\n", b"GET /a HTTP/1.1\r"),  # 16 premiers octets
-    (b"id=deadbeefcafe;x", b"id="),
+    (b"id=deadbeefcafe;x", b""),  # « id= » < 4 octets
     (b"tok aZ93kQ7pLm2x end", b"tok "),
     (b"PING\n", b"PING\n"),
 ])
@@ -197,3 +198,72 @@ def test_charger_revalide(tmp_path):
     os.symlink(f, tmp_path / "l.json")
     with pytest.raises(scenario.ScenarioRefuse):
         scenario.charger(tmp_path / "l.json")
+
+
+# --- Fix round 1 (#4650) ---
+def test_120_connexions_scenario_produit_incomplet(tmp_path):
+    p = tmp_path / "P"
+    for i in range(120):
+        _echange(p, f"{i + 1}-10.66.0.2_4444.echange.json",
+                 [_seg(0, "recu", b"HELLO\n"), _seg(5, "envoye", b"y" * 400 + str(i).encode(), "relais")])
+    sc = _valide_comme_go(scenario.construire(p, "m", "e", DEST, racine=tmp_path))
+    assert sc["incomplet"] is True and len(sc["connexions"]) == scenario.CONNEXIONS_MAX
+    assert sc["connexions_omises"] == scenario.ECHANGES_MAX - scenario.CONNEXIONS_MAX
+    assert sc["echanges_non_lus"] == 120 - scenario.ECHANGES_MAX
+
+
+def test_prefixe_trop_court_repere_longueur():
+    assert scenario.prefixe_stable(b"{1234567,") == b""
+    assert scenario.prefixe_stable(b"GET 12345") == b"GET "  # « GET  » = 4 octets : gardé
+    assert scenario.prefixe_stable(b"GET /12345") == b"GET /"
+
+
+def test_mode_et_groupe_independants_du_umask(tmp_path):
+    import grp
+    p = tmp_path / "P"
+    _dialogue(p)
+    ancien = os.umask(0o077)
+    try:
+        out = scenario.construire(p, "m", "e", DEST, racine=tmp_path)
+    finally:
+        os.umask(ancien)
+    assert stat.S_IMODE(out.stat().st_mode) == 0o640
+    assert stat.S_IMODE(out.parent.stat().st_mode) == 0o750
+    assert stat.S_IMODE(out.parent.parent.stat().st_mode) == 0o750
+    try:
+        gid = grp.getgrnam(scenario.GROUPE).gr_gid
+    except KeyError:
+        return
+    assert out.stat().st_gid == gid
+
+
+FIXTURE = (Path(__file__).resolve().parents[2] / "secubox-sas-banc" / "internal" / "puits" / "testdata"
+           / "scenario-python.json")
+
+
+def _fixture(racine):
+    p = racine / "passages" / "P-fixture"
+    _dialogue(p)
+    _echange(p, "2-10.66.0.2_4444.echange.json", [_seg(0, "recu", b"AGAIN 99999\n"), _seg(3, "envoye", b"B2\n", "relais")])
+    _echange(p, "3-10.66.0.2_4444.echange.json", [_seg(0, "recu", b"THIRD\n"), _seg(7, "envoye", b"C3\n", "relais")])
+    return scenario.construire(p, "m", "e", DEST, racine=racine)
+
+
+def test_fixture_go_a_jour(tmp_path):
+    """Le chargeur Go réel lit testdata/scenario-python.json (TestScriptFixturePython) : ce fichier doit rester ce
+    que construire() produit. Régénérer : DEVICELAB_REGENERER=1 pytest -k fixture_go."""
+    b = _fixture(tmp_path).read_bytes()
+    if os.environ.get("DEVICELAB_REGENERER"):
+        FIXTURE.write_bytes(b)
+    assert FIXTURE.read_bytes() == b
+
+
+def test_un_mio_applique_a_l_ecrit(tmp_path):
+    p = tmp_path / "P"
+    segs = [_seg(0, "recu", b"HELLO\n")] + [_seg(i, "envoye", bytes([65 + i % 26]) * 512, "relais") for i in range(1500)]
+    _echange(p, "1-10.66.0.2_4444.echange.json", segs)
+    _echange(p, "2-10.66.0.2_4444.echange.json", segs)
+    out = scenario.construire(p, "m", "e", DEST, racine=tmp_path)
+    sc = _valide_comme_go(out)
+    assert out.stat().st_size <= 1 << 20 and sc["incomplet"] is True
+    assert len(sc["connexions"]) == 1 and 0 < len(sc["segments"]) < 1501

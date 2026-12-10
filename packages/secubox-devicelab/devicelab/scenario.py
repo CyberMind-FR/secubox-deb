@@ -24,6 +24,7 @@ de `secubox-sas-banc`. Cible : `<racine>/scenarios/<modele>/<empreinte>.json`, f
 from __future__ import annotations
 
 import base64
+import grp
 import json
 import os
 import re
@@ -34,6 +35,10 @@ FORMAT = "secubox-devicelab/c2-scenario/1"
 OCTETS_MAX = 1 << 20  # ScenarioOctetsMax (script.go)
 SEGMENTS_MAX = 4096  # ScenarioSegmentMax (script.go)
 PREFIXE_MAX = 16
+PREFIXE_MIN = 4  # en deçà, un repère ne discrimine rien ({, \x00, G) ⇒ repère longueur
+CONNEXIONS_MAX = 16  # connexions gardées dans connexions[] (au-delà : incomplet, connexions_omises)
+ECHANGES_MAX = 64  # .echange.json lus au plus, dans l'ordre (au-delà : incomplet, echanges_non_lus)
+GROUPE = "secubox-devicelab"  # API (construire) et puits tournent sous secubox-devicelab
 RACINE = Path("/data/devicelab")
 _CANAL_MAX = 16 << 20  # canal.txt : 1 Mio par sens, échappé jusqu'à ×4
 _ECHANGE_MAX = 4 << 20
@@ -63,6 +68,7 @@ def prefixe_stable(msg: bytes) -> bytes:
     le message (une suite commencée avant l'octet 16 coupe aussi) : 4 chiffres ou plus ; 8 hexadécimaux ou plus ;
     8 alphanumériques ou plus mêlant lettres et chiffres (identifiant aléatoire) ; 4 octets non imprimables ou plus
     dont au moins 4 valeurs distinctes (binaire d'allure aléatoire ; un en-tête binaire répétitif reste un repère).
+    Moins de 4 octets restants : pas de préfixe (il correspondrait à presque tout).
     """
     coupe = min(len(msg), PREFIXE_MAX)
     for rx in _VARIABLES:
@@ -75,7 +81,7 @@ def prefixe_stable(msg: bytes) -> bytes:
         if len(set(m.group())) >= 4:
             coupe = m.start()
             break
-    return msg[:coupe]
+    return msg[:coupe] if coupe >= PREFIXE_MIN else b""
 
 
 # --- lecture des sources ------------------------------------------------------------------------------------------
@@ -254,24 +260,31 @@ def construire(passage: Path, modele: str, empreinte: str, dest: str, racine: Pa
         try:
             noms = sorted((n for n in os.listdir(c2fd) if _ECHANGE.match(n)),
                           key=lambda n: (int(_ECHANGE.match(n).group(1)), n))
-            connexions = [c for c in (_connexion(c2fd, n) for n in noms) if c]
+            non_lus = max(len(noms) - ECHANGES_MAX, 0)
+            connexions = []
+            for n in noms[:ECHANGES_MAX]:
+                c = _connexion(c2fd, n)
+                if c:
+                    connexions.append(c)
         finally:
             os.close(c2fd)
     finally:
         os.close(pfd)
     if not connexions:
         raise ScenarioRefuse("aucun dialogue C2 relayé (origine relais) à rejouer")
+    omises = max(len(connexions) - CONNEXIONS_MAX, 0)
+    connexions = connexions[:CONNEXIONS_MAX]
     sc = {"format": FORMAT, "modele": modele, "empreinte": empreinte, "destination": dest,
-          "passage": passage.name, "incomplet": any(c["incomplet"] for c in connexions),
+          "passage": passage.name, "incomplet": bool(omises or non_lus) or any(c["incomplet"] for c in connexions),
+          "connexions_omises": omises, "echanges_non_lus": non_lus,
           "segments": connexions[0]["segments"], "connexions": connexions}
+    b = _borner(sc)
     valider(sc)
-    b = json.dumps(sc, ensure_ascii=False, separators=(",", ":")).encode()
-    if len(b) > OCTETS_MAX:
-        raise ScenarioRefuse("scénario > 1 Mio")
     rep = Path(racine) / "scenarios" / modele
     for d in (rep.parent, rep):
         try:
             os.mkdir(d, 0o750)
+            os.chmod(d, 0o750)  # explicite : le umask n'y est pour rien
         except FileExistsError:
             pass
         if not stat.S_ISDIR(os.lstat(d).st_mode):
@@ -279,6 +292,10 @@ def construire(passage: Path, modele: str, empreinte: str, dest: str, racine: Pa
     cible = rep / f"{empreinte}.json"
     fd = os.open(cible, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
     try:
+        try:
+            os.fchown(fd, -1, grp.getgrnam(GROUPE).gr_gid)  # le puits (secubox-devicelab) lit par le groupe
+        except KeyError:  # groupe absent (poste de dev) : groupe hérité
+            pass
         os.fchmod(fd, 0o640)
         with os.fdopen(os.dup(fd), "wb") as f:
             f.write(b)
@@ -290,6 +307,35 @@ def construire(passage: Path, modele: str, empreinte: str, dest: str, racine: Pa
     finally:
         os.close(fd)
     return cible
+
+
+def _dump(sc) -> bytes:
+    return json.dumps(sc, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def _borner(sc: dict) -> bytes:
+    """1 Mio appliqué à ce qui est ÉCRIT : connexions retirées par la fin, puis segments de la première coupés ;
+    jamais de refus pour cause de nombre de connexions. Ce qui est retiré ⇒ incomplet."""
+    b = _dump(sc)
+    cx = sc["connexions"]
+    while len(b) > OCTETS_MAX and len(cx) > 1:
+        cx.pop()
+        sc["connexions_omises"] += 1
+        sc["incomplet"] = True
+        b = _dump(sc)
+    if len(b) > OCTETS_MAX:  # segments présents deux fois (segments = connexions[0])
+        segs, budget, garde = sc["segments"], (OCTETS_MAX - (len(b) - 2 * len(_dump(sc["segments"])))) // 2, 0
+        for g in segs:
+            budget -= len(_dump(g)) + 1
+            if budget < 0:
+                break
+            garde += 1
+        del segs[garde:]
+        sc["incomplet"] = cx[0]["incomplet"] = True
+        b = _dump(sc)
+    if len(b) > OCTETS_MAX or not sc["segments"]:
+        raise ScenarioRefuse("scénario impossible à borner à 1 Mio")
+    return b
 
 
 def charger(chemin: Path) -> dict:
