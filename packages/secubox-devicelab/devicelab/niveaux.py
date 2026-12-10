@@ -23,6 +23,18 @@ TECH_PERSISTANCE = {T_RC, T_CRON}
 assert TECH_PERSISTANCE <= set(TECHNIQUES_ROUGES)
 PORTS_LATERAUX = (22, 23, 2323, 445, 139, 3389)
 LATERAL_MIN_DESTINATIONS = 3
+# Seuils et choix (revue tâche 8, tour 1) :
+# - effacement : seul un unlink réussi compte (L2, T1070.004) ; « (refusé) » donne l'événement informatif
+#   « tentative_effacement » au niveau L1, jamais plus ;
+# - fichier caché : nom pointé ABSENT du relevé d'avant l'attaque (`fichiers_avant`, posé par passage.py) ; sans ce relevé
+#   (clé absente, persistance non évaluable) rien n'est affirmé ; historiques de shell ignorés ;
+# - technique de persistance : T1037.004 seulement pour un script d'init (/etc/init.d/, /etc/rc*, /etc/inittab),
+#   T1053.003 pour cron, sinon T1547 générique ; le niveau reste L4 ;
+# - C2 contacté sans charge exécutée : événement informatif « c2_contacte », L1 ;
+# - latéral : >= 3 destinations sur 22/23/2323/445/139/3389 (L2).
+HISTORIQUES = frozenset({".ash_history", ".sh_history", ".bash_history"})
+T_GENERIQUE = "T1547"
+_INIT = re.compile(r"^/etc/(init\.d/|rc[^/]*(/|$)|inittab$)")
 _CRON = re.compile(r"/(cron|crontab|crontabs|cron\.[a-z]+|spool/cron)(/|$)")
 _TELECHARGER = re.compile(r"\b(wget|curl|tftp|ftpget|ftp)\b")
 _DECOUVERTE = re.compile(r"\b(uname|ifconfig|ps|id|whoami|lscpu)\b|/proc/(cpuinfo|meminfo|version)")
@@ -54,6 +66,12 @@ def _executees(r: dict) -> list[dict]:
     return out
 
 
+def _technique_persistance(ch: str) -> str:
+    if _CRON.search(ch):
+        return T_CRON
+    return T_RC if _INIT.search(ch) else T_GENERIQUE
+
+
 def classer(rapport: dict) -> list[dict]:
     """Un événement par effet observé ; liste vide si rien n'est prouvé."""
     r = rapport if isinstance(rapport, dict) else {}
@@ -63,7 +81,7 @@ def classer(rapport: dict) -> list[dict]:
     for p in pers:
         ch = str(p.get("chemin") or "?")
         if p.get("persistance_prouvee") is True:
-            ev.append(_ev("L4", T_CRON if _CRON.search(ch) else T_RC, "persistance", f"persistance prouvée : {ch}"))
+            ev.append(_ev("L4", _technique_persistance(ch), "persistance", f"persistance prouvée : {ch}"))
         elif p.get("survit") is True:
             ev.append(_ev("L1", None, "depot", f"fichier survivant au redémarrage (exécution non prouvée) : {ch}"))
     executees = _executees(r)
@@ -71,6 +89,8 @@ def classer(rapport: dict) -> list[dict]:
     if c2 and executees:
         ports = sorted({f"{c.get('proto', '?')}/{c.get('port', '?')}" for c in c2})
         ev.append(_ev("L4", None, "c2", "C2 actif contacté par une charge exécutée : " + ", ".join(ports[:4])))
+    if c2 and not executees:
+        ev.append(_ev("L1", None, "c2_contacte", f"C2 contacté sans charge exécutée : {len(c2)} groupe(s)"))
     if r.get("ordre_attaque") is True:
         ev.append(_ev("L4", None, "c2", "ordre d'attaque reçu"))
     for s in executees:
@@ -80,10 +100,16 @@ def classer(rapport: dict) -> list[dict]:
         ev.append(_ev("L3", None, "acces", "identifiants par défaut acceptés"))
     for s in executees:
         for x in s.get("supprimes") or []:
-            ev.append(_ev("L2", "T1070.004", "evasion", f"effacement : {str(x).split(' (')[0]}"))
-    for f in _liste(r, "fichiers"):
+            x = str(x)
+            if x.endswith("(refusé)"):
+                ev.append(_ev("L1", None, "tentative_effacement", f"effacement refusé : {x.split(' (')[0]}"))
+            else:
+                ev.append(_ev("L2", "T1070.004", "evasion", f"effacement : {x.split(' (')[0]}"))
+    avant = r.get("fichiers_avant")
+    for f in (_liste(r, "fichiers") if evalue and isinstance(avant, list) else []):
         ch = str(f.get("chemin") or "")
-        if ch and basename(ch).startswith(".") and basename(ch) not in (".", ".."):
+        nom = basename(ch)
+        if ch and ch not in avant and nom.startswith(".") and nom not in (".", "..") and nom not in HISTORIQUES:
             ev.append(_ev("L2", "T1564.001", "evasion", f"fichier caché : {ch}"))
     for g in _liste(r, "contacts_groupes"):
         try:

@@ -72,7 +72,7 @@ def test_identifiants_par_defaut_L3():
 
 def test_L2_cache_efface_lateral():
     ex = [{"genre": "charge", "chemin": "/tmp/x", "appels": 1, "supprimes": ["/tmp/x"]}]
-    ev = niveaux.classer({"executions": ex, "fichiers": [{"chemin": "/tmp/.hid"}],
+    ev = niveaux.classer({"executions": ex, "fichiers": [{"chemin": "/tmp/.hid"}], "fichiers_avant": [],
                           "contacts_groupes": [{"proto": "tcp", "port": 23, "destinations": 40}]})
     techs = {e["technique"] for e in ev if e["niveau"] == "L2"}
     assert {"T1070.004", "T1564.001"} <= techs and any(e["niveau"] == "L2" and e["phase"] == "lateral" for e in ev)
@@ -100,3 +100,29 @@ def test_emojis_et_techniques_rouges():
     assert niveaux.EMOJIS == {"L4": "🟥", "L3": "🟧", "L2": "🟨", "L1": "🟦", "L0": "🟩"}
     from sas_banc.alerte import TECHNIQUES_ROUGES
     assert niveaux.TECH_PERSISTANCE <= set(TECHNIQUES_ROUGES)
+
+
+def test_effacement_refuse_jamais_L2():
+    ex = [{"genre": "charge", "chemin": "/tmp/x", "appels": 1, "supprimes": ["/etc/passwd (refusé)"]}]
+    ev = niveaux.classer({"executions": ex})
+    assert "L2" not in _niv(ev) and [e["phase"] for e in ev if e["niveau"] == "L1"] == ["tentative_effacement"]
+
+
+def test_fichier_cache_exige_creation_par_l_attaque():
+    f = [{"chemin": "/root/.ash_history"}, {"chemin": "/tmp/.vieux"}, {"chemin": "/tmp/.neuf"}]
+    ev = niveaux.classer({"fichiers": f, "fichiers_avant": ["/tmp/.vieux"]})
+    assert [e["preuve"] for e in ev if e["technique"] == "T1564.001"] == ["fichier caché : /tmp/.neuf"]
+    assert "L2" not in _niv(niveaux.classer({"fichiers": f}))  # relevé d'avant absent : rien d'affirmé
+    assert "L2" not in _niv(niveaux.classer({"fichiers": f, "fichiers_avant": [], "persistance_statut": "non_evaluable"}))
+
+
+def test_technique_persistance_selon_chemin():
+    def t(ch):
+        return [e["technique"] for e in niveaux.classer({"persistance": [{"chemin": ch, "persistance_prouvee": True}]})]
+    assert t("/etc/init.d/S99x") == ["T1037.004"] and t("/etc/inittab") == ["T1037.004"] and t("/etc/rc.local") == ["T1037.004"]
+    assert t("/usr/bin/bot") == ["T1547"] and t("/etc/crontabs/root") == ["T1053.003"]
+
+
+def test_c2_contacte_sans_charge_est_L1_informatif():
+    ev = niveaux.classer({"c2_groupes": [{"proto": "tcp", "port": 4444}]})
+    assert [(e["niveau"], e["phase"]) for e in ev] == [("L1", "c2_contacte")]

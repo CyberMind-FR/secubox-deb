@@ -332,6 +332,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
             rapport["persistance_raison"] = defaut[:64]
         else:
             rapport["persistance"] = _persistance(avant, haute, texte2 or None)
+            rapport["fichiers_avant"] = [f.get("chemin") for f in avant if isinstance(f, dict)][:2000]  # base de niveaux.py
             rapport["persistance_statut"] = "evaluee"
     except ErreurDevicelab as e:
         rapport["erreur"] = e.raison
