@@ -67,11 +67,16 @@ LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
 usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer" >&2; exit 2; }
-id_ok()   { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
-nom_ok()  { case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
+# Une seule ligne : grep -x valide ligne par ligne, une valeur à LF ou CR passerait (#4646). NL et CR contiennent le
+# caractère littéral ($(printf '\n') rendrait une chaîne vide) ; comparaison en case pur.
+NL=$(printf '\nx'); NL=${NL%x}
+CR=$(printf '\r')
+une_ligne() { case "$1" in *"$NL"*|*"$CR"*) return 1 ;; *) return 0 ;; esac; }
+id_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
+nom_ok()  { une_ligne "$1" || return 1; case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
 # Compte d'exécution : liste blanche stricte, « invite » par défaut (argument absent).
-compte_ok() { case "$1" in invite|racine) return 0 ;; *) return 1 ;; esac; }
-veth_ok() { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+compte_ok() { une_ligne "$1" || return 1; case "$1" in invite|racine) return 0 ;; *) return 1 ;; esac; }
+veth_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
 # Clone existant : répertoire réel (jamais un lien) sous $CL.
 clone_ok() {
   [ -d "$CL/$1" ] && [ ! -L "$CL/$1" ] && [ ! -L "$CL" ] || { echo "clone $1 absent" >&2; exit 1; }
@@ -282,7 +287,7 @@ case "$verbe" in
     [ $# -eq 3 ] || usage
     case "$1" in banc_refus|banc_passage|sas_banc_alerte) ;; *) usage ;; esac
     [ "$2" = - ] || id_ok "$2" || usage
-    printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+    une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     journal "$1" "$2" "$3"
     ;;
   relais-appliquer)
