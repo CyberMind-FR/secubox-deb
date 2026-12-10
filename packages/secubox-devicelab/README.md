@@ -88,7 +88,9 @@ déclarent, le plus grand `priorite` (0 à 100, 0 par défaut) gagne, et l'ordre
 modèle ne le déclare, la fonction rend `None` et le sas garde son comportement de leurre.
 
 `/etc/secubox/devicelab/exposition.toml` déclare les ports de capture (`[ports.<n>]` : `service`, `modele`, `direct`).
-Les ports 22, 23 (sas telnet inchangé), 80 et 443 (HAProxy de gk2) sont refusés.
+Seuls les ports de la liste blanche IoT sont acceptés : 554 (RTSP) et 7547 (TR-069/CWMP). C'est `PORTS_FRONT_IOT`, miroir
+exact de la constante `PORTS_IOT` du sas, et un test épingle l'égalité. Le noyau exige aussi le port dans `$PORTS_IOT` :
+443, 25, 53, 22, 23 ne peuvent jamais être armés.
 
 **OBSERVATION** (`direct = false`, valeur livrée pour tout port, valeur par défaut si absente), c'est-à-dire :
 - aucune connexion vivante n'est transmise à un émulateur : la map `ports_devlab` du sas et le jeu
@@ -98,7 +100,10 @@ Les ports 22, 23 (sas telnet inchangé), 80 et 443 (HAProxy de gk2) sont refusé
 
 **Direct** : l'administrateur arme un port par un geste audité, port par port. Le geste pose un élément
 `port : ip . port` dans `ports_devlab` (table `inet secubox_sas_telnet`) et `ip . port` dans `entree_emulateurs`
-(table `inet secubox_devicelab`). Ce geste n'est **pas livré** dans cette version. Recharger l'une des tables vide les
+(table `inet secubox_devicelab`). Ce geste n'est **pas livré** dans cette version. Règle pour ce geste futur : avant d'écrire dans l'un
+ou l'autre jeu, il appelle `modeles.garde_front_meme_boite()`. Si `br-devlab` ou la table `inet secubox_devicelab`
+manque sur cette box, il refuse (ligne d'audit `devicelab_refus front_hors_boite`). Aucun code de cette version ne
+remplit ces jeux : la garde est livrée avec ses tests. Recharger l'une des tables vide les
 jeux, si bien qu'aucun armement ne survit à un rechargement.
 
 Passerelle d'entrée (`secubox-devicelab-entree.nft`, chargée par `secubox-devicelab-prep` après la table) : elle

@@ -85,7 +85,7 @@ def test_sas_redirection_devlab_additive_et_vide(tmp_path):
     t = (SAS / "nft/secubox-sas-telnet.nft").read_text()
     assert re.search(r"map ports_devlab \{\s*type inet_service : ipv4_addr \. inet_service\s*size 16\s*\}", t)
     regle = next(ligne for ligne in t.splitlines() if "@ports_devlab" in ligne and "dnat" in ligne)
-    assert "tcp dport != { 22, 23 } tcp dport @ports_devlab" in regle  # appartenance AVANT vus4/compteur
+    assert "tcp dport $PORTS_IOT tcp dport @ports_devlab" in regle  # appartenance AVANT vus4/compteur
     assert regle.index("@ports_devlab") < regle.index("add @vus4")
     assert "ip saddr != @bannis4" in regle
     f = tmp_path / "s.nft"
@@ -123,3 +123,77 @@ def test_exposition_direct_absent_vaut_observation(tmp_path):
     f = tmp_path / "e.toml"
     f.write_text('[ports.554]\nmodele = "camera-arm-openipc"\nservice = "rtsp"\n')
     assert modeles.charger_exposition(f, modeles.charger(PKG / "modeles.d"))[554].direct is False
+
+
+# --- Fix round 1 (revue I1, I2, M1, M4) ---
+
+def _ports_iot_nft():
+    t = (SAS / "nft/secubox-sas-telnet.nft").read_text()
+    m = re.search(r"^define PORTS_IOT = \{ ([0-9, ]+) \}$", t, re.M)
+    assert m, "constante PORTS_IOT absente du sas"
+    return {int(p) for p in m[1].split(",")}
+
+
+def test_liste_blanche_iot_identique_nft_et_python():
+    assert _ports_iot_nft() == set(modeles.PORTS_FRONT_IOT) == {554, 7547}
+
+
+def test_regle_exige_liste_blanche_et_map():
+    t = (SAS / "nft/secubox-sas-telnet.nft").read_text()
+    regle = next(ligne for ligne in t.splitlines() if "@ports_devlab" in ligne and "dnat" in ligne)
+    assert "tcp dport $PORTS_IOT tcp dport @ports_devlab" in regle
+    assert "!=" not in regle.split("fib daddr", 1)[1].split("dnat", 1)[0]  # plus de liste d'exclusion
+    assert regle.index("$PORTS_IOT") < regle.index("add @vus4")
+
+
+@pytest.mark.parametrize("port", [443, 25, 53, 80, 22, 23, 993, 8443])
+def test_port_hors_iot_jamais_arme(tmp_path, port):
+    assert port not in _ports_iot_nft()  # la règle nft ne peut pas le prendre
+    f = tmp_path / "e.toml"
+    f.write_text(f'[ports.{port}]\nmodele = "camera-arm-openipc"\nservice = "x"\n')
+    with pytest.raises(ValueError):
+        modeles.charger_exposition(f, modeles.charger(PKG / "modeles.d"))
+
+
+def test_regles_existantes_du_sas_inchangees():
+    """Additif prouvé : la 0.9.2 (e60b910ff) privée des seules lignes ajoutées est identique."""
+    if not shutil.which("git"):
+        pytest.skip("git absent")
+    r = subprocess.run(["git", "show", "e60b910ff:packages/secubox-sas-telnet/nft/secubox-sas-telnet.nft"],
+                       capture_output=True, text=True, cwd=SAS)
+    if r.returncode != 0:
+        pytest.skip("révision de référence introuvable")
+    neuf = (SAS / "nft/secubox-sas-telnet.nft").read_text().splitlines()
+    ancien = r.stdout.splitlines()
+    retire = [ligne for ligne in ancien if ligne not in neuf]
+    assert retire == []
+    ajoute = [ligne for ligne in neuf if ligne not in ancien]
+    assert all("devlab" in a or "PORTS_IOT" in a or "#" in a or a.strip() in ("}", "", "size 16", "type inet_service")
+               or a.strip().startswith(("type inet_service :", "elements = {", "map ", "set "))
+               for a in ajoute), ajoute
+
+
+def _executer(presents):
+    def f(argv):
+        return 0 if argv[0] in presents else 1
+    return f
+
+
+@pytest.mark.parametrize("presents,ok", [
+    ({"ip", "nft"}, True), ({"nft"}, False), ({"ip"}, False), (set(), False),
+])
+def test_garde_front_meme_boite(tmp_path, presents, ok):
+    audit = tmp_path / "audit.log"
+    assert modeles.garde_front_meme_boite(audit, executer=_executer(presents)) is ok
+    if ok:
+        assert not audit.exists()
+    else:
+        ligne = audit.read_text()
+        assert '"event":"devicelab_refus"' in ligne and '"raison":"front_hors_boite"' in ligne
+
+
+def test_garde_front_verifie_pont_et_table(tmp_path):
+    vus = []
+    modeles.garde_front_meme_boite(tmp_path / "a", executer=lambda a: vus.append(a) or 0)
+    assert ["ip", "link", "show", "dev", "br-devlab"] in vus
+    assert ["nft", "list", "table", "inet", "secubox_devicelab"] in vus

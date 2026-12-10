@@ -1,8 +1,8 @@
 secubox-sas-telnet (0.9.3-1~trixie1) trixie; urgency=medium
 
   * Front multi-service DeviceLab (ref #4650) : map ports_devlab (port → ip . port de l'émulateur), LIVRÉE
-    VIDE, et une règle ajoutée après les redirections existantes : WAN, IPv4 publique non bannie, port hors 22/23
-    présent dans la map. Map vide = aucun changement de comportement ; règles existantes inchangées.
+    VIDE, et une règle ajoutée après les redirections existantes : WAN, IPv4 publique non bannie, port dans la liste
+    blanche constante PORTS_IOT { 554, 7547 } ET présent dans la map. Map vide = aucun changement de comportement ; règles existantes inchangées.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 18:00:00 +0100
 

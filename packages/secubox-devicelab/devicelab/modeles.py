@@ -6,10 +6,15 @@
 """Modèles de victimes (TOML) : chargement et validation par liste blanche (ref #4637)."""
 from __future__ import annotations
 
+import json
+import os
 import re
+import subprocess
+import time
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+from typing import Callable
 
 TYPES = ("camera", "routeur", "nas", "box", "tv")
 SOCLES = ("lxc-firmware", "kvm", "imite")
@@ -22,8 +27,12 @@ MEMOIRE_PLAFOND_MO = 1024  # 1 Go par victime (gk6 : 8 Go dont 5 occupés, 3 vic
 DUREE_PLAFOND = 300  # aligné sur RuntimeMaxSec du clone
 PRIORITE_MAX = 100
 RE_SERVICE = re.compile(r"[a-z][a-z0-9-]{0,15}")
-# Front multi-service (#4650) : 22/23 gardent le comportement du sas telnet ; 80/443 sont ceux de HAProxy sur gk2.
-PORTS_RESERVES = frozenset({22, 23, 80, 443})
+# Front multi-service (#4650) : liste BLANCHE des ports IoT captables (RTSP, TR-069/CWMP). Miroir exact de la constante
+# `PORTS_IOT` de secubox-sas-telnet.nft (test d'égalité) ; tout autre port (22/23 du sas, 80/443 HAProxy,
+# 25, 53…) ne peut jamais être armé.
+PORTS_FRONT_IOT = frozenset({554, 7547})
+PONT_DEVLAB = "br-devlab"
+AUDIT = "/var/log/secubox/audit.log"
 
 
 @dataclass(frozen=True)
@@ -145,8 +154,8 @@ def charger_exposition(fichier: Path, modeles: dict) -> dict[int, PortExpose]:
         if not cle.isdigit() or not 1 <= int(cle) <= 65535 or not isinstance(e, dict):
             raise ValueError(f"port invalide : {cle!r}")
         port = int(cle)
-        if port in PORTS_RESERVES:
-            raise ValueError(f"port {port} réservé (sas telnet/ssh ou HAProxy)")
+        if port not in PORTS_FRONT_IOT:
+            raise ValueError(f"port {port} hors de la liste blanche IoT {sorted(PORTS_FRONT_IOT)}")
         service, nom, direct = e.get("service"), e.get("modele"), e.get("direct", False)
         if not isinstance(service, str) or not RE_SERVICE.fullmatch(service):
             raise ValueError(f"service invalide : {service!r}")
@@ -157,3 +166,24 @@ def charger_exposition(fichier: Path, modeles: dict) -> dict[int, PortExpose]:
             raise ValueError(f"modele {nom!r} absent ou ne déclarant pas le port {port}")
         out[port] = PortExpose(port=port, service=service, modele=nom, direct=direct)
     return out
+
+
+def _executer(argv: list[str]) -> int:
+    return subprocess.run(argv, capture_output=True, timeout=30,
+                          env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}).returncode
+
+
+def garde_front_meme_boite(audit: Path | str = AUDIT, executer: Callable[[list[str]], int] = _executer) -> bool:
+    """Préalable OBLIGATOIRE à tout remplissage de `ports_devlab` (sas) ou `entree_emulateurs` (DeviceLab) : le pont
+    br-devlab ET la table `inet secubox_devicelab` existent sur CETTE box (la DNAT du sas ne joint pas une autre
+    box). Sinon une ligne d'audit `devicelab_refus front_hors_boite` et False."""
+    pont = executer(["ip", "link", "show", "dev", PONT_DEVLAB]) == 0
+    table = executer(["nft", "list", "table", "inet", "secubox_devicelab"]) == 0
+    if pont and table:
+        return True
+    ev = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "devicelab", "event": "devicelab_refus",
+          "raison": "front_hors_boite", "pont": pont, "table": table}
+    os.makedirs(os.path.dirname(str(audit)) or ".", exist_ok=True)
+    with open(audit, "a") as f:
+        f.write(json.dumps(ev, ensure_ascii=False, separators=(",", ":")) + "\n")
+    return False
