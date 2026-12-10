@@ -22,10 +22,15 @@ from pathlib import Path
 
 from sas_banc.diff import TEXTE_MAX, TEXTES_MAX
 
+from .modeles import DUREE_PLAFOND
+
 CTL = "/usr/sbin/secubox-devicelabctl"
 MOTIF_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 MOTIF_NOM = re.compile(r"devlab-[0-9]{14}-[0-9a-f]{8}")
 MOTIF_VETH = re.compile(r"veth[A-Za-z0-9]{1,11}")
+# Durée de vie TOTALE d'une victime, depuis son premier démarrage. RuntimeMaxSec repart de zéro à chaque redémarrage de
+# l'unité : il ne borne qu'une exécution, ce plafond borne la somme des exécutions.
+DUREE_VIE_MAX = DUREE_PLAFOND
 MOTIF_MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")  # même motif que modele_ok du ctl
 
 
@@ -85,6 +90,11 @@ class Clone:
         self.c = chemins
         self.nom = nom
         self.textes_haute: list[dict] = []
+        self.debut: float | None = None  # time.monotonic() du PREMIER démarrage ; jamais remis à zéro
+
+    def restant(self) -> float:
+        """Secondes de vie restantes (DUREE_VIE_MAX avant le premier démarrage)."""
+        return DUREE_VIE_MAX if self.debut is None else DUREE_VIE_MAX - (time.monotonic() - self.debut)
 
     @property
     def delta(self) -> Path:
@@ -97,10 +107,7 @@ class Clone:
         if r.returncode != 0:
             raise ErreurDevicelab("clone_echec", r.stderr[-200:])
 
-    def demarrer(self, attente: float = 30) -> None:
-        r = ctl("demarrer", self.nom, delai=attente + 30)
-        if r.returncode != 0:
-            raise ErreurDevicelab("demarrage_echec", r.stderr[-200:])
+    def _attendre_running(self, attente: float) -> None:
         fin = time.monotonic() + attente
         while time.monotonic() < fin:
             s = ctl("etat", self.nom, delai=10)
@@ -108,6 +115,14 @@ class Clone:
                 return
             time.sleep(0.5)
         raise ErreurDevicelab("demarrage_echec", "clone non RUNNING")
+
+    def demarrer(self, attente: float = 30) -> None:
+        if self.debut is None:
+            self.debut = time.monotonic()
+        r = ctl("demarrer", self.nom, delai=attente + 30)
+        if r.returncode != 0:
+            raise ErreurDevicelab("demarrage_echec", r.stderr[-200:])
+        self._attendre_running(attente)
 
     def veth(self) -> str:
         v = ctl("veth", self.nom, delai=10).stdout.strip()
@@ -119,9 +134,17 @@ class Clone:
         ctl("arreter", self.nom, delai=40)
 
     def redemarrer(self, attente: float = 30) -> None:
-        """Arrêt puis démarrage : la couche haute (delta) est CONSERVÉE, la persistance reste observable."""
-        self.arreter()
-        self.demarrer(attente)
+        """Un seul verbe `redemarrer` (le ctl l'audite) ; la couche haute (delta) est CONSERVÉE. Refusé, victime
+        arrêtée, si la durée de vie totale (DUREE_VIE_MAX depuis le premier démarrage) est atteinte."""
+        if self.debut is None:
+            raise ErreurDevicelab("non_demarre")
+        if self.restant() <= 0:
+            self.arreter()
+            raise ErreurDevicelab("duree_max")
+        r = ctl("redemarrer", self.nom, delai=attente + 30)
+        if r.returncode != 0:
+            raise ErreurDevicelab("redemarrage_echec", r.stderr[-200:])
+        self._attendre_running(attente)
 
     def couche_haute(self) -> tuple[list[dict], str | None]:
         """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone).

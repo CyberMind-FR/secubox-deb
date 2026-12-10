@@ -56,14 +56,51 @@ def test_creer_echec_remonte(faux_ctl, chemins, monkeypatch):
     assert e.value.raison == "clone_echec"
 
 
-def test_redemarrer_conserve_le_delta(faux_ctl, chemins):
+def test_redemarrer_un_seul_verbe_et_conserve_le_delta(faux_ctl, chemins):
     c = clone.Clone(chemins, NOM)
     c.creer("camera-arm-openipc")
-    c.redemarrer()
-    assert ["arreter", NOM] in faux_ctl.verbes and ["demarrer", NOM] in faux_ctl.verbes
-    assert faux_ctl.verbes.index(["arreter", NOM]) < faux_ctl.verbes.index(["demarrer", NOM])
-    assert not any(v[0] == "detruire" for v in faux_ctl.verbes)
+    c.demarrer(attente=2)
+    n = len(faux_ctl.verbes)
+    c.redemarrer(attente=2)
+    envoyes = faux_ctl.verbes[n:]
+    assert [v for v in envoyes if v[0] != "etat"] == [["redemarrer", NOM]]
+    assert not any(v[0] in ("arreter", "demarrer", "detruire") for v in envoyes)
     assert (c.delta / "etc/trace").read_bytes() == b"ecrit-par-la-victime"
+
+
+def test_redemarrer_avant_demarrage_refuse(faux_ctl, chemins):
+    with pytest.raises(clone.ErreurDevicelab) as e:
+        clone.Clone(chemins, NOM).redemarrer()
+    assert e.value.raison == "non_demarre" and faux_ctl.verbes == []
+
+
+def test_duree_de_vie_totale_alignee_et_non_remise_a_zero(faux_ctl, chemins, monkeypatch):
+    assert clone.DUREE_VIE_MAX == modeles.DUREE_PLAFOND == 300
+    t = [1000.0]
+    monkeypatch.setattr(clone.time, "monotonic", lambda: t[0])
+    c = clone.Clone(chemins, NOM)
+    assert c.debut is None and c.restant() == 300
+    c.demarrer(attente=2)
+    assert c.debut == 1000.0
+    t[0] = 1200.0
+    c.redemarrer(attente=2)
+    assert c.debut == 1000.0 and c.restant() == 100  # le redémarrage ne remet rien à zéro
+    c.demarrer(attente=2)
+    assert c.debut == 1000.0
+    t[0] = 1300.0
+    n = len(faux_ctl.verbes)
+    with pytest.raises(clone.ErreurDevicelab) as e:
+        c.redemarrer(attente=2)
+    assert e.value.raison == "duree_max"
+    assert faux_ctl.verbes[n:] == [["arreter", NOM]]  # arrêtée, jamais redémarrée
+
+
+def test_demarrage_echoue_compte_dans_la_duree(faux_ctl, chemins, monkeypatch):
+    monkeypatch.setenv("FAUX_SUDO_ECHEC", "demarrer")
+    c = clone.Clone(chemins, NOM)
+    with pytest.raises(clone.ErreurDevicelab):
+        c.demarrer()
+    assert c.debut is not None
 
 
 def test_demarrer_attend_running(faux_ctl, chemins):
