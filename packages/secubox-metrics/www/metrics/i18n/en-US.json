@@ -352,5 +352,15 @@
   "vh.es.partiel": "partial reading · ",
   "vh.es.degradee": "last pass degraded, full reading kept · ",
   "vh.es.releve": "read at {h}",
-  "vh.es.leg": "Deterministic typing: human, bot (declared by its agent; the WAF’s DNS check is not logged), tool, scraper (WAF scraper category or a burst from the same fingerprint on the forge history), probe (flagged by the WAF or scan path). Closed windows; trend: ▲/▼ beyond 3 times the median of previous windows. Inbound bytes = response bytes. No address is kept or displayed."
+  "vh.es.leg": "Deterministic typing: human, bot (declared by its agent; the WAF’s DNS check is not logged), tool, scraper (WAF scraper category or a burst from the same fingerprint on the forge history), probe (flagged by the WAF or scan path). Closed windows; trend: ▲/▼ beyond 3 times the median of previous windows. Inbound bytes = response bytes. No address is kept or displayed.",
+  "vh.col.uniques.t": "Distinct humans (bots excluded): {u} · of which local network: {l}",
+  "vh.col.uniques": "{u} humans · {l} local",
+  "vh.l4": "L4 access (dnat redirections)",
+  "vh.l4.note": "new connections since last apply, sources over 24 h; no address",
+  "vh.l4.redir": "Redirection",
+  "vh.l4.ports": "Ports",
+  "vh.l4.cx": "Connections",
+  "vh.l4.src": "Distinct sources",
+  "vh.l4.loc": "of which local",
+  "vh.l4.aucun": "No measured dnat redirection (—)."
 }

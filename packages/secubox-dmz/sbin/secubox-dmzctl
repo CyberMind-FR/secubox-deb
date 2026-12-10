@@ -24,7 +24,7 @@ future page de suivi, #4482). Trois sortes :
 Garde publique : HAProxy refuse (403), depuis une source non privée ou depuis la passerelle, tout nom qui n'est pas
 un nom DMZ servi (hotes-dmz.lst, lu par haproxyctl generate). Administration et SSH ne sont jamais ouverts côté WAN.
 
-Verbes : verifier | appliquer | domaines | etat | retirer | releve | modifier <acteur> | revenir <acteur>
+Verbes : verifier | appliquer | domaines | etat | retirer | releve | sonder | modifier <acteur> | revenir <acteur>
 | reexaminer <acteur> <nom> (nom refusé remis candidat, examen lancé tout de suite, #4558).
 Chaque geste est écrit dans /var/log/secubox/audit.log. `releve` (lecture seule) et `modifier`/`revenir` (double tampon
 du réglage) servent la page de suivi (#4482), appelés par sudo depuis l'API secubox-dmz.
@@ -91,6 +91,10 @@ PRECEDENTS = _p("/var/lib/secubox-dmz/precedents")
 MAILLAGE_SERVICES = _p("/var/lib/secubox-dmz/services-maillage.json")
 OMBRE = _p("/var/lib/secubox-dmz/ombre.toml")
 JOURNAL_MENACES = _p("/var/log/secubox/waf/waf-threats.log")
+# Accès L4 des redirections dnat (#4642) : COMPTEURS seulement (aucune adresse), lus par secubox-metrics (non root).
+ACCES_L4 = _p("/var/cache/secubox-dmz/acces-l4.json")
+SOURCES_TIMEOUT_H = 24
+SOURCES_TAILLE = 65536
 ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 # Ports source d'une redirection par nom : jamais un port d'un autre service de la box (sas telnet 23, courrier et
 # leurres de messagerie, onion, ACME, WAF…), même si aucune redirection dnat ne le prend aujourd'hui (#4495).
@@ -563,14 +567,22 @@ def rendu_nft(reglage: dict, au_demarrage: bool, ports_noms: list[int] | tuple =
     # un paquet qui la porte. Posée au plus tôt (raw) pour toute source jamais bannie.
     L += ["\tchain marque {", "\t\ttype filter hook prerouting priority raw - 10; policy accept;",
           '\t\tip saddr @exclus4 meta mark set meta mark | 0x00100000 comment "dmz:jamais-bannis"', "\t}"]
+    # Accès L4 (#4642) : par redirection dnat, un compteur NOMMÉ des nouvelles connexions et l'ensemble des sources
+    # vues (24 h, borné). Observation seulement : la règle n'a aucun verdict.
+    for r in dnat:
+        L += [f"\tcounter acces_{r['id']} {{ }}",
+              f"\tset src_{r['id']} {{ type ipv4_addr; size {SOURCES_TAILLE}; flags dynamic,timeout; "
+              f"timeout {SOURCES_TIMEOUT_H}h; }}"]
     if dnat:
         # Priorité -150 : avant les leurres de messagerie d'authwatch (-120) et toute règle dstnat (-100) ; le premier
         # verdict NAT d'une connexion l'emporte. fib daddr type local : ce qui ne fait que transiter n'est pas pris.
         L += ["\tchain prerouting {", "\t\ttype nat hook prerouting priority -150; policy accept;"]
         for r in dnat:
             ports = ", ".join(str(p) for p in r["ports"])
-            L.append(f'\t\tiifname "{wan}" fib daddr type local meta nfproto ipv4 tcp dport {{ {ports} }} counter '
-                     f'dnat ip to {r["destination"]} comment "dmz:{r["id"]}"')
+            m = f'iifname "{wan}" fib daddr type local meta nfproto ipv4 tcp dport {{ {ports} }}'
+            L.append(f'\t\t{m} ct state new counter name "acces_{r["id"]}" update @src_{r["id"]} {{ ip saddr }} '
+                     f'comment "dmz:{r["id"]}:acces"')
+            L.append(f'\t\t{m} counter dnat ip to {r["destination"]} comment "dmz:{r["id"]}"')
         L.append("\t}")
         # L'amont répond par SA passerelle (le routeur) : sans masquage, la réponse contournerait la box et le NAT
         # du routeur la jetterait. Conséquence assumée : l'amont voit l'adresse de la box, pas celle du client.
@@ -1397,7 +1409,7 @@ def compteurs_nft() -> dict:
             if not regle or not regle.get("comment", "").startswith("dmz:"):
                 continue
             for ex in regle.get("expr", []):
-                if "counter" in ex:
+                if isinstance(ex, dict) and isinstance(ex.get("counter"), dict):
                     c = out.setdefault(regle["comment"], {"paquets": 0, "octets": 0})
                     c["paquets"] += ex["counter"].get("packets", 0)
                     c["octets"] += ex["counter"].get("bytes", 0)
@@ -1445,7 +1457,7 @@ def nft_detail() -> dict:
         if not regle or not str(regle.get("comment", "")).startswith("dmz:"):
             continue
         for ex in regle.get("expr", []):
-            if isinstance(ex, dict) and "counter" in ex:
+            if isinstance(ex, dict) and isinstance(ex.get("counter"), dict):
                 cle = f'{regle.get("chain", "")}|{regle["comment"]}'
                 c = regles.setdefault(cle, {"paquets": 0, "octets": 0})
                 c["paquets"] += ex["counter"].get("packets", 0)
@@ -1453,29 +1465,171 @@ def nft_detail() -> dict:
     return {"present": bool(objets), "regles": regles, "ensembles": ensembles}
 
 
-def joignable(ip: str, port: int, delai: float = 2.0) -> bool | None:
-    if R:
-        v = os.environ.get("SBX_DMZ_JOIGNABLE", "")
-        return None if not v else v == "1"
+def _prive(ip: str) -> bool:
     try:
-        with socket.create_connection((ip, port), timeout=delai):
-            return True
+        a = ipaddress.IPv4Address(ip)
+    except ValueError:
+        return False
+    return any(a in ipaddress.IPv4Network(n) for n in PRIVES)
+
+
+def acces_l4(reglage: dict | None) -> dict:
+    """Accès L4 des redirections dnat actives (#4642) : connexions nouvelles (compteur nommé), sources distinctes
+    vues sur 24 h, dont locales (privées). AUCUNE adresse dans la sortie. present=False si la table est illisible."""
+    sortie = lancer(["nft", "-j", "list", "table", "inet", TABLE], timeout=30, check=False).stdout or ""
+    try:
+        objets = json.loads(sortie).get("nftables", []) if sortie.strip() else []
+    except ValueError:
+        objets = []
+    compteurs, ensembles = {}, {}
+    for obj in objets:
+        if "counter" in obj and isinstance(obj["counter"], dict):
+            compteurs[obj["counter"].get("name", "")] = int(obj["counter"].get("packets", 0))
+        elif "set" in obj:
+            vals = []
+            for e in obj["set"].get("elem", []) or []:
+                v = e.get("elem", {}).get("val") if isinstance(e, dict) and isinstance(e.get("elem"), dict) else e
+                if isinstance(v, str):
+                    vals.append(v)
+            ensembles[obj["set"].get("name", "")] = vals
+    out = {}
+    for r in (reglage or {}).get("redirections", []):
+        if r["type"] != "dnat" or not r["actif"]:
+            continue
+        vals = ensembles.get(f"src_{r['id']}", [])
+        out[r["id"]] = {"connexions": compteurs.get(f"acces_{r['id']}", 0), "sources": len(vals),
+                        "sources_locales": sum(1 for v in vals if _prive(v)), "ports": list(r["ports"]),
+                        "description": r.get("description", ""), "fenetre_sources_h": SOURCES_TIMEOUT_H}
+    return {"present": bool(objets), "redirections": out}
+
+
+def ecrire_acces_l4() -> bool:
+    """Relevé root en cache pour secubox-metrics. Double tampon (#3011) : une passe dégradée (table illisible,
+    réglage invalide) n'écrase JAMAIS le relevé précédent."""
+    try:
+        reglage = charger_reglage()
+    except Erreur:
+        return False
+    if not reglage["actif"]:
+        return False
+    a = acces_l4(reglage)
+    if not a["present"]:
+        return False
+    ecrire_atomique(ACCES_L4, json.dumps({"ts": horodatage(), **a}, ensure_ascii=False, sort_keys=True) + "\n")
+    return True
+
+
+# Sondes de joignabilité (#4642, partie 4). Constat gk1 : une connexion TCP nue par port et par minute vers le
+# serveur de courrier d'un client y écrivait ~1450 « lost connection after CONNECT » par jour. Désormais : au plus
+# une sonde par destination toutes les SONDE_INTERVALLE_S (cache root, double tampon), et une sonde POLIE selon le
+# protocole connu (fin de session propre). Jamais d'authentification, jamais de commande au-delà de QUIT/LOGOUT.
+SONDES_CACHE = _p("/var/lib/secubox-dmz/sondes.json")
+SONDE_INTERVALLE_S = 600
+SONDE_DELAI_S = 3.0
+PROTO_PORT = {465: "tls", 993: "tls", 995: "tls", 25: "smtp", 587: "smtp", 143: "imap", 110: "pop3"}
+
+
+def _lire_ligne(f, maxi: int = 1024) -> str:
+    return f.readline(maxi).decode("latin-1", "replace")
+
+
+def sonde_polie(ip: str, port: int, proto: str | None = None, delai: float = SONDE_DELAI_S) -> bool:
+    """Vrai si la destination répond. tls : poignée de main complète puis close_notify (certificat non vérifié :
+    joignabilité seulement) ; smtp : bannière 220 puis QUIT ; imap : bannière puis LOGOUT ; pop3 : bannière puis
+    QUIT ; autre : connexion TCP simple. Connexion établie = joignable, même si la politesse échoue ensuite."""
+    import ssl  # noqa: PLC0415
+    proto = proto if proto is not None else PROTO_PORT.get(port, "tcp")
+    try:
+        brut = socket.create_connection((ip, port), timeout=delai)
     except OSError:
         return False
+    try:
+        brut.settimeout(delai)
+        if proto == "tls":
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            t = ctx.wrap_socket(brut, do_handshake_on_connect=True)
+            try:
+                brut = t.unwrap()       # close_notify envoyé (et attendu) avant la fermeture TCP
+            except (OSError, ValueError):
+                brut = t
+        elif proto in ("smtp", "imap", "pop3"):
+            f = brut.makefile("rb")
+            ligne = _lire_ligne(f)
+            if proto == "smtp":
+                while ligne[:4] == "220-":            # bannière sur plusieurs lignes
+                    ligne = _lire_ligne(f)
+                fin = b"QUIT\r\n"
+            elif proto == "imap":
+                fin = b"a1 LOGOUT\r\n"
+            else:
+                fin = b"QUIT\r\n"
+            if ligne:
+                brut.sendall(fin)
+                for _ in range(4):                     # réponse au QUIT/LOGOUT, puis fermeture
+                    r = _lire_ligne(f)
+                    if not r or proto != "imap" or r.startswith("a1 "):
+                        break
+            f.close()
+    except OSError:
+        pass
+    finally:
+        try:
+            brut.close()
+        except OSError:
+            pass
+    return True
 
 
-def sondes(reglage: dict) -> dict:
-    """Destination joignable (connexion TCP depuis la box, 2 s) pour chaque redirection active."""
-    out = {}
+def joignable(ip: str, port: int, delai: float = SONDE_DELAI_S) -> bool | None:
+    if R:
+        v = os.environ.get("SBX_DMZ_JOIGNABLE", "")
+        if not v or v == "reel":
+            return None if not v else sonde_polie(ip, port, delai=delai)
+        return v == "1"
+    return sonde_polie(ip, port, delai=delai)
+
+
+def sondes(reglage: dict, forcer: bool = False, maintenant: float | None = None) -> dict:
+    """Destination joignable pour chaque redirection active, lue dans le cache tant qu'elle a moins de
+    SONDE_INTERVALLE_S ; sonde seulement ce qui est périmé (ou tout, sur geste admin `sonder`)."""
+    t = time.time() if maintenant is None else maintenant
+    try:
+        cache = lire_json(SONDES_CACHE, {})
+    except Erreur:
+        cache = {}                              # cache abîmé : on resonde, il sera réécrit entier
+    if not isinstance(cache, dict):
+        cache = {}
+    neuf, change, out = {}, False, {}
     for r in reglage["redirections"]:
         if not r["actif"]:
             continue
-        if r["type"] == "dnat":
-            out[r["id"]] = {str(p): joignable(r["destination"], p) for p in r["ports"]}
-        else:
-            p = r["port_destination"]
-            out[r["id"]] = {str(p): joignable(r["destination"], p)}
+        ports = r["ports"] if r["type"] == "dnat" else [r["port_destination"]]
+        res = {}
+        for p in ports:
+            cle = f'{r["destination"]}:{p}'
+            e = cache.get(cle)
+            if (forcer or not isinstance(e, dict) or not isinstance(e.get("t"), (int, float))
+                    or t - e["t"] >= SONDE_INTERVALLE_S or t < e["t"]):
+                e = {"ok": joignable(r["destination"], p), "t": t}
+                change = True
+            neuf[cle] = e
+            res[str(p)] = e["ok"]
+        out[r["id"]] = res
+    if change or set(neuf) != set(cache):
+        try:
+            ecrire_atomique(SONDES_CACHE, json.dumps(neuf, sort_keys=True), mode=0o600)
+        except OSError as ex:
+            log(f"cache des sondes non écrit : {ex}")
     return out
+
+
+def cmd_sonder() -> int:
+    """Geste admin (root, ligne de commande) : sonde tout de suite, sans attendre l'intervalle."""
+    reglage = charger_reglage()
+    print(json.dumps(sondes(reglage, forcer=True) if reglage["actif"] else {}, sort_keys=True))
+    return 0
 
 
 def certificat_fin(nom: str) -> str | None:
@@ -1987,7 +2141,7 @@ def appliquer_jusqu_a_stable(appliquer, attente_s: float = 0.5) -> int:
 def main(argv: list[str]) -> int:
     verbe = argv[1] if len(argv) > 1 else ""
     verbes = {"verifier": cmd_verifier, "appliquer": cmd_appliquer, "domaines": cmd_domaines,
-              "etat": cmd_etat, "retirer": cmd_retirer, "releve": cmd_releve,
+              "etat": cmd_etat, "retirer": cmd_retirer, "releve": cmd_releve, "sonder": cmd_sonder,
               "modifier": lambda: cmd_modifier(argv), "revenir": lambda: cmd_revenir(argv),
               "reexaminer": lambda: cmd_reexaminer(argv)}
     if verbe not in verbes:
@@ -2004,7 +2158,14 @@ def main(argv: list[str]) -> int:
             return appliquer_jusqu_a_stable(verbes[verbe])
         with open(VERROU, "a+") as v:
             fcntl.flock(v, fcntl.LOCK_EX)
-            return verbes[verbe]()
+            rc = verbes[verbe]()
+            if verbe == "domaines":
+                # Minuteur de 5 min : relevé des accès L4 au passage (#4642), jamais bloquant.
+                try:
+                    ecrire_acces_l4()
+                except (OSError, subprocess.SubprocessError) as e:
+                    log(f"accès L4 non relevés : {e}")
+            return rc
     except Erreur as e:
         print(f"[{MODULE}] ERREUR : {e}", file=sys.stderr)
         if verbe != "verifier":

@@ -83,13 +83,30 @@ actif = true
 |---|---|
 | `verifier` | valide le réglage |
 | `appliquer` | pose nftables, routes sbxwaf, frontal HAProxy, garde publique ; inactif et jamais posé : ne fait rien |
-| `domaines` | noms reçus → certificat Let's Encrypt si leur DNS public pointe ici (minuteur 5 min) |
+| `domaines` | noms reçus → certificat Let's Encrypt si leur DNS public pointe ici (minuteur 5 min) ; écrit au passage le relevé des accès L4 (#4642) |
 | `etat` | état JSON |
 | `retirer` | retire tout (garde publique gardée, vide) |
 | `releve` | relevé LECTURE SEULE pour la page : compteurs et ensembles nftables, sondes TCP des destinations, certificats, journal des menaces (WAF, AuthWatch, 24 h, sans adresse de client), audit de la DMZ |
 | `modifier <acteur>` | geste JSON sur l'entrée standard : `ajouter` (`nom`/`http_port`/`dnat`, arrive coupée), `editer` (champs d'une redirection existante, #4597 : type, état et portée gardés ; audit `champs_avant`/`champs_apres`), `activer`, `couper`, `mode` ; double tampon (ombre, validation entière, copie dans `/var/lib/secubox-dmz/precedents/`, remplacement atomique), audité |
+| `sonder` | geste admin (root, ligne de commande) : sonde toutes les destinations tout de suite (#4642) |
 | `revenir <acteur>` | remet la dernière version gardée, auditée |
 | `reexaminer <acteur> <nom>` | nom refusé remis en candidat (sans attendre 6 h), audit `dmz_reexamen`, examen lancé (#4558) |
+
+## Accès L4 des redirections dnat (#4642)
+
+Pour chaque redirection `dnat` active, la table `inet secubox_dmz` porte, en **observation seulement** (aucun verdict) :
+un compteur nommé `acces_<id>` des nouvelles connexions (`ct state new`, avant la règle dnat) et un ensemble
+`src_<id>` des sources vues (expiration 24 h, 65 536 au plus). Les compteurs repartent de zéro à chaque `appliquer`
+(la table est recréée). Le minuteur de 5 min (`domaines`) écrit `/var/cache/secubox-dmz/acces-l4.json` (0644) :
+par redirection `connexions`, `sources`, `sources_locales` (RFC 1918, CGNAT), `ports`, `description` — **aucune
+adresse**. Table illisible : l'ancien relevé est gardé (double tampon). Lu par secubox-metrics (« accès L4 »).
+
+## Sondes de joignabilité (#4642)
+
+Le relevé ne sonde une destination qu'au plus toutes les 10 min (cache root `/var/lib/secubox-dmz/sondes.json`,
+0600, réécrit atomiquement) ; entre deux, il relit le cache. Sonde polie selon le port : 465/993/995 poignée de main
+TLS complète puis close_notify (certificat non vérifié, 3 s) ; 25/587 bannière 220 puis `QUIT` ; 143 bannière puis
+`LOGOUT` ; 110 bannière puis `QUIT` ; autres ports connexion TCP simple. Jamais d'authentification.
 
 ## Page et API
 

@@ -1,3 +1,15 @@
+secubox-dmz (0.5.0-1~trixie1) trixie; urgency=medium
+
+  * Accès L4 des redirections dnat (#4642) : compteur nommé acces_<id> des nouvelles connexions et ensemble
+    src_<id> des sources (24 h, borné à 65 536), en observation seulement. Relevé sans adresse écrit par le
+    minuteur de 5 min dans /var/cache/secubox-dmz/acces-l4.json (double tampon) pour secubox-metrics.
+    Relevés existants : compteurs nommés ignorés proprement.
+  * Sondes de joignabilité espacées et polies (#4642) : au plus une toutes les 10 min par destination (cache
+    root, double tampon) ; TLS complet + close_notify (465/993/995), bannière + QUIT (25/587/110), LOGOUT (143).
+    Verbe `sonder` (geste admin) pour forcer. Fin des « lost connection after CONNECT » à la minute chez l'amont.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:00:00 +0100
+
 secubox-dmz (0.4.4-1~trixie1) trixie; urgency=medium
 
   * Chemin facultatif dans la cible d'une redirection par nom (#4623) : « https://10.6.2.41:443/kforum/ ».

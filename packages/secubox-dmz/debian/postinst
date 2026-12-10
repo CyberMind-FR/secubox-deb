@@ -13,6 +13,8 @@ configure)
       adduser --system --ingroup secubox --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-dmz >/dev/null
     install -d -m 0750 -o root -g root /var/lib/secubox-dmz
+    # Accès L4 (#4642) : compteurs seulement, lus par secubox-metrics.
+    install -d -m 0755 -o root -g root /var/cache/secubox-dmz
     # Jamais de sudoers cassé laissé en place.
     if [ -f /etc/sudoers.d/secubox-dmz ]; then
         visudo -cf /etc/sudoers.d/secubox-dmz >/dev/null 2>&1 || {

@@ -1389,6 +1389,13 @@ async def entree_sortie(_=Depends(require_jwt)):
     return JSONResponse(content=entree_sortie_agg.rapport())
 
 
+@app.get("/api/v1/metrics/acces-l4")
+async def acces_l4(_=Depends(require_jwt)):
+    """Accès L4 des redirections dnat de la DMZ (#4642) : compteurs seuls, relevé root lu en cache (jamais nft)."""
+    from acces_l4 import lire  # noqa: PLC0415
+    return JSONResponse(content=await asyncio.to_thread(lire))
+
+
 @app.get("/api/v1/metrics/vhost-stats")
 async def vhost_stats(periode: str = "jour", grouper: bool = False,
                       _=Depends(require_jwt)):
