@@ -51,6 +51,8 @@ ATTENTE_SERVICES = 60.0   # s, bornée aussi par la vie restante du clone
 SONDE_DELAI = 1.0         # s par tentative de connexion
 VEILLE_PAS = 0.2          # s entre deux contrôles de l'échéance
 MAX_STRACE = 16 << 20
+OBSERVATION_APRES_REJEU = 60.0  # s (#4655) : la charge servie s'exécute et contacte, avant le redémarrage
+RESERVE_REDEMARRAGE = 120.0     # s de vie gardés pour le redémarrage et son observation
 OBSERVATION_REDEMARRAGE = 10.0  # s de trace hôte après le redémarrage (services relancés, persistance exécutée)
 # Capture vivante (#4650, mode 1) : SOCKS de Tor DÉDIÉ au relais C2 (seul port de boucle locale ouvert au puits par nft).
 PORT_TOR = 9059
@@ -619,6 +621,18 @@ def _tirer_catalogue(info: dict, ident: str) -> list[dict]:
     return res
 
 
+def _observer_charge(rapport: dict, clone, veille) -> None:
+    """Après le rejeu, si une charge du catalogue a été posée (#4655) : la laisser s'exécuter et contacter, sous la
+    vie restante du clone (réserve gardée pour le redémarrage). Sans charge : aucune attente (lot 1 inchangé)."""
+    if not rapport.get("catalogue"):
+        return
+    fin = time.monotonic() + max(0.0, min(OBSERVATION_APRES_REJEU, clone.restant() - RESERVE_REDEMARRAGE))
+    while time.monotonic() < fin:
+        veille.verifier()
+        time.sleep(min(1.0, max(0.0, fin - time.monotonic())))
+    rapport["observation_charge"] = True
+
+
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
                        ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None,
                        rejeu: dict | None = None, emule: dict | None = None) -> Path:
@@ -680,6 +694,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         rapport["scenario"] = rejeu_reseau.rejouer((clone.adresse, port), info,
                                                    max(1, min(duree, int(clone.restant()))), repere)
         veille.verifier()
+        _observer_charge(rapport, clone, veille)
         if emule:  # victime « enregistrée » (rejeu du scénario) : nous jouons le C2, une commande par geste
             _phase_emulee(c, ident, clone, veille, emule, rapport)
         if capture:  # close AVANT l'arrêt : le veth disparaît avec le clone

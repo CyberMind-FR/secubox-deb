@@ -1,3 +1,11 @@
+secubox-devicelab (0.5.3-1~trixie1) trixie; urgency=medium
+
+  * Observation de la charge (#4655) : quand une charge du catalogue a été posée, le passage garde le clone
+    vivant jusqu'à 60 s après le rejeu (réserve de 120 s pour le redémarrage), capture et trace actives,
+    pour que le binaire s'exécute et contacte ; sans charge, rien ne change.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:23:36 +0100
+
 secubox-devicelab (0.5.2-1~trixie1) trixie; urgency=medium
 
   * Catalogue du passage (#4655) : verbe root catalogue-tirer ID HOTE PORT NOM, qui copie la charge déjà
