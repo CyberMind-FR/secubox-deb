@@ -1,3 +1,11 @@
+secubox-sas-banc (0.14.1-1~trixie1) trixie; urgency=medium
+
+  * Relais Tor (#4634) : la sonde « est-ce bien Tor » attend l'échéance du relais (60 s) et lit jusqu'à la marque ;
+    constaté sur gk6 : juste après un reload, Tor répondait au-delà des 10 s de la sonde (refus_socks_pas_tor à tort,
+    rien n'était sorti). Tests : écritures du puits attendues avant le nettoyage.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 16:30:00 +0100
+
 secubox-sas-banc (0.14.0-1~trixie1) trixie; urgency=medium
 
   * Relais vers le vrai C2 par Tor seulement (#4634, niveau 2), désactivé par défaut ([c2.relais_tor]) : une

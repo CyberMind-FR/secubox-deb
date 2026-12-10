@@ -132,6 +132,7 @@ func TestRelaisTorDeuxSensEnregistre(t *testing.T) {
 	if r := dialoguer(t, b, "ENCORE\n"); r[0] != "ENCORE\n" {
 		t.Fatalf("second flux relayé : %q", r)
 	}
+	attendreLignes(t, b.p, "p-tor", 2)
 	if b.sorties.Load() != 0 {
 		t.Fatal("sortie hors Tor")
 	}
@@ -148,6 +149,7 @@ func TestRelaisTorAutreDestinationResteAuPuits(t *testing.T) {
 	if r := dialoguer(t, b, "root\n"); r[0] != "root\n" || appels.Load() != 0 {
 		t.Fatalf("autre destination : %q, %d appel(s) Tor", r, appels.Load())
 	}
+	attendreLignes(t, b.p, "p-autre", 1) // écriture finie avant le nettoyage du test
 }
 
 func TestRelaisTorIndisponibleJamaisEnClair(t *testing.T) {

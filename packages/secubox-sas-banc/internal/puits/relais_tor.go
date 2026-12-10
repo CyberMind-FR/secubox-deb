@@ -58,10 +58,24 @@ func estTor(ctx context.Context, s netip.AddrPort) (bool, error) {
 		return false, err
 	}
 	defer c.Close()
-	c.SetDeadline(time.Now().Add(10 * time.Second))
+	// Échéance du contexte (torDelai) : un Tor qui (ré)amorce répond tard (constaté sur gk6 : > 10 s après reload).
+	if dl, ok := ctx.Deadline(); ok {
+		c.SetDeadline(dl)
+	}
 	c.Write([]byte("GET / HTTP/1.0\r\n\r\n"))
-	b, _ := io.ReadAll(io.LimitReader(c, 4096))
-	return strings.Contains(string(b), "Tor is not an HTTP Proxy"), nil
+	var b []byte
+	buf := make([]byte, 512)
+	for len(b) < 4096 {
+		k, err := c.Read(buf)
+		b = append(b, buf[:k]...)
+		if strings.Contains(string(b), "Tor is not an HTTP Proxy") {
+			return true, nil
+		}
+		if err != nil {
+			break
+		}
+	}
+	return false, nil
 }
 
 // composerTor : CONNECT SOCKS5 (sans authentification, adresse IPv4) vers dest par le SOCKS local de Tor.
