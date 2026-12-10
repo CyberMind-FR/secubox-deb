@@ -88,6 +88,13 @@ if verbe == "executer":
     if fich == "s1" and os.environ.get("FAUX_SECONDE_RC"):
         sys.stderr.buffer.write(b"qemu: could not open\n")
         sys.exit(int(os.environ["FAUX_SECONDE_RC"]))
+    zt = os.environ.get("FAUX_CHARGE_ZIP")  # #4657 : charge relayée par le puits (zip AES déjà construit)
+    if zt and fich == "x":
+        pid = (racine / "run/secubox-sas-banc/passage").read_text().strip()
+        d = racine / "var/lib/secubox-sas-banc/passages" / pid / "charges"
+        d.mkdir(parents=True, exist_ok=True)
+        z = Path(zt)
+        (d / z.name).write_bytes(z.read_bytes())
     ann = os.environ.get("FAUX_ANNONCE")
     if ann and fich == "x":
         pid = (racine / "run/secubox-sas-banc/passage").read_text().strip()

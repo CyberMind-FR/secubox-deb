@@ -209,7 +209,10 @@ témoin complet, règle du pare-feu principal pour br-banc.
 - **Aperçus, PDF, alerte (0.10.0)** : `sas_banc/apercu.py` (pur) donne pour chaque fichier cité (persistance,
   déposés, relances, strace, c2, catalogue ; 16 au plus) 6 lignes de 120 caractères : début d'un texte, en-tête d'un
   ELF (classe, boutisme, arch, statique/dynamique, chaînes parlantes), 16 octets d'un autre binaire ; jamais exécuté,
-  1 Mo lu au plus → `rapport["apercus"]`. Score anti-analyse lu dans un `.bot_debug.log` relevé → `anti_analyse`.
+  1 Mo lu au plus → `rapport["apercus"]`. Depuis 0.18.0 (#4657), un script texte relayé et exécuté à la volée
+  (« wget -O- … | sh », install.sh : jamais écrit dans le clone, seulement `charges/<sha>.zip`) est déchiffré en
+  mémoire (`#!` ou UTF-8, 256 Kio et 8 charges au plus, jamais un ELF), gardé en entier dans `textes.zip` (zone
+  `charge`, chemin `charges/<sha>.zip`) et en aperçu de genre `charge_texte`. Score anti-analyse lu dans un `.bot_debug.log` relevé → `anti_analyse`.
   `sas_banc/rapport_pdf.py` (fpdf2, DejaVu) écrit `passages/<id>/rapport.pdf` après `rapport.json` (échec ⇒
   `pdf_erreur`, jamais d'échec du passage). `sas_banc/alerte.py` : rouge (persistance, T1036.005/T1053.003/T1037.004,
   C2 contacté par une charge exécutée), ambre (signature C2 inconnue, score anti-analyse > 0, nouvelle famille) ; une

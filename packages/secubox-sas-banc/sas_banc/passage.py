@@ -486,6 +486,38 @@ def _garder_textes(dossier: Path, textes: list[tuple[str, dict]]) -> list[dict]:
     return liste
 
 
+CHARGES_TEXTES_MAX = 8
+CHARGE_TEXTE_MAX = 256 << 10
+_RE_ZIP_CHARGE = re.compile(r"[0-9a-f]{64}\.zip")
+
+
+def charges_textes(dossier: Path) -> list[tuple[str, dict]]:
+    """Charges relayées (ou remises) qui sont des scripts texte (#4657) : un script exécuté à la volée (« wget -O- …
+    | sh », install.sh) n'est jamais écrit dans le clone, il n'existe que dans charges/<sha>.zip. Déchiffrées EN
+    MÉMOIRE (zip lu sans suivre de lien, borné), gardées si elles commencent par « #! » ou sont du texte UTF-8, 256 Kio
+    au plus chacune, CHARGES_TEXTES_MAX au plus ; jamais exécutées. Zone « charge », chemin charges/<sha>.zip."""
+    out: list[tuple[str, dict]] = []
+    try:
+        noms = sorted(n for n in os.listdir(dossier / "charges") if _RE_ZIP_CHARGE.fullmatch(n))[:200]
+    except OSError:
+        return out
+    for n in noms:
+        z = _lire_borne(dossier / "charges" / n, zipae.ZIP_MAX)
+        if not z:
+            continue
+        try:
+            entrees = zipae.lire_tout(z, maxi=1)
+        except (zipae.ZipInvalide, ValueError):
+            continue
+        b = entrees[0][1] if entrees else b""
+        if b and len(b) <= CHARGE_TEXTE_MAX and (b.startswith(b"#!") or ap._est_texte(b)) \
+                and not b.startswith(b"\x7fELF"):
+            out.append(("charge", {"chemin": f"charges/{n}", "contenu": b}))
+            if len(out) >= CHARGES_TEXTES_MAX:
+                break
+    return out
+
+
 def _garder_traces(dossier: Path, traces: dict) -> list[str]:
     """Traces qemu des charges lancées par binfmt, recopiées en traces/<pid>.txt (bornées comme strace.txt)."""
     noms = []
@@ -979,7 +1011,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         rapport["persistance"] = [f for f in haute if persistant(str(f.get("chemin") or ""))]
         hautes = [("rootfs", t) for t in getattr(clone, "textes_haute", [])]
         prio = [x for x in hautes if persistant(x[1]["chemin"])]
-        rapport["textes"] = _garder_textes(dossier, prio + [("tmpfs", t) for t in textes_tmp]
+        # #4657 : scripts texte relayés et exécutés à la volée (jamais écrits dans le clone), après la persistance.
+        rapport["textes"] = _garder_textes(dossier, prio + charges_textes(dossier) + [("tmpfs", t) for t in textes_tmp]
                                            + [x for x in hautes if x not in prio])
     except ErreurBanc as e:
         rapport["erreur"] = e.raison
@@ -1067,6 +1100,10 @@ def apercus(dossier: Path, rapport: dict, elfs: dict) -> list[dict]:
     for p in rapport.get("persistance") or []:
         ch = str(p.get("chemin") or "")
         cand.append((ch, par_entree.get(ch) or par_sha.get(str(p.get("sha256")))))
+    # #4657 : scripts texte relayés (zone « charge » de textes.zip), aperçu de genre charge_texte
+    charges_txt = {str(t.get("chemin")) for t in rapport.get("textes") or []
+                   if isinstance(t, dict) and t.get("zone") == "charge"}
+    cand += [(ch, par_entree.get(ch)) for ch in sorted(charges_txt)]
     cand += [(ch, b) for ch, b in par_entree.items()]
     cand += sorted(elfs.items())
     for r in rapport.get("relances") or []:
@@ -1088,7 +1125,10 @@ def apercus(dossier: Path, rapport: dict, elfs: dict) -> list[dict]:
         if b is None or ch in vus:
             continue
         vus.add(ch)
-        out.append(ap.apercu(ch, b))
+        a = ap.apercu(ch, b)
+        if ch in charges_txt:
+            a["genre"] = "charge_texte"
+        out.append(a)
         if len(out) >= APERCUS_MAX:
             break
     return out

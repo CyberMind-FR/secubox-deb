@@ -14,6 +14,9 @@ secubox-sas-banc (0.18.0-1~trixie1) trixie; urgency=medium
     des commandes : wget, curl, tftp, ftp, ftpget) ; HTTP/HTTPS/FTP/TFTP relayés seulement si (schéma, hôte, port,
     nom final sans requête) y figure, sinon catalogue, sinon réponse locale « puits »/hors_session. Liste absente
     ou invalide (lien, > 64 Kio, format) : rien relayé.
+  * Rapport (#4657, passage 20261210112356-c585a21f de gk6) : script texte relayé et exécuté à la volée
+    (install.sh, seulement dans charges/<sha>.zip) gardé en entier dans textes.zip (zone « charge », #! ou
+    UTF-8, 256 Kio, 8 au plus) et aperçu de genre charge_texte.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:00:00 +0100
 
