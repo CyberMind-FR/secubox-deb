@@ -33,6 +33,9 @@ profile secubox-alertes-sms {
   /var/lib/secubox/waf/bans.jsonl r,
   /var/lib/secubox-sas-analyse/banc/rapports/*.json r,
 
+  # Panne : l'unité tourne-t-elle de nouveau ? (lecture seule du cgroup, rien d'autre)
+  /sys/fs/cgroup/system.slice/*.service/cgroup.events r,
+
   /var/lib/secubox/alertes-sms/ r,
   /var/lib/secubox/alertes-sms/** rw,
 
