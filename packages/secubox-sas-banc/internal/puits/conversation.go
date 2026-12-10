@@ -207,7 +207,7 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 			if _, att := sc.echeance(); att && time.Now().Before(echeance) {
 				if ne, ok := err.(net.Error); ok && ne.Timeout() {
 					fin = false
-					r := sc.auDelai()
+					r, _ := sc.auDelai(time.Now())
 					if len(r) > 0 {
 						m, e := c.Write(r)
 						conv.noter("envoye", r[:m])

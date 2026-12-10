@@ -144,3 +144,72 @@ func TestScriptIncompletLeDit(t *testing.T) {
 		t.Fatalf("notes %v", sc.notes)
 	}
 }
+
+func TestScriptRefuseScenarioInvalide(t *testing.T) {
+	b := nouveauBancAvec(t, "", nil)
+	cas := map[string][]segScript{
+		"prefixe vide":       {{Sens: SensHaut, Repere: "prefixe"}},
+		"prefixe defaut":     {{Sens: SensHaut}},
+		"longueur zero":      {{Sens: SensHaut, Repere: "longueur", Donnees: []byte("x")}},
+		"repere inconnu":     {{Sens: SensHaut, Repere: "longeur", Octets: 3, Donnees: []byte("x")}},
+		"sens inconnu":       {{Sens: "haut ", Donnees: []byte("x")}},
+		"sens vide":          {{Donnees: []byte("x")}},
+		"delai negatif":      {{Sens: SensBas, DelaiMs: -1}},
+		"un seul bon, un KO": {{Sens: SensHaut, Donnees: []byte("x")}, {Sens: SensHaut}},
+	}
+	for nom, segs := range cas {
+		ecrireScenario(t, b, "scenarios/m/"+strings.ReplaceAll(nom, " ", "_")+".json", segs, false)
+		if b.p.chargerScenario("scenarios/m/"+strings.ReplaceAll(nom, " ", "_")+".json") != nil {
+			t.Errorf("%s : accepté", nom)
+		}
+	}
+	ecrireScenario(t, b, "scenarios/m/ok.json", []segScript{{Sens: SensHaut, Donnees: []byte("x")},
+		{Sens: SensHaut, Repere: "longueur", Octets: 2}, {Sens: SensBas}}, false)
+	if b.p.chargerScenario("scenarios/m/ok.json") == nil {
+		t.Error("scénario valide refusé")
+	}
+}
+
+func TestScriptBanniereNonEnvoyeeAvantSonDelai(t *testing.T) {
+	b := bancCanal(t, "p-ban", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", []segScript{
+		{Sens: SensBas, Donnees: []byte("BANNIERE\n"), DelaiMs: 800},
+		{Sens: SensHaut, Donnees: []byte("HI")},
+		{Sens: SensBas, Donnees: []byte("OK\n")},
+	}, false)
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	t0 := time.Now()
+	c.Write([]byte("HI")) // la victime parle la première, bien avant l'échéance de la bannière
+	if g := lireN(t, c, 3); g != "OK\n" || time.Since(t0) > 600*time.Millisecond {
+		t.Fatalf("%q à %v", g, time.Since(t0))
+	}
+	if g := lireN(t, c, 9); g != "BANNIERE\n" || time.Since(t0) < 800*time.Millisecond {
+		t.Fatalf("bannière %q trop tôt : %v", g, time.Since(t0))
+	}
+}
+
+func TestScriptReponsesConsecutivesRespectentChacuneLeurDelai(t *testing.T) {
+	b := bancCanal(t, "p-cons", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", []segScript{
+		{Sens: SensHaut, Donnees: []byte("GO")},
+		{Sens: SensBas, Donnees: []byte("A"), DelaiMs: 300},
+		{Sens: SensBas, Donnees: []byte("B"), DelaiMs: 300},
+	}, false)
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.Write([]byte("GO"))
+	t0 := time.Now()
+	if g := lireN(t, c, 1); g != "A" || time.Since(t0) < 280*time.Millisecond {
+		t.Fatalf("A %q à %v", g, time.Since(t0))
+	}
+	if g := lireN(t, c, 1); g != "B" || time.Since(t0) < 580*time.Millisecond {
+		t.Fatalf("B %q à %v", g, time.Since(t0))
+	}
+}

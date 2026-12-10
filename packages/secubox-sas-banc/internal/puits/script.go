@@ -18,12 +18,14 @@ import (
 // Mode de réponse « script » (#4650, moteur du simulateur hors ligne) : le puits rejoue un dialogue C2 capturé.
 // Le scénario (format secubox-devicelab/c2-scenario/1) est un fichier JSON relatif à -etat, lu sans suivre de lien
 // et borné ; absent, illisible ou invalide ⇒ repli sur « rien ».
-//   - segment ⬆️ (sens « haut ») : ce que la victime doit envoyer ; sert de REPÈRE (préfixe des octets gardés, ou
-//     longueur d'origine « octets »), jamais d'égalité stricte : les identifiants de bot varient d'un passage à l'autre ;
-//   - segment ⬇️ (sens « bas ») : ce que le C2 répond ; envoyé dès que le ⬆️ précédent correspond, sinon (divergence,
-//     ou ⬇️ qui n'attend rien) au délai d'origine delai_ms ;
-//   - divergence : note « divergence … » dans l'échange, le repère attendu est sauté et le rejeu poursuit au délai ;
+//   - segment ⬆️ (sens « haut ») : ce que la victime doit envoyer ; sert de REPÈRE, jamais d'égalité stricte (les
+//     identifiants de bot varient). repere « prefixe » (défaut) : donnees = PRÉFIXE stable attendu, non vide ;
+//     repere « longueur » : octets > 0 = taille du message. Autre valeur, ou prefixe vide : scénario refusé ;
+//   - segment ⬇️ (sens « bas ») : réponse du C2, envoyée à son échéance = événement précédent (⬆️ reçu, ou ⬇️
+//     précédent, ou début de connexion) + delai_ms, jamais avant, chaque ⬇️ consécutif sur sa propre échéance ;
+//   - divergence : note « divergence … » dans l'échange, le repère attendu est sauté et le rejeu poursuit ;
 //   - dialogue tronqué (incomplet) : le rejeu s'arrête à sa fin et le dit (note « incomplet »).
+//   - limite : un message de la victime = une lecture (≤ 4096 octets, coalescence de 100 ms).
 
 const (
 	FormatScenario     = "secubox-devicelab/c2-scenario/1"
@@ -49,9 +51,15 @@ type scenario struct {
 
 	// état du rejeu d'UNE connexion (jamais partagé)
 	pos   int
-	due   time.Time
+	ref   time.Time // dernier événement du dialogue (début, ⬆️ reçu, ⬇️ programmé)
+	file  []sortieScript
 	notes []string
 	fini  bool
+}
+
+type sortieScript struct {
+	due     time.Time
+	donnees []byte
 }
 
 // chargerScenario : chemin relatif sous Etat, sans « .. », sans lien (ni fichier ni répertoire intermédiaire).
@@ -77,13 +85,44 @@ func (p *Puits) chargerScenario(rel string) *scenario {
 	if json.Unmarshal(b, &sc) != nil || sc.Format != FormatScenario || len(sc.Segments) > ScenarioSegmentMax {
 		return nil
 	}
-	for _, s := range sc.Segments {
-		if s.Sens != SensHaut && s.Sens != SensBas {
+	for i, s := range sc.Segments {
+		if raison := s.invalide(); raison != "" {
+			p.journalPuits("puits : scénario %q refusé (segment %d : %s), repli sur « rien »", rel, i, raison)
 			return nil
 		}
 	}
-	sc.armer()
+	sc.ref = time.Now()
+	sc.programmer()
 	return &sc
+}
+
+// invalide : raison du refus d'un segment au chargement, ou "". Contrat de repérage d'un ⬆️ : « prefixe » (défaut)
+// compare le DÉBUT du message reçu à donnees (préfixe stable, non vide : jamais le message entier avec ses
+// identifiants variables) ; « longueur » compare la taille du message à octets (> 0).
+func (g *segScript) invalide() string {
+	if g.DelaiMs < 0 {
+		return "delai_ms négatif"
+	}
+	switch g.Sens {
+	case SensBas:
+		return ""
+	case SensHaut:
+	default:
+		return "sens inconnu"
+	}
+	switch g.Repere {
+	case "", "prefixe":
+		if len(g.Donnees) == 0 {
+			return "repère préfixe vide"
+		}
+	case "longueur":
+		if g.Octets <= 0 {
+			return "repère longueur sans octets"
+		}
+	default:
+		return "repère inconnu"
+	}
+	return ""
 }
 
 func (s *scenario) tete() *segScript {
@@ -93,31 +132,51 @@ func (s *scenario) tete() *segScript {
 	return nil
 }
 
-// armer : si le segment de tête est un ⬇️, fixe son échéance (délai d'origine depuis maintenant).
-func (s *scenario) armer() {
-	if t := s.tete(); t != nil && t.Sens == SensBas {
-		s.due = time.Now().Add(time.Duration(t.DelaiMs) * time.Millisecond)
+// programmer : à chaque événement du dialogue (début, ⬆️ reçu), les ⬇️ qui suivent sont mis en file, chacun dû à
+// l'événement précédent + son delai_ms (chaînés : un ⬇️ consécutif se mesure depuis le ⬇️ précédent).
+func (s *scenario) programmer() {
+	for t := s.tete(); t != nil && t.Sens == SensBas; t = s.tete() {
+		s.ref = s.ref.Add(time.Duration(t.DelaiMs) * time.Millisecond)
+		i := len(s.file) // file triée par échéance (stable) : un ⬇️ tardif n'en retient pas un plus proche
+		for i > 0 && s.file[i-1].due.After(s.ref) {
+			i--
+		}
+		s.file = append(s.file, sortieScript{})
+		copy(s.file[i+1:], s.file[i:])
+		s.file[i] = sortieScript{due: s.ref, donnees: t.Donnees}
+		s.pos++
 	}
+	s.finir()
 }
 
-// echeance : échéance du prochain ⬇️ en attente (rien à attendre ⇒ faux).
+// echeance : échéance du prochain ⬇️ en file (rien en file ⇒ faux).
 func (s *scenario) echeance() (time.Time, bool) {
-	if t := s.tete(); t != nil && t.Sens == SensBas {
-		return s.due, true
+	if len(s.file) > 0 {
+		return s.file[0].due, true
 	}
 	return time.Time{}, false
 }
 
-// auDelai : envoie le ⬇️ de tête dont l'échéance est atteinte (un segment par appel).
-func (s *scenario) auDelai() []byte {
-	t := s.tete()
-	if t == nil || t.Sens != SensBas {
-		return nil
+// auDelai : envoie le ⬇️ de tête de file si son échéance est atteinte (un par appel, jamais avant l'échéance).
+func (s *scenario) auDelai(now time.Time) ([]byte, bool) {
+	if len(s.file) == 0 || s.file[0].due.After(now) {
+		return nil, false
 	}
-	s.pos++
-	s.armer()
-	s.finir()
-	return t.Donnees
+	d := s.file[0].donnees
+	s.file = s.file[1:]
+	return d, true
+}
+
+// dus : tous les ⬇️ dont l'échéance est atteinte, dans l'ordre.
+func (s *scenario) dus(now time.Time) []byte {
+	var out []byte
+	for {
+		d, ok := s.auDelai(now)
+		if !ok {
+			return out
+		}
+		out = append(out, d...)
+	}
 }
 
 // finir : à la fin du scénario, le dit une fois si le dialogue d'origine était tronqué.
@@ -141,27 +200,18 @@ func (g *segScript) correspond(recu []byte) bool {
 // attendu correspond ⇒ le ⬇️ suivant ; sinon note « divergence », le repère est sauté et le rejeu continue au délai.
 // Fin du scénario : rien (et note « incomplet » si le dialogue d'origine l'était).
 func rejouerScript(sc *scenario, recu []byte, n int) []byte {
-	var out []byte
-	for t := sc.tete(); t != nil && t.Sens == SensBas; t = sc.tete() { // ⬇️ déjà dus avant ce message
-		out = append(out, t.Donnees...)
-		sc.pos++
-	}
-	t := sc.tete()
-	if t == nil {
+	now := time.Now()
+	out := sc.dus(now) // ⬇️ déjà dus : partis avant ce message, dans l'ordre ; les autres attendent leur échéance
+	if t := sc.tete(); t == nil {
 		sc.finir()
 		return out
-	}
-	if t.correspond(recu) {
+	} else if t.correspond(recu) {
 		sc.pos++
-		if b := sc.tete(); b != nil && b.Sens == SensBas {
-			out = append(out, b.Donnees...)
-			sc.pos++
-		}
 	} else {
 		sc.notes = append(sc.notes, fmt.Sprintf("divergence : message %d (%d octets) ne correspond pas au repère %d", n, len(recu), sc.pos))
 		sc.pos++
 	}
-	sc.armer()
-	sc.finir()
-	return out
+	sc.ref = now // événement : ce ⬆️ ; les ⬇️ suivants se mesurent depuis lui
+	sc.programmer()
+	return append(out, sc.dus(now)...) // delai_ms = 0 : tout de suite
 }
