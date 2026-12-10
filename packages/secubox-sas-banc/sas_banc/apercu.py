@@ -82,7 +82,15 @@ def _elf(b: bytes) -> list[str]:
         if ligne.strip(" ·") and len(lignes) < 2 + CHAINES_MAX:
             lignes.append(ligne.rstrip(" ·"))
     else:
-        lignes.append("aucune chaîne parlante")
+        # #4631 : à défaut de chemin, quelques chaînes lisibles quelconques (bornées)
+        autres = []
+        for x in _CHAINE.finditer(b):
+            t = x.group(0).decode("ascii").strip()
+            if len(t) >= 8 and t not in autres:
+                autres.append(t[:40])
+            if len(autres) >= 6:
+                break
+        lignes.append("chaînes lisibles : " + " · ".join(autres) if autres else "aucune chaîne lisible")
     return lignes
 
 
@@ -90,6 +98,8 @@ def apercu(nom: str, b: bytes) -> dict:
     """{"chemin", "genre": texte|elf|binaire, "taille", "lignes"} ; au plus 6 lignes de 120 caractères."""
     taille = len(b)
     b = b[:LU_MAX]
+    if not b:
+        return {"chemin": assainir(str(nom)), "genre": "vide", "taille": 0, "lignes": ["vide"]}
     if b[:4] == b"\x7fELF":
         genre, lignes = "elf", _elf(b)
     elif _est_texte(b):

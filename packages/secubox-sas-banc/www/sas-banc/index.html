@@ -404,7 +404,7 @@
     var fi=vide(el('fichiers')),F=a.fichiers||[];
     if(ETAT.sel&&!ETAT.direct){fi.appendChild(document.createTextNode(T("banc.f.deposes","Fichiers déposés : ")));
       if(!F.length)fi.appendChild(document.createTextNode(T("banc.f.aucun","aucun")));
-      F.slice(0,8).forEach(function(f,i){if(i)fi.appendChild(document.createTextNode(' · '));fi.appendChild(h('span','mono',f.chemin));fi.appendChild(document.createTextNode(' ('+octets(f.taille)+')'));});
+      F.slice(0,8).forEach(function(f,i){if(i)fi.appendChild(document.createTextNode(' · '));var sp=h('span','mono',f.chemin),ex=(a.extraits||[]).filter(function(x){return x.chemin===f.chemin;})[0];if(ex)sp.title=ex.genre+' · '+(ex.lignes||[]).join('\n');fi.appendChild(sp);fi.appendChild(document.createTextNode(' ('+octets(f.taille)+')'));});
       if(F.length>8)fi.appendChild(document.createTextNode(T("banc.f.plus"," · et {n} autres",{n:nb(F.length-8)})));}
     var is=el('issue');is.textContent=ETAT.sel&&!ETAT.direct&&a.id?T("banc.issue","Durée {d} s · {e} · sortie {s} · strace {st}",{d:nb(a.duree),e:a.erreur?T("banc.issue.erreur","erreur {x}",{x:a.erreur}):a.echeance?T("banc.issue.echeance","arrêté à l'échéance"):T("banc.issue.code","code {c}",{c:a.code_sortie==null?'—':a.code_sortie}),s:octets(a.sortie&&a.sortie.octets),st:octets(a.strace&&a.strace.octets)}):'';
     el('dZip').disabled=!(a.zip)||DEMO;el('dPdf').disabled=!(a.pdf)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;

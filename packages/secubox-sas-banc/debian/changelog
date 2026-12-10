@@ -1,3 +1,20 @@
+secubox-sas-banc (0.12.0-1~trixie1) trixie; urgency=medium
+
+  * Charges tracées en entier (#4631) : le ctl lance l'exécution sous strace -f côté HÔTE (hors du clone,
+    hote.txt et relances/<n>.hote). Cause de la trace absente : qemu-user ne suit pas un execve d'un ELF de
+    l'architecture de l'hôte (busybox relancé par /proc/self/exe pour « tr », « sleep », charge aarch64 sur gk6 :
+    natifs, binfmt n'intervient pas) ; et la trace -strace de qemu part sur la sortie d'erreur de l'invité, qu'un
+    démon ferme (close de 0 à 1023 après setsid) : la copie rejouée n'était suivie que sur 28 appels. Sections
+    « charge » (trace hote, programme) et « emulateur » (l'échantillon vu de l'hôte, démons compris).
+    Depends : strace.
+  * Extrait de chaque fichier déposé (rapport.json « extraits », PDF, API) : texte → premières lignes assainies,
+    ELF → architecture et chaînes lisibles, vide → « vide », contenu non gardé → dit tel quel.
+  * Contexte cron (« cron ») : ligne, fréquence en clair, commande, cible déposée ou non, installée ou seulement
+    déposée ; contexte des fichiers persistants (« persistance_contexte » : binaire déguisé, copies identiques,
+    lanceurs) ; preuves T1053.003 / T1036.005 / T1543.002. PDF en 5 pages.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:00:00 +0100
+
 secubox-sas-banc (0.11.4-1~trixie1) trixie; urgency=medium
 
   * API : la liste des passages répondait 500 dès qu un passage chaîné existait (« debuts » écrasait

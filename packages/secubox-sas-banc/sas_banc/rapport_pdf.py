@@ -145,7 +145,7 @@ def _pied(pdf, gauche, n):
     pdf.set_line_width(0.25)
     pdf.line(G, 282, D, 282)
     _t(pdf, G, 283.5, 150, 4, gauche, 7, couleur=DOUX)
-    _t(pdf, D - 20, 283.5, 20, 4, f"{n} / 4", 7, couleur=DOUX, align="R")
+    _t(pdf, D - 20, 283.5, 20, 4, f"{n} / 5", 7, couleur=DOUX, align="R")
 
 
 def _tableau(pdf, y, colonnes, lignes, h=5.6, taille=7.6, y_max=276):
@@ -253,8 +253,12 @@ def _chaine(r: dict) -> list[dict]:
     for s in _executions(r):
         genre = s.get("genre") or "?"
         ch = s.get("chemin") or ("échantillon" if genre == "echantillon" else "?")
-        titre = {"echantillon": "Échantillon", "charge": "Charge lancée", "relance": "Copie rejouée"}.get(genre, genre)
-        etapes.append({"t": titre, "s": f"{ch} · {_nb(s.get('appels'))} appels", "trace": s.get("trace") == "qemu"})
+        titre = {"echantillon": "Échantillon", "charge": "Charge lancée", "relance": "Copie rejouée",
+                 "emulateur": "Vu de l'hôte"}.get(genre, genre)
+        if s.get("programme") and genre == "charge":
+            ch = f"{ch} ({s.get('programme')})"
+        etapes.append({"t": titre, "s": f"{ch} · {_nb(s.get('appels'))} appels",
+                       "trace": s.get("trace") in ("qemu", "hote")})
         chemins.add(ch)
     pers = {str(p.get("chemin")) for p in _liste(r, "persistance")}
     for s in _executions(r):
@@ -268,7 +272,7 @@ def _chaine(r: dict) -> list[dict]:
 
 
 def _nombre_traces(r: dict) -> int:
-    return sum(1 for s in _executions(r) if s.get("trace") == "qemu")
+    return sum(1 for s in _executions(r) if s.get("trace") in ("qemu", "hote"))
 
 
 def _bref(r: dict) -> str:
@@ -542,12 +546,58 @@ def _page3(pdf, r: dict):
     _pied(pdf, f"Tout le trafic est resté dans le puits {PUITS}", 3)
 
 
+def _page_extraits(pdf, r: dict):
+    """#4631 : extrait de CHAQUE fichier déposé, lignes cron et contexte de persistance."""
+    pdf.add_page()
+    y = _h3(pdf, 14, "Persistance : cron et fichiers persistants")
+    crons = _liste(r, "cron")
+    pc = _liste(r, "persistance_contexte")
+    if not crons and not pc:
+        y = _note(pdf, y, VIDE)
+    for c in crons[:8]:
+        y = _para(pdf, G, y, L, f"• {c.get('fichier')} : « {c.get('ligne')} »", 8.2, mono=True, h=4, lignes_max=2)
+        etat = "installée dans un répertoire cron" if c.get("installee") else \
+            "déposée hors des répertoires cron (crontab à charger)"
+        dep = "cible déposée par la charge" if c.get("cible_deposee") else "cible non relevée parmi les dépôts"
+        y = _note(pdf, y, f"   lance {c.get('cible') or '?'} {c.get('frequence')} ; {etat} ; {dep} ; "
+                  f"technique {c.get('technique')}.", 7.6)
+    for p in pc[:8]:
+        y = _para(pdf, G, y, L, f"• {p.get('chemin')} : {p.get('nature')}", 8.2, mono=True, h=4, lignes_max=2)
+        det = []
+        if p.get("copies"):
+            det.append("copie identique de " + ", ".join(p["copies"][:4]))
+        det.append("lancé par " + "; ".join(p["lanceurs"][:3]) if p.get("lanceurs") else "aucun lanceur relevé")
+        if p.get("technique"):
+            det.append(f"technique {p['technique']}")
+        y = _note(pdf, y, "   " + " ; ".join(det) + ".", 7.6)
+    y = _h3(pdf, y + 2, "Extrait de chaque fichier déposé")
+    y = _note(pdf, y, "Jamais exécuté. Texte : premières lignes ; ELF : architecture et chaînes lisibles ; adresses "
+              "masquées hors puits.", 7.2)
+    ext = _liste(r, "extraits")
+    if not ext:
+        y = _note(pdf, y, VIDE)
+    for i, e in enumerate(ext):
+        lignes = [str(x) for x in (e.get("lignes") or [])][:4]
+        if y + 4 + 3 * len(lignes) > 276:
+            _note(pdf, y, f"… {len(ext) - i} autre(s) extrait(s) dans rapport.json (clé extraits).", 7)
+            break
+        _t(pdf, G, y, L, 3.8, f"{e.get('chemin')} · {e.get('genre')} · {_nb(e.get('taille'))} o", 7.4, "B", CYAN,
+           mono=True)
+        y += 4
+        for ligne in lignes:
+            _t(pdf, G + 3, y, L - 3, 3, ligne, 6.4, couleur=(60, 70, 86), mono=True)
+            y += 3
+        y += 1.2
+    _pied(pdf, "Extraits assainis ; contenus complets chiffrés dans l'archive", 4)
+
+
 def _page4(pdf, r: dict, archive: list[str]):
     pdf.add_page()
     y = _h3(pdf, 14, "Contenu de l'archive du passage")
     y = _note(pdf, y, "Zip AES, mot de passe « infected ». Les binaires restent chiffrés à l'intérieur (zip imbriqués).")
     noms = ["rapport.json"] + [n for n in archive if n != "rapport.json"]
     expl = {"rapport.json": "rapport complet", "rapport.pdf": "ce document", "strace.txt": "trace de l'échantillon",
+            "hote.txt": "trace hôte (charges natives, démons)",
             "flux.pcap": "capture réseau", "flux.jsonl": "flux vus par le puits", "textes.zip": "textes relevés",
             "scenario.json": "étapes rejouées (session)", "sortie.txt": "sortie de l'échantillon"}
     dossiers = {"relances": "trace / sortie d'une copie rejouée", "traces": "trace d'une charge lancée par binfmt",
@@ -593,7 +643,7 @@ def _page4(pdf, r: dict, archive: list[str]):
     lim.append("Aucune adresse IP d'attaquant n'apparaît dans ce document ; le rapport complet est dans l'archive.")
     for x in lim:
         y = _para(pdf, G, y, L, "• " + x, 8.4, h=4.3) + 1
-    _pied(pdf, f"Généré par sas-banc · base d'exploits {_analyse(r).get('kb_version') or '—'}", 4)
+    _pied(pdf, f"Généré par sas-banc · base d'exploits {_analyse(r).get('kb_version') or '—'}", 5)
 
 
 def generer(rapport: dict, archive: list[str] | None = None, traces: dict[str, str] | None = None,
@@ -605,6 +655,7 @@ def generer(rapport: dict, archive: list[str] | None = None, traces: dict[str, s
     _page1(pdf, r)
     _page2(pdf, r, traces or {})
     _page3(pdf, r)
+    _page_extraits(pdf, r)
     _page4(pdf, r, archive or [])
     if capture is not None:
         capture.extend(pdf.capture)
