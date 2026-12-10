@@ -272,14 +272,14 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
     rapport: dict = {"id": ident, "modele": modele.nom, "version": (modele.versions or [None])[0], "arch": modele.arch,
                      "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "duree": duree, "erreur": None,
                      "echeance": False, "services_lies": None, "services_lies_apres_redemarrage": None,
-                     "redemarrage": False, "pcap": False, "scenario": None, "fichiers": [], "persistance": [],
+                     "redemarrage": False, "pcap": False, "scenario": None, "fichiers": [], "persistance": [], "persistance_statut": None,
                      "couche_haute_tronquee": None, "executions": [], "contacts_groupes": [], "c2_groupes": []}
     capture = False
     trace = trace2 = None
     try:
         _ecrire_atomique(c.passage_courant, ident + "\n", 0o644)
         clone.creer(modele.nom)
-        avant, _ = clone.couche_haute()  # relevé AVANT l'attaque (clone jamais démarré) : base de la persistance
+        avant, etat_avant = clone.couche_haute()  # relevé AVANT l'attaque (clone jamais démarré) : base de la persistance
         # Preuve refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés pendant la création).
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("devicelab_refus", ident, "preuve_isolement")
@@ -324,7 +324,15 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         rapport["couche_haute_tronquee"] = tronque
         st2 = dossier / "strace-redemarrage.txt"
         texte2 = st2.read_text("utf-8", "replace") if st2.is_file() else ""
-        rapport["persistance"] = _persistance(avant, haute, texte2 or None)
+        # Relevé d'avant (ou d'après) en échec ou tronqué : rien ne peut être dit d'un fichier « créé par l'attaque ».
+        defaut = ("avant_" + str(etat_avant)) if etat_avant else ("apres_" + str(tronque)) if tronque else None
+        if defaut:
+            rapport["persistance"] = []
+            rapport["persistance_statut"] = "non_evaluable"
+            rapport["persistance_raison"] = defaut[:64]
+        else:
+            rapport["persistance"] = _persistance(avant, haute, texte2 or None)
+            rapport["persistance_statut"] = "evaluee"
     except ErreurDevicelab as e:
         rapport["erreur"] = e.raison
     except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive

@@ -6,7 +6,7 @@
 """Faux sudo des tests de DeviceLab (#4637) : simule les verbes de secubox-devicelabctl ; aucun accès système réel,
 aucun binaire réel lancé. Journal des appels : $FAUX_DIR/appels.jsonl (une ligne JSON par appel, verbe et arguments).
 
-FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_SUDO_ECHEC_UNE : échec à la première fois seulement ; FAUX_SUDO_LENT : verbes ralentis (0,3 s) ;
+FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_SUDO_ECHEC_UNE : échec à la première fois seulement ; FAUX_TRONQUEE_UNE : premier couche-haute tronqué ; FAUX_SUDO_LENT : verbes ralentis (0,3 s) ;
 ligne « fin » au journal à la fin d'un verbe réussi ; tracer : $FAUX_DIR/trace.txt s'il existe.
 FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING).
 couche-haute : JSON du delta (comme sas_banc.diff) ; tracer : une ligne de strace hôte sur stderr."""
@@ -53,7 +53,11 @@ elif verbe == "couche-haute":
             ch = "/" + str(f.relative_to(delta))
             fichiers.append({"chemin": ch, "taille": f.stat().st_size})
             textes.append({"chemin": ch, "contenu_b64": base64.b64encode(f.read_bytes()).decode()})
-    print(json.dumps({"fichiers": fichiers, "tronquee": None, "textes": textes}))
+    tronquee = None
+    if os.environ.get("FAUX_TRONQUEE_UNE") and not (D / "tronquee").exists():
+        (D / "tronquee").touch()  # premier relevé seulement : tronqué
+        tronquee = "max_entrees"
+    print(json.dumps({"fichiers": fichiers, "tronquee": tronquee, "textes": textes}))
 elif verbe == "tracer" and (D / "trace.txt").exists():
     sys.stderr.write((D / "trace.txt").read_text())
 elif verbe == "tracer":

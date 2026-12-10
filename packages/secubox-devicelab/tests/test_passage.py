@@ -119,6 +119,7 @@ def test_persistance_prouvee_si_creee_survit_et_relancee(env, monkeypatch):
     r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
     p = {x["chemin"]: x for x in r["persistance"]}
     assert set(p) == {"/etc/init.d/S99bot"}  # /etc/trace (posé par creer, présent avant l'attaque) ne compte pas
+    assert r["persistance_statut"] == "evaluee"
     assert p["/etc/init.d/S99bot"]["survit"] is True and p["/etc/init.d/S99bot"]["persistance_prouvee"] is True
 
 
@@ -134,6 +135,18 @@ def test_sans_trace_survit_seulement(env, monkeypatch):
     r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
     (x,) = r["persistance"]
     assert x["survit"] is True and "persistance_prouvee" not in x
+
+
+@pytest.mark.parametrize("var,raison", [("FAUX_SUDO_ECHEC_UNE", "avant_releve_echec"),
+                                       ("FAUX_TRONQUEE_UNE", "avant_max_entrees")])
+def test_releve_avant_defaillant_non_evaluable(env, monkeypatch, var, raison):
+    monkeypatch.setenv(var, "couche-haute")
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", _rejeu_qui_ecrit(
+        env, '77 1700000001.000001 execve("/etc/init.d/S99bot", ["S99bot"], 0x0) = 0\n'))
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["persistance_statut"] == "non_evaluable" and r["persistance_raison"] == raison
+    assert r["persistance"] == [] and r["erreur"] is None and r["clone_detruit"] is True
+    assert "survit" not in json.dumps(r["persistance"]) and "persistance_prouvee" not in json.dumps(r["persistance"])
 
 
 def test_sans_rejeu_aucune_persistance(env):
