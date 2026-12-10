@@ -25,6 +25,19 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   injoignable (RST sur 23) et l'attaque n'a PAS été rejouée : niveaux vides, pas de textes.zip. VALIDATION : NON TESTÉE
   (rejeu de l'attaque).
 
+- **0.1.3** (console) : l'init busybox du micrologiciel bouclait sur `/dev/console` absent. LXC alloue désormais une
+  console (bind-montée, jamais de mknod dans la victime) et un devpts ; la victime reste non privilégiée (cap.keep=none,
+  idmap, seccomp, AppArmor enforce). Prouvé sur gk6 : l'init atteint rcS, getty + syslogd/ntpd/crond/majestic tournent.
+  Le consommateur nomme l'acteur dans un refus tardif.
+- CONSTAT (pourquoi le rejeu reste bloqué) : AUCUN port TCP ne s'ouvre. Deux causes mesurées sur gk6 :
+  1. la victime a `CapEff=0` (cap.keep=none), donc aucun service ne peut lier un port < 1024 — majestic « cannot bind
+     0.0.0.0:80 », dropbear « Failed listening on '22': Permission denied » ; un httpd sur 8080 lie, sur 80 non ;
+  2. ce micrologiciel OpenIPC n'a PAS de telnetd (applet absent de busybox) : il n'offre que dropbear (22), majestic
+     (80/554). La session captée est un dropper telnet (port 23) : rien à attaquer sur 23.
+  Décision laissée au relecteur : soit `lxc.cap.keep = net_bind_service` (sûr, réversible) + un modèle/firmware qui
+  sert telnet, soit une session visant un service réel de la caméra (ssh/http) et la cible du rejeu adaptée.
+  Rien fabriqué : pas de rejeu lancé contre une cible absente.
+
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 
 - **sas-banc 0.9.2 → 0.11.2** (PR #4611 à #4620), fusionnées, publiées, installées sur gk6 : copies déposées rejouées sous qemu, persistance des binaires système (0.9.2) ; fin des flux du ctl et échéance sans PermissionError sur le sudo root (0.9.3, 0.10.1) ; élément 404 qui ne bloque plus la file (0.9.4) ; étape du rejeu isolée par `command eval` (0.9.5) ; archive complète, aperçus, rapport PDF fpdf2 et alertes (0.10.0, revue sécurité : 3 mineurs corrigés) ; rejeu chaîné des sessions liées dans un même clone (0.11.0, #4617) ; GET HTTP sur port haut remis au relais et au catalogue, plus gardé comme flux C2 (0.11.1) ; /dev/shm et /run inscriptibles et relevés (0.11.2).
