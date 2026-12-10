@@ -1,3 +1,11 @@
+secubox-devicelab (0.5.11-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge évaluée SEULE (#4655) : verbe root charge-arreter NOM ID (SIGKILL des seuls processus du
+    clone sous un interpréteur qemu, audité devicelab_charge_arretee) avant seconde-executer ; rapport
+    secondes_charges[].premiere_arretee.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:34:22 +0100
+
 secubox-devicelab (0.5.10-1~trixie1) trixie; urgency=medium
 
   * execution_seconde dit ce qu'est devenue la seconde charge : seconde-executer attend 8 s et rend

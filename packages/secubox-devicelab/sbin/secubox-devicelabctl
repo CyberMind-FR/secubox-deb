@@ -88,7 +88,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|processus NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|processus NOM|charge-arreter NOM ID|seconde-executer NOM ID SHA FICHIER|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -268,6 +268,31 @@ except (OSError, ValueError, IndexError):
     pass
 print(json.dumps({"processus": res, "ecoute_tcp": sorted(ecoute)[:64]}))
 PY
+    ;;
+  charge-arreter)
+    # Arrête la PREMIÈRE charge avant la seconde (#4655) : processus du clone (même espace de pid que son init)
+    # tournant sous un interpréteur qemu, SIGKILL depuis l'hôte. Rien d'autre n'est touché. Audité, nombre rendu.
+    [ $# -eq 2 ] && nom_ok "$1" && id_ok "$2" && [ "$1" = "devlab-$2" ] || usage
+    clone_ok "$1"
+    pid=$(lxc-info -P "$CL" -n "$1" -p -H)
+    case "$pid" in ''|*[!0-9]*) echo "init du clone introuvable" >&2; exit 1 ;; esac
+    n=$(python3 -I - "$R/proc" "$pid" <<'PY'
+import os, signal, sys
+proc, init = sys.argv[1], sys.argv[2]
+ns = os.readlink(f"{proc}/{init}/ns/pid")
+n = 0
+for p in (x for x in os.listdir(proc) if x.isdigit()):
+    try:
+        if os.readlink(f"{proc}/{p}/ns/pid") == ns and os.path.basename(os.readlink(f"{proc}/{p}/exe")).startswith("qemu-"):
+            os.kill(int(p), signal.SIGKILL)
+            n += 1
+    except OSError:
+        pass
+print(n)
+PY
+) || n=0
+    journal devicelab_charge_arretee "$2" "processus_$n"
+    echo "$n"
     ;;
   seconde-executer)
     # Seconde charge (#4655) : tirée du clone lui-même (passages/ID/secondes/SHA), remise dans SON /tmp sous le nom

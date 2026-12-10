@@ -228,7 +228,8 @@ def test_seconde_charge_tiree_du_clone_seulement(tmp_path, monkeypatch):
     assert [(x["port"], x["statut"]) for x in rap["secondes_charges"]] == [(8088, "echec"), (port, "tiree")]
     assert rap["secondes_charges"][-1]["identique_a_la_charge"] is True
     sha = hashlib.sha256(CHARGE).hexdigest()
-    assert appels == [("seconde-executer", "devlab-x", tmp_path.name, sha, "Mozi.m")]  # exécutée, même identique
+    assert appels == [("charge-arreter", "devlab-x", tmp_path.name),  # première arrêtée d'abord : seconde seule
+                      ("seconde-executer", "devlab-x", tmp_path.name, sha, "Mozi.m")]  # exécutée, même identique
     assert rap["secondes_charges"][-1]["lancee"] is True and rap["execution_seconde"]["statut"] == "non_vue"
 
 
@@ -256,3 +257,9 @@ def test_ctl_seconde_executer_refuse(tmp_path):
     for args in [("devlab-" + ID, "20261210201518-98f4f990", sha, "Mozi.m"),  # NOM et ID différents
                  ("devlab-" + ID, ID, "xyz", "Mozi.m"), ("devlab-" + ID, ID, sha, "../x"), ("devlab-" + ID, ID, sha)]:
         assert subprocess.run([str(CTL), "seconde-executer", *args], capture_output=True, env=env).returncode == 2, args
+
+
+def test_ctl_charge_arreter_refuse(tmp_path):
+    env = {"SECUBOX_DEVICELAB_ESSAI": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    for args in [("devlab-" + ID, "20261210201518-98f4f990"), ("x", ID), ("devlab-" + ID,)]:
+        assert subprocess.run([str(CTL), "charge-arreter", *args], capture_output=True, env=env).returncode == 2, args

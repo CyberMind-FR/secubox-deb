@@ -746,6 +746,10 @@ def _suivre_annonces(rapport: dict, clone, dossier: Path, ecoute: list[int] | No
         secs.append(r)
         if r["statut"] == "tiree":
             # Exécutée comme le ver l'aurait fait (./Mozi.m dans /tmp du clone), même identique : évaluée à part.
+            # Évaluée SEULE : la première charge est arrêtée d'abord (son verrou d'instance ne la masque plus).
+            k = ctl("charge-arreter", clone.nom, dossier.name, delai=30)
+            n = (k.stdout or "").strip()
+            r["premiere_arretee"] = int(n) if k.returncode == 0 and n.isdigit() else None
             x = ctl("seconde-executer", clone.nom, dossier.name, r["sha256"], nom, delai=60)
             r["lancee"] = x.returncode == 0
             if r["lancee"]:

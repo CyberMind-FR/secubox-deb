@@ -17,6 +17,7 @@ Cmnd_Alias SBX_DEVICELAB_CTL = /usr/sbin/secubox-devicelabctl preuve, \
   /usr/sbin/secubox-devicelabctl audit devicelab_passage *, \
   /usr/sbin/secubox-devicelabctl audit devicelab_alerte *, \
   /usr/sbin/secubox-devicelabctl compteurs, /usr/sbin/secubox-devicelabctl processus devlab-*, \
+  /usr/sbin/secubox-devicelabctl charge-arreter devlab-* [0-9]*-[0-9a-f]*, \
   /usr/sbin/secubox-devicelabctl seconde-executer devlab-* [0-9]*-[0-9a-f]* [0-9a-f]* [A-Za-z0-9]*, \
   /usr/sbin/secubox-devicelabctl catalogue-tirer [0-9]*-[0-9a-f]* [A-Za-z0-9]* [1-9]* [A-Za-z0-9]*, \
   /usr/sbin/secubox-devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\:[1-9]* relais, \
