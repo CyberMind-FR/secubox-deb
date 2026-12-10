@@ -8,6 +8,7 @@ Le ctl tourne en mode essai : un faux `nft` (dans $R/bin) journalise chaque appe
 standard et rend un JSON fixe pour les listes. Un refus ne doit appeler aucun nft ni écrire d'audit."""
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -84,7 +85,7 @@ LOT = ("flush set inet secubox_devicelab c2_canal\n"
 
 
 def _aut(r):
-    return r / "run/secubox-devicelab/c2" / f"c2-autorise-{ID}.json"
+    return r / "run/secubox-devicelab-c2" / f"c2-autorise-{ID}.json"
 
 
 def test_ctl_armer_ecrit_jeu_et_audite(tmp_path):
@@ -129,13 +130,13 @@ def test_lot_armer_accepte_par_nft(tmp_path):
 @pytest.mark.parametrize("cas", ["lien", "proprietaire"])
 def test_ctl_armer_refuse_repertoire_c2_douteux(tmp_path, cas):
     r = tmp_path / "essai"
-    (r / "run/secubox-devicelab").mkdir(parents=True)
+    (r / "run").mkdir(parents=True)
     env = None
     if cas == "lien":
         (tmp_path / "ailleurs").mkdir()
-        (r / "run/secubox-devicelab/c2").symlink_to(tmp_path / "ailleurs")
+        (r / "run/secubox-devicelab-c2").symlink_to(tmp_path / "ailleurs")
     else:
-        (r / "run/secubox-devicelab/c2").mkdir()
+        (r / "run/secubox-devicelab-c2").mkdir()
         env = {"SECUBOX_DEVICELAB_ESSAI_PROPRIO": "12345"}  # attendu ≠ propriétaire réel (root en production)
     p, audit, appels, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23", env_sup=env)
     assert p.returncode != 0
@@ -144,9 +145,40 @@ def test_ctl_armer_refuse_repertoire_c2_douteux(tmp_path, cas):
     assert not list((tmp_path / "ailleurs").iterdir()) if cas == "lien" else True
 
 
+def test_ctl_attaque_lien_a_la_place_du_repertoire_refusee(tmp_path):
+    """Ancienne attaque (C1) : le répertoire des autorisations remplacé par un lien vers un répertoire de l'attaquant."""
+    r = tmp_path / "essai"
+    p, _, _, _ = _ctl(tmp_path, "c2-armer", ID, "203.0.113.7:23")
+    assert p.returncode == 0, p.stderr
+    d = r / "run/secubox-devicelab-c2"
+    shutil.rmtree(d)
+    (tmp_path / "attaquant").mkdir()
+    d.symlink_to(tmp_path / "attaquant")
+    for args in (["c2-armer", ID, "203.0.113.7:23"], ["c2-desarmer", ID, "fin"]):
+        p, audit, _, _ = _ctl(tmp_path, *args)
+        assert p.returncode != 0
+        assert audit[-1]["event"] == "devicelab_refus" and audit[-1]["raison"] == "c2_repertoire"
+    assert list((tmp_path / "attaquant").iterdir()) == []
+
+
+def test_chemin_autorisations_sous_run_a_root():
+    """Le parent du répertoire des autorisations est /run (écrit par root seul), jamais un répertoire du service."""
+    ctl = CTL.read_text()
+    m = re.search(r"^C2AUT=\$R(\S+)$", ctl, re.M)
+    assert m and m.group(1) == "/run/secubox-devicelab-c2"
+    assert str(Path(m.group(1)).parent) == "/run"
+    assert "/run/secubox-devicelab/c2" not in ctl
+    t = (PKG / "debian/secubox-devicelab.tmpfiles").read_text()
+    assert "d /run/secubox-devicelab-c2 0750 root secubox-devicelab -" in t.splitlines()
+    unite = (PKG / "systemd/secubox-devicelab-api.service").read_text()
+    assert "ReadOnlyPaths=-/run/secubox-devicelab-c2" in unite
+    aa = (PKG / "apparmor/secubox-devicelab-api").read_text()
+    assert "/run/secubox-devicelab-c2/c2-autorise-*.json r," in aa
+
+
 def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
     r = tmp_path / "essai"
-    (r / "run/secubox-devicelab/c2").mkdir(parents=True)
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
     cible = tmp_path / "victime.txt"
     cible.write_text("intact")
     _aut(r).symlink_to(cible)
@@ -158,7 +190,7 @@ def test_ctl_armer_remplace_l_autorisation_sans_suivre_de_lien(tmp_path):
 
 def test_ctl_desarmer_vide_jeu_et_audite(tmp_path):
     r = tmp_path / "essai"
-    (r / "run/secubox-devicelab/c2").mkdir(parents=True)
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
     aut = _aut(r)
     aut.write_text("{}")
     p, audit, appels, _ = _ctl(tmp_path, "c2-desarmer", ID, "fin_de_passage")

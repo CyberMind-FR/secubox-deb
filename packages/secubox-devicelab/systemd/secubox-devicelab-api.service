@@ -30,6 +30,7 @@ MemoryMax=128M
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/run/secubox -/run/secubox-devicelab
+ReadOnlyPaths=-/run/secubox-devicelab-c2
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

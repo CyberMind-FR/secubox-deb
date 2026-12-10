@@ -40,6 +40,8 @@ profile secubox-devicelab-api {
   /run/secubox/ r,
   /run/secubox/devicelab.sock rwk,
   /run/secubox-devicelab/ r,
+  /run/secubox-devicelab-c2/ r,
+  /run/secubox-devicelab-c2/c2-autorise-*.json r,
   /run/secubox-devicelab/demande-file rwl,
   link /run/secubox-devicelab/demande-file -> /run/secubox-devicelab/.demande-file.*,
   /run/secubox-devicelab/.demande-file.* rw,
