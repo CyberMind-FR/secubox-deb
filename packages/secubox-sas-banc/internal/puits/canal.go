@@ -8,6 +8,7 @@ package puits
 import (
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -40,11 +41,11 @@ func (p *Puits) servirCanalC2(ln net.Listener) {
 
 // detecterTLS : lit les deux premiers octets du clone (brièvement : un C2 « serveur d'abord » n'en envoie pas),
 // marque l'échange « chiffre » s'ils forment un début de poignée de main TLS, et les rend au flux.
-func (c *conversation) detecterTLS(conn net.Conn, flux io.Reader) io.Reader {
+func (c *conversation) detecterTLS(conn net.Conn, flux io.Reader, echeance time.Time) io.Reader {
 	tete := make([]byte, len(EnteteTLS))
 	conn.SetReadDeadline(time.Now().Add(triDelai))
 	n, _ := io.ReadFull(conn, tete)
-	conn.SetReadDeadline(time.Time{})
+	conn.SetReadDeadline(echeance) // jamais effacée : un client muet ou goutte-à-goutte ne garde pas sa place
 	tete = tete[:n]
 	if string(tete) == EnteteTLS {
 		c.mu.Lock()
@@ -64,6 +65,7 @@ func (c *conversation) ouvrirCanal(dossierPassage, base string) *os.File {
 	c.mu.Lock()
 	c.txt = f
 	c.mu.Unlock()
+	c.journal = orJournal(c.journal)
 	fmt.Fprintf(f, "# secubox-sas-banc canal C2 port=%d debut=%s\n", c.e.Port, c.e.Debut)
 	return f
 }
@@ -77,33 +79,67 @@ func (c *conversation) fermerCanal() {
 	}
 }
 
+// CanalOctetsMax : plafond de canal.txt par sens (octets reçus du réseau, avant échappement). Variable : tests.
+var CanalOctetsMax int64 = 1 << 20
+
+const marqueurPlafond = "--- tronqué à 1 Mio par sens ---\n"
+
+func orJournal(f func(string, ...any)) func(string, ...any) {
+	if f == nil {
+		return log.Printf
+	}
+	return f
+}
+
 // ecrireCanal : appelé sous c.mu. Un en-tête par segment puis les octets en texte, chaque ligne préfixée « > » (reçu)
 // ou « < » (envoyé) : un contenu ne peut pas imiter un en-tête. Octets non imprimables en \xNN, « \ » en « \\ ».
+// Plafond CanalOctetsMax par sens : au-delà, une ligne de marqueur explicite puis plus rien. Erreur d'écriture
+// (disque plein) : journalisée une fois, échange marqué « canal_tronque = ecriture ».
 func (c *conversation) ecrireCanal(sens string, x []byte) {
-	if c.txt == nil {
+	if c.txt == nil || c.txtArret {
 		return
+	}
+	if c.txtOctets == nil {
+		c.txtOctets = map[string]int64{}
 	}
 	pre := "> "
 	if sens != "recu" {
 		pre = "< "
 	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "# t=%dms %s %d octets\n", time.Since(c.debut).Milliseconds(), sens, len(x))
-	b.WriteString(pre)
-	for _, o := range x {
-		switch {
-		case o == '\n':
-			b.WriteString("\\n\n" + pre)
-		case o == '\\':
-			b.WriteString(`\\`)
-		case o >= 0x20 && o < 0x7f:
-			b.WriteByte(o)
-		default:
-			fmt.Fprintf(&b, "\\x%02x", o)
-		}
+	plein := false
+	if r := CanalOctetsMax - c.txtOctets[sens]; int64(len(x)) > r {
+		x, plein = x[:max(r, 0)], true
 	}
-	b.WriteString("\n")
-	if _, err := c.txt.WriteString(b.String()); err != nil {
-		c.txt = nil
+	c.txtOctets[sens] += int64(len(x))
+	var b strings.Builder
+	if len(x) > 0 {
+		fmt.Fprintf(&b, "# t=%dms %s %d octets\n", time.Since(c.debut).Milliseconds(), sens, len(x))
+		b.WriteString(pre)
+		for _, o := range x {
+			switch {
+			case o == '\n':
+				b.WriteString("\\n\n" + pre)
+			case o == '\\':
+				b.WriteString(`\\`)
+			case o >= 0x20 && o < 0x7f:
+				b.WriteByte(o)
+			default:
+				fmt.Fprintf(&b, "\\x%02x", o)
+			}
+		}
+		b.WriteString("\n")
+	}
+	if plein {
+		b.WriteString(marqueurPlafond)
+		c.e.CanalTronque = "plafond"
+	}
+	_, err := c.txt.WriteString(b.String())
+	if err != nil {
+		c.e.CanalTronque = "ecriture"
+		orJournal(c.journal)("puits : canal.txt %s : écriture impossible (%v), enregistrement arrêté", c.txt.Name(), err)
+		c.txt.WriteString("--- tronqué : erreur d'écriture ---\n") // au mieux
+		c.txtArret = true
+	} else if plein {
+		c.txtArret = true
 	}
 }

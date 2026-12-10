@@ -8,12 +8,14 @@ package puits
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -132,5 +134,78 @@ func TestCanalDesactiveParDefaut(t *testing.T) {
 	b := nouveauBanc(t, "p-off")
 	if _, ok := b.p.Lies["canal-c2"]; ok {
 		t.Fatal("écouteur de canal ouvert sans -canal-c2")
+	}
+}
+
+func capturerLog() (func(string, ...any), func() string) {
+	var mu sync.Mutex
+	var b strings.Builder
+	return func(f string, a ...any) { mu.Lock(); fmt.Fprintf(&b, f+"\n", a...); mu.Unlock() },
+		func() string { mu.Lock(); defer mu.Unlock(); return b.String() }
+}
+
+func TestCanalClientMuetLibereSaPlace(t *testing.T) {
+	old := acceptantDelai
+	acceptantDelai = time.Second
+	t.Cleanup(func() { acceptantDelai = old })
+	b := bancCanal(t, "p-muet", `{}`, nil)
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(8 * time.Second))
+	// Le puits doit fermer de lui-même (échéance), sans que le client n'envoie ni ne ferme.
+	if _, err := c.Read(make([]byte, 1)); err != io.EOF {
+		t.Fatalf("connexion muette non fermée par le puits : %v", err)
+	}
+}
+
+func TestCanalPlafondMarqueur(t *testing.T) {
+	old := CanalOctetsMax
+	CanalOctetsMax = 1000
+	t.Cleanup(func() { CanalOctetsMax = old })
+	b := bancCanal(t, "p-plaf", `{}`, nil)
+	envoyer(t, b.p.Lies["canal-c2"].String(), []byte(strings.Repeat("A", 5000)))
+	l := attendreLignes(t, b.p, "p-plaf", 1)[0]
+	x, _ := os.ReadFile(filepath.Join(b.p.Etat, "passages", "p-plaf", strings.TrimSuffix(l.Echange, ".echange.json")+".canal.txt"))
+	if strings.Count(string(x), "--- tronqué") != 1 || strings.Count(string(x), "A") != 1000 {
+		t.Fatalf("marqueur/plafond : %d A, %d marqueur(s)", strings.Count(string(x), "A"), strings.Count(string(x), "--- tronqué"))
+	}
+	if e := lireEchange(t, b, "p-plaf", l); e.CanalTronque != "plafond" {
+		t.Fatalf("%+v", e)
+	}
+}
+
+func TestCanalErreurEcritureJournaleeEtMarquee(t *testing.T) {
+	logf, lu := capturerLog()
+	conv := nouvelleConversation(1, "simulateur", "rien")
+	conv.journal = logf
+	f := conv.ouvrirCanal(t.TempDir(), "c2/x.bin") // dossier c2 absent : pas de fichier
+	if f != nil {
+		t.Fatal("ouverture inattendue")
+	}
+	d := t.TempDir()
+	os.MkdirAll(filepath.Join(d, "c2"), 0o750)
+	f = conv.ouvrirCanal(d, "c2/x.bin")
+	f.Close() // les écritures suivantes échouent
+	conv.noter("recu", []byte("abc"))
+	conv.noter("recu", []byte("def"))
+	if conv.e.CanalTronque != "ecriture" || strings.Count(lu(), "écriture impossible") != 1 {
+		t.Fatalf("marque %q, journal %q", conv.e.CanalTronque, lu())
+	}
+}
+
+func TestCaptureRefuseeJournalisee(t *testing.T) {
+	logf, lu := capturerLog()
+	p := Nouveau("127.0.0.1", t.TempDir(), t.TempDir())
+	p.Log = logf
+	p.init()
+	if f, _ := p.enregistrerC2(HorsPassage, "8.8.4.4", 1); f != nil || !strings.Contains(lu(), "aucun passage") {
+		t.Fatalf("hors passage : %q", lu())
+	}
+	p.etat("p-x").c2 = C2FichiersMax
+	if f, _ := p.enregistrerC2("p-x", "8.8.4.4", 1); f != nil || !strings.Contains(lu(), "emplacements épuisés") {
+		t.Fatalf("201e : %q", lu())
 	}
 }

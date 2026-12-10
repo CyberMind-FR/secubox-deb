@@ -60,9 +60,10 @@ type Ligne struct {
 type Puits struct {
 	Adresse string // seule adresse d'écoute ; jamais non spécifiée
 	Ports   Ports
-	CanalC2 int    // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
-	Etat    string // /var/lib/secubox-sas-banc
-	Run     string // /run/secubox-sas-banc
+	CanalC2 int                           // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
+	Log     func(format string, a ...any) // diagnostic (défaut : log.Printf)
+	Etat    string                        // /var/lib/secubox-sas-banc
+	Run     string                        // /run/secubox-sas-banc
 	// PortsAmont : ports des serveurs réels (80, 443, 21, 69) ; remplacés par les tests.
 	PortsAmont map[string]int
 	Debit      int64

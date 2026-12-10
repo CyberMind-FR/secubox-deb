@@ -101,13 +101,19 @@ type Echange struct {
 	Omis     int       `json:"segments_omis,omitempty"`
 	Relais   string    `json:"relais,omitempty"` // issue du relais : ok | refus_<raison>
 	Canal    string    `json:"canal,omitempty"`  // canal C2 (19998) : clair | chiffre (entête TLS), vide ailleurs
+	// CanalTronque : canal.txt incomplet, et pourquoi : plafond | ecriture (vide = complet).
+	CanalTronque string `json:"canal_tronque,omitempty"`
 }
 
 type conversation struct {
 	mu    sync.Mutex
 	debut time.Time
 	e     Echange
-	txt   *os.File // canal.txt (canal.go) : copie complète, non tronquée, ou nil
+	txt   *os.File // canal.txt (canal.go) : copie complète (plafonnée, marqueur explicite), ou nil
+	// octets enregistrés dans canal.txt par sens ; journal : diagnostic du puits
+	txtArret  bool // plafond atteint ou écriture en échec : plus rien n'est écrit
+	txtOctets map[string]int64
+	journal   func(string, ...any)
 }
 
 func nouvelleConversation(port int, mode, reponse string) *conversation {

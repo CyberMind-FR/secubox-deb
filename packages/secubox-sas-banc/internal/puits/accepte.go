@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/netip"
 	"os"
@@ -23,8 +24,7 @@ import (
 // JAMAIS relayé : aucun chemin de ce fichier n'appelle composer/ComposerUDP.
 
 const (
-	acceptantDelai = 20 * time.Second
-	acceptantMax   = 1 << 20
+	acceptantMax = 1 << 20
 	// C2OctetsMax / C2FichiersMax : début de chaque flux sortant vers un tiers (le plus souvent le poste de commande
 	// du botnet : enregistrement, poignée de main, identifiant du bot) gardé dans passages/<id>/c2/ (#4574). Au-delà de
 	// C2FichiersMax, plus aucun fichier, mais chaque flux reste compté et regroupé (groupes.go, c2_groupes.json).
@@ -32,15 +32,29 @@ const (
 	C2FichiersMax = 200
 )
 
+// acceptantDelai : variable pour les tests seulement.
+var acceptantDelai = 20 * time.Second
+
+// journalPuits : une ligne de diagnostic (journal du service) ; remplaçable par Puits.Log (tests).
+func (p *Puits) journalPuits(format string, a ...any) {
+	if p.Log != nil {
+		p.Log(format, a...)
+		return
+	}
+	log.Printf(format, a...)
+}
+
 // enregistrerC2 : fichier c2/<n>-<ip>_<port>.bin du passage (n borné par C2FichiersMax), ou nil.
 func (p *Puits) enregistrerC2(id, dest string, port int) (*os.File, string) {
 	if id == HorsPassage {
+		p.journalPuits("puits : capture C2 refusée vers %s:%d (aucun passage en cours)", assainir(dest), port)
 		return nil, ""
 	}
 	e := p.etat(id)
 	p.mu.Lock()
 	if e.c2 >= C2FichiersMax {
 		p.mu.Unlock()
+		p.journalPuits("puits : capture C2 refusée vers %s:%d (passage %s : %d emplacements épuisés)", assainir(dest), port, id, C2FichiersMax)
 		return nil, ""
 	}
 	e.c2++
@@ -125,13 +139,14 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
 	reg := p.reglageC2()
 	conv := nouvelleConversation(port, "simulateur", reg.Reponse)
+	conv.journal = p.journalPuits
 	var txt *os.File
 	if canal {
 		conv.e.Canal = CanalClair
 		if f != nil {
 			txt = conv.ouvrirCanal(p.dossier(id), nom)
 		}
-		flux = conv.detecterTLS(c, flux)
+		flux = conv.detecterTLS(c, flux, time.Now().Add(acceptantDelai))
 	}
 	var n int64
 	verdict, raison := "puits", "c2_"
