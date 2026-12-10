@@ -1,0 +1,11 @@
+{
+  "id": "devicelab",
+  "name": "DeviceLab — micrologiciels",
+  "icon": "📷",
+  "path": "/devicelab/",
+  "api": "/api/v1/devicelab/",
+  "category": "wall",
+  "order": 480,
+  "description": "Passages de sessions réelles contre des victimes LXC clonées d'objets connectés : niveaux L0–L4, persistance, preuves",
+  "theme": "bouclier"
+}
