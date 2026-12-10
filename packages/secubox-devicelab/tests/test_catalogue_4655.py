@@ -263,3 +263,34 @@ def test_ctl_charge_arreter_refuse(tmp_path):
     env = {"SECUBOX_DEVICELAB_ESSAI": str(tmp_path), "PATH": "/usr/bin:/bin"}
     for args in [("devlab-" + ID, "20261210201518-98f4f990"), ("x", ID), ("devlab-" + ID,)]:
         assert subprocess.run([str(CTL), "charge-arreter", *args], capture_output=True, env=env).returncode == 2, args
+
+
+def test_relecture_catalogue_repertoire_lien_ou_fifo_refuses(tmp_path):
+    """Relecture #4655 : catalogue/ remplacé par un lien vers un répertoire root, flux.jsonl lien, ou charge FIFO :
+    refus sans blocage (parcours par descripteurs, O_NOFOLLOW, O_NONBLOCK, S_ISREG)."""
+    # catalogue/ lien vers un autre répertoire contenant un « i » de la bonne taille
+    r = _racine(tmp_path / "a")
+    b = r / "var/lib/secubox-sas-banc/passages" / BANC_ID
+    autre = tmp_path / "root_dir"
+    autre.mkdir()
+    (autre / "i").write_bytes(CHARGE)
+    (b / "catalogue" / "i").unlink()
+    (b / "catalogue").rmdir()
+    os.symlink(autre, b / "catalogue")
+    assert _ctl(r, ID, "119.187.230.195", "52039", "i").returncode == 1
+    # flux.jsonl lien
+    r = _racine(tmp_path / "b")
+    b = r / "var/lib/secubox-sas-banc/passages" / BANC_ID
+    (tmp_path / "flux").write_bytes((b / "flux.jsonl").read_bytes())
+    (b / "flux.jsonl").unlink()
+    os.symlink(tmp_path / "flux", b / "flux.jsonl")
+    assert _ctl(r, ID, "119.187.230.195", "52039", "i").returncode == 1
+    # charge FIFO : refus immédiat (timeout du test = blocage)
+    r = _racine(tmp_path / "c")
+    b = r / "var/lib/secubox-sas-banc/passages" / BANC_ID
+    (b / "catalogue" / "i").unlink()
+    os.mkfifo(b / "catalogue" / "i")
+    env = {"SECUBOX_DEVICELAB_ESSAI": str(r), "PATH": "/usr/bin:/bin"}
+    p = subprocess.run([str(CTL), "catalogue-tirer", ID, "119.187.230.195", "52039", "i"], capture_output=True,
+                       env=env, timeout=20)
+    assert p.returncode == 1
