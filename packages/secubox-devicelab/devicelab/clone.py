@@ -17,6 +17,7 @@ import binascii
 import json
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -94,6 +95,18 @@ class Clone:
         self.nom = nom
         self.textes_haute: list[dict] = []
         self.debut: float | None = None  # time.monotonic() du PREMIER démarrage ; jamais remis à zéro
+        # Un seul verrou pour TOUT verbe qui change l'état de la victime (fil principal et veilleur d'échéance) :
+        # jamais de redémarrage en vol pendant une destruction. `detruit` : destruction confirmée, plus aucun verbe.
+        self.verrou = threading.RLock()
+        self.detruit = False
+
+    def echu(self) -> bool:
+        """Durée de vie totale atteinte (jamais vrai avant le premier démarrage)."""
+        return self.debut is not None and self.restant() <= 0
+
+    def _vivant(self) -> None:
+        if self.detruit:
+            raise ErreurDevicelab("clone_detruit")
 
     def restant(self) -> float:
         """Secondes de vie restantes (DUREE_VIE_MAX avant le premier démarrage)."""
@@ -111,7 +124,9 @@ class Clone:
     def creer(self, modele: str) -> None:
         if not MOTIF_MODELE.fullmatch(modele):
             raise ErreurDevicelab("modele_invalide")
-        r = ctl("creer", self.nom, modele, delai=120)
+        with self.verrou:
+            self._vivant()
+            r = ctl("creer", self.nom, modele, delai=120)
         if r.returncode != 0:
             raise ErreurDevicelab("clone_echec", r.stderr[-200:])
 
@@ -125,9 +140,13 @@ class Clone:
         raise ErreurDevicelab("demarrage_echec", "clone non RUNNING")
 
     def demarrer(self, attente: float = 30) -> None:
-        if self.debut is None:
-            self.debut = time.monotonic()
-        r = ctl("demarrer", self.nom, delai=attente + 30)
+        with self.verrou:
+            self._vivant()
+            if self.echu():
+                raise ErreurDevicelab("duree_max")
+            if self.debut is None:
+                self.debut = time.monotonic()
+            r = ctl("demarrer", self.nom, delai=attente + 30)
         if r.returncode != 0:
             raise ErreurDevicelab("demarrage_echec", r.stderr[-200:])
         self._attendre_running(attente)
@@ -139,17 +158,21 @@ class Clone:
         raise ErreurDevicelab("veth_introuvable")
 
     def arreter(self) -> None:
-        ctl("arreter", self.nom, delai=40)
+        with self.verrou:
+            if not self.detruit:
+                ctl("arreter", self.nom, delai=40)
 
     def redemarrer(self, attente: float = 30) -> None:
         """Un seul verbe `redemarrer` (le ctl l'audite) ; la couche haute (delta) est CONSERVÉE. Refusé, victime
         arrêtée, si la durée de vie totale (DUREE_VIE_MAX depuis le premier démarrage) est atteinte."""
-        if self.debut is None:
-            raise ErreurDevicelab("non_demarre")
-        if self.restant() <= 0:
-            self.arreter()
-            raise ErreurDevicelab("duree_max")
-        r = ctl("redemarrer", self.nom, delai=attente + 30)
+        with self.verrou:  # vérification ET verbe sous le même verrou : pas de course avec la destruction
+            self._vivant()
+            if self.debut is None:
+                raise ErreurDevicelab("non_demarre")
+            if self.echu():
+                self.arreter()
+                raise ErreurDevicelab("duree_max")
+            r = ctl("redemarrer", self.nom, delai=attente + 30)
         if r.returncode != 0:
             raise ErreurDevicelab("redemarrage_echec", r.stderr[-200:])
         self._attendre_running(attente)
@@ -158,7 +181,8 @@ class Clone:
         """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone).
         Petits fichiers texte (contenu) dans self.textes_haute : [{"chemin", "contenu": bytes}]."""
         self.textes_haute = []
-        r = ctl("couche-haute", self.nom, delai=90)
+        with self.verrou:
+            r = ctl("couche-haute", self.nom, delai=90)
         try:
             d = json.loads(r.stdout) if r.returncode == 0 else None
             fichiers, tronquee = list(d["fichiers"]), d["tronquee"]
@@ -174,7 +198,11 @@ class Clone:
         return fichiers, tronquee
 
     def detruire(self) -> bool:
-        return ctl("detruire", self.nom, delai=120).returncode == 0
+        """Une tentative ; True une fois la destruction confirmée (jamais d'échec mis en cache)."""
+        with self.verrou:
+            if not self.detruit:
+                self.detruit = ctl("detruire", self.nom, delai=120).returncode == 0
+            return self.detruit
 
 
 def orphelins(chemins: Chemins) -> list[str]:

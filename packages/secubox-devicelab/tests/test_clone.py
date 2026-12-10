@@ -211,3 +211,47 @@ def test_detruire_outil_refuse_nom(tmp_path, nom):
     r = subprocess.run([sys.executable, "-I", str(outil), nom], capture_output=True, text=True,
                        env={"SBX_DEVICELAB_ESSAI": f"{tmp_path}:{PKG.parent / 'secubox-sas-banc'}:{PKG}"})
     assert r.returncode == 1 and "refus" in r.stderr
+
+
+def test_redemarrage_et_destruction_serialises(faux_ctl, chemins, monkeypatch):
+    import threading
+    monkeypatch.setenv("FAUX_SUDO_LENT", "redemarrer")
+    c = clone.Clone(chemins, NOM)
+    c.creer("camera-arm-openipc")
+    c.demarrer(attente=2)
+    a = threading.Thread(target=c.redemarrer, kwargs={"attente": 2})
+    a.start()
+    import time
+    time.sleep(0.1)  # le redémarrage (lent) est en vol
+    assert c.detruire() is True
+    a.join()
+    j = [(x["cmd"], x["args"][2]) for x in faux_ctl.appels() if x["args"][2:3] and x["args"][2] != "etat"]
+    i = j.index(("sudo", "redemarrer"))
+    assert j[i + 1] == ("fin", "redemarrer") and j[i + 2] == ("sudo", "detruire")  # jamais entrelacés
+
+
+def test_apres_destruction_ou_echeance_plus_aucun_demarrage(faux_ctl, chemins, monkeypatch):
+    t = [1000.0]
+    monkeypatch.setattr(clone.time, "monotonic", lambda: t[0])
+    c = clone.Clone(chemins, NOM)
+    c.creer("camera-arm-openipc")
+    c.demarrer(attente=2)
+    t[0] = 1300.0
+    for f in (c.demarrer, c.redemarrer):
+        with pytest.raises(clone.ErreurDevicelab) as e:
+            f(attente=2)
+        assert e.value.raison == "duree_max"
+    assert c.detruire() is True
+    n = len(faux_ctl.verbes)
+    for f in (c.demarrer, c.redemarrer):
+        with pytest.raises(clone.ErreurDevicelab) as e:
+            f(attente=2)
+        assert e.value.raison == "clone_detruit"
+    assert c.detruire() is True and len(faux_ctl.verbes) == n  # confirmée : plus aucun verbe
+
+
+def test_echec_de_destruction_jamais_mis_en_cache(faux_ctl, chemins, monkeypatch):
+    monkeypatch.setenv("FAUX_SUDO_ECHEC_UNE", "detruire")
+    c = clone.Clone(chemins, NOM)
+    c.creer("camera-arm-openipc")
+    assert c.detruire() is False and c.detruire() is True

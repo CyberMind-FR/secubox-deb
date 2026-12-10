@@ -5,6 +5,7 @@
 
 """Orchestrateur du passage DeviceLab (ref #4637) : faux sudo (verbes du ctl), rejeu et sondes simulés."""
 import json
+import os
 import time
 from pathlib import Path
 
@@ -100,10 +101,60 @@ def test_passage_complet_cible_du_clone_et_audits(env):
     assert not env.c.passage_courant.exists()
 
 
-def test_persistance_prouvee_si_survit_au_redemarrage(env):
-    d = passage.passer(MODELE, env.ok, chemins=env.c)
-    r = env.rapport(d)
-    assert any(p["persistance_prouvee"] for p in r["persistance"])  # /etc/trace présent après relance
+def _rejeu_qui_ecrit(env, trace):
+    """Faux rejeu : la session écrit /etc/init.d/S99bot dans la couche haute ; `trace` = trace hôte servie ensuite."""
+    def rejouer(cible, info, duree, repere):
+        (delta,) = env.c.clones.glob("devlab-*/overlay/delta")
+        (delta / "etc/init.d").mkdir(parents=True)
+        (delta / "etc/init.d/S99bot").write_text("bot")
+        if trace is not None:
+            (Path(os.environ["FAUX_DIR"]) / "trace.txt").write_text(trace)
+        return {"etapes": []}
+    return rejouer
+
+
+def test_persistance_prouvee_si_creee_survit_et_relancee(env, monkeypatch):
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", _rejeu_qui_ecrit(
+        env, '77 1700000001.000001 execve("/etc/init.d/S99bot", ["S99bot"], 0x0) = 0\n'))
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    p = {x["chemin"]: x for x in r["persistance"]}
+    assert set(p) == {"/etc/init.d/S99bot"}  # /etc/trace (posé par creer, présent avant l'attaque) ne compte pas
+    assert p["/etc/init.d/S99bot"]["survit"] is True and p["/etc/init.d/S99bot"]["persistance_prouvee"] is True
+
+
+def test_persistance_non_prouvee_si_trace_ne_la_montre_pas(env, monkeypatch):
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", _rejeu_qui_ecrit(
+        env, '77 1700000001.000001 openat(AT_FDCWD, "/etc/passwd", O_RDONLY) = 3\n'))
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert [x["persistance_prouvee"] for x in r["persistance"]] == [False]
+
+
+def test_sans_trace_survit_seulement(env, monkeypatch):
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", _rejeu_qui_ecrit(env, ""))
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    (x,) = r["persistance"]
+    assert x["survit"] is True and "persistance_prouvee" not in x
+
+
+def test_sans_rejeu_aucune_persistance(env):
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["persistance"] == []  # le faux creer ne compte jamais
+
+
+def test_destruction_reprise_apres_un_echec(env, monkeypatch):
+    monkeypatch.setattr(passage, "DESTRUCTION_PAUSE", 0)
+    monkeypatch.setenv("FAUX_SUDO_ECHEC_UNE", "detruire")
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["clone_detruit"] is True and _verbes(env).count("detruire") == 2
+    assert not any(a[2] == "destruction_echouee" for a in env.audits())
+
+
+def test_destruction_echouee_alerte_apres_trois_essais(env, monkeypatch):
+    monkeypatch.setattr(passage, "DESTRUCTION_PAUSE", 0)
+    monkeypatch.setenv("FAUX_SUDO_ECHEC", "detruire")
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["clone_detruit"] is False and _verbes(env).count("detruire") == 3
+    assert ["devicelab_alerte", r["id"], "destruction_echouee"] in env.audits()
 
 
 def test_passage_detruit_le_clone_meme_en_echec(env, monkeypatch):

@@ -6,7 +6,9 @@
 """Faux sudo des tests de DeviceLab (#4637) : simule les verbes de secubox-devicelabctl ; aucun accès système réel,
 aucun binaire réel lancé. Journal des appels : $FAUX_DIR/appels.jsonl (une ligne JSON par appel, verbe et arguments).
 
-FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING).
+FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_SUDO_ECHEC_UNE : échec à la première fois seulement ; FAUX_SUDO_LENT : verbes ralentis (0,3 s) ;
+ligne « fin » au journal à la fin d'un verbe réussi ; tracer : $FAUX_DIR/trace.txt s'il existe.
+FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING).
 couche-haute : JSON du delta (comme sas_banc.diff) ; tracer : une ligne de strace hôte sur stderr."""
 import json
 import os
@@ -25,6 +27,12 @@ with open(D / "appels.jsonl", "a") as f:
     f.write(json.dumps({"cmd": nom, "args": args}) + "\n")
 if nom != "sudo":
     sys.exit(0)
+if verbe in os.environ.get("FAUX_SUDO_ECHEC_UNE", "").split(",") and not (D / f"echec-{verbe}").exists():
+    (D / f"echec-{verbe}").touch()  # échoue UNE fois seulement
+    sys.exit(1)
+if verbe in os.environ.get("FAUX_SUDO_LENT", "").split(","):
+    import time
+    time.sleep(0.3)
 if verbe in os.environ.get("FAUX_SUDO_ECHEC", "").split(","):
     print("échec simulé", file=sys.stderr)
     sys.exit(1)
@@ -46,8 +54,12 @@ elif verbe == "couche-haute":
             fichiers.append({"chemin": ch, "taille": f.stat().st_size})
             textes.append({"chemin": ch, "contenu_b64": base64.b64encode(f.read_bytes()).decode()})
     print(json.dumps({"fichiers": fichiers, "tronquee": None, "textes": textes}))
+elif verbe == "tracer" and (D / "trace.txt").exists():
+    sys.stderr.write((D / "trace.txt").read_text())
 elif verbe == "tracer":
     print("1234 1700000000.000001 execve(\"/bin/busybox\", [\"sh\"], 0x0 /* 0 vars */) = 0", file=sys.stderr)
 elif verbe == "detruire":
     shutil.rmtree(clones / v[0], ignore_errors=True)
+with open(D / "appels.jsonl", "a") as f:
+    f.write(json.dumps({"cmd": "fin", "args": args}) + "\n")
 sys.exit(0)

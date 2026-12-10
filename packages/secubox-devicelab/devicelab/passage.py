@@ -8,7 +8,7 @@
 Une session du sas telnet est rejouée PAR LE RÉSEAU (br-devlab seulement) contre une victime LXC clonée d'un modèle.
 Garanties portées ici (revues des tâches 3, 5 et 6) :
 - échéance DURE : la victime est arrêtée et détruite à `clone.debut + DUREE_VIE_MAX` quoi qu'il arrive (redémarrages,
-  exceptions, rejeu figé) par un veilleur ; la destruction est aussi faite dans un `finally` ;
+  exceptions, rejeu figé) par un veilleur ; la destruction est reprise (3 essais) dans un `finally` ;
 - cible du rejeu = adresse de la victime sur br-devlab donnée par le Clone, jamais une entrée de l'utilisateur ;
 - audit (verbes existants du ctl : devicelab_refus, devicelab_passage, devicelab_alerte) de chaque refus, de
   l'attaque, du passage, de l'échéance, de l'échec de la preuve d'isolement et des services qui ne lient pas.
@@ -19,6 +19,7 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -45,6 +46,7 @@ ATTENTE_SERVICES = 60.0   # s, bornée aussi par la vie restante du clone
 SONDE_DELAI = 1.0         # s par tentative de connexion
 VEILLE_PAS = 0.2          # s entre deux contrôles de l'échéance
 MAX_STRACE = 16 << 20
+OBSERVATION_REDEMARRAGE = 10.0  # s de trace hôte après le redémarrage (services relancés, persistance exécutée)
 
 
 def audit(evenement: str, ident: str, raison: str) -> None:
@@ -106,14 +108,13 @@ def _attendre_services(clone: Clone, ports: list[int], veille: "_Veilleur") -> b
 
 class _Veilleur:
     """Échéance dure : à `clone.debut + DUREE_VIE_MAX`, arrête et détruit la victime, même si le fil principal est
-    bloqué (rejeu figé). La destruction n'est faite qu'UNE fois (verrou), par le veilleur ou par le finally."""
+    bloqué (rejeu figé). Les verbes passent par `clone.verrou` (partagé avec le fil principal) ; un échec de
+    destruction n'est jamais mis en cache : le `finally` réessaie (_detruire_avec_reprises)."""
 
     def __init__(self, clone: Clone, ident: str, tueurs: list):
         self.clone, self.ident, self.tueurs = clone, ident, tueurs
-        self.verrou = threading.Lock()
         self.fin = threading.Event()
         self.echue = False
-        self.detruit: bool | None = None
         self.fil = threading.Thread(target=self._veiller, daemon=True)
 
     def lancer(self) -> None:
@@ -121,28 +122,79 @@ class _Veilleur:
 
     def _veiller(self) -> None:
         while not self.fin.wait(VEILLE_PAS):
-            if self.clone.debut is not None and self.clone.restant() <= 0:
+            if self.clone.echu():
                 self.echue = True
                 audit("devicelab_alerte", self.ident, "duree_max")
                 for p in self.tueurs:
                     _tuer(p)
-                self.abattre()
+                with self.clone.verrou:
+                    self.clone.arreter()
+                    self.clone.detruire()
                 return
 
     def verifier(self) -> None:
-        if self.echue or (self.clone.debut is not None and self.clone.restant() <= 0):
+        if self.echue or self.clone.echu():
             self.echue = True
             raise ErreurDevicelab("duree_max")
 
-    def abattre(self) -> bool:
-        with self.verrou:
-            if self.detruit is None:
-                self.clone.arreter()
-                self.detruit = self.clone.detruire()
-            return self.detruit
-
     def arreter(self) -> None:
         self.fin.set()
+        if self.fil.is_alive():
+            self.fil.join(150)
+
+
+DESTRUCTION_ESSAIS = 3
+DESTRUCTION_PAUSE = 1.0  # s, doublée à chaque essai
+
+
+def _detruire_avec_reprises(clone: Clone, ident: str) -> bool:
+    for i in range(DESTRUCTION_ESSAIS):
+        if clone.detruit:
+            return True
+        with clone.verrou:
+            clone.arreter()
+            if clone.detruire():
+                return True
+        if i + 1 < DESTRUCTION_ESSAIS:
+            time.sleep(DESTRUCTION_PAUSE * 2 ** i)
+    audit("devicelab_alerte", ident, "destruction_echouee")
+    return False
+
+
+_ACCES = re.compile(r"\b(?:open|openat|openat2|execve|execveat|creat)\(")
+
+
+def _vu_dans_trace(texte: str, chemin: str) -> bool:
+    """Chemin ouvert ou exécuté dans une trace strace hôte (argument entre guillemets)."""
+    cite = '"' + chemin + '"'
+    return any(cite in ligne and _ACCES.search(ligne) for ligne in texte.splitlines())
+
+
+def _persistance(avant: list[dict], apres: list[dict], trace: str | None) -> list[dict]:
+    """Fichiers CRÉÉS par l'attaque (absents du relevé d'avant), sur un chemin persistant, présents après le
+    redémarrage. `persistance_prouvee` seulement si une trace d'après redémarrage existe (vrai si le fichier y est
+    ouvert ou exécuté) ; sans trace : `survit` seul, jamais de preuve affirmée."""
+    vus = {(f.get("chemin"), f.get("sha256")) for f in avant}
+    out = []
+    for f in apres:
+        ch = str(f.get("chemin") or "")
+        if not persistant(ch) or (f.get("chemin"), f.get("sha256")) in vus:
+            continue
+        e = dict(f, survit=True)
+        if trace:
+            e["persistance_prouvee"] = _vu_dans_trace(trace, ch)
+        out.append(e)
+    return out
+
+
+def _tracer(clone: Clone, cible: Path, tueurs: list) -> tuple[subprocess.Popen, threading.Thread]:
+    with clone.verrou:
+        clone._vivant()
+        t = ctl_flux("tracer", clone.nom, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    tueurs.append(t)
+    d = threading.Thread(target=_drainer, args=(t.stderr, cible, MAX_STRACE), daemon=True)
+    d.start()
+    return t, d
 
 
 def _tuer(p: subprocess.Popen | None) -> None:
@@ -223,10 +275,11 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
                      "redemarrage": False, "pcap": False, "scenario": None, "fichiers": [], "persistance": [],
                      "couche_haute_tronquee": None, "executions": [], "contacts_groupes": [], "c2_groupes": []}
     capture = False
-    trace = None
+    trace = trace2 = None
     try:
         _ecrire_atomique(c.passage_courant, ident + "\n", 0o644)
         clone.creer(modele.nom)
+        avant, _ = clone.couche_haute()  # relevé AVANT l'attaque (clone jamais démarré) : base de la persistance
         # Preuve refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés pendant la création).
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("devicelab_refus", ident, "preuve_isolement")
@@ -237,14 +290,11 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         rapport["services_lies"] = _attendre_services(clone, modele.services, veille)
         if not rapport["services_lies"]:
             audit("devicelab_alerte", ident, "services_non_lies")
-        capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
+        with clone.verrou:
+            clone._vivant()
+            capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
-        trace = ctl_flux("tracer", clone.nom, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.PIPE)
-        tueurs.append(trace)
-        drain = threading.Thread(target=_drainer, args=(trace.stderr, dossier / "strace-hote.txt", MAX_STRACE),
-                                 daemon=True)
-        drain.start()
+        trace, drain = _tracer(clone, dossier / "strace-hote.txt", tueurs)
         veille.verifier()
         port = PORT_TELNET if PORT_TELNET in modele.services else modele.services[0]
         audit("devicelab_passage", ident, "attaque")
@@ -260,14 +310,21 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         drain.join(10)
         clone.redemarrer()  # redémarrage simulé : la couche haute est conservée ; refus duree_max à l'échéance
         rapport["redemarrage"] = True
+        trace2, drain2 = _tracer(clone, dossier / "strace-redemarrage.txt", tueurs)
         rapport["services_lies_apres_redemarrage"] = _attendre_services(clone, modele.services, veille)
+        try:  # fenêtre d'observation d'après redémarrage, bornée par la vie restante
+            trace2.wait(max(0.0, min(OBSERVATION_REDEMARRAGE, clone.restant())))
+        except subprocess.TimeoutExpired:
+            pass
+        _tuer(trace2)
+        drain2.join(10)
         clone.arreter()  # couche haute relevée clone arrêté
         haute, tronque = clone.couche_haute()
         rapport["fichiers"] = haute
         rapport["couche_haute_tronquee"] = tronque
-        # Persistance : relevée APRÈS le redémarrage ; prouvée seulement si ce redémarrage a eu lieu.
-        rapport["persistance"] = [dict(f, persistance_prouvee=rapport["redemarrage"]) for f in haute
-                                  if persistant(str(f.get("chemin") or ""))]
+        st2 = dossier / "strace-redemarrage.txt"
+        texte2 = st2.read_text("utf-8", "replace") if st2.is_file() else ""
+        rapport["persistance"] = _persistance(avant, haute, texte2 or None)
     except ErreurDevicelab as e:
         rapport["erreur"] = e.raison
     except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive
@@ -277,7 +334,8 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         if capture:
             ctl("capture-fin", ident)
         _tuer(trace)
-        rapport["clone_detruit"] = veille.abattre()
+        _tuer(trace2)
+        rapport["clone_detruit"] = _detruire_avec_reprises(clone, ident)
         rapport["echeance"] = veille.echue
         try:
             c.passage_courant.unlink()
