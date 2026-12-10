@@ -54,3 +54,40 @@ def test_charger_refuse_nom_different_du_fichier(tmp_path):
         'image = "/data/devicelab/images/x/1/rootfs"\nservices = [23]\n')
     with pytest.raises(ValueError):
         modeles.charger(tmp_path)
+
+
+@pytest.mark.parametrize("valeur", ["abc", "999G", "2G", "1025M", "", "0M", "256", "256m", 256, ["256M"], None])
+def test_refuse_memoire_invalide(valeur):
+    with pytest.raises(ValueError):
+        modeles.verifier_modele({**BASE, "memoire_max": valeur})
+
+
+@pytest.mark.parametrize("valeur", ["256M", "1024M", "1G"])
+def test_accepte_memoire_valide(valeur):
+    assert modeles.verifier_modele({**BASE, "memoire_max": valeur}).memoire_max == valeur
+
+
+@pytest.mark.parametrize("valeur", [0, -1, 301, 10**9, True, 1.5, "300"])
+def test_refuse_duree_invalide(valeur):
+    with pytest.raises(ValueError):
+        modeles.verifier_modele({**BASE, "duree": valeur})
+
+
+@pytest.mark.parametrize("valeur", [1, 300])
+def test_accepte_duree_bornes(valeur):
+    assert modeles.verifier_modele({**BASE, "duree": valeur}).duree == valeur
+
+
+@pytest.mark.parametrize("image", [
+    "/data/devicelab/images/x/1/rootfs\nlxc.mount.entry = /etc",
+    "/data/devicelab/images/x/1/root fs", "/data/devicelab/images/x/1/ro\x00ot",
+])
+def test_refuse_image_caracteres_dangereux(image):
+    with pytest.raises(ValueError):
+        modeles.verifier_modele({**BASE, "image": image})
+
+
+@pytest.mark.parametrize("nom", ["x\nlxc.x = 1", "X", "a b", "-a", "a/b", "", "a" * 64, "a_b"])
+def test_refuse_nom_invalide(nom):
+    with pytest.raises(ValueError):
+        modeles.verifier_modele({**BASE, "nom": nom})

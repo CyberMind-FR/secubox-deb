@@ -6,6 +6,7 @@
 """Modèles de victimes (TOML) : chargement et validation par liste blanche (ref #4637)."""
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -14,6 +15,11 @@ TYPES = ("camera", "routeur", "nas", "box", "tv")
 SOCLES = ("lxc-firmware", "kvm", "imite")
 ARCHS = ("arm", "aarch64", "mips", "mipsel")
 RACINE_IMAGES = PurePosixPath("/data/devicelab/images")
+RE_NOM = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+RE_IMAGE = re.compile(r"[A-Za-z0-9._/-]+")
+RE_MEMOIRE = re.compile(r"([1-9][0-9]*)([MG])")
+MEMOIRE_PLAFOND_MO = 1024  # 1 Go par victime (gk6 : 8 Go dont 5 occupés, 3 victimes au plus)
+DUREE_PLAFOND = 300  # aligné sur RuntimeMaxSec du clone
 
 
 @dataclass(frozen=True)
@@ -38,7 +44,7 @@ def _liste_blanche(d: dict, cle: str, permis: tuple[str, ...]) -> str:
 
 
 def _verifier_image(chemin: object) -> str:
-    if not isinstance(chemin, str) or not chemin.startswith("/"):
+    if not isinstance(chemin, str) or not RE_IMAGE.fullmatch(chemin) or not chemin.startswith("/"):
         raise ValueError(f"image invalide : {chemin!r}")
     p = PurePosixPath(chemin)
     if ".." in chemin.split("/") or RACINE_IMAGES not in p.parents:
@@ -46,10 +52,17 @@ def _verifier_image(chemin: object) -> str:
     return chemin
 
 
+def _verifier_memoire(v: object) -> str:
+    m = RE_MEMOIRE.fullmatch(v) if isinstance(v, str) else None
+    if not m or int(m[1]) * (1024 if m[2] == "G" else 1) > MEMOIRE_PLAFOND_MO:
+        raise ValueError(f"memoire_max invalide : {v!r} (format 256M, plafond 1G)")
+    return v
+
+
 def verifier_modele(d: dict) -> Modele:
     """Valide un dictionnaire (une table TOML) et rend un Modele ; ValueError sinon."""
     nom = d.get("nom")
-    if not isinstance(nom, str) or not nom or "/" in nom or ".." in nom:
+    if not isinstance(nom, str) or not RE_NOM.fullmatch(nom):
         raise ValueError(f"nom invalide : {nom!r}")
     services = d.get("services")
     if (not isinstance(services, list) or not services
@@ -59,7 +72,7 @@ def verifier_modele(d: dict) -> Modele:
     if not isinstance(versions, list) or any(not isinstance(v, str) for v in versions):
         raise ValueError(f"versions invalides : {versions!r}")
     duree = d.get("duree", 300)
-    if type(duree) is not int or duree <= 0:
+    if type(duree) is not int or not 1 <= duree <= DUREE_PLAFOND:
         raise ValueError(f"duree invalide : {duree!r}")
     return Modele(
         nom=nom,
@@ -70,7 +83,7 @@ def verifier_modele(d: dict) -> Modele:
         services=list(services),
         emoji=str(d.get("emoji", "")),
         versions=list(versions),
-        memoire_max=str(d.get("memoire_max", "256M")),
+        memoire_max=_verifier_memoire(d.get("memoire_max", "256M")),
         duree=duree,
     )
 
