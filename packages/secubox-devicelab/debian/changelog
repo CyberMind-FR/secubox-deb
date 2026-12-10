@@ -1,3 +1,20 @@
+secubox-devicelab (0.4.0-1~trixie1) trixie; urgency=medium
+
+  * API C2 (ref #4650) : GET /c2 (lecture masquée, état du bouton eteint|arme|en_cours|termine), GET /c2/vivant
+    (require_jwt, dialogue en clair), GET /c2/scenarios (scénarios et catalogues, lignes_ignorees), POST
+    /c2/capture, /c2/rejeu, /c2/couper, /c2/emuler et DELETE /c2/scenarios/{modele}/{empreinte} (require_jwt +
+    X-SBX-Geste: 1). Destination : IPv4 publique ip:port contactée en TCP par le robot dans la session ; un seul
+    passage armé ou en cours (409). Lecture du lot 1 : mode et c2_destination_masquee seulement.
+  * Chaînage des trois modes : demande root étendue par `mode` (capture, rejeu, emule, scenario_retirer),
+    secubox-devicelab-passer aiguille vers passer_capture / passer_rejeu / passer_emule (même identifiant que
+    autorise.poser) ; guichet de gestes devicelab/geste.py (un geste à la fois, lié au passage, 60 s) ; coupure
+    par le propriétaire relevée pendant le passage (c2-desarmer proprietaire, jamais de réarmement).
+  * Ctl : verbe scenario-retirer MODELE EMPREINTE (audité devicelab_c2_scenario_retire), sudoers à jour.
+  * Page : bouton « Relais C2 » à quatre états (couleur et texte), panneau, vue « rejeu vivant » (sondage 3 s),
+    scénarios et catalogues ; catalogues i18n complétés (fr-FR, en-US, en-GB, de-DE, es-ES, it-IT).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:00:00 +0100
+
 secubox-devicelab (0.3.0-1~trixie1) trixie; urgency=medium
 
   * C2 émulé, mode 3 (ref #4650) : passer_emule rejoue l'enregistrement (mode 2) puis joue le C2, une commande

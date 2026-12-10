@@ -37,7 +37,7 @@ from sas_banc.diff import persistant
 
 from sas_banc.traces import _CONNECT4
 
-from . import autorise, c2, modeles, rejeu_reseau, scenario
+from . import autorise, c2, geste, modeles, rejeu_reseau, scenario
 from .clone import MOTIF_ID, Chemins, Clone, ErreurDevicelab, ctl, ctl_flux, orphelins
 
 __all__ = ["ErreurDevicelab", "passer", "passer_capture", "passer_rejeu", "passer_emule", "nettoyer", "audit", "est_tor", "MODELES"]
@@ -124,7 +124,11 @@ def nettoyer(c: Chemins) -> list[str]:
     except FileNotFoundError:
         pass
     _retirer_injection(c)  # requête d'émulation d'un passage interrompu : jamais rejouée au suivant
-    for reste in c.run.glob(".c2-demande.json.pris.*"):  # consommation interrompue (SIGKILL entre rename et unlink)
+    try:  # geste d'émulation d'un passage interrompu : jamais rendu au suivant (lié à l'identifiant de toute façon)
+        os.unlink(c.run / geste.GESTE)
+    except FileNotFoundError:
+        pass
+    for reste in [*c.run.glob(".c2-demande.json.pris.*"), *c.run.glob(f".{geste.GESTE}.pris.*")]:  # consommation interrompue (SIGKILL entre rename et unlink)
         try:
             reste.unlink()
         except OSError:
@@ -393,6 +397,40 @@ def _desarmer(c: Chemins, ident: str, raison: str) -> bool:
     return ok
 
 
+class _Coupeur:
+    """Geste « couper » du propriétaire (#4650, POST /c2/couper → c2-coupe.json lié à l'identifiant) : relevé toutes
+    les VEILLE_PAS s pendant le passage ; à la première coupure, `_desarmer(…, "proprietaire")` (c2.json sans relais,
+    `c2-desarmer` root audité). Rien ne réarme ensuite (`_passer_verrouille` relit `geste.coupe`)."""
+
+    def __init__(self, c: Chemins, ident: str):
+        self.c, self.ident = c, ident
+        self.coupe = False
+        self.fin = threading.Event()
+        self.fil = threading.Thread(target=self._veiller, daemon=True)
+
+    def __enter__(self):
+        self.fil.start()
+        return self
+
+    def _veiller(self) -> None:
+        while not self.fin.wait(VEILLE_PAS):
+            if geste.coupe(self.c.run, self.ident):
+                self.coupe = True
+                _desarmer(self.c, self.ident, "proprietaire")
+                return
+
+    def __exit__(self, *exc) -> None:
+        self.fin.set()
+        self.fil.join(60)
+
+
+def _refuser_si_coupe(c: Chemins, ident: str) -> None:
+    """Coupé alors qu'il n'était qu'armé : le passage ne s'arme jamais (refus audité)."""
+    if geste.coupe(c.run, ident):
+        audit("devicelab_refus", ident, "coupe_proprietaire")
+        raise ErreurDevicelab("coupe_proprietaire")
+
+
 def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None = None,
                    chemins: Chemins | None = None, repertoire_modeles: Path | None = None,
                    preuve_tor=est_tor, empreinte: str | None = None) -> Path:
@@ -421,6 +459,7 @@ def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None
             if not preuve_tor():
                 audit("devicelab_refus", ident, "preuve_tor")
                 raise ErreurDevicelab("preuve_tor")
+            _refuser_si_coupe(c, ident)
             try:
                 a = autorise.consommer(c.run, ident)
             except ErreurDevicelab as e:
@@ -434,9 +473,10 @@ def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None
             c2.ecrire_reglage(c.run, "rien", relais={"actif": True, "destination": dest, "socks": SOCKS_TOR,
                                                      "connexions": 1})
             raison = "erreur"
-            dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
-                                         empreinte=empreinte)
-            raison = "fin_passage"
+            with _Coupeur(c, ident) as coupeur:
+                dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
+                                             empreinte=empreinte)
+            raison = "proprietaire" if coupeur.coupe else "fin_passage"
             return dossier
         finally:
             _desarmer(c, ident, raison)
@@ -555,7 +595,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
     clone = Clone(c, "devlab-" + ident)
     tueurs: list = []
     veille = _Veilleur(clone, ident, tueurs)
-    rapport: dict = {"id": ident, "modele": modele.nom, "version": (modele.versions or [None])[0], "arch": modele.arch,
+    rapport: dict = {"id": ident, "session": session.stem, "modele": modele.nom, "version": (modele.versions or [None])[0], "arch": modele.arch,
                      "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "duree": duree, "erreur": None,
                      "echeance": False, "services_lies": None, "services_lies_apres_redemarrage": None,
                      "redemarrage": False, "pcap": False, "scenario": None, "fichiers": [], "persistance": [], "persistance_statut": None,
@@ -612,7 +652,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         clone.redemarrer()  # redémarrage simulé : la couche haute est conservée ; refus duree_max à l'échéance
         rapport["redemarrage"] = True
         redemarre_a = time.time()
-        if c2_dest and not rejeu:  # UNE reconnexion C2 relayée après le redémarrage : 1 + connexions déjà prises, plafond 2 (puits)
+        if c2_dest and not rejeu and not geste.coupe(c.run, ident):  # coupé : jamais réarmé ; UNE reconnexion C2 relayée après le redémarrage : 1 + connexions déjà prises, plafond 2 (puits)
             avant_redemarrage = sum(1 for e in _echanges(dossier) if e.get("mode") == "relais_tor")
             c2.ecrire_reglage(c.run, "rien", relais={"actif": True, "destination": c2_dest, "socks": SOCKS_TOR,
                                                      "connexions": min(2, 1 + avant_redemarrage)})
@@ -808,6 +848,7 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
             _purger_c2(c)
             nettoyer(c)
             _preuve_isolement(c, ident)
+            _refuser_si_coupe(c, ident)
             audit("devicelab_passage", ident, "c2_rejeu_armement")
             if not c2._DEST.fullmatch(dest) or ctl("c2-armer", ident, dest, delai=30).returncode != 0:
                 audit("devicelab_refus", ident, "rejeu_destination_refusee")
@@ -817,9 +858,10 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
             else:  # mode 3 : canal tenu, injection relevée (jamais de relais)
                 c2.ecrire_reglage(c.run, "script", script=script, canal_tenu=True)
             raison = "erreur"
-            dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
-                                         rejeu={"script": script, "source": source}, emule=emule)
-            raison = "fin_passage"
+            with _Coupeur(c, ident) as coupeur:
+                dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
+                                             rejeu={"script": script, "source": source}, emule=emule)
+            raison = "proprietaire" if coupeur.coupe else "fin_passage"
             return dossier
         finally:
             if emule is not None:

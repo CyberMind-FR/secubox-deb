@@ -81,7 +81,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -108,6 +108,8 @@ EOT
 }
 commande_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z0-9_]{1,32}'; }
 sha_ok()      { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[0-9a-f]{64}'; }
+# Empreinte d'un scénario (= scenario._NOM) : jamais « . » ni « .. » en tête, jamais de « / ».
+empreinte_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[A-Za-z0-9][A-Za-z0-9._-]{0,127}'; }
 # Répertoire des autorisations : créé à root s'il manque ; sinon répertoire RÉEL (jamais un lien) à PROPRIO.
 c2_repertoire() {
   if [ ! -e "$C2AUT" ] && [ ! -L "$C2AUT" ]; then
@@ -333,6 +335,17 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     [ $# -eq 1 ] && id_ok "$1" || usage
     c2_repertoire "$1"
     rm -f "$C2AUT/c2-emule-$1.json"
+    ;;
+  scenario-retirer)
+    # Retrait d'un scénario capturé par geste d'administrateur (#4650, DELETE /c2/scenarios/…), audité. Répertoires
+    # réels (jamais un lien) ; rm sur le NOM : un lien est retiré, jamais suivi.
+    [ $# -eq 2 ] && modele_ok "$1" && empreinte_ok "$2" || usage
+    SC=$R/data/devicelab/scenarios
+    [ -d "$SC" ] && [ ! -L "$SC" ] && [ -d "$SC/$1" ] && [ ! -L "$SC/$1" ] || refus - scenario_absent
+    f="$SC/$1/$2.json"
+    [ -f "$f" ] && [ ! -L "$f" ] || refus - scenario_absent
+    rm -f -- "$f" || refus - scenario_retrait_echec
+    journal devicelab_c2_scenario_retire - "$1/$2"  # motifs fermés validés ci-dessus : ni guillemet ni barre oblique inverse
     ;;
   audit)
     [ $# -eq 3 ] || usage

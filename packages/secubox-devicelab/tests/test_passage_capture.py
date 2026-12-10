@@ -349,3 +349,44 @@ def test_unite_puits_drapeaux_figes():
                              "-canal-c2", "19998"]
     nft = (PKG / "nft/secubox-devicelab.nft").read_text()
     assert "dnat ip to 10.102.0.1:19998" in nft and "19998, 19999 } accept" in nft
+
+
+# --- Tâche 12 : geste « couper » du propriétaire (POST /c2/couper → c2-coupe.json lié à l'identifiant) ---
+
+def test_coupe_avant_armement_refuse_le_passage(env):
+    from devicelab import geste
+    autorise.poser(env.c.run, IDENT, DEST)
+    geste.deposer_coupe(env.c.run, IDENT)
+    with pytest.raises(passage.ErreurDevicelab) as e:
+        env.passer()
+    assert e.value.raison == "coupe_proprietaire"
+    assert ["devicelab_refus", IDENT, "coupe_proprietaire"] in env.audits()
+    assert "c2-armer" not in _noms(env) and "creer" not in _noms(env)
+
+
+def test_coupe_pendant_le_passage_desarme_et_ne_rearme_jamais(env, monkeypatch):
+    from devicelab import geste
+    ecrits = []
+    vrai = passage.c2.ecrire_reglage
+
+    def noter(run, reponse, **kw):
+        ecrits.append(kw.get("relais"))
+        return vrai(run, reponse, **kw)
+    monkeypatch.setattr(passage.c2, "ecrire_reglage", noter)
+    base = env.fabrique()
+
+    def rejouer(*a):
+        r = base(*a)
+        geste.deposer_coupe(env.c.run, IDENT)
+        fin = time.monotonic() + 5
+        while ["c2-desarmer", IDENT, "proprietaire"] not in env.verbes() and time.monotonic() < fin:
+            time.sleep(0.02)
+        return r
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", rejouer)
+    autorise.poser(env.c.run, IDENT, DEST)
+    env.passer()
+    v = env.verbes()
+    i = v.index(["c2-desarmer", IDENT, "proprietaire"])
+    assert "c2-armer" not in [x[0] for x in v[i:]]
+    armes = [r for r in ecrits if r]
+    assert len(armes) == 1  # l'armement initial seulement : aucune reconnexion relayée après la coupure

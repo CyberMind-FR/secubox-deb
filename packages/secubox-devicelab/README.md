@@ -39,9 +39,27 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
 | `GET /passages`, `GET /passages/{id}` | `require_lecture` | résumés et champs non textuels (aucun texte d'attaquant) |
 | `GET /passages/{id}/complet` | `require_jwt` | rapport figé entier, non masqué |
 | `GET /passages/{id}.zip` | `require_jwt` | textes du passage, zip AES |
-| `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | dépose une demande (aucun lancement direct) |
+| `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | dépose une demande (aucun lancement direct) ; 409 si une demande attend ou si un passage tourne |
+| `GET /c2` | `require_lecture` | état du bouton « Relais C2 » (`eteint`, `arme`, `en_cours`, `termine`), **masqué** : destination `masquer_destination`, codes fermés, compteurs |
+| `GET /c2/vivant` | `require_jwt` | dialogue C2 orienté en clair (`haut`/`bas`, `t_ms`, texte ≤ 512 o) et réaction de la victime ; anonyme : 401 |
+| `GET /c2/scenarios` | `require_jwt` | scénarios capturés (destination en clair) et catalogues de commandes (`lignes_ignorees`) |
+| `POST /c2/capture` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, destination, confirmation}` : IPv4 publique `ip:port` contactée en TCP par ce robot dans un passage de cette session ; `autorise.poser` + demande `mode: capture` |
+| `POST /c2/rejeu` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, scenario?, catalogue?}` : demande `mode: rejeu` (ou `emule` si `catalogue` = `famille/empreinte`) |
+| `POST /c2/couper` | `require_jwt` + `X-SBX-Geste: 1` | coupe le passage C2 armé ou en cours (`c2-coupe.json`) : le passage désarme, audit root, jamais de réarmement |
+| `POST /c2/emuler` | `require_jwt` + `X-SBX-Geste: 1` | `{commande, arguments: {ip?, port?, duree? ≤ 60}}` : UN geste à la fois pour le passage émulé en cours (`c2-geste.json`, 60 s) |
+| `DELETE /c2/scenarios/{modele}/{empreinte}` | `require_jwt` + `X-SBX-Geste: 1` | demande `mode: scenario_retirer` → verbe root `scenario-retirer`, audité |
 
-Page : `/devicelab/` (relecture seule, LOT 1), menu `480-devicelab.json`.
+Modèles Pydantic (lot 2) : `Capture`, `Rejeu`, `Emulation` / `Arguments` (`extra="forbid"`, entiers stricts, jamais de
+texte libre). Le rapport sert en lecture `mode` (code fermé) et `c2_destination_masquee` ; `c2_destination`,
+`c2_scenario`, `rejeu_source` et `session` ne sont servis qu'à l'administrateur (`/complet`).
+
+Demande (`/run/secubox-devicelab/demande-file`) : `{acteur, modele, session}` (lot 1), plus `mode` ∈ `capture`,
+`rejeu`, `emule` avec `passage` (le même identifiant que la demande d'autorisation), `scenario?`, `catalogue`
+(émulé) ; ou `{acteur, mode: scenario_retirer, modele, empreinte}`. Le consommateur root revalide tout, audite
+`devicelab_demande` puis lance `secubox-devicelab-passer MODELE SESSION [MODE ID SCENARIO|- CATALOGUE|-]`.
+
+Page : `/devicelab/` (relecture, plus le bouton « Relais C2 » à quatre états et la vue « rejeu vivant » de
+l'administrateur, sondage de 3 s), menu `480-devicelab.json`.
 
 ## Configuration
 
