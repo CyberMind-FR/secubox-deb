@@ -1,3 +1,11 @@
+secubox-sas-banc (0.15.1-1~trixie1) trixie; urgency=medium
+
+  * secubox-sas-bancctl (#4646) : chaque contrôle d'argument (id_ok, nom_ok, compte_ok, veth_ok, RAISON du verbe
+    audit) refuse d'abord toute valeur à LF ou CR (helper une_ligne, case pur) ; grep -x validait ligne par ligne et
+    laissait forger une ligne JSON dans audit.log ou glisser « ../ » dans un nom. Tests : un cas LF et un cas CR par verbe.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:05:50 +0100
+
 secubox-sas-banc (0.15.0-1~trixie1) trixie; urgency=medium
 
   * Page « Labo d'analyses » (#4634) : section « Dialogue avec le C2 » (conversations du simulateur ou du relais Tor, ligne
