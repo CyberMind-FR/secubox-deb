@@ -22,7 +22,7 @@ def _lire(d):
 def test_rapport_fige_porte_le_format_et_les_niveaux(tmp_path):
     rapport.ecrire(tmp_path, {"id": "x", "modele": "camera-arm-openipc", "persistance": [], "scenario": {"etapes": []}})
     r = _lire(tmp_path)
-    assert r["format"] == "secubox-devicelab/rapport/1" and "niveaux" in r and r["octets_sortis"] == 0
+    assert r["format"] == "secubox-devicelab/rapport/1" and "niveaux" in r and r["octets_sortis"] is None  # jamais 0 déduit
     for cle in ("id", "modele", "version", "arch", "debut", "fin", "duree", "erreur", "clone_detruit", "scenario",
                 "fichiers", "persistance", "contacts_groupes", "c2", "c2_groupes", "executions", "extraits", "niveaux",
                 "compteurs", "octets_sortis", "textes"):
@@ -44,7 +44,7 @@ def test_octets_sortis_absent_ne_donne_jamais_l0(tmp_path):
     rapport.ecrire(tmp_path, {"scenario": {"etapes": etapes}, "octets_sortis": None})
     r = _lire(tmp_path)
     assert r["octets_sortis"] is None and all(e["niveau"] != "L0" for e in r["niveaux"])
-    rapport.ecrire(tmp_path, {"scenario": {"etapes": etapes}, "octets_sortis": 0})
+    rapport.ecrire(tmp_path, {"scenario": {"etapes": etapes}, "octets_sortis": 0})  # mesuré par l'appelant (lot 2)
     assert any(e["niveau"] == "L0" for e in _lire(tmp_path)["niveaux"])
 
 

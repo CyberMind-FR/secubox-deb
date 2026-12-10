@@ -7,9 +7,8 @@
 
 - Les niveaux (`niveaux.classer`) et les compteurs sont calculés ICI, sur les données reçues, avant masquage.
 - Aucune adresse IP en clair : toute chaîne qui en contient une passe par `sas_banc.analyste.masquer` (R6, réutilisé).
-- `octets_sortis` : la valeur donnée par l'appelant (0, un entier, ou None = non mesuré) est gardée telle quelle ;
-  absente, elle s'écrit 0 (clé du format) MAIS les niveaux sont calculés sur ce qui a été fourni : une clé absente
-  ne produit jamais L0.
+- `octets_sortis` : la valeur donnée par l'appelant est gardée telle quelle ; absente, elle s'écrit null (jamais 0 :
+  rien n'est déduit) et ne produit jamais L0.
 - Les textes (couche haute, tmpfs) ne vont jamais en clair sur disque : `sas_banc.passage._garder_textes` (zip AES).
 """
 from __future__ import annotations
@@ -50,7 +49,7 @@ def figer(rapport: dict) -> dict:
         out[cle] = r[cle] if cle in r else (defaut() if defaut else None)
     out["niveaux"] = evenements
     out["compteurs"] = niveaux.compteurs(evenements)
-    out["octets_sortis"] = r["octets_sortis"] if "octets_sortis" in r else 0
+    out["octets_sortis"] = r.get("octets_sortis")
     for cle, v in r.items():  # champs propres au passage (pcap, services_lies, persistance_statut, …)
         out.setdefault(cle, v)
     return _masquer(out)

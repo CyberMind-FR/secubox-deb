@@ -81,18 +81,8 @@ def _ecrire_rapport(dossier: Path, rapport: dict) -> None:
     ecrire(dossier, rapport)
 
 
-def _octets_sortis(rapport: dict, pcap_present: bool) -> int | None:
-    """0 seulement si la capture du pont a tourné jusqu'au bout (démarrée, fichier présent, non tronquée) et que la
-    preuve d'isolement n'a pas échoué : tout ce que la victime émet est alors vu au pont puis absorbé par le puits
-    (forward en drop, ni masquerade ni snat). Sinon None (non mesuré) : jamais 0 sans preuve."""
-    if (rapport.get("pcap") is True and pcap_present and not rapport.get("pcap_tronque")
-            and rapport.get("erreur") != "preuve_isolement"):
-        return 0
-    return None
-
-
-def _identifiants_defaut(session: Path, defauts: list[str]) -> bool | None:
-    """True si la session rejouée porte une identification ACCEPTÉE par le leurre dont le couple fait partie de la
+def _identifiants_session(session: Path, defauts: list[str]) -> bool | None:
+    """OBSERVATION INFORMATIVE du leurre (jamais une preuve, ne monte aucun niveau) : True si la session porte une identification ACCEPTÉE par le leurre dont le couple fait partie de la
     liste par défaut du modèle. None sans source (pas de liste, session illisible, aucun identifiant consigné) ;
     False seulement si les deux sources existent et ne concordent pas."""
     if not defauts:
@@ -113,40 +103,6 @@ def _identifiants_defaut(session: Path, defauts: list[str]) -> bool | None:
     if not vus:
         return None
     return bool(vus & set(defauts))
-
-
-_CONNECT = re.compile(r'\b(\d+)\s+connect\((\d+),.*?inet_addr\("([0-9.]+)"\)')
-_LIRE = re.compile(r'\b(?:read|recv|recvfrom)\((\d+),.*\)\s*=\s*([1-9]\d*)\s*$')
-
-
-def _ordre_attaque(trace: str | None, c2_groupes: list[dict]) -> bool | None:
-    """True si la trace hôte montre : connexion à une destination C2 connue (exemples des groupes C2 du puits), données
-    LUES sur cette socket, PUIS une nouvelle connexion sortante (effet de l'ordre). None dans tous les autres cas
-    (jamais False : l'absence de trace n'est pas l'absence d'ordre)."""
-    c2 = {str(x) for g in c2_groupes if isinstance(g, dict) for x in (g.get("exemples") or [])}
-    if not trace or not c2:
-        return None
-    sockets: set[str] = set()
-    recu = False
-    for ligne in trace.splitlines():
-        m = _CONNECT.search(ligne)
-        if m:
-            if recu and m[3] not in c2:
-                return True
-            if m[3] in c2:
-                sockets.add(m[2])
-            continue
-        m = _LIRE.search(ligne)
-        if m and m[1] in sockets:
-            recu = True
-    return None
-
-
-def _pcap_ok(chemin: Path) -> bool:
-    try:
-        return chemin.stat().st_size >= 24  # au moins l'en-tête pcap
-    except OSError:
-        return False
 
 
 def _port_ouvert(adresse: str, port: int) -> bool:
@@ -425,13 +381,16 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
             rapport["synthese_erreur"] = type(e).__name__
         try:
-            rapport["octets_sortis"] = _octets_sortis(rapport, _pcap_ok(dossier / "flux.pcap"))
-            rapport["identifiants_defaut"] = _identifiants_defaut(session, modele.identifiants)
-            st = dossier / "strace-hote.txt"
-            rapport["ordre_attaque"] = _ordre_attaque(st.read_text("utf-8", "replace") if st.is_file() else None,
-                                                      rapport["c2_groupes"])
+            # Lot 1 : rien n'est déduit. Ces clés ne sont ni mesurées ni tracées : null (niveaux L0, L3 identifiants
+            # et L4 ordre inatteignables avant le lot 2).
+            rapport["octets_sortis"] = None
+            rapport["octets_sortis_source"] = "non_mesure"
+            rapport["identifiants_defaut"] = None
+            rapport["ordre_attaque"] = None
+            rapport["identifiants_defaut_session"] = _identifiants_session(session, modele.identifiants)
         except Exception as e:  # noqa: BLE001 — jamais d'excès : valeurs non mesurées
-            rapport.update(octets_sortis=None, identifiants_defaut=None, ordre_attaque=None)
+            rapport.update(octets_sortis=None, octets_sortis_source="non_mesure", identifiants_defaut=None,
+                           ordre_attaque=None, identifiants_defaut_session=None)
             rapport["synthese_erreur"] = type(e).__name__
         _ecrire_rapport(dossier, rapport)
         audit("devicelab_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
