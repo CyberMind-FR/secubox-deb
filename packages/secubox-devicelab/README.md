@@ -116,6 +116,15 @@ en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), e
 (ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
 `br-devlab` que si DeviceLab tourne sur la même box que le sas.
 
+## Relais des charges (#4655)
+
+Comme le banc sas, le puits DeviceLab relaie le téléchargement du binaire demandé par le chargeur (GET HTTP/HTTPS,
+RETR FTP, RRQ TFTP), avec les mêmes gardes du puits : 5 charges, 20 Mo, 1 Mo/s, 10 résolutions, adresses publiques
+revérifiées au connect. nft n'ouvre à l'utilisateur `secubox-devicelab` que le DNS local (53), les IPv4 publiques
+sur 21/80/443/8080, ≥ 1024 et udp/69 (compteur `devlab_relais_charges`) ; adresses non publiques et autres ports :
+`devlab_hors_pont`. Serveur de distribution tombé : le puits sert `passages/<id>/catalogue/<nom>` s'il existe.
+Risque résiduel accepté (comme le banc) : la requête sort par l'IP de la box et porte un chemin choisi par le malware.
+
 ## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
 
 La capture vivante ne relaie le canal C2 que par un SOCKS Tor dédié, `127.0.0.1:9059`. Sans lui, chaque capture

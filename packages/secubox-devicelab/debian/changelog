@@ -1,3 +1,12 @@
+secubox-devicelab (0.5.1-1~trixie1) trixie; urgency=medium
+
+  * Relais des charges comme le banc (#4655) : le puits DeviceLab peut aller chercher le binaire demandé par
+    le chargeur (DNS local, IPv4 publique, ports 21/80/443/8080, >= 1024, udp/69), compté dans
+    devlab_relais_charges ; adresses non publiques et autres ports toujours jetés (devlab_hors_pont).
+    Le C2 reste par Tor 9059 seulement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:13:15 +0100
+
 secubox-devicelab (0.5.0-1~trixie1) trixie; urgency=medium
 
   * Front multi-service du sas (ref #4650) : modeles.modele_pour_port (champ services, priorite déclarative,
