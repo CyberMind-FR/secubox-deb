@@ -1,3 +1,14 @@
+secubox-devicelab (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * C2 émulé, mode 3 (ref #4650) : passer_emule rejoue l'enregistrement (mode 2) puis joue le C2, une commande
+    `observee` du catalogue par geste (refus sans entrée observee), paramètres fermés (cible, port, durée),
+    cibles limitées aux plages de documentation et au pont 10.102.0.0/24 (c2.cible_autorisee) ; audit root
+    c2-emuler avant toute injection ; requête c2-injecter.json au puits ; fenêtre de 60 s par commande ;
+    octets_sortis > 0, fuite ou compteurs illisibles : désarmement, alerte emule_fuite, passage interrompu.
+  * AppArmor du puits : c2-injecter.json en lecture et retrait. Dépend de secubox-sas-banc >= 0.17.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 20:00:00 +0100
+
 secubox-devicelab (0.2.0-1~trixie1) trixie; urgency=medium
 
   * Capture vivante, mode 1 (ref #4650) : demande à usage unique (autorise.py, 15 min), preuves d'isolement puis

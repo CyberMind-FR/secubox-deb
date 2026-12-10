@@ -38,6 +38,24 @@ _REFUSEES = [ipaddress.ip_network(n) for n in (
 _SCRIPT = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*")
 
 
+# C2 émulé (mode 3) : seules cibles qu'un administrateur peut donner à une commande émulée. L'effet atterrit de toute
+# façon au puits ; le rapport ne doit jamais montrer une cible réelle choisie par nous.
+CIBLES_EMULEES = tuple(ipaddress.IPv4Network(n) for n in (
+    "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "10.102.0.0/24"))
+
+
+def cible_autorisee(arg: str) -> bool:
+    """Vrai seulement pour une adresse IPv4 littérale (forme canonique, sans zéro de tête ni espace) dans les plages
+    de documentation (RFC 5737) ou dans le pont br-devlab 10.102.0.0/24. Nom, IPv6, réseau, autre : faux."""
+    if not isinstance(arg, str) or not re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,3}){3}", arg):
+        return False
+    try:
+        ip = ipaddress.IPv4Address(arg)
+    except ValueError:
+        return False
+    return str(ip) == arg and any(ip in n for n in CIBLES_EMULEES)
+
+
 def _relais_ok(r: object) -> dict:
     if not isinstance(r, dict):
         raise ErreurDevicelab("relais_invalide")

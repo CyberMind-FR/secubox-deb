@@ -21,6 +21,8 @@ profile secubox-devicelab-puits {
   /run/secubox-devicelab/ r,
   /run/secubox-devicelab/passage r,
   /run/secubox-devicelab/c2.json r,
+  # C2 émulé (#4650, mode 3) : requête posée par DeviceLab, lue puis retirée (consommée une fois).
+  /run/secubox-devicelab/c2-injecter.json rw,
   /run/secubox-devicelab-c2/ r,
   /run/secubox-devicelab-c2/c2-autorise-*.json r,
   /run/secubox-devicelab/puits-pret rw,

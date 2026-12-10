@@ -13,7 +13,7 @@ Rules-Requires-Root: no
 
 Package: secubox-devicelab
 Architecture: all
-Depends: ${misc:Depends}, secubox-sas-banc (>= 0.16.0~), secubox-core (>= 1.8.61), lxc, nftables, iproute2, qemu-user-static, binwalk, squashfs-tools, strace, tcpdump, apparmor, adduser, sudo, uidmap, python3 (>= 3.11), python3-fastapi, python3-uvicorn
+Depends: ${misc:Depends}, secubox-sas-banc (>= 0.17.0~), secubox-core (>= 1.8.61), lxc, nftables, iproute2, qemu-user-static, binwalk, squashfs-tools, strace, tcpdump, apparmor, adduser, sudo, uidmap, python3 (>= 3.11), python3-fastapi, python3-uvicorn
 Description: SecuBox DeviceLab — banc d'analyse de micrologiciels d'objets connectés
  Réutilise le banc simulateur secubox-sas-banc (pont isolé, puits, clones LXC éphémères) pour exécuter les
  composants d'un micrologiciel dans des victimes LXC non privilégiées dont toute sortie est redirigée vers le puits.

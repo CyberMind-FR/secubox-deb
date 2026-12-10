@@ -39,7 +39,7 @@ from sas_banc.traces import _CONNECT4
 from . import autorise, c2, modeles, rejeu_reseau, scenario
 from .clone import MOTIF_ID, Chemins, Clone, ErreurDevicelab, ctl, ctl_flux, orphelins
 
-__all__ = ["ErreurDevicelab", "passer", "passer_capture", "passer_rejeu", "nettoyer", "audit", "est_tor", "MODELES"]
+__all__ = ["ErreurDevicelab", "passer", "passer_capture", "passer_rejeu", "passer_emule", "nettoyer", "audit", "est_tor", "MODELES"]
 
 MODELES = Path("/etc/secubox/devicelab/modeles.d")
 # Décor du sas telnet (clé de sas_banc.rejeu.UNAME_DECOR) → arch d'un modèle. Un décor absent = arch_incompatible.
@@ -66,6 +66,15 @@ REJEU_SOURCE_ILLISIBLE = "Rapport du passage source illisible : aucune comparais
 # Racine des scénarios = `-etat` du puits (secubox-devicelab-puits.service) : le puits lit scenarios/… relatif à elle.
 RACINE_SCENARIOS = scenario.RACINE
 COMPARAISONS = ("identique", "different", "indecidable")
+# C2 émulé (#4650, mode 3) : une commande `observee` par geste, injectée par le puits sur le canal de la victime.
+FICHIER_INJECTION = "c2-injecter.json"  # requête lue (O_NOFOLLOW, ≤ 4 Kio) et consommée une fois par le puits
+FENETRE_EMULE = 60.0       # s d'observation après une commande (= fenêtre de corrélation de c2.ordre_attaque)
+FIN_GESTES = "fin"         # rendu par le guichet de gestes : plus aucune commande, le passage se termine
+EMULE_PARAMS = ("cible", "port", "duree")  # ensemble FERMÉ de paramètres typés, dans cet ordre sur le fil
+EMULE_DUREE_MAX = 60
+_ID_COMMANDE = re.compile(r"[a-z0-9_]{1,32}")  # = grammaire._ID, seule forme admise par `c2-emuler ID COMMANDE`
+_IPV4_JETON = re.compile(r"[0-9.]*[0-9]\.[0-9.]*[0-9][0-9.]*")
+_IPV6_JETON = re.compile(r"[0-9A-Fa-f]*:[0-9A-Fa-f]*:")
 _RAPPORT_SOURCE_MAX = 16 << 20
 _LIRE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
 _ECHANGES_MAX = 64
@@ -110,6 +119,7 @@ def nettoyer(c: Chemins) -> list[str]:
         c.passage_courant.unlink()
     except FileNotFoundError:
         pass
+    _retirer_injection(c)  # requête d'émulation d'un passage interrompu : jamais rejouée au suivant
     for reste in c.run.glob(".c2-demande.json.pris.*"):  # consommation interrompue (SIGKILL entre rename et unlink)
         try:
             reste.unlink()
@@ -530,9 +540,11 @@ _RESULTAT_ANY = re.compile(r"\)\s*=\s*-?\d+")
 
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
                        ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None,
-                       rejeu: dict | None = None) -> Path:
+                       rejeu: dict | None = None, emule: dict | None = None) -> Path:
     """`c2_dest` = destination C2 armée (capture vivante, mode 1) ; None = passage du lot 1 (aucun relais).
-    `rejeu` (mode 2) = {"script": chemin relatif, "source": passage source ou None} : même canal armé, AUCUN relais."""
+    `rejeu` (mode 2) = {"script": chemin relatif, "source": passage source ou None} : même canal armé, AUCUN relais.
+    `emule` (mode 3, avec `rejeu`) = {"gestes": guichet, "entrees": etat_courant du catalogue} : phase émulée après
+    le rejeu de l'enregistrement (_phase_emulee)."""
     ident = ident or time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     dossier = c.passages / ident
     dossier.mkdir(parents=True, mode=0o750)
@@ -552,6 +564,10 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
             rapport.update(mode="rejeu_simule", c2_scenario=rejeu["script"], c2_dialogue=None,
                            rejeu_source=rejeu.get("source"), rejeu_valide=False, rejeu_statut=None, alarme=None,
                            comparaison=None, comparaison_statut=None)
+        if emule:
+            for k in ("rejeu_valide", "rejeu_statut", "comparaison", "comparaison_statut"):
+                rapport.pop(k)
+            rapport.update(mode="c2_emule", emulations=[], alarme=None)
     redemarre_a = None
     capture = False
     trace = trace2 = None
@@ -582,6 +598,8 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         rapport["scenario"] = rejeu_reseau.rejouer((clone.adresse, port), info,
                                                    max(1, min(duree, int(clone.restant()))), repere)
         veille.verifier()
+        if emule:  # victime « enregistrée » (rejeu du scénario) : nous jouons le C2, une commande par geste
+            _phase_emulee(c, ident, clone, veille, emule, rapport)
         if capture:  # close AVANT l'arrêt : le veth disparaît avec le clone
             ctl("capture-fin", ident)
             capture = False
@@ -660,7 +678,9 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
             rapport["identifiants_defaut"] = None
             rapport["ordre_attaque"] = None
             rapport["identifiants_defaut_session"] = _identifiants_session(session, modele.identifiants)
-            if rejeu:
+            if emule:
+                _synthese_emule(dossier, rapport)
+            elif rejeu:
                 _synthese_rejeu(c, dossier, rapport)
             elif c2_dest:
                 _synthese_capture(c, dossier, rapport, modele.nom, empreinte or _empreinte_session(session),
@@ -752,7 +772,8 @@ def passer_rejeu(modele_nom: str, session: Path, ident: str | None = None, duree
     return _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom)
 
 
-def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom) -> Path:
+def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom,
+                  emule: dict | None = None) -> Path:
     if ident is None:
         ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     if not isinstance(ident, str) or not MOTIF_ID.fullmatch(ident):
@@ -790,10 +811,12 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
             c2.ecrire_reglage(c.run, "script", script=script)  # aucun relais : hors ligne
             raison = "erreur"
             dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
-                                         rejeu={"script": script, "source": source})
+                                         rejeu={"script": script, "source": source}, emule=emule)
             raison = "fin_passage"
             return dossier
         finally:
+            if emule is not None:
+                _retirer_injection(c)  # fin du passage : une requête non consommée n'est jamais envoyée
             _desarmer(c, ident, raison)
     finally:
         os.close(fd)
@@ -883,3 +906,200 @@ def _synthese_rejeu(c: Chemins, dossier: Path, rapport: dict) -> None:
         "persistance": _code(_niveau_persistance(src), _niveau_persistance(rapport)),
         "niveau": _code(_niveau_max(src), _niveau_max(rapport)),
     }
+
+
+# --- C2 émulé, mode 3 (#4650) ----------------------------------------------------------------------------------------
+# Nous jouons le C2 contre la SEULE victime du passage. Le passage se déroule comme un rejeu (mode 2 : le puits rejoue
+# l'enregistrement capturé, aucun relais), puis, la victime « enregistrée », chaque geste d'administrateur fournit UNE
+# commande `observee` du catalogue de la famille et ses paramètres typés. Ordre par geste : contrôles (observee,
+# paramètres fermés, toute adresse = documentation ou pont), audit root `c2-emuler` (échec : rien n'est injecté),
+# requête `<Run>/c2-injecter.json` que le puits consomme une fois et écrit sur la connexion C2 ouverte de ce passage
+# (segment ⬇️ d'origine `emule`), puis fenêtre d'observation FENETRE_EMULE pendant laquelle tout autre geste est
+# refusé et les compteurs nft sont relus : octets_sortis > 0, fuite ou compteurs illisibles = désarmement, alerte
+# auditée, passage interrompu (clone détruit). Le rapport (administrateur seulement) ne porte que l'identifiant de
+# la commande, son effet et nos arguments, jamais le texte de l'attaquant.
+
+
+def _retirer_injection(c: Chemins) -> None:
+    try:
+        os.unlink(c.run / FICHIER_INJECTION)  # un lien est retiré, jamais suivi
+    except FileNotFoundError:
+        pass
+
+
+def _ecrire_injection(run: Path, ident: str, commande_id: str, octets: bytes) -> None:
+    """Requête unique `<run>/c2-injecter.json` {passage, commande_id, octets_b64} : temporaire O_EXCL|O_NOFOLLOW,
+    0640, fsync, rename atomique (un lien à la cible est remplacé, jamais suivi)."""
+    import base64
+    run = Path(run)
+    tmp = run / f".{FICHIER_INJECTION}.{os.getpid()}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps({"passage": ident, "commande_id": commande_id,
+                                "octets_b64": base64.b64encode(octets).decode("ascii")}) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+            os.fchmod(f.fileno(), 0o640)
+        os.replace(tmp, run / FICHIER_INJECTION)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _arguments_emules(params) -> list[str] | str:
+    """Paramètres typés de l'ensemble FERMÉ EMULE_PARAMS → arguments sur le fil (ordre fixe), ou un code de refus."""
+    if not isinstance(params, dict) or any(k not in EMULE_PARAMS for k in params):
+        return "emule_arguments_invalides"
+    args = []
+    if "cible" in params:
+        if not c2.cible_autorisee(params["cible"]):
+            return "emule_cible_refusee"
+        args.append(params["cible"])
+    if "port" in params:
+        v = params["port"]
+        if type(v) is not int or not 1 <= v <= 65535:
+            return "emule_arguments_invalides"
+        args.append(str(v))
+    if "duree" in params:
+        v = params["duree"]
+        if type(v) is not int or not 1 <= v <= EMULE_DUREE_MAX:
+            return "emule_arguments_invalides"
+        args.append(str(v))
+    return args
+
+
+def construire_commande(entree: dict, params) -> bytes | str:
+    """Octets envoyés à la victime (commande du catalogue + arguments + « \\n », ≤ grammaire.COMMANDE_MAX), ou un
+    code de refus. TOUT jeton d'allure IPv4 du résultat (commande apprise comprise) doit passer cible_autorisee ;
+    un jeton d'allure IPv6 est refusé."""
+    from .grammaire import COMMANDE_MAX
+    args = _arguments_emules(params)
+    if isinstance(args, str):
+        return args
+    texte = " ".join([entree["commande"].rstrip("\n"), *args]) + "\n"
+    if any(not c2.cible_autorisee(j) for j in _IPV4_JETON.findall(texte)) or _IPV6_JETON.search(texte):
+        return "emule_cible_refusee"
+    octets = texte.encode("utf-8", "surrogatepass")
+    if len(octets) > COMMANDE_MAX:
+        return "emule_commande_trop_longue"
+    return octets
+
+
+def _controle_sortie(c: Chemins, ident: str, rapport: dict) -> None:
+    """Compteurs nft relus : fuite, octets_sortis > 0 ou illisibles ⇒ désarmement, alerte, passage interrompu."""
+    m = c2.mesurer_octets(ctl)
+    s = m["octets_sortis"]
+    code = None
+    if m["fuite"] or (type(s) is int and s > 0):
+        code = "emule_fuite"
+    elif s is None:
+        code = "emule_compteurs_illisibles"  # jamais affirmé sain
+    if code:
+        rapport.update(alarme=code, octets_sortis=s)
+        _desarmer(c, ident, code)
+        audit("devicelab_alerte", ident, code)
+        raise ErreurDevicelab(code)
+
+
+def _phase_emulee(c: Chemins, ident: str, clone: Clone, veille: "_Veilleur", emule: dict, rapport: dict) -> None:
+    gestes, entrees = emule["gestes"], emule["entrees"]
+    occupe_jusqua = 0.0
+    fini = False
+    while not fini and clone.restant() > 0:
+        veille.verifier()
+        maintenant = time.monotonic()
+        if occupe_jusqua and maintenant >= occupe_jusqua:
+            _controle_sortie(c, ident, rapport)  # APRÈS la commande : fenêtre close
+            occupe_jusqua = 0.0
+        elif occupe_jusqua:
+            _controle_sortie(c, ident, rapport)  # PENDANT la commande
+        g = gestes(min(VEILLE_PAS * 5, max(0.0, clone.restant())))
+        if g == FIN_GESTES:
+            fini = True
+            continue
+        if g is None:
+            continue
+        cid, params = g if isinstance(g, tuple) and len(g) == 2 else (None, None)
+        vu = {"commande_id": cid if isinstance(cid, str) and _ID_COMMANDE.fullmatch(cid) else None, "effet": None,
+                 "statut": None, "arguments": None, "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        rapport["emulations"].append(vu)
+        code = None
+        e = entrees.get(cid) if vu["commande_id"] else None
+        if occupe_jusqua:
+            code = "emule_commande_en_cours"
+        elif e is None:
+            code = "emule_commande_inconnue"
+        elif e.get("etat") != "observee":
+            code = "emule_commande_non_observee"
+        if e is not None:
+            vu["effet"] = e.get("effet")
+        octets = None
+        if code is None:
+            octets = construire_commande(e, params)
+            if isinstance(octets, str):
+                code = octets
+        if code is None:
+            vu["arguments"] = {k: params[k] for k in EMULE_PARAMS if k in params}
+            if ctl("c2-emuler", ident, cid, delai=15).returncode != 0:  # l'audit d'abord : en échec, rien n'est injecté
+                code = "emule_audit"
+        if code is not None:
+            vu["statut"] = code
+            audit("devicelab_refus", ident, code)
+            continue
+        _ecrire_injection(c.run, ident, cid, octets)
+        vu["statut"] = "injectee"
+        occupe_jusqua = time.monotonic() + FENETRE_EMULE
+    if occupe_jusqua:  # FIN pendant une fenêtre : l'observation va à son terme (bornée par la vie du clone)
+        while time.monotonic() < occupe_jusqua and clone.restant() > 0:
+            veille.verifier()
+            _controle_sortie(c, ident, rapport)
+            time.sleep(min(VEILLE_PAS * 5, max(0.0, occupe_jusqua - time.monotonic())))
+        _controle_sortie(c, ident, rapport)
+    _retirer_injection(c)
+
+
+def _synthese_emule(dossier: Path, rapport: dict) -> None:
+    """Fin d'un passage émulé : compteurs nft (octets_tor_c2 et octets_sortis attendus 0), ordre d'attaque (segments
+    d'origine emule/script). Une fuite mesurée ici, non vue pendant la phase, est aussi auditée en alerte."""
+    m = c2.mesurer_octets(ctl)
+    rapport.update(octets_sortis=m["octets_sortis"], octets_sortis_source="nft" if m["octets_sortis"] is not None
+                   else "non_mesure", octets_tor_c2=m["octets_tor_c2"], fuite=m["fuite"])
+    echanges = _echanges(dossier)
+    rapport["c2_echanges"] = len(echanges)
+    st = dossier / "strace-hote.txt"
+    texte = st.read_text("utf-8", "replace") if st.is_file() else None
+    rapport["trace_tronquee"] = c2.trace_tronquee(texte)
+    rapport["ordre_attaque"] = c2.ordre_attaque(echanges, texte, _flux(dossier), tronquee=rapport["trace_tronquee"])
+    tor = m["octets_tor_c2"]
+    if (m["fuite"] or (type(tor) is int and tor > 0)) and rapport.get("alarme") != "emule_fuite":
+        rapport["alarme"] = "emule_fuite"
+        audit("devicelab_alerte", rapport["id"], "emule_fuite")
+
+
+def passer_emule(modele_nom: str, session: Path, ident: str, catalogue: Path, gestes,
+                 duree: int | None = None, chemins: Chemins | None = None, repertoire_modeles: Path | None = None,
+                 scenario_nom: str | None = None) -> Path:
+    """C2 émulé (#4650, mode 3). `catalogue` : grammaire de la famille de la victime (au moins une entrée
+    `observee`, sinon refus `emule_sans_observee`). `gestes(delai)` : guichet des gestes d'administrateur, rend
+    `(commande_id, {cible?, port?, duree?})`, None (rien pendant `delai`) ou FIN_GESTES. Même structure de sûreté
+    que le rejeu (verrou, purge, preuve d'isolement, `c2-desarmer` et requête retirée dans le `finally`)."""
+    from . import grammaire
+    try:
+        entrees, _ = grammaire.charger_diagnostic(Path(catalogue))
+    except (grammaire.GrammaireRefuse, OSError, ValueError):
+        audit("devicelab_refus", ident if isinstance(ident, str) and MOTIF_ID.fullmatch(ident) else "-",
+              "emule_grammaire_illisible")
+        raise ErreurDevicelab("emule_grammaire_illisible") from None
+    etat = grammaire.etat_courant(entrees)
+    if not any(e.get("etat") == "observee" for e in etat.values()):
+        audit("devicelab_refus", ident if isinstance(ident, str) and MOTIF_ID.fullmatch(ident) else "-",
+              "emule_sans_observee")
+        raise ErreurDevicelab("emule_sans_observee")
+    if not callable(gestes):
+        raise ErreurDevicelab("emule_gestes_invalides")
+    return _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom,
+                         emule={"gestes": gestes, "entrees": etat})
