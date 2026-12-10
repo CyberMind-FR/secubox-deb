@@ -152,7 +152,7 @@ def _faux_ctl(sorties):
 
     def ctl(verbe, *args, delai=60):
         assert verbe == "processus" and args == (_CloneNom.nom,)
-        s = sorties.pop(0) if sorties else "[]"
+        s = sorties.pop(0) if sorties else '{"processus": [], "ecoute_tcp": []}'
         return sp.CompletedProcess([], 0 if s is not None else 1, s or "", "")
     return ctl
 
@@ -161,11 +161,11 @@ def test_evaluation_executee_non_vue_non_evaluee(monkeypatch):
     import time
     monkeypatch.setattr(passage, "RELEVE_PROCESSUS", 0.01)
     r = {"catalogue": [{"nom": "i"}]}
-    monkeypatch.setattr(passage, "ctl", _faux_ctl(['[{"pid": 7, "exe": "/usr/bin/qemu-mips", "cmdline": "./i", "comm": "i"}]']))
+    monkeypatch.setattr(passage, "ctl", _faux_ctl(['{"processus": [{"pid": 7, "exe": "/usr/bin/qemu-mips", "cmdline": "./i", "comm": "i"}], "ecoute_tcp": [23]}']))
     passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
     assert r["execution_charge"]["statut"] == "executee" and r["execution_charge"]["preuves"][0]["pid"] == 7
     r = {"catalogue": [{"nom": "i"}]}
-    monkeypatch.setattr(passage, "ctl", _faux_ctl(['[{"pid": 1, "exe": "/bin/busybox", "cmdline": "init"}]']))
+    monkeypatch.setattr(passage, "ctl", _faux_ctl(['{"processus": [{"pid": 1, "exe": "/bin/busybox", "cmdline": "init"}], "ecoute_tcp": []}']))
     passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
     assert r["execution_charge"] == {"statut": "non_vue", "releves": 1, "preuves": []}
     r = {"catalogue": [{"nom": "i"}]}
@@ -217,9 +217,10 @@ def test_seconde_charge_tiree_du_clone_seulement(tmp_path, monkeypatch):
     class C:
         adresse = "127.0.0.1"
     (tmp_path / "c2").mkdir()
-    (tmp_path / "c2" / "1").write_bytes(f"wget http://192.168.1.1:{port}/Mozi.m".encode())
+    (tmp_path / "c2" / "1").write_bytes(b"wget http://192.168.1.1:8088/Mozi.m")  # gabarit : port faux
     rap = {"catalogue": [{"nom": "i", "sha256": hashlib.sha256(CHARGE).hexdigest()}]}
-    passage._suivre_annonces(rap, C(), tmp_path)
-    passage._suivre_annonces(rap, C(), tmp_path)  # déjà tirée : pas de doublon
+    passage._suivre_annonces(rap, C(), tmp_path, [23, port])  # 23 = service du modèle, jamais demandé
+    passage._suivre_annonces(rap, C(), tmp_path, [23, port])  # déjà tirée : rien de plus
     srv.shutdown()
-    assert [(x["nom"], x["statut"], x["identique_a_la_charge"]) for x in rap["secondes_charges"]] == [("Mozi.m", "tiree", True)]
+    assert [(x["port"], x["statut"]) for x in rap["secondes_charges"]] == [(8088, "echec"), (port, "tiree")]
+    assert rap["secondes_charges"][-1]["identique_a_la_charge"] is True

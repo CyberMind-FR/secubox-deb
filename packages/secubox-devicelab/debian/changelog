@@ -1,3 +1,11 @@
+secubox-devicelab (0.5.8-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge : le port annoncé est un gabarit (Mozi annonce 192.168.1.1:8088, écoute sur un port
+    aléatoire ; vu sur gk6). « processus » rend aussi les ports TCP en écoute du clone ; chaque nom annoncé
+    est demandé sur ces ports (hors 22/23/80), toujours à l'adresse du clone.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:57:53 +0100
+
 secubox-devicelab (0.5.7-1~trixie1) trixie; urgency=medium
 
   * Seconde charge (#4655) : quand la charge s'exécute, les URL qu'elle annonce dans ses exploits

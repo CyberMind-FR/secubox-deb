@@ -229,7 +229,7 @@ case "$verbe" in
   processus)
     # Lecture seule (#4655) : processus du clone (même espace de pid que son init), vus de l'hôte. `exe` est
     # résolu par le noyau : une charge d'une autre architecture tourne sous l'interpréteur qemu (binfmt), même
-    # renommée ou effacée. JSON, 256 processus au plus, cmdline bornée.
+    # renommée ou effacée. JSON {processus (256 au plus, cmdline bornée), ecoute_tcp (ports en écoute du clone)}.
     [ $# -eq 1 ] && nom_ok "$1" || usage
     clone_ok "$1"
     pid=$(lxc-info -P "$CL" -n "$1" -p -H)
@@ -257,7 +257,16 @@ for p in sorted((x for x in os.listdir(proc) if x.isdigit()), key=int):
     res.append({"pid": int(p), "exe": exe[:256], "cmdline": cmd[:256], "comm": comm})
     if len(res) >= 256:
         break
-print(json.dumps(res))
+# Ports TCP en écoute dans le réseau du clone (net/tcp vu par son init), 64 au plus.
+ecoute = set()
+try:
+    for l in open(f"{proc}/{init}/net/tcp").read(1 << 20).splitlines()[1:]:
+        c = l.split()
+        if len(c) > 3 and c[3] == "0A":
+            ecoute.add(int(c[1].rsplit(":", 1)[1], 16))
+except (OSError, ValueError, IndexError):
+    pass
+print(json.dumps({"processus": res, "ecoute_tcp": sorted(ecoute)[:64]}))
 PY
     ;;
   relever)

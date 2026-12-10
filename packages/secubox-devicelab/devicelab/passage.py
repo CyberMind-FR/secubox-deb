@@ -716,18 +716,26 @@ def _ecrire_octets(chemin: Path, b: bytes) -> None:
     os.replace(tmp, chemin)
 
 
-def _suivre_annonces(rapport: dict, clone, dossier: Path) -> None:
-    faits = {(x["port"], x["nom"]) for x in rapport.setdefault("secondes_charges", []) if x["statut"] == "tiree"}
-    tentes = {(x["port"], x["nom"]) for x in rapport["secondes_charges"]}
+def _suivre_annonces(rapport: dict, clone, dossier: Path, ecoute: list[int] | None = None) -> None:
+    """Le port annoncé est souvent un gabarit (Mozi : 192.168.1.1:8088) : chaque nom annoncé est aussi demandé sur
+    les ports TCP que le clone a ouverts (hors services du modèle), toujours à l'adresse du clone."""
+    secs = rapport.setdefault("secondes_charges", [])
+    if any(x["statut"] == "tiree" for x in secs) or len(secs) >= 4 * SECONDES_MAX:
+        return
+    vus = {(x["port"], x["nom"]) for x in secs}
+    services = set(getattr(getattr(clone, "modele", None), "services", None) or (22, 23, 80))
     shas = {c.get("sha256") for c in rapport.get("catalogue") or [] if isinstance(c, dict)}
-    for port, nom in _annonces(dossier):
-        if (port, nom) in faits or len(rapport["secondes_charges"]) >= 2 * SECONDES_MAX:
+    annonces = _annonces(dossier)
+    ports = [p for p in (ecoute or []) if p not in services][:4]
+    for port, nom in annonces + [(p, n) for p in ports for _, n in annonces]:
+        if (port, nom) in vus or len(secs) >= 4 * SECONDES_MAX:
             continue
+        vus.add((port, nom))
         r = _tirer_seconde(clone.adresse, port, nom, dossier)
         r["identique_a_la_charge"] = r["sha256"] in shas if r["sha256"] else None
-        if (port, nom) in tentes:
-            rapport["secondes_charges"] = [x for x in rapport["secondes_charges"] if (x["port"], x["nom"]) != (port, nom)]
-        rapport["secondes_charges"].append(r)
+        secs.append(r)
+        if r["statut"] == "tiree":
+            return
 
 
 def _evaluer_execution(rapport: dict, clone, veille, fin: float, dossier: Path | None = None) -> None:
@@ -741,9 +749,12 @@ def _evaluer_execution(rapport: dict, clone, veille, fin: float, dossier: Path |
         veille.verifier()
         r = ctl("processus", clone.nom, delai=20)
         try:
-            procs = json.loads(r.stdout) if r.returncode == 0 else None
+            lu = json.loads(r.stdout) if r.returncode == 0 else None
         except ValueError:
-            procs = None
+            lu = None
+        procs = lu.get("processus") if isinstance(lu, dict) else None
+        ecoute = [x for x in (lu.get("ecoute_tcp") or []) if type(x) is int and 0 < x < 65536] \
+            if isinstance(lu, dict) and isinstance(lu.get("ecoute_tcp"), list) else []
         if isinstance(procs, list):
             ev["releves"] += 1
             for x in procs:
@@ -752,7 +763,7 @@ def _evaluer_execution(rapport: dict, clone, veille, fin: float, dossier: Path |
                     ev["preuves"].append({k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")})
             ev["statut"] = "executee" if ev["preuves"] else "non_vue"
         if dossier is not None and ev["statut"] == "executee":
-            _suivre_annonces(rapport, clone, dossier)
+            _suivre_annonces(rapport, clone, dossier, ecoute)
         reste = fin - time.monotonic()
         if reste <= 0:
             return
