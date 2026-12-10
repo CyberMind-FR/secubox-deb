@@ -67,7 +67,7 @@ def env(tmp_path, chemins, faux_ctl, monkeypatch):
 
     class E:
         c = chemins
-        racine = chemins.passages.parent
+        racine = chemins.racine / "data/devicelab"
         session = _session(tmp_path / "ok.jsonl")
 
         @staticmethod
@@ -221,3 +221,42 @@ def test_rejeu_sans_metadonnee_source(env):
     r = env.rapport()
     assert r["rejeu_source"] is None and r["comparaison"] is None
     assert r["comparaison_statut"] == passage.REJEU_SANS_SOURCE
+
+
+def test_rejeu_niveau_indecidable_sans_donnees(env, monkeypatch):
+    _scenario(env.racine)
+    _source(env.c, ordres=None, statut="non_evaluable")
+    monkeypatch.setattr(passage.c2, "ordre_attaque", lambda *a, **k: None)
+    env.passer()
+    cmp_ = env.rapport()["comparaison"]
+    assert cmp_ == {"ordres": "indecidable", "persistance": "indecidable", "niveau": "indecidable"}
+
+
+def test_rejeu_compteurs_illisibles_audites(env, monkeypatch):
+    _scenario(env.racine)
+    monkeypatch.setenv("FAUX_COMPTEURS", "")
+    env.passer()
+    assert ["devicelab_alerte", IDENT, "rejeu_compteurs_illisibles"] in env.audits()
+
+
+def test_rejeu_repertoire_scenarios_lien_refuse(env, tmp_path):
+    ailleurs = tmp_path / "ailleurs"
+    _scenario(ailleurs)
+    env.racine.mkdir(parents=True, exist_ok=True)
+    os.symlink(ailleurs / "scenarios", env.racine / "scenarios")
+    with pytest.raises(passage.ErreurDevicelab) as e:
+        env.passer()
+    assert e.value.raison == "rejeu_sans_scenario"
+    os.unlink(env.racine / "scenarios")
+    (env.racine / "scenarios").mkdir()
+    os.symlink(ailleurs / "scenarios" / MODELE, env.racine / "scenarios" / MODELE)
+    with pytest.raises(passage.ErreurDevicelab):
+        env.passer()
+
+
+def test_racine_scenarios_egale_etat_du_puits():
+    from devicelab import scenario
+    u = (PKG / "systemd/secubox-devicelab-puits.service").read_text()
+    (ligne,) = [x for x in u.splitlines() if x.startswith("ExecStart=")]
+    mots = ligne.split()
+    assert Path(mots[mots.index("-etat") + 1]) == scenario.RACINE == passage.RACINE_SCENARIOS

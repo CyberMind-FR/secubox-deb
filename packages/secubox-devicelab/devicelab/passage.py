@@ -63,6 +63,8 @@ REJEU_DESTINATION_REFUSEE = "Destination du scénario refusée (privée ou rése
 REJEU_INVALIDE = "Rejeu invalide : trafic Tor ou sortie mesurés (ou compteurs illisibles), aucune comparaison."
 REJEU_SANS_SOURCE = "Passage source inconnu (métadonnée absente du scénario) : aucune comparaison."
 REJEU_SOURCE_ILLISIBLE = "Rapport du passage source illisible : aucune comparaison."
+# Racine des scénarios = `-etat` du puits (secubox-devicelab-puits.service) : le puits lit scenarios/… relatif à elle.
+RACINE_SCENARIOS = scenario.RACINE
 COMPARAISONS = ("identique", "different", "indecidable")
 _RAPPORT_SOURCE_MAX = 16 << 20
 _LIRE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
@@ -709,6 +711,12 @@ def _scenario_choisi(racine: Path, modele: str, nom: str | None) -> str | None:
     """Chemin RELATIF (à l'état du puits) du scénario : `nom` désigné, sinon le plus récent (mtime) du modèle.
     Fichiers réguliers seulement (lstat : un lien n'est jamais pris) ; None s'il n'en existe aucun."""
     rep = Path(racine) / "scenarios" / modele
+    for d in (Path(racine), rep.parent, rep):  # aucun composant lien : jamais suivi
+        try:
+            if not stat.S_ISDIR(os.lstat(d).st_mode):
+                return None
+        except OSError:
+            return None
     if nom is not None:
         nom = nom[:-5] if isinstance(nom, str) and nom.endswith(".json") else nom
         if not isinstance(nom, str) or not scenario._NOM.fullmatch(nom):
@@ -752,7 +760,7 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
         raise ErreurDevicelab("passage_invalide")
     c = chemins or Chemins()
     modele, info, duree = _preparer(modele_nom, session, duree, repertoire_modeles)
-    racine = c.passages.parent  # = -etat du puits : il lit scenarios/… relatif à son état
+    racine = c.racine / RACINE_SCENARIOS.relative_to("/")  # = -etat du puits, préfixé en essai
     script = _scenario_choisi(racine, modele.nom, scenario_nom)
     sc = None
     if script is not None:
@@ -823,7 +831,11 @@ def _niveau_persistance(r: dict) -> str | None:
     return "survit" if any(x.get("survit") is True for x in p) else "aucune"
 
 
-def _niveau_max(r: dict) -> str:
+def _niveau_max(r: dict) -> str | None:
+    """Plus haut niveau L ; None (indécidable) si l'ordre ou la persistance n'ont pas été mesurés : « aucun » ne doit
+    jamais naître d'une donnée absente."""
+    if not isinstance(r.get("ordre_attaque"), list) or r.get("persistance_statut") != "evaluee":
+        return None
     from . import niveaux
     vus = {e.get("niveau") for e in niveaux.classer(r)}
     return next((n for n in ("L4", "L3", "L2", "L1", "L0") if n in vus), "aucun")
@@ -854,6 +866,7 @@ def _synthese_rejeu(c: Chemins, dossier: Path, rapport: dict) -> None:
         audit("devicelab_alerte", rapport["id"], "rejeu_fuite_tor")
         return
     if tor != 0 or m["octets_sortis"] is None:  # non mesuré : jamais affirmé sain
+        audit("devicelab_alerte", rapport["id"], "rejeu_compteurs_illisibles")
         rapport.update(rejeu_valide=False, rejeu_statut=REJEU_INVALIDE, comparaison=None)
         return
     rapport["rejeu_valide"] = True
