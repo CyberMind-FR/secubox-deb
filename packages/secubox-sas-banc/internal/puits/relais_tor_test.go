@@ -120,6 +120,9 @@ func TestRelaisTorDeuxSensEnregistre(t *testing.T) {
 	sens := map[string]string{}
 	ordre := ""
 	for _, g := range e.Segments {
+		if g.Sens == "envoye" && g.Origine != OrigineRelais {
+			t.Fatalf("⬇️ relayé sans origine relais : %+v", g)
+		}
 		sens[g.Sens] += string(g.Donnees)
 		if ordre == "" || ordre[len(ordre)-1:] != g.Sens[:1] {
 			ordre += g.Sens[:1]

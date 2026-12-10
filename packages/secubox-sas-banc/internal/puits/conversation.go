@@ -89,7 +89,18 @@ type Segment struct {
 	Sens    string `json:"sens"`
 	Octets  int    `json:"octets"`
 	Donnees []byte `json:"donnees"` // au plus SegmentOctetsMax (base64 en JSON)
+	// Origine d'un ⬇️ (#4650) : seul un ⬇️ venu d'un vrai C2 (relais, script rejoué, émulation) peut être un ordre ;
+	// une réponse toute faite du puits (rien/echo/ligne) jamais. Vide pour un ⬆️.
+	Origine string `json:"origine,omitempty"`
 }
+
+// Origines d'un segment ⬇️. OrigineEmule est réservée à l'injection c2-emuler (aucun écrivain dans le puits à ce jour).
+const (
+	OrigineRelais = "relais"
+	OrigineScript = "script"
+	OrigineEmule  = "emule"
+	OriginePuits  = "puits"
+)
 
 // Echange : fichier .echange.json d'une connexion.
 type Echange struct {
@@ -128,7 +139,10 @@ func nouvelleConversation(port int, mode, reponse string) *conversation {
 		Mode: mode, Reponse: reponse, Segments: []Segment{}}}
 }
 
-func (c *conversation) noter(sens string, x []byte) {
+func (c *conversation) noter(sens string, x []byte) { c.noterOrigine(sens, "", x) }
+
+// noterOrigine : comme noter, avec l'origine d'un ⬇️ (Origine*).
+func (c *conversation) noterOrigine(sens, origine string, x []byte) {
 	if len(x) == 0 {
 		return
 	}
@@ -145,7 +159,7 @@ func (c *conversation) noter(sens string, x []byte) {
 		return
 	}
 	k := min(len(x), SegmentOctetsMax)
-	c.e.Segments = append(c.e.Segments, Segment{T: time.Since(c.debut).Milliseconds(), Sens: sens, Octets: len(x),
+	c.e.Segments = append(c.e.Segments, Segment{T: time.Since(c.debut).Milliseconds(), Sens: sens, Octets: len(x), Origine: origine,
 		Donnees: append([]byte(nil), x[:k]...)})
 }
 
@@ -211,7 +225,7 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 					r, _ := sc.auDelai(time.Now())
 					if len(r) > 0 {
 						m, e := c.Write(r)
-						conv.noter("envoye", r[:m])
+						conv.noterOrigine("envoye", OrigineScript, r[:m])
 						if e != nil {
 							break
 						}
@@ -239,7 +253,9 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 			w.Write(buf[:k])
 			conv.noter("recu", buf[:k])
 			var r []byte
+			origine := OriginePuits
 			if sc := conv.script; sc != nil {
+				origine = OrigineScript
 				r = rejouerScript(sc, buf[:k], nrecu)
 				nrecu++
 				conv.prendreNotes(sc)
@@ -248,7 +264,7 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 			}
 			if len(r) > 0 {
 				m, e := c.Write(r)
-				conv.noter("envoye", r[:m])
+				conv.noterOrigine("envoye", origine, r[:m])
 				if e != nil {
 					break
 				}

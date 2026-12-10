@@ -72,6 +72,11 @@ func TestScriptRejoueSegmentsDansLOrdre(t *testing.T) {
 	if e.Reponse != ReponseScript || len(e.Notes) != 0 {
 		t.Fatalf("%+v", e)
 	}
+	for _, g := range e.Segments {
+		if (g.Sens == "envoye") != (g.Origine == OrigineScript) {
+			t.Fatalf("origine du segment rejoué : %+v", g)
+		}
+	}
 }
 
 func TestScriptDivergenceContinueAuDelai(t *testing.T) {

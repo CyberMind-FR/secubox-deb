@@ -233,7 +233,7 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 			k, err := amont.Read(buf[:min(int64(len(buf)), maxi-n)])
 			if k > 0 {
 				n += int64(k)
-				conv.noter("envoye", buf[:k])
+				conv.noterOrigine("envoye", OrigineRelais, buf[:k])
 				if _, e := c.Write(buf[:k]); e != nil {
 					break
 				}
