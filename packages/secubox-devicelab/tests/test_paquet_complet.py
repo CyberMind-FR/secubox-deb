@@ -69,7 +69,7 @@ def test_version_et_maintainer():
     assert m, ch
     ctl = (PKG / "debian/control").read_text()
     assert "Maintainer: Gérald Kerma <devel@cybermind.fr>" in ctl
-    assert "secubox-sas-banc (>= 0.15~)" in ctl
+    assert "secubox-sas-banc (>= 0.16.0~)" in ctl
     assert (PKG / "debian/compat").read_text().strip() == "13"
     assert "Standards-Version: 4.6.2" in ctl
 

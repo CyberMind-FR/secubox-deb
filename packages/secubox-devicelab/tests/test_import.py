@@ -22,12 +22,12 @@ def test_paquet_enregistre():
 
 def test_version_trixie():
     cl = (PKG / "debian/changelog").read_text()
-    assert re.match(r"secubox-devicelab \(0\.1\.[0-9]+-1~trixie1\) trixie", cl.splitlines()[0])
+    assert re.match(r"secubox-devicelab \(0\.[0-9]+\.[0-9]+-1~trixie1\) trixie", cl.splitlines()[0])
 
 
 def test_control_depends():
     ctl = (PKG / "debian/control").read_text()
-    for dep in ("secubox-sas-banc (>= 0.15~)", "secubox-core (>= 1.8.61)", "lxc", "nftables", "iproute2",
+    for dep in ("secubox-sas-banc (>= 0.16.0~)", "secubox-core (>= 1.8.61)", "lxc", "nftables", "iproute2",
                 "qemu-user-static", "binwalk", "squashfs-tools", "strace", "tcpdump", "apparmor", "adduser",
                 "sudo", "uidmap", "python3 (>= 3.11)", "python3-fastapi", "python3-uvicorn"):
         assert dep in ctl, dep

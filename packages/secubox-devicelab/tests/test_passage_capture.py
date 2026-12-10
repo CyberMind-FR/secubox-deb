@@ -49,14 +49,15 @@ def env(tmp_path, chemins, faux_ctl, monkeypatch):
     monkeypatch.setattr(passage, "OBSERVATION_REDEMARRAGE", 0.1)
     faux = Path(os.environ["FAUX_DIR"])
 
-    def rejouer_factory(trace="", origine="relais", ecrit=True):
+    def rejouer_factory(trace="", origine="relais", ecrit=True, appel_c2=True):
         def rejouer(cible, info, duree, repere):
             if ecrit:
                 (delta,) = chemins.clones.glob("devlab-*/overlay/delta")
                 (delta / "etc/init.d").mkdir(parents=True)
                 (delta / "etc/init.d/S99bot").write_text("bot")
             (faux / "trace.txt").write_text(trace)
-            _echange(chemins.passages / IDENT, 1, origine)
+            if appel_c2:
+                _echange(chemins.passages / IDENT, 1, origine)
             return {"etapes": []}
         return rejouer
 
@@ -278,3 +279,61 @@ def test_ident_invalide_refuse(env):
 
 def test_est_tor_faux_sans_socks():
     assert passage.est_tor(port=1, delai=0.5) is False
+
+
+def _armer_reste(env):
+    """État d'un passage tué (SIGKILL) : c2.json relais actif laissé en place."""
+    (env.c.run / "c2.json").write_text(json.dumps({"reponse": "rien", "relais": {
+        "actif": True, "destination": DEST, "socks": "127.0.0.1:9059"}}))
+
+
+@pytest.mark.parametrize("lot", ["lot1", "capture"])
+def test_passage_tue_le_suivant_purge_d_abord(env, lot):
+    _armer_reste(env)
+    if lot == "lot1":
+        passage.passer(MODELE, env.session, chemins=env.c)
+    else:
+        autorise.poser(env.c.run, IDENT, DEST)
+        env.passer()
+    noms = _noms(env)
+    assert noms[0] == "c2-purger" and env.verbes()[0] == ["c2-purger", "debut_passage"]
+    assert noms.index("c2-purger") < noms.index("preuve") < noms.index("creer")
+    assert json.loads((env.c.run / "c2.json").read_text()) == {"reponse": "rien"}
+
+
+@pytest.mark.parametrize("lot", ["lot1", "capture"])
+def test_purge_echouee_annule_le_passage(env, monkeypatch, lot):
+    monkeypatch.setenv("FAUX_SUDO_ECHEC", "c2-purger")
+    _armer_reste(env)
+    autorise.poser(env.c.run, IDENT, DEST)
+    with pytest.raises(passage.ErreurDevicelab) as e:
+        if lot == "lot1":
+            passage.passer(MODELE, env.session, chemins=env.c)
+        else:
+            env.passer()
+    assert e.value.raison == "c2_purge"
+    assert "creer" not in _noms(env) and "c2-armer" not in _noms(env)
+    assert ["devicelab_refus", "-", "c2_purge"] in env.audits()
+    assert json.loads((env.c.run / "c2.json").read_text()) == {"reponse": "rien"}  # réglage remis quand même
+
+
+def test_sans_appel_c2_avant_redemarrage_une_seule_apres(env, monkeypatch):
+    autorise.poser(env.c.run, IDENT, DEST)
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", env.fabrique(appel_c2=False))
+    reglages = []
+    vrai = passage.c2.ecrire_reglage
+
+    def noter(run, reponse, script=None, relais=None):
+        reglages.append((_noms(env).count("redemarrer"), relais))
+        vrai(run, reponse, script, relais)
+    monkeypatch.setattr(passage.c2, "ecrire_reglage", noter)
+    env.passer()
+    actifs = [(n, r["connexions"]) for n, r in reglages if r and r.get("actif")]
+    assert actifs == [(0, 1), (1, 1)]  # aucune prise avant : UNE seule connexion relayée en tout, après redémarrage
+
+
+def test_service_demande_purge_a_l_arret():
+    u = (PKG / "systemd/secubox-devicelab-demande.service").read_text()
+    assert "ExecStopPost=+/usr/sbin/secubox-devicelabctl c2-purger arret_service" in u
+    pu = (PKG / "systemd/secubox-devicelab-puits.service").read_text()
+    assert "-c2-autorise /run/secubox-devicelab-c2" in pu

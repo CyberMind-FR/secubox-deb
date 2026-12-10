@@ -285,3 +285,52 @@ def test_ctl_audit_liste_blanche_etendue(tmp_path, ev):
     p, audit, _, _ = _ctl(tmp_path, "audit", ev, ID, "raison")
     assert p.returncode == 0, p.stderr
     assert [x["event"] for x in audit] == [ev]
+
+
+def test_ctl_purger_vide_tout_et_audite(tmp_path):
+    """C1 (#4650) : un passage tué laisse le relais armé ; c2-purger (sans identifiant) vide le jeu, retire TOUTES les
+    autorisations root et le réglage c2.json (relais inactif : le puits retombe sur « rien »), idempotent, audité."""
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
+    (r / "run/secubox-devicelab").mkdir(parents=True)
+    a1 = _aut(r)
+    a1.write_text("{}")
+    a2 = a1.with_name("c2-autorise-20261210110000-ffffffff.json")
+    a2.write_text("{}")
+    garde = a1.with_name("autre.txt")
+    garde.write_text("x")
+    (r / "run/secubox-devicelab/c2.json").write_text('{"reponse":"rien","relais":{"actif":true}}')
+    p, audit, appels, _ = _ctl(tmp_path, "c2-purger", "debut_passage")
+    assert p.returncode == 0, p.stderr
+    assert ["flush", "set", "inet", "secubox_devicelab", "c2_canal"] in [a["args"] for a in appels]
+    assert not a1.exists() and not a2.exists() and garde.exists()
+    assert not (r / "run/secubox-devicelab/c2.json").exists()
+    assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
+        [("devicelab_c2_desarme", "-", "debut_passage")]
+    p, audit, _, _ = _ctl(tmp_path, "c2-purger", "arret_service")  # idempotent
+    assert p.returncode == 0, p.stderr
+
+
+def test_ctl_purger_lien_c2json_non_suivi(tmp_path):
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab").mkdir(parents=True)
+    cible = tmp_path / "precieux"
+    cible.write_text("garde")
+    (r / "run/secubox-devicelab/c2.json").symlink_to(cible)
+    p, _, _, _ = _ctl(tmp_path, "c2-purger", "debut_passage")
+    assert p.returncode == 0, p.stderr
+    assert cible.read_text() == "garde" and not (r / "run/secubox-devicelab/c2.json").is_symlink()
+
+
+@pytest.mark.parametrize("args", [["c2-purger"], ["c2-purger", "a\nb"], ["c2-purger", "x;reboot"],
+                                  ["c2-purger", "fin", "plus"], ["c2-purger", "A" * 41]])
+def test_ctl_purger_refuse_argument(tmp_path, args):
+    p, audit, appels, _ = _ctl(tmp_path, *args)
+    assert p.returncode != 0 and appels == []
+
+
+def test_ctl_purger_echec_nft_refuse(tmp_path):
+    (tmp_path / "nft-echec").touch()
+    p, audit, _, _ = _ctl(tmp_path, "c2-purger", "debut_passage")
+    assert p.returncode != 0
+    assert ("devicelab_refus", "-", "nft_echec") in [(x["event"], x["passage"], x["raison"]) for x in audit]

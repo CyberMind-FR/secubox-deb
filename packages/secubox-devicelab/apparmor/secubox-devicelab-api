@@ -53,8 +53,10 @@ profile secubox-devicelab-api {
   /data/devicelab/passages/*/ r,
   /data/devicelab/passages/*/rapport.json r,
   /data/devicelab/passages/*/textes.zip r,
-  /data/devicelab/scenarios/ rw,
-  /data/devicelab/scenarios/** rw,
+  # Scénarios : lecture seule (l'API ne doit pas forger un scénario que le puits rejouerait) ; leur destruction par
+  # geste audité passera par le ctl root (tâche 12).
+  /data/devicelab/scenarios/ r,
+  /data/devicelab/scenarios/** r,
   /data/devicelab/grammaires/ rw,
   /data/devicelab/grammaires/** rw,
   deny /data/devicelab/** x,

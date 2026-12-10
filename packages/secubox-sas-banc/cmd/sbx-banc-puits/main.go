@@ -21,9 +21,11 @@ func main() {
 	etat := flag.String("etat", "/var/lib/secubox-sas-banc", "racine des passages")
 	run := flag.String("run", "/run/secubox-sas-banc", "répertoire d'exécution (passage, puits-pret)")
 	canal := flag.Int("canal-c2", 0, "port de l'écouteur de canal C2 (texte non tronqué, seul relais Tor) ; 0 = désactivé")
+	c2aut := flag.String("c2-autorise", "", "répertoire des autorisations root du relais C2 (DeviceLab) ; vide = sans objet")
 	flag.Parse()
 	p := puits.Nouveau(*adresse, *etat, *run)
 	p.CanalC2 = *canal
+	p.C2Autorise = *c2aut
 	if err := p.Lancer(); err != nil {
 		log.Fatalf("puits : %v", err)
 	}

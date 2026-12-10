@@ -36,6 +36,9 @@
 #                          /run/secubox-devicelab-c2/c2-autorise-ID.json (0640 root:secubox-devicelab), répertoire c2
 #                          à root (0750, créé s'il manque, refusé et audité si lien ou autre propriétaire) ; audité.
 #   c2-desarmer ID RAISON  c2_canal vidé, autorisation retirée ; audité.
+#   c2-purger RAISON       SANS identifiant (celui d'un passage tué peut être perdu) : c2_canal vidé, TOUTES les
+#                          autorisations c2-autorise-*.json retirées, réglage c2.json retiré (le puits retombe sur
+#                          « rien », relais inactif) ; idempotent, audité. Début de passage et arrêt de l'unité.
 #   c2-emuler ID COMMANDE  geste d'émulation audité ; COMMANDE = identifiant fermé [a-z0-9_]{1,32} du catalogue ;
 #                          aucun nft, aucun argument libre.
 # L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
@@ -74,7 +77,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-emuler ID COMMANDE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -298,6 +301,14 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     c2_repertoire "$1"
     rm -f "$C2AUT/c2-autorise-$1.json"
     journal devicelab_c2_desarme "$1" "$2"
+    ;;
+  c2-purger)
+    [ $# -eq 1 ] && raison_ok "$1" || usage
+    nft flush set inet secubox_devicelab c2_canal || refus - nft_echec
+    c2_repertoire -
+    # rm sur des noms : un lien est retiré, jamais suivi ; le joker ne vise que le répertoire root des autorisations.
+    rm -f "$C2AUT"/c2-autorise-*.json "$RUNP/c2.json"
+    journal devicelab_c2_desarme - "$1"
     ;;
   c2-emuler)
     [ $# -eq 2 ] && id_ok "$1" && commande_ok "$2" || usage

@@ -16,6 +16,9 @@ After=secubox-devicelab-puits.service
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/secubox-devicelab-demande
+# Relais C2 (#4650) : purgé à CHAQUE fin de l'unité, même après SIGKILL ou dépassement de délai (c2_canal vidé, toutes
+# les autorisations root et c2.json retirés : le puits retombe sur « rien »). Le passage suivant purge aussi d'abord.
+ExecStopPost=+/usr/sbin/secubox-devicelabctl c2-purger arret_service
 # Un refus (rc 1) est déjà audité : l'unité ne reste pas en échec pour autant.
 SuccessExitStatus=1
 Environment=PYTHONDONTWRITEBYTECODE=1

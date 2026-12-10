@@ -341,6 +341,7 @@ def test_sudoers_verbes_fixes():
     assert "devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\\:[1-9]*" in s
     assert "devicelabctl c2-desarmer [0-9]*-[0-9a-f]* [a-z_]*" in s
     assert "devicelabctl c2-emuler [0-9]*-[0-9a-f]* [a-z0-9_]*" in s
+    assert "/usr/sbin/secubox-devicelabctl c2-purger [a-z_]*" in s and "c2-purger *" not in s
     for ev in ("devicelab_c2_capture_armee", "devicelab_c2_desarme", "devicelab_c2_emule"):
         assert f"devicelabctl audit {ev} *" in s
     assert "audit devicelab_c2_*" not in s and "c2-armer *" not in s

@@ -99,6 +99,11 @@ def nettoyer(c: Chemins) -> list[str]:
         c.passage_courant.unlink()
     except FileNotFoundError:
         pass
+    for reste in c.run.glob(".c2-demande.json.pris.*"):  # consommation interrompue (SIGKILL entre rename et unlink)
+        try:
+            reste.unlink()
+        except OSError:
+            pass
     return vus
 
 
@@ -291,6 +296,7 @@ def passer(modele_nom: str, session: Path, duree: int | None = None, chemins: Ch
     fd = os.open(c.verrou, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         _verrouiller(fd)
+        _purger_c2(c)
         nettoyer(c)
         _preuve_isolement(c, "-")
         return _passer_verrouille(c, modele, info, duree, Path(session))
@@ -303,6 +309,22 @@ def _verrouiller(fd: int) -> None:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise ErreurDevicelab("passage_en_cours") from None
+
+
+def _purger_c2(c: Chemins) -> None:
+    """Début de TOUT passage, sous le verrou, avant tout le reste : un passage tué (SIGKILL) a pu laisser le relais armé
+    (c2_canal, c2.json actif, autorisation root). Réglage remis à « rien » (relais inactif), puis `c2-purger` root
+    (jeu vidé, toutes les autorisations et c2.json retirés). Un échec annule le passage."""
+    ok = True
+    try:
+        c2.ecrire_reglage(c.run, "rien")
+    except Exception:  # noqa: BLE001 — la purge root est tentée quoi qu'il arrive
+        ok = False
+    if ctl("c2-purger", "debut_passage", delai=30).returncode != 0:
+        ok = False
+    if not ok:
+        audit("devicelab_refus", "-", "c2_purge")
+        raise ErreurDevicelab("c2_purge")
 
 
 def _preuve_isolement(c: Chemins, ident: str) -> None:
@@ -368,6 +390,7 @@ def passer_capture(modele_nom: str, session: Path, ident: str, duree: int | None
         _verrouiller(fd)  # avant le try : un passage concurrent ne doit pas être désarmé par ce refus
         raison = "refus"
         try:
+            _purger_c2(c)
             nettoyer(c)
             _preuve_isolement(c, ident)
             if not preuve_tor():
@@ -550,9 +573,10 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         clone.redemarrer()  # redémarrage simulé : la couche haute est conservée ; refus duree_max à l'échéance
         rapport["redemarrage"] = True
         redemarre_a = time.time()
-        if c2_dest:  # UNE reconnexion C2 relayée autorisée après le redémarrage (puits : connexions=2, jamais plus)
+        if c2_dest:  # UNE reconnexion C2 relayée après le redémarrage : 1 + connexions déjà prises, plafond 2 (puits)
+            avant_redemarrage = sum(1 for e in _echanges(dossier) if e.get("mode") == "relais_tor")
             c2.ecrire_reglage(c.run, "rien", relais={"actif": True, "destination": c2_dest, "socks": SOCKS_TOR,
-                                                     "connexions": 2})
+                                                     "connexions": min(2, 1 + avant_redemarrage)})
         trace2, drain2 = _tracer(clone, dossier / "strace-redemarrage.txt", tueurs)
         rapport["services_lies_apres_redemarrage"] = _attendre_services(clone, modele.services, veille)
         try:  # fenêtre d'observation d'après redémarrage, bornée par la vie restante

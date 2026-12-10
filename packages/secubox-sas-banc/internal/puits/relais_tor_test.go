@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
@@ -273,5 +274,49 @@ func TestRelaisTorConnexionsPlafond(t *testing.T) {
 	r.Connexions = 9
 	if !p.prendreRelaisTor("p2", dest, r) || p.prendreRelaisTor("p2", dest, r) {
 		t.Fatal("hors bornes : 1")
+	}
+}
+
+// #4650 (C1) : instance DeviceLab (C2Autorise posé) : relais seulement si l'autorisation root du passage COURANT
+// existe (fichier régulier, jamais par lien) et nomme la même destination ; sinon simulateur, et c'est journalisé.
+func TestRelaisTorExigeAutorisationRoot(t *testing.T) {
+	dir := t.TempDir()
+	var vus []string
+	p := &Puits{etats: map[string]*etatPassage{}, C2Autorise: dir,
+		Log: func(f string, a ...any) { vus = append(vus, fmt.Sprintf(f, a...)) }}
+	dest := netip.MustParseAddrPort("8.8.4.4:4444")
+	r := &ReglageRelais{Actif: true, Destination: dest.String(), Socks: "127.0.0.1:9059"}
+	id := "20261210120000-0123abcd"
+	ecrire := func(nom, passage, d string) {
+		os.WriteFile(filepath.Join(dir, nom), []byte(`{"passage":"`+passage+`","destination":"`+d+`","arme_a":1}`), 0o640)
+	}
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("fichier absent : jamais de relais")
+	}
+	ecrire("c2-autorise-"+id+".json", id, "8.8.8.8:4444")
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autre destination : jamais de relais")
+	}
+	ecrire("c2-autorise-20261210110000-ffffffff.json", "20261210110000-ffffffff", dest.String())
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autorisation d'un ancien passage : jamais de relais")
+	}
+	cible := filepath.Join(t.TempDir(), "x.json")
+	os.WriteFile(cible, []byte(`{"passage":"`+id+`","destination":"8.8.4.4:4444"}`), 0o640)
+	os.Symlink(cible, filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("lien : jamais suivi")
+	}
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	ecrire("c2-autorise-"+id+".json", id, dest.String())
+	if !p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autorisation du passage courant, même destination : relais")
+	}
+	if len(vus) < 4 {
+		t.Fatalf("refus non journalisés : %v", vus)
+	}
+	if p.prendreRelaisTor("../x", dest, r) {
+		t.Fatal("identifiant hors motif")
 	}
 }

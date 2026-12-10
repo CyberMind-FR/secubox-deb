@@ -65,6 +65,9 @@ type Puits struct {
 	Log     func(format string, a ...any) // diagnostic (défaut : log.Printf)
 	Etat    string                        // /var/lib/secubox-sas-banc
 	Run     string                        // /run/secubox-sas-banc
+	// C2Autorise : répertoire des autorisations ROOT du relais C2 de DeviceLab (#4650, /run/secubox-devicelab-c2) ;
+	// posé, le relais exige c2-autorise-<passage courant>.json nommant la même destination. Vide (banc) : sans objet.
+	C2Autorise string
 	// PortsAmont : ports des serveurs réels (80, 443, 21, 69) ; remplacés par les tests.
 	PortsAmont map[string]int
 	Debit      int64

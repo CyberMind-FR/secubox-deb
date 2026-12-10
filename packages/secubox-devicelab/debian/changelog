@@ -1,3 +1,16 @@
+secubox-devicelab (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Capture vivante, mode 1 (ref #4650) : demande à usage unique (autorise.py, 15 min), preuves d'isolement puis
+    Tor (9059) avant tout armement, c2-desarmer dans le finally, une reconnexion C2 après redémarrage,
+    infection persistante = persistance prouvée + rappel du C2, C2 muet sans scénario ; compteurs nft (fuite,
+    écart), ordre d'attaque et scénario figé câblés au rapport.
+  * Relais jamais laissé armé : verbe ctl c2-purger (sudoers), purge au début de chaque passage et en
+    ExecStopPost de secubox-devicelab-demande ; le puits exige l'autorisation root du passage courant.
+  * Répertoires /data/devicelab/scenarios et grammaires (0750) ; API : grammaires en écriture, scénarios en
+    lecture seule. Dépend de secubox-sas-banc >= 0.16.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 18:00:00 +0100
+
 secubox-devicelab (0.1.6-1~trixie1) trixie; urgency=medium
 
   * nft entree : accepte le retour conntrack d'un flux initié par l'hôte (rejeu attaquant → victime), sinon le

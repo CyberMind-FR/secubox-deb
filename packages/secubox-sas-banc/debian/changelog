@@ -1,3 +1,11 @@
+secubox-sas-banc (0.16.0-1~trixie1) trixie; urgency=medium
+
+  * Puits, relais C2 par Tor (#4650) : réglage « connexions » (1 par défaut, 2 au plus : la reconnexion
+    d'après redémarrage de DeviceLab) ; option -c2-autorise : le relais exige l'autorisation root du
+    passage courant (fichier régulier, même destination), sinon simulateur, journalisé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.15.2-1~trixie1) trixie; urgency=medium
 
   * Construction (#4647) : sbx-banc-puits et le cache Go _gocache/ (1850 fichiers)
