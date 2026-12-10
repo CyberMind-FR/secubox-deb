@@ -433,3 +433,16 @@ def test_rejeu_refuse_par_le_consommateur_termine_puis_eteint(admin, env, monkey
     geste.ecrire_fin(env / "run", admin.get("/c2").json()["passage"], "preuve_tor")
     monkeypatch.setattr(main, "TERMINE_AFFICHE", -1)
     assert admin.get("/c2").json()["etat"] == "eteint"
+
+
+def test_profil_apparmor_sessions_en_lecture_seule():
+    """N-1 : _session_presente atteint <dir>/<s>.jsonl ; lecture seule, jamais d'écriture."""
+    aa = (PKG / "apparmor" / "secubox-devicelab-api").read_text()
+    assert "  /var/lib/secubox-devicelab-sessions/ r,\n" in aa
+    assert "  /var/lib/secubox-devicelab-sessions/*.jsonl r,\n" in aa
+    assert not [x for x in aa.splitlines() if "secubox-devicelab-sessions" in x and " r," not in x]
+
+
+def test_motif_id_de_geste_egal_a_clone():
+    from devicelab import clone
+    assert geste.MOTIF_ID.pattern == clone.MOTIF_ID.pattern

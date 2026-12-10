@@ -54,6 +54,7 @@ profile secubox-devicelab-api {
   /run/secubox-devicelab/c2-armement.verrou rwk,
   # Existence de la session avant un rejeu ou un émulé (lstat seulement, jamais lue).
   /var/lib/secubox-devicelab-sessions/ r,
+  /var/lib/secubox-devicelab-sessions/*.jsonl r,
   /run/secubox-devicelab/passage.verrou rwk,
   /run/secubox-devicelab/c2-suivi.json rw,
   /run/secubox-devicelab/c2-geste.json rwl,
