@@ -29,6 +29,8 @@ def _connect(pid, t, ip, port, appel="connect"):
 
 def _strace(*effets, c2_pid=100):
     lignes = [
+        f'1 {T0 - 7:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 100',
+        f'1 {T0 - 6:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 300',
         f'100 {T0 - 5:.6f} execve("/tmp/bot", ["bot"], 0x0 /* 0 vars */) = 0',
         _connect(c2_pid, -2, C2_IP, C2_PORT),
         f'100 {T0 + 1:.6f} clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|SIGCHLD <unfinished ...>',
@@ -154,3 +156,86 @@ def test_niveau_l4_si_ordre_et_l0_si_zero_octet():
     assert niveaux.classer({"ordre_attaque": [], "octets_sortis": 0}) == []
     assert niveaux.classer({"ordre_attaque": None, "octets_sortis": 0}) == []
     assert niveaux.classer({"ordre_attaque": True, "octets_sortis": 0}) == []
+
+
+def test_balayage_preexistant_non_attribue():
+    """Balayeur telnet spontané avant l'ordre, keepalive ⬇️ anodin, balayage qui continue : rien."""
+    avant = [_connect(102, 1.5 + i / 100, f"203.0.113.{i}", 23) for i in range(1, 4)]
+    apres = [_connect(102, 3 + (i - 100) / 10, f"203.0.113.{i}", 23) for i in range(100, 110)]
+    st = _strace(*(avant + apres))
+    fl = [_flux_c2()] + [_flux(4, f"203.0.113.{i}", 23) for i in range(100, 110)]
+    assert c2.ordre_attaque(_echanges(t_ms=2000), st, fl) == []
+    # contrôle : sans le balayage d'avant, le même ordre EST attribué (le test ne passe pas par accident)
+    assert [o["comportement"] for o in c2.ordre_attaque(_echanges(t_ms=2000), _strace(*apres), fl)] == ["balayage"]
+
+
+def test_connect_trace_avant_segment_compte_vu():
+    # flux de cette destination fermé APRÈS le segment, mais connect tracé avant : déjà vu
+    st = _strace(_connect(300, 0.1, "203.0.113.50", 80), _connect(102, 3, "203.0.113.50", 80))
+    fl = [_flux_c2(), _flux(4, "203.0.113.50", 80)]
+    assert c2.ordre_attaque(_echanges(), st, fl) == []
+
+
+def test_deux_echanges_un_connect_un_ordre():
+    e = _echanges() + _echanges(t_ms=600)
+    e[1]["fichier"] = "c2/2-198.51.100.10_4444.echange.json"
+    st = _strace(_connect(102, 3, "203.0.113.50", 80))
+    f2 = _flux_c2()
+    f2["echange"] = e[1]["fichier"]
+    r = c2.ordre_attaque(e, st, [_flux_c2(), f2, _flux(4, "203.0.113.50", 80)])
+    assert len(r) == 1 and r[0]["segment"]["echange"] == e[1]["fichier"]
+    # même horodatage : une seule attribution, une ligne strace ne nourrit qu'un ordre
+    e = _echanges() + _echanges()
+    e[1]["fichier"] = "c2/2-198.51.100.10_4444.echange.json"
+    assert len(c2.ordre_attaque(e, st, [_flux_c2(), f2, _flux(4, "203.0.113.50", 80)])) == 1
+
+
+def test_ligne_flux_consommee_une_fois():
+    st = _strace(_connect(102, 3, "203.0.113.50", 80), _connect(101, 3.5, "203.0.113.50", 80))
+    r = c2.ordre_attaque(_echanges(), st, [_flux_c2(), _flux(4, "203.0.113.50", 80)])
+    assert len(r) == 1 and r[0]["preuves"]["strace"] == [r[0]["preuves"]["strace"][0]]
+
+
+def test_porteur_termine_avant_segment_ignore():
+    st = _strace(f'100 {T0 + 0.2:.6f} exit_group(0) = ?', _connect(102, 3, "203.0.113.50", 80))
+    assert c2.ordre_attaque(_echanges(), st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) is None
+
+
+def test_porteur_racine_ou_shell_ancetre_none():
+    fl = [_flux_c2(), _flux(4, "203.0.113.50", 80)]
+    # l'init tracé (aucune naissance dans la trace) tient la socket C2
+    st = _strace(_connect(102, 3, "203.0.113.50", 80), c2_pid=1)
+    assert c2.ordre_attaque(_echanges(), st, fl) is None
+    # un shell né dans la trace, ancêtre de tout le reste
+    st = "\n".join([
+        f'1 {T0 - 9:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 50',
+        f'50 {T0 - 8:.6f} execve("/bin/sh", ["sh"], 0x0 /* 0 vars */) = 0',
+        f'50 {T0 - 7:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 100',
+        _connect(50, -2, C2_IP, C2_PORT),
+        f'100 {T0 + 1:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 102',
+        _connect(102, 3, "203.0.113.50", 80)]) + "\n"
+    assert c2.ordre_attaque(_echanges(), st, fl) is None
+
+
+def test_pid_recycle_non_descendant():
+    # 102 fait connect AVANT d'être recyclé comme fils du porteur : pas descendant à cet instant
+    st = "\n".join([
+        f'1 {T0 - 7:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 100',
+        f'1 {T0 - 6:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 300',
+        f'1 {T0 - 6:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 102',
+        _connect(100, -2, C2_IP, C2_PORT),
+        _connect(102, 3, "203.0.113.50", 80),
+        f'100 {T0 + 4:.6f} clone(child_stack=NULL, flags=SIGCHLD) = 102']) + "\n"
+    assert c2.ordre_attaque(_echanges(), st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) == []
+
+
+def test_l0_seulement_sur_entier_zero():
+    ordre = [{"segment": {}, "ts": T0, "comportement": "attaque", "preuves": {}}]
+    assert {e["niveau"] for e in niveaux.classer({"ordre_attaque": ordre, "octets_sortis": 0.0})} == {"L4"}
+
+
+def test_ctl_trace_sendto():
+    ctl = (PKG / "sbin" / "secubox-devicelabctl").read_text()
+    import re
+    appels = re.search(r"^TRACE_APPELS='([^']*)'", ctl, re.M).group(1).split(",")
+    assert "?sendto" in appels and "?connect" in appels

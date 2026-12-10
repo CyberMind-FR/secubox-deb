@@ -72,7 +72,7 @@ IMAGES=$R/data/devicelab/images
 # Bibliothèque du banc, réutilisée sans copie (diff de la couche haute, destruction par descripteurs).
 LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
-TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
+TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
 usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-emuler ID COMMANDE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.

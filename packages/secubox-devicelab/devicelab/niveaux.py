@@ -127,10 +127,10 @@ def classer(rapport: dict) -> list[dict]:
             ev.append(_ev("L1", "T1105", "telechargement", "commande : " + cmd))
         elif _DECOUVERTE.search(cmd):
             ev.append(_ev("L1", "T1082", "decouverte", "commande : " + cmd))
-    if jouees and r.get("octets_sortis") == 0 and not isinstance(r.get("octets_sortis"), bool):
+    if jouees and type(r.get("octets_sortis")) is int and r.get("octets_sortis") == 0:
         ev.append(_ev("L0", None, "puits", f"{len(jouees)} étape(s) jouée(s), {int(r.get('contacts_total') or 0)} "
                                            "contact(s) captés par le puits, 0 octet sorti"))
-    if ordres and r.get("octets_sortis") == 0 and not isinstance(r.get("octets_sortis"), bool):
+    if ordres and type(r.get("octets_sortis")) is int and r.get("octets_sortis") == 0:
         ev.append(_ev("L0", None, "puits", f"{len(ordres)} ordre(s) d'attaque exécuté(s), captés par le puits, "
                                            "0 octet sorti"))
     return ev
