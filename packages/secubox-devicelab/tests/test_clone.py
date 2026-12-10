@@ -124,8 +124,16 @@ def test_couche_haute_relevee(faux_ctl, chemins):
     c = clone.Clone(chemins, NOM)
     c.creer("camera-arm-openipc")
     fichiers, tronquee = c.couche_haute()
-    assert fichiers == [] and tronquee == "releve_echec"  # le faux ctl n'implémente pas couche-haute : échec net
+    assert [f["chemin"] for f in fichiers] == ["/etc/trace"] and tronquee is None
+    assert c.textes_haute == [{"chemin": "/etc/trace", "contenu": b"ecrit-par-la-victime"}]
     assert faux_ctl.verbes[-1] == ["couche-haute", NOM]
+
+
+def test_couche_haute_echec_net(faux_ctl, chemins, monkeypatch):
+    monkeypatch.setenv("FAUX_SUDO_ECHEC", "couche-haute")
+    c = clone.Clone(chemins, NOM)
+    c.creer("camera-arm-openipc")
+    assert c.couche_haute() == ([], "releve_echec")
 
 
 def test_chemins_devicelab(chemins):

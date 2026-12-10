@@ -31,6 +31,9 @@ MOTIF_VETH = re.compile(r"veth[A-Za-z0-9]{1,11}")
 # Durée de vie TOTALE d'une victime, depuis son premier démarrage. RuntimeMaxSec repart de zéro à chaque redémarrage de
 # l'unité : il ne borne qu'une exécution, ce plafond borne la somme des exécutions.
 DUREE_VIE_MAX = DUREE_PLAFOND
+# Adresse de la victime sur br-devlab : figée par lxc.net.0.ipv4.address de lxc/commun.conf (root, vérifiée), une
+# seule victime à la fois. Jamais une entrée de l'utilisateur.
+ADRESSE_VICTIME = "10.102.0.2"
 MOTIF_MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")  # même motif que modele_ok du ctl
 
 
@@ -95,6 +98,11 @@ class Clone:
     def restant(self) -> float:
         """Secondes de vie restantes (DUREE_VIE_MAX avant le premier démarrage)."""
         return DUREE_VIE_MAX if self.debut is None else DUREE_VIE_MAX - (time.monotonic() - self.debut)
+
+    @property
+    def adresse(self) -> str:
+        """Adresse IPv4 de la victime sur br-devlab (cible du rejeu)."""
+        return ADRESSE_VICTIME
 
     @property
     def delta(self) -> Path:

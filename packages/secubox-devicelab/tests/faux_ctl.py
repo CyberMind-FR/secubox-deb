@@ -6,7 +6,8 @@
 """Faux sudo des tests de DeviceLab (#4637) : simule les verbes de secubox-devicelabctl ; aucun accès système réel,
 aucun binaire réel lancé. Journal des appels : $FAUX_DIR/appels.jsonl (une ligne JSON par appel, verbe et arguments).
 
-FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING)."""
+FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING).
+couche-haute : JSON du delta (comme sas_banc.diff) ; tracer : une ligne de strace hôte sur stderr."""
 import json
 import os
 import shutil
@@ -35,6 +36,18 @@ elif verbe == "etat":
     print(os.environ.get("FAUX_ETAT", "RUNNING"))
 elif verbe == "veth":
     print("vethab12cd")
+elif verbe == "couche-haute":
+    import base64
+    delta = clones / v[0] / "overlay/delta"
+    fichiers, textes = [], []
+    for f in sorted(delta.rglob("*")) if delta.is_dir() else []:
+        if f.is_file():
+            ch = "/" + str(f.relative_to(delta))
+            fichiers.append({"chemin": ch, "taille": f.stat().st_size})
+            textes.append({"chemin": ch, "contenu_b64": base64.b64encode(f.read_bytes()).decode()})
+    print(json.dumps({"fichiers": fichiers, "tronquee": None, "textes": textes}))
+elif verbe == "tracer":
+    print("1234 1700000000.000001 execve(\"/bin/busybox\", [\"sh\"], 0x0 /* 0 vars */) = 0", file=sys.stderr)
 elif verbe == "detruire":
     shutil.rmtree(clones / v[0], ignore_errors=True)
 sys.exit(0)
