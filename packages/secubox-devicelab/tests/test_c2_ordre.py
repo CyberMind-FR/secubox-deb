@@ -44,7 +44,8 @@ def _strace(*effets, c2_pid=100):
 def _echanges(t_ms=500):
     return [{"fichier": FICHIER, "format": "echange-1", "debut": DEBUT, "port": C2_PORT, "mode": "relais_tor",
              "segments": [{"t_ms": 0, "sens": "recu", "octets": 4, "donnees": "aGVsbw=="},
-                          {"t_ms": t_ms, "sens": "envoye", "octets": 9, "donnees": "YXR0YWNr"}]}]
+                          {"t_ms": t_ms, "sens": "envoye", "octets": 9, "donnees": "YXR0YWNr",
+                           "origine": "relais"}]}]
 
 
 def _flux(t, ip, port, proto="tcp", octets=10, verdict="puits"):
@@ -83,7 +84,7 @@ def test_effet_sans_ordre_rien():
     st = _strace(_connect(102, 3, "203.0.113.50", 80))
     assert c2.ordre_attaque(e, st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) == []
     # effet AVANT le segment : pas d'ordre
-    st = _strace(_connect(102, 0.1, "203.0.113.50", 80))
+    st = _strace(_connect(102, 0.1, "203.0.113.50", 80), f'300 {T0 + 30:.6f} exit_group(0) = ?')
     assert c2.ordre_attaque(_echanges(t_ms=5000), st, [_flux_c2(), _flux(1, "203.0.113.50", 80)]) == []
 
 
@@ -164,7 +165,8 @@ def test_balayage_preexistant_non_attribue():
     apres = [_connect(102, 3 + (i - 100) / 10, f"203.0.113.{i}", 23) for i in range(100, 110)]
     st = _strace(*(avant + apres))
     fl = [_flux_c2()] + [_flux(4, f"203.0.113.{i}", 23) for i in range(100, 110)]
-    assert c2.ordre_attaque(_echanges(t_ms=2000), st, fl) == []
+    # segment crédité écarté par la règle de branche et aucun ordre prouvé : indécidable, pas « aucun ordre »
+    assert c2.ordre_attaque(_echanges(t_ms=2000), st, fl) is None
     # contrôle : sans le balayage d'avant, le même ordre EST attribué (le test ne passe pas par accident)
     assert [o["comportement"] for o in c2.ordre_attaque(_echanges(t_ms=2000), _strace(*apres), fl)] == ["balayage"]
 
@@ -239,3 +241,54 @@ def test_ctl_trace_sendto():
     import re
     appels = re.search(r"^TRACE_APPELS='([^']*)'", ctl, re.M).group(1).split(",")
     assert "?sendto" in appels and "?connect" in appels
+
+
+def test_reponse_du_puits_jamais_un_ordre():
+    """PING ⬆️ / PONG ⬇️ fabriqué par le puits, puis premier connect spontané : aucun ordre."""
+    e = _echanges()
+    e[0]["segments"][1].update(origine="puits", donnees="UE9ORwo=")
+    st = _strace(_connect(102, 3, "203.0.113.50", 80))
+    assert c2.ordre_attaque(e, st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) == []
+    for origine in ("script", "emule"):
+        e[0]["segments"][1]["origine"] = origine
+        assert len(c2.ordre_attaque(e, st, [_flux_c2(), _flux(4, "203.0.113.50", 80)])) == 1
+
+
+def test_segment_sans_origine_none():
+    e = _echanges()
+    del e[0]["segments"][1]["origine"]
+    st = _strace(_connect(102, 3, "203.0.113.50", 80))
+    assert c2.ordre_attaque(e, st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) is None
+
+
+def test_vu_juste_avant_le_segment():
+    # même couple tracé 0,1 s AVANT le segment (dans la tolérance) par un autre processus : déjà vu
+    st = _strace(_connect(300, 0.4, "203.0.113.50", 80), _connect(102, 3, "203.0.113.50", 80))
+    assert c2.ordre_attaque(_echanges(), st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) == []
+
+
+def _deux_segments(t2_ms):
+    e = _echanges()
+    e[0]["segments"].append({"t_ms": t2_ms, "sens": "envoye", "octets": 3, "donnees": "eHg=", "origine": "relais"})
+    return e
+
+
+def test_trace_tronquee_garde_les_ordres_prouves():
+    st = _strace(_connect(102, 3, "203.0.113.50", 80))
+    fl = [_flux_c2(), _flux(4, "203.0.113.50", 80)]
+    e = _deux_segments(2_000_000)  # second ordre bien après la dernière ligne tracée
+    r = c2.ordre_attaque(e, st, fl, tronquee=True)
+    assert isinstance(r, list) and len(r) == 1 and r[0]["segment"]["index"] == 1
+    # trace tronquée sans aucun ordre prouvé : le segment d'après la trace rend le tout indécidable
+    st0 = _strace()
+    assert c2.ordre_attaque(e, st0, [_flux_c2()], tronquee=True) is None
+    # trace NON tronquée et segment hors de l'horloge de la trace : horloges incohérentes
+    assert c2.ordre_attaque(e, st, fl) is None
+
+
+def test_detection_troncature():
+    from devicelab import passage
+    assert c2.TRACE_MAX == passage.MAX_STRACE == 16 << 20
+    assert c2.trace_tronquee("x" * 10) is False
+    assert c2.trace_tronquee("x" * c2.TRACE_MAX) is True
+    assert c2.trace_tronquee(None) is False

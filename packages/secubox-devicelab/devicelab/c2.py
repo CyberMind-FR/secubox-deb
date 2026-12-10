@@ -150,6 +150,9 @@ _RESULTAT = re.compile(r"\)\s*=\s*(-?\d+)")
 _FORKS = {"fork", "vfork", "clone", "clone3"}
 _NOM_ECHANGE = re.compile(r"(?:^|/)\d+-([0-9.]+)_(\d+)\.echange\.json$")
 _MOINS_INFINI = float("-inf")
+TRACE_MAX = 16 << 20  # = passage.MAX_STRACE (plafond du drainer de strace-hote.txt)
+ORIGINES = ("relais", "script", "emule", "puits")  # Segment.Origine du puits (internal/puits/conversation.go)
+ORIGINES_C2 = ("relais", "script", "emule")  # seules origines qui peuvent porter un ordre
 
 
 def _ts_iso(v: object) -> float | None:
@@ -268,19 +271,33 @@ def _porteur(tr: _Trace, c2dest: tuple, ts_seg: float) -> tuple[int, float, int]
     return None
 
 
+def trace_tronquee(strace: str | bytes | None) -> bool:
+    """Vrai si la trace a atteint le plafond d'écriture du drainer (passage.MAX_STRACE = TRACE_MAX) : la suite est
+    perdue. Le drainer n'écrit pas de marque ; seule la taille le dit."""
+    if isinstance(strace, str):
+        strace = strace.encode("utf-8", "replace")
+    return isinstance(strace, bytes) and len(strace) >= TRACE_MAX
+
+
 def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, fenetre: float = 60,
-                  seuil_balayage: int = 8) -> list | None:
-    """Ordres d'attaque prouvés : segment ⬇️ du canal C2 → connect/sendto d'un pid descendant du porteur de la socket C2
-    (ou lui-même), dans `fenetre` s et avant le segment ⬇️ suivant (tous échanges confondus), vers un couple
-    (destination, port) jamais vu avant le segment (ni tracé ni dans le flux), sans activité de même forme de la même
-    branche avant le segment → ligne flux.jsonl correspondante (même dest, port), non déjà utilisée. Chaque ligne
-    strace et chaque ligne flux ne nourrit qu'un ordre. Un élément par segment ayant au moins un effet prouvé.
+                  seuil_balayage: int = 8, tronquee: bool = False) -> list | None:
+    """Ordres d'attaque prouvés : segment ⬇️ venu d'un VRAI C2 (`origine` relais, script ou emule ; jamais une réponse
+    toute faite du puits) → connect/sendto d'un pid descendant du porteur de la socket C2 (ou lui-même), dans
+    `fenetre` s et avant le segment ⬇️ suivant (tous échanges, toutes origines), vers un couple (destination, port)
+    jamais vu avant l'instant du segment (ni tracé ni dans le flux), sans activité de même forme de la même branche
+    avant le segment → ligne flux.jsonl correspondante (même dest, port), non déjà utilisée. Chaque ligne strace et
+    chaque ligne flux ne nourrit qu'un ordre. Un élément par segment ayant au moins un effet prouvé.
     `echanges` : dicts .echange.json avec la clé `fichier` (chemin relatif au passage, = `echange` de flux.jsonl)
     posée par l'appelant ; sans elle la destination du canal est tirée du nom, sinon l'échange est ignoré.
+    `tronquee` (ou trace au plafond TRACE_MAX) : un segment après la dernière ligne tracée n'est pas attribuable ; le
+    rapport écrit `trace_tronquee` à côté de `ordre_attaque` (voir trace_tronquee()).
     None (jamais [] ni deviné) : strace absent ou sans horodatage, flux illisible, horloges non alignées, porteur
-    racine/shell ancêtre de tout, ou socket C2 introuvable alors que des segments ⬇️ existent."""
+    racine/shell ancêtre de tout, socket C2 introuvable alors que des segments ⬇️ existent, segment ⬇️ sans
+    `origine` (capture antérieure : attribution inconnaissable), ou segment crédité non jugé (règle de branche, après
+    la fin de la trace) sans aucun ordre prouvé."""
     if not isinstance(strace, str) or not isinstance(flux, list):
         return None
+    tronquee = tronquee or trace_tronquee(strace)
     tr = _Trace(strace)
     if not tr.appels:
         return None
@@ -304,31 +321,35 @@ def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, 
         if not bas:
             continue
         debut = _ts_iso(ech.get("debut"))
-        if debut is None:
+        if debut is None or any(s.get("origine") not in ORIGINES for _, s in bas):
             return None
-        for _, s in bas:
-            if not t_min - ALIGNEMENT_MAX <= debut + s["t_ms"] / 1000.0 <= t_max + ALIGNEMENT_MAX:
-                return None
         c2dest = next(((f["dest"], f["port"]) for _, _, f in lignes_flux if fichier and f.get("echange") == fichier),
                       None)
         if c2dest is None:
             m = _NOM_ECHANGE.search(fichier)
             c2dest = (m.group(1), int(m.group(2))) if m else None
         for k, s in bas:
-            segments.append({"ts": debut + s["t_ms"] / 1000.0, "fichier": fichier, "index": k, "t_ms": s["t_ms"],
-                             "c2dest": c2dest})
+            ts = debut + s["t_ms"] / 1000.0
+            # alignement jugé sur les segments de la portée de la trace ; après sa fin, une troncature l'explique
+            if ts < t_min - ALIGNEMENT_MAX or (ts > t_max + ALIGNEMENT_MAX and not tronquee):
+                return None
+            segments.append({"ts": ts, "fichier": fichier, "index": k, "t_ms": s["t_ms"], "c2dest": c2dest,
+                             "credite": s["origine"] in ORIGINES_C2})
     if not segments:
         return []
     segments.sort(key=lambda x: x["ts"])
     c2dests = {s["c2dest"] for s in segments if s["c2dest"]}
     out: list[dict] = []
-    porteur_vu = False
+    porteur_vu = indecis = False
     lignes_prises: set[int] = set()
     flux_pris: set[int] = set()
     for j, seg in enumerate(segments):
-        if seg["c2dest"] is None:
+        if seg["c2dest"] is None or not seg["credite"]:
             continue
         ts_seg = seg["ts"]
+        if ts_seg > t_max:  # après la dernière ligne tracée : rien n'est observable
+            indecis = True
+            continue
         try:
             porteur = _porteur(tr, seg["c2dest"], ts_seg)
         except _Indecidable:
@@ -342,22 +363,35 @@ def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, 
         if j + 1 < len(segments):
             fin = min(fin, segments[j + 1]["ts"] - TOLERANCE_ORDRE)
         avant = ts_seg - TOLERANCE_ORDRE
-        vus = {c for a in tr.appels if a["ts"] < avant and (c := _cible(a))}
-        vus |= {(f["dest"], f["port"]) for _, t, f in lignes_flux if t < ts_seg}
-        # activité de la même branche avant le segment : ports et destinations déjà visés
-        branche = [c for a in tr.appels if a["ts"] < avant and (c := _cible(a)) and c not in c2dests
-                   and tr.descend(a["pid"], a["ts"], ppid, pnais)]
-        ports_avant = {c[1] for c in branche}
-        if len({c[0] for c in branche}) > seuil_balayage / 2:
+        # « vu » : tout ce qui précède l'instant du segment lui-même (la tolérance ne sert qu'à rattacher l'effet)
+        vus: dict[tuple, set] = {}
+        ports_branche: dict[int, set] = {}
+        dests_branche: set = set()
+        for a in tr.appels:
+            c = _cible(a)
+            if a["ts"] >= ts_seg or c is None:
+                continue
+            vus.setdefault(c, set()).add(a["ligne"])
+            if c not in c2dests and tr.descend(a["pid"], a["ts"], ppid, pnais):
+                ports_branche.setdefault(c[1], set()).add(a["ligne"])
+                dests_branche.add(c[0])
+        vus_flux = {(f["dest"], f["port"]) for _, t, f in lignes_flux if t < ts_seg}
+        if len(dests_branche) > seuil_balayage / 2:
+            indecis = True
             continue
         effets = []
+        ecarte = False
         for a in tr.appels:
             if a["ligne"] in lignes_prises or not avant <= a["ts"] < fin:
                 continue
             cible = _cible(a)
-            if cible is None or cible in c2dests or cible in vus or cible[1] in ports_avant:
+            if cible is None or cible in c2dests or not tr.descend(a["pid"], a["ts"], ppid, pnais):
                 continue
-            if not tr.descend(a["pid"], a["ts"], ppid, pnais):
+            moi = {a["ligne"]}
+            if cible in vus_flux or vus.get(cible, set()) - moi:
+                continue
+            if ports_branche.get(cible[1], set()) - moi:
+                ecarte = True  # même forme qu'une activité d'avant : non attribuable
                 continue
             trouve = next(((i, f) for i, t, f in lignes_flux if i not in flux_pris and (f["dest"], f["port"]) == cible
                            and a["ts"] - TOLERANCE_ORDRE <= t <= a["ts"] + fenetre), None)
@@ -367,11 +401,14 @@ def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, 
             lignes_prises.add(a["ligne"])
             effets.append({"ligne": a["ligne"], "dest": cible[0], "port": cible[1], "flux": trouve[1],
                            "i_flux": trouve[0]})
+        indecis = indecis or ecarte
         if effets:
             out.append({"segment": {"echange": seg["fichier"], "index": seg["index"], "t_ms": seg["t_ms"]},
                         "ts": ts_seg, "comportement": _classer(effets, seuil_balayage),
                         "preuves": {"pid_c2": ppid, "ligne_c2": pligne, "strace": [e["ligne"] for e in effets],
                                     "flux": sorted(e["i_flux"] for e in effets)}})
-    if not porteur_vu:
+    if out:
+        return out
+    if indecis or (not porteur_vu and any(s["credite"] and s["c2dest"] for s in segments)):
         return None
     return out
