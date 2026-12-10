@@ -9,6 +9,7 @@
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
+- ✅ **#4647 fait (2026-12-10)** : binaires et caches Go retirés du dépôt (PR #4649), validé sur gk6 (closes #4647, HISTORY 10/12). Reste : secubox-redsea sans source ; test waf-ng 2354 rouge sur master.
 - ✅ **#4646 fait (2026-12-10)** : sas-banc 0.15.1, ctl refuse les valeurs à LF/CR, validé sur gk6 (closes #4646, HISTORY 10/12).
 - ⬜ **Next Up (2026-12-10, #4643 fait)** : ban de fin de session du sas validé sur gk2 (HISTORY 10/12) ; surveiller quelques jours le volume de `sas_ban` (`refuse`/`echec`) dans audit.log.
 - ✅ **2026-12-10 (closes #4642)** : visiteurs uniques par site, accès L4 dnat, sondes DMZ polies — metrics 1.34.0, dmz 0.5.0 installés et validés gk1 (HISTORY 10/12). Suite possible : bouton « sonder » dans la page DMZ.

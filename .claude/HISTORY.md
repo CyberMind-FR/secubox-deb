@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — Binaires et caches Go retirés du dépôt, compilés à la construction (closes #4647)
+
+- PR #4649 (squash) : `git rm --cached` de 7 binaires ELF (`cmd/secubox/secubox` x86-64 jamais empaqueté, `sbx-banc-puits`,
+  toolbox-ng `sbx-actord`/`sbx-authwatch`/`sbx-sentinel`/`cmd/sbxdpi/sbxdpi`, waf-ng `sbx-actord`) et des caches Go versionnés
+  (`secubox-sas-banc/_gocache/`, 1850 fichiers venus de #4636 ; `secubox-pilotage-agent/_gocache/`, 2). `.gitignore` par chemins exacts.
+  Tous étaient déjà compilés par `debian/rules` ; GOCACHE/GOPATH de sas-banc, toolbox-ng, waf-ng sortis sous `$HOME/.cache/secubox-deb/<paquet>`.
+- **Laissé** : `secubox-sentinelle-gsm/bin/secubox-redsea` (pas de source dans le dépôt).
+- Tests : `dpkg-deb -c` avant/après identique (chemins, droits) ; 7 binaires aarch64 statiques (`file`). avant-commit rc=1 :
+  7 playwright hub connus + `waf-ng test_page_attaquants_2354::test_aucune_ressource_externe`, rouge aussi sur master (à traiter à part).
+- Publiés : sas-banc 0.15.2, toolbox-ng 0.23.3, waf-ng 1.76.37. Installés et validés sur **gk6** (apt, audit `apt_install`,
+  waf-ng et sas-banc actifs, 7 binaires exécutables). gk2 et gk1 : NON déployés, arriveront par les mises à jour normales.
+
 ## 2026-12-10 — sas-banc : le ctl refuse toute valeur sur plusieurs lignes (closes #4646)
 
 - `secubox-sas-bancctl` : `grep -Eqx` validait ligne par ligne ; une RAISON ou un ID à LF/CR forgeait une ligne JSON dans audit.log ou glissait `../` dans un nom. Helper `une_ligne` (case pur, LF/CR littéraux, patron devicelabctl) en tête de `id_ok`, `nom_ok`, `compte_ok`, `veth_ok` et de la RAISON du verbe `audit`.
