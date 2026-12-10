@@ -23,6 +23,7 @@ import os
 import re
 import secrets
 import socket
+import stat
 import subprocess
 import threading
 import time
@@ -38,7 +39,7 @@ from sas_banc.traces import _CONNECT4
 from . import autorise, c2, modeles, rejeu_reseau, scenario
 from .clone import MOTIF_ID, Chemins, Clone, ErreurDevicelab, ctl, ctl_flux, orphelins
 
-__all__ = ["ErreurDevicelab", "passer", "passer_capture", "nettoyer", "audit", "est_tor", "MODELES"]
+__all__ = ["ErreurDevicelab", "passer", "passer_capture", "passer_rejeu", "nettoyer", "audit", "est_tor", "MODELES"]
 
 MODELES = Path("/etc/secubox/devicelab/modeles.d")
 # Décor du sas telnet (clé de sas_banc.rejeu.UNAME_DECOR) → arch d'un modèle. Un décor absent = arch_incompatible.
@@ -56,6 +57,14 @@ SOCKS_TOR = f"127.0.0.1:{PORT_TOR}"
 TOR_DELAI = 30.0          # s : un Tor qui (ré)amorce répond tard (constaté sur gk6 : > 10 s après rechargement)
 # Phrase FIXE du rapport quand le C2 n'a rien dit (aucun segment ⬇️ d'origine relais) : aucun scénario n'est fabriqué.
 C2_MUET = "C2 muet : aucun dialogue relayé, aucun scénario produit."
+# Rejeu simulé (#4650, mode 2) : phrases FIXES (jamais de texte d'attaquant), codes de comparaison fermés.
+REJEU_SANS_SCENARIO = "Aucun scénario capturé pour ce modèle : une capture vivante d'abord (ou le simulateur « rien »)."
+REJEU_DESTINATION_REFUSEE = "Destination du scénario refusée (privée ou réservée) : rejeu impossible."
+REJEU_INVALIDE = "Rejeu invalide : trafic Tor ou sortie mesurés (ou compteurs illisibles), aucune comparaison."
+REJEU_SANS_SOURCE = "Passage source inconnu (métadonnée absente du scénario) : aucune comparaison."
+REJEU_SOURCE_ILLISIBLE = "Rapport du passage source illisible : aucune comparaison."
+COMPARAISONS = ("identique", "different", "indecidable")
+_RAPPORT_SOURCE_MAX = 16 << 20
 _LIRE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
 _ECHANGES_MAX = 64
 _ECHANGE_OCTETS = 4 << 20
@@ -518,8 +527,10 @@ _RESULTAT_ANY = re.compile(r"\)\s*=\s*-?\d+")
 
 
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
-                       ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None) -> Path:
-    """`c2_dest` = destination C2 armée (capture vivante, mode 1) ; None = passage du lot 1 (aucun relais)."""
+                       ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None,
+                       rejeu: dict | None = None) -> Path:
+    """`c2_dest` = destination C2 armée (capture vivante, mode 1) ; None = passage du lot 1 (aucun relais).
+    `rejeu` (mode 2) = {"script": chemin relatif, "source": passage source ou None} : même canal armé, AUCUN relais."""
     ident = ident or time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     dossier = c.passages / ident
     dossier.mkdir(parents=True, mode=0o750)
@@ -535,6 +546,10 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         rapport.update(mode="capture_vivante", c2_destination=c2_dest, c2_relais_connexions=None,
                        c2_relais_apres_redemarrage=None, rappel_c2_apres_redemarrage=False,
                        infection_persistante=False, c2_scenario=None, c2_dialogue=None)
+        if rejeu:
+            rapport.update(mode="rejeu_simule", c2_scenario=rejeu["script"], c2_dialogue=None,
+                           rejeu_source=rejeu.get("source"), rejeu_valide=False, rejeu_statut=None, alarme=None,
+                           comparaison=None, comparaison_statut=None)
     redemarre_a = None
     capture = False
     trace = trace2 = None
@@ -573,7 +588,7 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         clone.redemarrer()  # redémarrage simulé : la couche haute est conservée ; refus duree_max à l'échéance
         rapport["redemarrage"] = True
         redemarre_a = time.time()
-        if c2_dest:  # UNE reconnexion C2 relayée après le redémarrage : 1 + connexions déjà prises, plafond 2 (puits)
+        if c2_dest and not rejeu:  # UNE reconnexion C2 relayée après le redémarrage : 1 + connexions déjà prises, plafond 2 (puits)
             avant_redemarrage = sum(1 for e in _echanges(dossier) if e.get("mode") == "relais_tor")
             c2.ecrire_reglage(c.run, "rien", relais={"actif": True, "destination": c2_dest, "socks": SOCKS_TOR,
                                                      "connexions": min(2, 1 + avant_redemarrage)})
@@ -643,7 +658,9 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
             rapport["identifiants_defaut"] = None
             rapport["ordre_attaque"] = None
             rapport["identifiants_defaut_session"] = _identifiants_session(session, modele.identifiants)
-            if c2_dest:
+            if rejeu:
+                _synthese_rejeu(c, dossier, rapport)
+            elif c2_dest:
                 _synthese_capture(c, dossier, rapport, modele.nom, empreinte or _empreinte_session(session),
                                   c2_dest, redemarre_a)
         except Exception as e:  # noqa: BLE001 — jamais d'excès : valeurs non mesurées
@@ -686,3 +703,170 @@ def _synthese_capture(c: Chemins, dossier: Path, rapport: dict, modele: str, emp
         rapport["c2_scenario_raison"] = "existe_deja"
     except (ValueError, OSError) as e:
         rapport["c2_scenario_raison"] = "refuse:" + type(e).__name__
+
+
+def _scenario_choisi(racine: Path, modele: str, nom: str | None) -> str | None:
+    """Chemin RELATIF (à l'état du puits) du scénario : `nom` désigné, sinon le plus récent (mtime) du modèle.
+    Fichiers réguliers seulement (lstat : un lien n'est jamais pris) ; None s'il n'en existe aucun."""
+    rep = Path(racine) / "scenarios" / modele
+    if nom is not None:
+        nom = nom[:-5] if isinstance(nom, str) and nom.endswith(".json") else nom
+        if not isinstance(nom, str) or not scenario._NOM.fullmatch(nom):
+            return None
+        noms = [nom + ".json"]
+    else:
+        try:
+            noms = [n for n in os.listdir(rep) if n.endswith(".json") and scenario._NOM.fullmatch(n[:-5])]
+        except OSError:
+            return None
+    vus = []
+    for n in noms:
+        try:
+            st = os.lstat(rep / n)
+        except OSError:
+            continue
+        if stat.S_ISREG(st.st_mode):
+            vus.append((st.st_mtime, n))
+    if not vus:
+        return None
+    return f"scenarios/{modele}/{max(vus)[1]}"
+
+
+def passer_rejeu(modele_nom: str, session: Path, ident: str | None = None, duree: int | None = None,
+                 chemins: Chemins | None = None, repertoire_modeles: Path | None = None,
+                 scenario_nom: str | None = None) -> Path:
+    """Rejeu simulé (#4650, mode 2) : le puits (mode `script`) rejoue hors ligne un scénario capturé à une victime
+    neuve ; AUCUN relais, aucune demande d'administrateur consommée. Le canal `c2_canal` est armé (`c2-armer`) vers
+    la destination du scénario pour que le dialogue C2 de la victime aille au puits 19998 ; c2.json n'a pas de
+    `relais` (le puits ne relaie qu'avec `relais.actif` ET une autorisation root). Même structure de sûreté que la
+    capture : verrou, purge, preuve d'isolement, `c2-desarmer` dans le `finally` sur TOUS les chemins, échéance dure
+    du clone. Refus : aucun scénario (`rejeu_sans_scenario`), destination refusée (`rejeu_destination_refusee`)."""
+    return _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom)
+
+
+def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles, scenario_nom) -> Path:
+    if ident is None:
+        ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
+    if not isinstance(ident, str) or not MOTIF_ID.fullmatch(ident):
+        audit("devicelab_refus", "-", "passage_invalide")
+        raise ErreurDevicelab("passage_invalide")
+    c = chemins or Chemins()
+    modele, info, duree = _preparer(modele_nom, session, duree, repertoire_modeles)
+    racine = c.passages.parent  # = -etat du puits : il lit scenarios/… relatif à son état
+    script = _scenario_choisi(racine, modele.nom, scenario_nom)
+    sc = None
+    if script is not None:
+        try:
+            sc = scenario.charger(racine / script)
+        except (scenario.ScenarioRefuse, OSError, ValueError):
+            sc = None
+    if sc is None or sc.get("modele") != modele.nom or not isinstance(sc.get("destination"), str):
+        audit("devicelab_refus", ident, "rejeu_sans_scenario")
+        raise ErreurDevicelab("rejeu_sans_scenario")
+    dest = sc["destination"]
+    source = sc.get("passage")
+    source = source if isinstance(source, str) and MOTIF_ID.fullmatch(source) else None
+    c.run.mkdir(parents=True, exist_ok=True)
+    fd = os.open(c.verrou, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        _verrouiller(fd)  # avant le try : un passage concurrent ne doit pas être désarmé par ce refus
+        raison = "refus"
+        try:
+            _purger_c2(c)
+            nettoyer(c)
+            _preuve_isolement(c, ident)
+            audit("devicelab_passage", ident, "c2_rejeu_armement")
+            if not c2._DEST.fullmatch(dest) or ctl("c2-armer", ident, dest, delai=30).returncode != 0:
+                audit("devicelab_refus", ident, "rejeu_destination_refusee")
+                raise ErreurDevicelab("rejeu_destination_refusee")
+            c2.ecrire_reglage(c.run, "script", script=script)  # aucun relais : hors ligne
+            raison = "erreur"
+            dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
+                                         rejeu={"script": script, "source": source})
+            raison = "fin_passage"
+            return dossier
+        finally:
+            _desarmer(c, ident, raison)
+    finally:
+        os.close(fd)
+
+
+def _rapport_source(c: Chemins, source: str) -> dict | None:
+    try:
+        dfd = os.open(c.passages / source, _LIRE | os.O_DIRECTORY)
+    except OSError:
+        return None
+    try:
+        brut = _lire_borne(dfd, "rapport.json", _RAPPORT_SOURCE_MAX)
+    finally:
+        os.close(dfd)
+    try:
+        r = json.loads(brut) if brut else None
+    except ValueError:
+        return None
+    return r if isinstance(r, dict) else None
+
+
+def _ordres(r: dict) -> list[str] | None:
+    o = r.get("ordre_attaque")
+    if not isinstance(o, list):
+        return None
+    return sorted(str(x.get("comportement")) if isinstance(x, dict) else "?" for x in o)
+
+
+def _niveau_persistance(r: dict) -> str | None:
+    if r.get("persistance_statut") != "evaluee" or not isinstance(r.get("persistance"), list):
+        return None
+    p = [x for x in r["persistance"] if isinstance(x, dict)]
+    if any(x.get("persistance_prouvee") is True for x in p):
+        return "prouvee"
+    return "survit" if any(x.get("survit") is True for x in p) else "aucune"
+
+
+def _niveau_max(r: dict) -> str:
+    from . import niveaux
+    vus = {e.get("niveau") for e in niveaux.classer(r)}
+    return next((n for n in ("L4", "L3", "L2", "L1", "L0") if n in vus), "aucun")
+
+
+def _code(a, b) -> str:
+    if a is None or b is None:
+        return "indecidable"
+    return "identique" if a == b else "different"
+
+
+def _synthese_rejeu(c: Chemins, dossier: Path, rapport: dict) -> None:
+    """Fin d'un rejeu simulé : compteurs nft (octets_tor_c2 DOIT valoir 0, aucune fuite), ordre d'attaque (segments
+    d'origine script), puis comparaison au passage source en codes fermés. Tor ou fuite mesurés, ou compteurs
+    illisibles : rejeu invalide, jamais comparé (alarme `rejeu_fuite_tor` si mesuré)."""
+    m = c2.mesurer_octets(ctl)
+    rapport.update(octets_sortis=m["octets_sortis"], octets_sortis_source="nft" if m["octets_sortis"] is not None
+                   else "non_mesure", octets_tor_c2=m["octets_tor_c2"], fuite=m["fuite"])
+    echanges = _echanges(dossier)
+    rapport["c2_echanges"] = len(echanges)
+    st = dossier / "strace-hote.txt"
+    texte = st.read_text("utf-8", "replace") if st.is_file() else None
+    rapport["trace_tronquee"] = c2.trace_tronquee(texte)
+    rapport["ordre_attaque"] = c2.ordre_attaque(echanges, texte, _flux(dossier), tronquee=rapport["trace_tronquee"])
+    tor = m["octets_tor_c2"]
+    if m["fuite"] or (type(tor) is int and tor > 0):
+        rapport.update(rejeu_valide=False, alarme="rejeu_fuite_tor", rejeu_statut=REJEU_INVALIDE, comparaison=None)
+        audit("devicelab_alerte", rapport["id"], "rejeu_fuite_tor")
+        return
+    if tor != 0 or m["octets_sortis"] is None:  # non mesuré : jamais affirmé sain
+        rapport.update(rejeu_valide=False, rejeu_statut=REJEU_INVALIDE, comparaison=None)
+        return
+    rapport["rejeu_valide"] = True
+    source = rapport.get("rejeu_source")
+    if source is None:
+        rapport["comparaison_statut"] = REJEU_SANS_SOURCE
+        return
+    src = _rapport_source(c, source)
+    if src is None:
+        rapport["comparaison_statut"] = REJEU_SOURCE_ILLISIBLE
+        return
+    rapport["comparaison"] = {
+        "ordres": _code(_ordres(src), _ordres(rapport)),
+        "persistance": _code(_niveau_persistance(src), _niveau_persistance(rapport)),
+        "niveau": _code(_niveau_max(src), _niveau_max(rapport)),
+    }
