@@ -40,6 +40,8 @@ import json
 import os
 import re
 import stat
+import tempfile
+import time
 from pathlib import Path
 
 from .clone import MOTIF_ID  # identifiant de passage : <14 chiffres>-<8 hex>
@@ -58,6 +60,7 @@ EFFET_COMPORTEMENT = {"balayage": "balayage", "propagation": "propagation", "att
 COMMANDE_MAX = 256  # octets
 ENTREES_MAX = 512  # par dérivation
 FICHIER_MAX = 4 << 20
+TEMP_AGE_MAX = 3600  # s : temporaires de création orphelins balayés au-delà
 PREUVES_MAX = 16 << 10  # octets JSON de preuves par entrée
 _LIGNES_MAX = 4096  # lignes lues par extrait
 _ID = re.compile(r"[a-z0-9_]{1,32}")
@@ -236,10 +239,29 @@ def _analyser(b: bytes) -> tuple[list[dict], int]:
     return [v for v in lus if v is not None and v != "reprise"], ignorees
 
 
+def _balayer_temporaires(catalogue: Path) -> None:
+    """Supprime les `.<nom>.*.tmp` vieux de plus d'une heure (reste d'un crash)."""
+    motif = f".{catalogue.name}."
+    try:
+        noms = os.listdir(catalogue.parent)
+    except OSError:
+        return
+    for n in noms:
+        if n.startswith(motif) and n.endswith(".tmp"):
+            chemin = catalogue.parent / n
+            try:
+                st = os.lstat(chemin)
+                if stat.S_ISREG(st.st_mode) and time.time() - st.st_mtime > TEMP_AGE_MAX:
+                    os.unlink(chemin)
+            except OSError:
+                pass
+
+
 def _creer(catalogue: Path, famille: str, empreinte: str) -> None:
-    """Création atomique : en-tête + fsync dans un temporaire, puis `os.link` (échoue si la cible existe)."""
-    tmp = catalogue.with_name(f".{catalogue.name}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    """Création atomique : en-tête + fsync dans un temporaire unique (mkstemp, O_EXCL), puis `os.link` (échoue si
+    la cible existe : un autre créateur a gagné, c'est un succès). Le temporaire est toujours supprimé."""
+    _balayer_temporaires(catalogue)
+    fd, tmp = tempfile.mkstemp(dir=catalogue.parent, prefix=f".{catalogue.name}.", suffix=".tmp")
     try:
         try:
             gid = _gid()
@@ -254,7 +276,7 @@ def _creer(catalogue: Path, famille: str, empreinte: str) -> None:
             os.close(fd)
         try:
             os.link(tmp, catalogue)
-        except FileExistsError:  # un autre écrivain a publié avant nous
+        except FileExistsError:
             pass
     finally:
         os.unlink(tmp)

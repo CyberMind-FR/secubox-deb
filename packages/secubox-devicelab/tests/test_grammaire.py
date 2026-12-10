@@ -333,3 +333,35 @@ def test_repertoires_groupe(cat, monkeypatch):
     monkeypatch.setattr(g.os, "fchown", lambda fd, u, gid: appels.append(("fd", gid)))
     g.ajouter(cat, _entree("attack"))
     assert {a[1] for a in appels} == {4242} and len(appels) == 3
+
+
+def test_16_threads_creent_le_meme_catalogue(cat):
+    import threading
+    erreurs = []
+
+    def tache(i):
+        try:
+            g.ajouter(cat, _entree(f"c{i}", effet="inconnu"))
+        except Exception as e:
+            erreurs.append(e)
+    ts = [threading.Thread(target=tache, args=(i,)) for i in range(16)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not erreurs
+    ent, ign = g.charger_diagnostic(cat)
+    assert len(ent) == 16 and ign == 0
+    assert [p.name for p in cat.parent.iterdir()] == [cat.name]  # aucun temporaire
+
+
+def test_temporaire_orphelin_ne_bloque_pas_la_creation(cat):
+    cat.parent.mkdir(parents=True)
+    vieux = cat.parent / f".{cat.name}.99999.tmp"  # ancien nom à pid
+    vieux.write_text("reste")
+    recent = cat.parent / f".{cat.name}.abc123.tmp"
+    recent.write_text("reste")
+    ancien = cat.parent / f".{cat.name}.zzz.tmp"
+    ancien.write_text("reste")
+    os.utime(ancien, (1, 1))
+    assert g.ajouter(cat, _entree("attack"))
+    assert [e["commande"] for e in g.charger(cat)] == ["attack"]
+    assert not ancien.exists() and recent.exists() and vieux.exists()  # seul le vieux (> 1 h) est balayé
