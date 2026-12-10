@@ -241,3 +241,68 @@ def test_echeance_refuse_le_redemarrage(env, monkeypatch):
     r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
     assert r["erreur"] == "duree_max" and r["clone_detruit"] is True
     assert "redemarrer" not in _verbes(env)
+
+
+# --- Tâche 9 : octets_sortis, identifiants_defaut, ordre_attaque (jamais d'excès : None si pas de source) ---
+def test_octets_sortis_zero_seulement_si_capture_prouvee():
+    f = passage._octets_sortis
+    assert f({"pcap": True, "pcap_tronque": False, "erreur": None}, True) == 0
+    assert f({"pcap": True, "pcap_tronque": False, "erreur": "duree_max"}, True) == 0
+    assert f({"pcap": False, "pcap_tronque": False}, True) is None      # pas de capture
+    assert f({"pcap": True, "pcap_tronque": True}, True) is None        # capture tronquée
+    assert f({"pcap": True, "pcap_tronque": False}, False) is None      # fichier absent
+    assert f({"pcap": True, "pcap_tronque": False, "erreur": "preuve_isolement"}, True) is None
+
+
+def _sess(tmp_path, *logins):
+    p = tmp_path / "s.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in (
+        {"type": "debut", "session": "s1", "decor": "arm7"}, *logins,
+        {"type": "commande", "commande": "id"})) + "\n")
+    return p
+
+
+def test_identifiants_defaut(tmp_path):
+    f = passage._identifiants_defaut
+    bon = {"type": "login", "utilisateur": "root", "mot_de_passe": "vizxv", "accepte": True}
+    autre = {"type": "login", "utilisateur": "x", "mot_de_passe": "y", "accepte": True}
+    assert f(_sess(tmp_path, autre, bon), ["root:vizxv"]) is True
+    assert f(_sess(tmp_path, autre), ["root:vizxv"]) is False        # source présente, aucune correspondance
+    assert f(_sess(tmp_path, bon), []) is None                       # pas de liste pour le modèle
+    assert f(_sess(tmp_path), ["root:vizxv"]) is None                # aucun identifiant dans la session
+    assert f(tmp_path / "absent", ["root:vizxv"]) is None
+    refuse = dict(bon, accepte=False)
+    assert f(_sess(tmp_path, refuse), ["root:vizxv"]) is not True    # refusé par le leurre : pas retenu
+
+
+TRACE_ORDRE = (
+    '10 connect(5, {sa_family=AF_INET, sin_port=htons(48101), sin_addr=inet_addr("203.0.113.7")}, 16) = 0\n'
+    '10 read(5, "ATTACK 1.2.3.4 80\\n", 512) = 18\n'
+    '10 connect(6, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("1.2.3.4")}, 16) = -1 EINPROGRESS\n')
+C2 = [{"exemples": ["203.0.113.7"]}]
+
+
+def test_ordre_attaque():
+    f = passage._ordre_attaque
+    assert f(TRACE_ORDRE, C2) is True
+    assert f(TRACE_ORDRE.replace("= 18", "= 0"), C2) is None            # rien reçu
+    assert f(TRACE_ORDRE, []) is None                                   # pas de C2 connu
+    assert f(TRACE_ORDRE.splitlines()[0] + "\n" + TRACE_ORDRE.splitlines()[1], C2) is None  # pas de suite
+    assert f(TRACE_ORDRE.replace("203.0.113.7", "198.51.100.1"), C2) is None  # lecture sur un autre hôte
+    assert f("", C2) is None and f(None, C2) is None
+
+
+def test_passage_pose_les_trois_cles(env, monkeypatch):
+    def rejouer(cible, info, duree, repere):
+        ident = env.c.passage_courant.read_text().strip()
+        (env.c.passages / ident / "flux.pcap").write_bytes(b"\xd4\xc3\xb2\xa1" + b"\0" * 20)
+        return {"etapes": [], "interrompu_a": None}
+    monkeypatch.setattr(passage.rejeu_reseau, "rejouer", rejouer)
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["octets_sortis"] == 0 and r["format"] == "secubox-devicelab/rapport/1"
+    assert r["identifiants_defaut"] is None and r["ordre_attaque"] is None
+
+
+def test_passage_sans_capture_octets_none(env):
+    r = env.rapport(passage.passer(MODELE, env.ok, chemins=env.c))
+    assert r["octets_sortis"] is None and not any(e["niveau"] == "L0" for e in r["niveaux"])

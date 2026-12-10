@@ -34,6 +34,7 @@ class Modele:
     versions: list[str] = field(default_factory=list)
     memoire_max: str = "256M"
     duree: int = 300
+    identifiants: list[str] = field(default_factory=list)  # « utilisateur:mot_de_passe » par défaut du matériel (public)
 
 
 def _liste_blanche(d: dict, cle: str, permis: tuple[str, ...]) -> str:
@@ -74,6 +75,10 @@ def verifier_modele(d: dict) -> Modele:
     duree = d.get("duree", 300)
     if type(duree) is not int or not 1 <= duree <= DUREE_PLAFOND:
         raise ValueError(f"duree invalide : {duree!r}")
+    ident = d.get("identifiants", [])
+    if (not isinstance(ident, list) or len(ident) > 32
+            or any(not isinstance(i, str) or ":" not in i or len(i) > 128 or not i.isprintable() for i in ident)):
+        raise ValueError(f"identifiants invalides : {ident!r}")
     return Modele(
         nom=nom,
         type=_liste_blanche(d, "type", TYPES),
@@ -85,6 +90,7 @@ def verifier_modele(d: dict) -> Modele:
         versions=list(versions),
         memoire_max=_verifier_memoire(d.get("memoire_max", "256M")),
         duree=duree,
+        identifiants=list(ident),
     )
 
 

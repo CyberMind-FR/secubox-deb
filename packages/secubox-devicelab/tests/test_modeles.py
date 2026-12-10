@@ -91,3 +91,13 @@ def test_refuse_image_caracteres_dangereux(image):
 def test_refuse_nom_invalide(nom):
     with pytest.raises(ValueError):
         modeles.verifier_modele({**BASE, "nom": nom})
+
+
+def test_identifiants_par_defaut_valides_ou_refuses():
+    base = {"nom": "x", "type": "camera", "socle": "lxc-firmware", "arch": "arm", "services": [23],
+            "image": "/data/devicelab/images/x/rootfs"}
+    assert modeles.verifier_modele(base).identifiants == []
+    assert modeles.verifier_modele(dict(base, identifiants=["root:12345"])).identifiants == ["root:12345"]
+    for mauvais in ("root:1", ["pasdedeuxpoints"], [3], ["a:b\nc"]):
+        with pytest.raises(ValueError):
+            modeles.verifier_modele(dict(base, identifiants=mauvais))

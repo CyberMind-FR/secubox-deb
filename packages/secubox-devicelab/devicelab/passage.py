@@ -77,12 +77,76 @@ def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o640) -> None:
 
 
 def _ecrire_rapport(dossier: Path, rapport: dict) -> None:
-    try:  # tâche 9 : rapport figé (format, niveaux) ; d'ici là, JSON atomique
-        from .rapport import ecrire
-    except ImportError:
-        _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n")
-    else:
-        ecrire(dossier, rapport)
+    from .rapport import ecrire  # rapport figé : format, niveaux, compteurs, adresses masquées
+    ecrire(dossier, rapport)
+
+
+def _octets_sortis(rapport: dict, pcap_present: bool) -> int | None:
+    """0 seulement si la capture du pont a tourné jusqu'au bout (démarrée, fichier présent, non tronquée) et que la
+    preuve d'isolement n'a pas échoué : tout ce que la victime émet est alors vu au pont puis absorbé par le puits
+    (forward en drop, ni masquerade ni snat). Sinon None (non mesuré) : jamais 0 sans preuve."""
+    if (rapport.get("pcap") is True and pcap_present and not rapport.get("pcap_tronque")
+            and rapport.get("erreur") != "preuve_isolement"):
+        return 0
+    return None
+
+
+def _identifiants_defaut(session: Path, defauts: list[str]) -> bool | None:
+    """True si la session rejouée porte une identification ACCEPTÉE par le leurre dont le couple fait partie de la
+    liste par défaut du modèle. None sans source (pas de liste, session illisible, aucun identifiant consigné) ;
+    False seulement si les deux sources existent et ne concordent pas."""
+    if not defauts:
+        return None
+    try:
+        brut = Path(session).read_bytes()[: rj.SESSION_MAX]
+    except OSError:
+        return None
+    vus = set()
+    for ligne in brut.decode("utf-8", "replace").splitlines():
+        try:
+            e = json.loads(ligne)
+        except ValueError:
+            continue
+        if isinstance(e, dict) and e.get("type") == "login" and e.get("accepte") is True \
+                and isinstance(e.get("utilisateur"), str) and isinstance(e.get("mot_de_passe"), str):
+            vus.add(f"{e['utilisateur']}:{e['mot_de_passe']}")
+    if not vus:
+        return None
+    return bool(vus & set(defauts))
+
+
+_CONNECT = re.compile(r'\b(\d+)\s+connect\((\d+),.*?inet_addr\("([0-9.]+)"\)')
+_LIRE = re.compile(r'\b(?:read|recv|recvfrom)\((\d+),.*\)\s*=\s*([1-9]\d*)\s*$')
+
+
+def _ordre_attaque(trace: str | None, c2_groupes: list[dict]) -> bool | None:
+    """True si la trace hôte montre : connexion à une destination C2 connue (exemples des groupes C2 du puits), données
+    LUES sur cette socket, PUIS une nouvelle connexion sortante (effet de l'ordre). None dans tous les autres cas
+    (jamais False : l'absence de trace n'est pas l'absence d'ordre)."""
+    c2 = {str(x) for g in c2_groupes if isinstance(g, dict) for x in (g.get("exemples") or [])}
+    if not trace or not c2:
+        return None
+    sockets: set[str] = set()
+    recu = False
+    for ligne in trace.splitlines():
+        m = _CONNECT.search(ligne)
+        if m:
+            if recu and m[3] not in c2:
+                return True
+            if m[3] in c2:
+                sockets.add(m[2])
+            continue
+        m = _LIRE.search(ligne)
+        if m and m[1] in sockets:
+            recu = True
+    return None
+
+
+def _pcap_ok(chemin: Path) -> bool:
+    try:
+        return chemin.stat().st_size >= 24  # au moins l'en-tête pcap
+    except OSError:
+        return False
 
 
 def _port_ouvert(adresse: str, port: int) -> bool:
@@ -257,12 +321,12 @@ def passer(modele_nom: str, session: Path, duree: int | None = None, chemins: Ch
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("devicelab_refus", "-", "preuve_isolement")
             raise ErreurDevicelab("preuve_isolement")
-        return _passer_verrouille(c, modele, info, duree)
+        return _passer_verrouille(c, modele, info, duree, Path(session))
     finally:
         os.close(fd)
 
 
-def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int) -> Path:
+def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path) -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     dossier = c.passages / ident
     dossier.mkdir(parents=True, mode=0o750)
@@ -359,6 +423,15 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
                 texte = st.read_text("utf-8", "replace")
                 rapport["executions"] = [s for s in traces.sections("", {}, hote=texte) if s["genre"] != "echantillon"]
         except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
+            rapport["synthese_erreur"] = type(e).__name__
+        try:
+            rapport["octets_sortis"] = _octets_sortis(rapport, _pcap_ok(dossier / "flux.pcap"))
+            rapport["identifiants_defaut"] = _identifiants_defaut(session, modele.identifiants)
+            st = dossier / "strace-hote.txt"
+            rapport["ordre_attaque"] = _ordre_attaque(st.read_text("utf-8", "replace") if st.is_file() else None,
+                                                      rapport["c2_groupes"])
+        except Exception as e:  # noqa: BLE001 — jamais d'excès : valeurs non mesurées
+            rapport.update(octets_sortis=None, identifiants_defaut=None, ordre_attaque=None)
             rapport["synthese_erreur"] = type(e).__name__
         _ecrire_rapport(dossier, rapport)
         audit("devicelab_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
