@@ -132,6 +132,7 @@ func TestTFTPAdresseLitteraleRelayee(t *testing.T) {
 			return &mappeUDP{PacketConn: pc, public: public}, err
 		}
 	})
+	autoriserRelais(t, b.p, "p-tftp-ip", urlAutorisee{Schema: "tftp", Hote: "203.0.113.9", Port: 69, Nom: "mozi.m"})
 	recu := lireTFTP(t, b, "mozi.m")
 	if !bytes.Equal(recu, charge) {
 		t.Fatalf("%d octets", len(recu))
@@ -147,6 +148,7 @@ func TestTFTPAdresseLitteralePriveeRefusee(t *testing.T) {
 	b := nouveauBancAvec(t, "p-tftp-priv", func(b *banc) {
 		b.p.OrigUDP = func([]byte) (netip.Addr, bool) { return netip.MustParseAddr("192.168.1.5"), true }
 	})
+	autoriserRelais(t, b.p, "p-tftp-priv", urlAutorisee{Schema: "tftp", Hote: "192.168.1.5", Port: 69, Nom: "x"})
 	c, _ := net.ListenPacket("udp4", "127.0.0.1:0")
 	defer c.Close()
 	c.WriteTo(append([]byte{0, 1}, "x\x00octet\x00"...), b.p.Lies["tftp"])

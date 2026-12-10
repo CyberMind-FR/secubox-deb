@@ -103,6 +103,7 @@ func TestSortieNormalisee(t *testing.T) {
 	defer srv.Close()
 	b.amont(srv, "http")
 	b.dns["c2.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
+	autoriserRelais(t, b.p, "p-i2", urlAutorisee{Schema: "http", Hote: "c2.test", Port: 80, Nom: "a"})
 	req, _ := http.NewRequest(http.MethodGet, "http://"+b.p.Lies["http"].String()+"/a?b=c", nil)
 	req.Host = "c2.test"
 	req.Header.Set("User-Agent", "donnees-volees-"+strings.Repeat("A", 300))
@@ -119,7 +120,8 @@ func TestSortieNormalisee(t *testing.T) {
 		t.Fatalf("en-têtes transmis : %v", vu)
 	}
 	avant := b.sorties.Load()
-	if _, _, err := b.get(t, "http", "c2.test", "/"+strings.Repeat("d", CheminMax)); err == nil {
+	// #4657 : nom final hors motif, jamais autorisé : réponse locale du puits, jamais relayé
+	if r, _, err := b.get(t, "http", "c2.test", "/"+strings.Repeat("d", CheminMax)); err == nil && r.StatusCode == 200 {
 		t.Fatal("chemin > 1024 relayé")
 	}
 	if b.sorties.Load() != avant {
@@ -142,6 +144,7 @@ func TestCharge20MoSansPicMemoire(t *testing.T) {
 	defer srv.Close()
 	b.amont(srv, "http")
 	b.dns["gros.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
+	autoriserRelais(t, b.p, "p-i3", urlAutorisee{Schema: "http", Hote: "gros.test", Port: 80, Nom: "g"})
 	req, _ := http.NewRequest(http.MethodGet, "http://"+b.p.Lies["http"].String()+"/g", nil)
 	req.Host = "gros.test"
 	cl := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
@@ -235,7 +238,8 @@ func TestHTTPPortOrigineConserve(t *testing.T) {
 		}
 	})
 	b.dns["alt.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
-	_, c, err := b.get(t, "http", "alt.test", "/p")
+	autoriserRelais(t, b.p, "p-port", urlAutorisee{Schema: "http", Hote: "alt.test", Port: port, Nom: "p"})
+	_, c, err := b.getBrut(t, "http", "alt.test", "/p")
 	if err != nil || string(c) != "charge /p" {
 		t.Fatalf("%v %q", err, c)
 	}
@@ -318,6 +322,7 @@ func TestFTPPassifBoutEnBout(t *testing.T) {
 			}
 		})
 		autre.Store(b.p.Lies["autre-tcp"].String())
+		autoriserRelais(t, b.p, "p-ftp", urlAutorisee{Schema: "ftp", Hote: "ftp.test", Port: 21, Nom: "bin.arm"})
 		demanderDNS(t, b, "ftp.test")
 		c, err := net.Dial("tcp4", b.p.Lies["ftp"].String())
 		if err != nil {
@@ -408,6 +413,7 @@ func TestTFTPBoutEnBout(t *testing.T) {
 	b.p.PortsAmont["tftp"] = fauxTFTP(t, charge)
 	b.dns["tftp.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
 	demanderDNS(t, b, "tftp.test")
+	autoriserRelais(t, b.p, "p-tftp", urlAutorisee{Schema: "tftp", Hote: "tftp.test", Port: 69, Nom: "mips"})
 	c, _ := net.ListenPacket("udp4", "127.0.0.1:0")
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(20 * time.Second))

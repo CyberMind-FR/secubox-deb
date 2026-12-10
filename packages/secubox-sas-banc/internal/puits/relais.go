@@ -167,6 +167,17 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "refuse", Raison: raison})
 			couper(w)
 		}
+		// #4657 : seuls les téléchargements nommés par la session sont relayés ; le reste reste au puits.
+		if !p.relaisAutorise(id, schema, hote, portOrig, r.URL.Path) {
+			if c := p.chargeCatalogue(id, r.URL.Path); c != nil {
+				c.fermer()
+				remettre(RaisonHorsSession)
+				return
+			}
+			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "puits", Raison: RaisonHorsSession})
+			http.Error(w, "introuvable", http.StatusNotFound)
+			return
+		}
 		if len(r.URL.RequestURI()) > CheminMax {
 			remettre("chemin_long")
 			return

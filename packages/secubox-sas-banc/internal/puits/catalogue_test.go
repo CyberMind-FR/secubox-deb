@@ -41,7 +41,8 @@ func TestRefusRaisonPuisCatalogue(t *testing.T) {
 	}
 	// jamais un lien, jamais un chemin hors du catalogue
 	for _, ch := range []string{"/lien", "/../../../etc/passwd", "/.."} {
-		if _, _, err := b.get(t, "http", "tombe.test", ch); err == nil {
+		// #4657 : un nom invalide n'est jamais autorisé : réponse locale du puits (404), jamais la charge
+		if r, c, err := b.get(t, "http", "tombe.test", ch); err == nil && (r.StatusCode == 200 || string(c) == "BOT-CONNU") {
 			t.Fatalf("%s remis", ch)
 		}
 	}

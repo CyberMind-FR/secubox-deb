@@ -311,6 +311,90 @@ def _deposer_catalogue(source: Path | None, dossier: Path) -> list[dict]:
     return res
 
 
+# --- Relais direct restreint aux téléchargements de la session (#4657) ----------------------------------------------
+# Le puits ne relaie que (schéma, hôte, port, nom final) écrits ici AVANT le démarrage du clone ; absent ou invalide :
+# rien n'est relayé (échec fermé, côté puits). Un échantillon seul n'a aucune commande : rien n'est relayé.
+FICHIER_AUTORISE = "relais-autorise.json"
+FORMAT_AUTORISE = "secubox-sas-banc/relais-autorise/1"
+AUTORISE_MAX = 64  # = AutoriseEntreesMax du puits
+_URL_TELECHARGEMENT = re.compile(r"\b(https?|ftp|tftp)://([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?)"
+                                 r"(?::([0-9]{1,5}))?(/[^\s;|&'\"<>`()]{0,1024})")
+_PORT_SCHEMA = {"http": 80, "https": 443, "ftp": 21, "tftp": 69}
+_HOTE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?")
+_SEPARATEURS = re.compile(r"[;&|()`]+|\$\(")
+
+
+def _nom_charge(chemin: str) -> str | None:
+    nom = chemin.split("?", 1)[0].split("#", 1)[0].rsplit("/", 1)[-1]
+    return nom if MOTIF_CATALOGUE.fullmatch(nom) and ".." not in nom else None
+
+
+def _tftp_ftpget(mots: list[str]) -> list[tuple[str, str, int, str]]:
+    """busybox « tftp [-g] -r FICHIER [-l LOCAL] HÔTE [PORT] », « tftp HÔTE -c get FICHIER », « ftpget [-u U -p P]
+    HÔTE LOCAL [DISTANT] »."""
+    out = []
+    for i, m in enumerate(mots):
+        outil = m.rsplit("/", 1)[-1]
+        if outil not in ("tftp", "ftpget"):
+            continue
+        args, j, noms, positions = mots[i + 1:i + 16], 0, [], []
+        while j < len(args):
+            a = args[j]
+            if outil == "tftp" and a == "-r" and j + 1 < len(args):
+                noms.append(args[j + 1])
+                j += 2
+            elif outil == "tftp" and a == "-c" and j + 2 < len(args) and args[j + 1] == "get":
+                noms.append(args[j + 2])
+                j += 3
+            elif a in ("-l", "-u", "-p", "-P", "-b") and j + 1 < len(args):
+                j += 2
+            elif a.startswith("-"):
+                j += 1
+            else:
+                positions.append(a)
+                j += 1
+        if not positions or not _HOTE.fullmatch(positions[0]):
+            continue
+        hote = positions[0]
+        if outil == "tftp":
+            port = int(positions[1]) if len(positions) > 1 and positions[1].isdigit() else 69
+            out += [("tftp", hote, port, n) for n in noms]
+        elif len(positions) > 1:
+            out.append(("ftp", hote, 21, positions[2] if len(positions) > 2 else positions[1]))
+    return out
+
+
+def urls_de_session(commandes: list[str]) -> list[dict]:
+    """Téléchargements nommés par les commandes de la session (wget, curl, tftp, ftp, ftpget) : {schema, hote, port,
+    nom} (nom final du chemin, sans requête), uniques, AUTORISE_MAX au plus."""
+    vus: list[dict] = []
+
+    def ajouter(schema: str, hote: str, port: int, chemin: str) -> None:
+        nom = _nom_charge(chemin)
+        e = {"schema": schema, "hote": hote.lower().rstrip("."), "port": port, "nom": nom}
+        if nom and 1 <= port <= 65535 and e not in vus and len(vus) < AUTORISE_MAX:
+            vus.append(e)
+
+    for cmd in commandes:
+        if not isinstance(cmd, str):
+            continue
+        cmd = cmd[:8192]
+        for schema, hote, port, chemin in _URL_TELECHARGEMENT.findall(cmd):
+            ajouter(schema, hote, int(port) if port else _PORT_SCHEMA[schema], chemin)
+        for bout in _SEPARATEURS.split(cmd):
+            for schema, hote, port, nom in _tftp_ftpget(bout.split()):
+                ajouter(schema, hote, port, nom)
+    return vus
+
+
+def ecrire_autorise(dossier: Path, commandes: list[str] | None) -> list[dict]:
+    """passages/<id>/relais-autorise.json, écrit AVANT le démarrage du clone (liste vide sans session)."""
+    urls = urls_de_session(commandes or [])
+    _ecrire_atomique(dossier / FICHIER_AUTORISE,
+                     json.dumps({"format": FORMAT_AUTORISE, "urls": urls}, ensure_ascii=False) + "\n", 0o640)
+    return urls
+
+
 def _ecrire_atomique_octets(chemin: Path, b: bytes, mode: int = 0o640) -> None:
     tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
@@ -802,7 +886,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
                      "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "persistance": [], "textes": [],
                      "executions": [], "traces_enfants": [], "relances": [], "execution_charge": None,
-                     "secondes_charges": [], "execution_seconde": None}
+                     "secondes_charges": [], "execution_seconde": None, "relais_autorise": []}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
                             "logins": int(info.get("logins") or 0),
@@ -826,6 +910,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         rapport["c2_reglage"] = {"reponse": reglage_c2["reponse"], "relais_tor": bool(reglage_c2.get("relais")),
                                  "relais_refus": reglage_c2.get("relais_refus")}
         _ecrire_atomique(c.run / "c2.json", json.dumps(reglage_c2) + "\n")
+        # #4657 : téléchargements de la session, seuls relayés par le puits (écrit AVANT le passage courant).
+        rapport["relais_autorise"] = ecrire_autorise(
+            dossier, [x["commande"] for x in info["commandes"]] if info is not None else None)
         _ecrire_atomique(c.passage_courant, ident + "\n")
         clone.creer()
         # Revue finale #4574 : la preuve est refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés

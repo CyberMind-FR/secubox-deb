@@ -154,6 +154,8 @@ func (p *Puits) servirFTP(c net.Conn) {
 			var ch *charge
 			raison := ""
 			switch {
+			case !p.relaisAutorise(id, "ftp", hote, 21, fichier): // #4657 : hors session, jamais relayé
+				raison = RaisonHorsSession
 			case len(fichier) > CheminMax:
 				raison = "chemin_long"
 			case !p.reserver(id):
@@ -168,6 +170,12 @@ func (p *Puits) servirFTP(c net.Conn) {
 			}
 			if ch == nil {
 				if ch = p.chargeCatalogue(id, fichier); ch == nil {
+					if raison == RaisonHorsSession {
+						p.JournaliserLigne(id, Ligne{Proto: "ftp", Dest: dest, Port: 21, Verdict: "puits", Raison: raison})
+						rep("550 Indisponible")
+						close(a.fini)
+						continue
+					}
 					p.JournaliserLigne(id, Ligne{Proto: "ftp", Dest: dest, Port: 21, Verdict: "refuse", Raison: raison})
 					close(a.fini)
 					return // sans réponse
