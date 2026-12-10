@@ -95,16 +95,17 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   box, toute requête GET vers tout hôte public (12 requêtes de commande : `fq?t=…`, `agent/install`,
   `agent/agent.sh`, `agent/poll?token=…`). Désormais l'orchestrateur écrit, AVANT le démarrage du clone,
   `passages/<id>/relais-autorise.json` (`{"format":"secubox-sas-banc/relais-autorise/1","urls":[{schema,hote,port,
-  nom}]}`, 64 entrées au plus) : les téléchargements nommés par les commandes de la session (URL `http(s)://`,
+  nom,chemin}]}`, 64 entrées au plus) : les téléchargements nommés par les commandes de la session (URL `http(s)://`,
   `ftp://`, `tftp://` de wget/curl, `tftp -r`/`-c get`, `ftpget`). HTTP, HTTPS, FTP et TFTP ne relaient que si
-  (schéma, hôte, port d'origine, nom final du chemin **sans requête**) y figure ; sinon charge du catalogue de même
+  (schéma, hôte, port d'origine, **chemin complet**) y figure et que la requête n'a **ni chaîne de requête ni
+  fragment** ; seul ce chemin normalisé part à l'amont ; sinon charge du catalogue de même
   nom si présente, sinon réponse locale du puits (verdict `puits`, raison `hors_session` ; HTTP 404, FTP 550, erreur
   TFTP), jamais relayé, aucune place de quota prise. Liste absente, lien, non régulière, > 64 Kio, malformée ou
   d'un autre format : **rien n'est relayé** (échec fermé). Un échantillon seul (sans session) ne relaie rien.
-- **Risque résiduel accepté** : une URL nommée par la session est relayée telle que la charge la demande (même hôte,
-  port et nom ; répertoire et requête choisis par le malware, ≤ 1024 octets) et ses redirections (5 au plus, vers
-  des adresses publiques revérifiées) sont suivies ; le nom résolu va jusqu'au serveur DNS autoritaire. Ce canal
-  est borné à 5 places × 6 requêtes par passage et 10 résolutions.
+- **Risque résiduel accepté** : seule l'URL exacte nommée par la session part à l'amont (aucun répertoire ni
+  requête choisis par le malware) ; chaque redirection (5 au plus) est revérifiée contre la liste et vers une
+  adresse publique ; le nom résolu va jusqu'au serveur DNS autoritaire. Borné à 5 places × 6 requêtes par passage
+  et 10 résolutions.
 - HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
 - POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
 - Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.

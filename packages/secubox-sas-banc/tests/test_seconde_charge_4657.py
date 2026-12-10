@@ -226,6 +226,8 @@ def test_ctl_tirer_adresse_du_clone_seulement_et_audit(tmp_path):
     a = (r / "attach").read_text().splitlines()
     assert a[-1] == "http://10.101.0.2:41234/Mozi.m" and "-u" in a and "1000" in a and "--clear-env" in a
     assert '"event":"banc_seconde"' in audit and "tirer_41234" in audit
+    # relecture #4657 : le résultat est audité, pas seulement la demande
+    assert '"event":"banc_seconde_resultat"' in audit and "tirer_41234_ok" in audit
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")

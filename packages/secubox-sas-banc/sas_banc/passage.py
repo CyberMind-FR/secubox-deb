@@ -371,7 +371,10 @@ def urls_de_session(commandes: list[str]) -> list[dict]:
 
     def ajouter(schema: str, hote: str, port: int, chemin: str) -> None:
         nom = _nom_charge(chemin)
-        e = {"schema": schema, "hote": hote.lower().rstrip("."), "port": port, "nom": nom}
+        # chemin complet sans requête : le puits n'envoie à l'amont QUE ce chemin (relecture #4657).
+        brut = chemin.split("?", 1)[0].split("#", 1)[0]
+        e = {"schema": schema, "hote": hote.lower().rstrip("."), "port": port, "nom": nom,
+             "chemin": "/" + brut.lstrip("/")}
         if nom and 1 <= port <= 65535 and e not in vus and len(vus) < AUTORISE_MAX:
             vus.append(e)
 

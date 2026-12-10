@@ -104,7 +104,7 @@ func TestSortieNormalisee(t *testing.T) {
 	b.amont(srv, "http")
 	b.dns["c2.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
 	autoriserRelais(t, b.p, "p-i2", urlAutorisee{Schema: "http", Hote: "c2.test", Port: 80, Nom: "a"})
-	req, _ := http.NewRequest(http.MethodGet, "http://"+b.p.Lies["http"].String()+"/a?b=c", nil)
+	req, _ := http.NewRequest(http.MethodGet, "http://"+b.p.Lies["http"].String()+"/a", nil)
 	req.Host = "c2.test"
 	req.Header.Set("User-Agent", "donnees-volees-"+strings.Repeat("A", 300))
 	req.Header.Set("Cookie", "secret=1")

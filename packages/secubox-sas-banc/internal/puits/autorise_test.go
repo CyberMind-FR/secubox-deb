@@ -2,7 +2,10 @@ package puits
 
 import (
 	"bytes"
+	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -19,7 +22,7 @@ func TestRelaisHorsSessionJamaisRelaye(t *testing.T) {
 	b.p.Garde = boucleLocaleAdmise
 	b.amont(srv, "http")
 	b.dns["c2.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
-	autoriserRelais(t, b.p, "p-sess", urlAutorisee{Schema: "http", Hote: "c2.test", Port: 80, Nom: "x86"})
+	autoriserRelais(t, b.p, "p-sess", urlAutorisee{Schema: "http", Hote: "c2.test", Port: 80, Nom: "x86", Chemin: "/rep/x86"})
 	for _, ch := range []string{"/fq?t=abc", "/agent/install", "/agent/agent.sh", "/agent/poll?token=s3cr3t",
 		"/x86.sh", "/autre/x86x"} {
 		r, c, err := b.getBrut(t, "http", "c2.test", ch)
@@ -34,11 +37,15 @@ func TestRelaisHorsSessionJamaisRelaye(t *testing.T) {
 	if len(l) != 6 || compter(l, "puits") != 6 || l[0].Raison != RaisonHorsSession {
 		t.Fatalf("%+v", l)
 	}
-	// autre hôte, autre port d'origine, autre schéma : refusés ; le nom autorisé passe, requête ignorée
-	if r, _, _ := b.getBrut(t, "http", "autre.test", "/x86"); r == nil || r.StatusCode != 404 {
-		t.Fatal("autre hôte relayé")
+	// autre hôte, autre répertoire, requête ajoutée (canal C2 par chemin ou par requête) : refusés ;
+	// seul le chemin exact de la session passe (relecture #4657).
+	for _, x := range [][2]string{{"autre.test", "/rep/x86"}, {"c2.test", "/x86"}, {"c2.test", "/autre/rep/x86"},
+		{"c2.test", "/rep/x86?id=victime"}, {"c2.test", "/rep/x86?"}} {
+		if r, _, _ := b.getBrut(t, "http", x[0], x[1]); r == nil || r.StatusCode != 404 {
+			t.Fatalf("%v relayé", x)
+		}
 	}
-	_, c, err := b.getBrut(t, "http", "C2.TEST", "/rep/x86?v=1")
+	_, c, err := b.getBrut(t, "http", "C2.TEST", "/rep/x86")
 	if err != nil || string(c) != "charge /rep/x86" {
 		t.Fatalf("nom autorisé non relayé : %v %q", err, c)
 	}
@@ -68,7 +75,7 @@ func TestListeAutoriseeEchecFerme(t *testing.T) {
 	d := b.p.dossier("p-ferme")
 	os.MkdirAll(d, 0o750)
 	f := filepath.Join(d, FichierAutorise)
-	ok := `{"format":"` + FormatAutorise + `","urls":[{"schema":"http","hote":"h.test","port":80,"nom":"a"}]}`
+	ok := `{"format":"` + FormatAutorise + `","urls":[{"schema":"http","hote":"h.test","port":80,"nom":"a","chemin":"/a"}]}`
 	essai := func() bool { return b.p.relaisAutorise("p-ferme", "http", "h.test", 80, "/a") }
 	if essai() {
 		t.Fatal("absente : autorisé")
@@ -91,7 +98,7 @@ func TestListeAutoriseeEchecFerme(t *testing.T) {
 		"dossier":  func() { os.Remove(f); os.Mkdir(f, 0o750) },
 		"entrées": func() {
 			os.Remove(f)
-			u := `{"schema":"http","hote":"h.test","port":80,"nom":"a"}`
+			u := `{"schema":"http","hote":"h.test","port":80,"nom":"a","chemin":"/a"}`
 			os.WriteFile(f, []byte(`{"format":"`+FormatAutorise+`","urls":[`+strings.Repeat(u+",", AutoriseEntreesMax)+u+`]}`), 0o640)
 		},
 	} {
@@ -122,5 +129,47 @@ func TestTFTPEtFTPHorsSession(t *testing.T) {
 	}
 	if b.p.relaisAutorise("p-sess-tftp", "ftp", "ftp.test", 21, "/bin.arm") {
 		t.Fatal("ftp autorisé sans liste")
+	}
+}
+
+// Relecture #4657 : une redirection depuis une URL autorisée est revérifiée contre la liste à chaque saut.
+func TestRedirectionRevérifiéeContreLaListe(t *testing.T) {
+	b := nouveauBanc(t, "p-redir")
+	b.p.Garde = boucleLocaleAdmise
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok":
+			http.Redirect(w, r, "http://suite.test/final.bin", http.StatusFound)
+		case "/tiers":
+			http.Redirect(w, r, "http://tiers.test/final.bin", http.StatusFound)
+		case "/requete":
+			http.Redirect(w, r, "http://suite.test/final.bin?id=victime", http.StatusFound)
+		default:
+			io.WriteString(w, "charge "+r.URL.Path)
+		}
+	}))
+	defer srv.Close()
+	b.amont(srv, "http")
+	for _, h := range []string{"depart.test", "suite.test", "tiers.test"} {
+		b.dns[h] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
+	}
+	autoriserRelais(t, b.p, "p-redir",
+		urlAutorisee{Schema: "http", Hote: "depart.test", Port: 80, Nom: "ok"},
+		urlAutorisee{Schema: "http", Hote: "depart.test", Port: 80, Nom: "tiers"},
+		urlAutorisee{Schema: "http", Hote: "depart.test", Port: 80, Nom: "requete"},
+		urlAutorisee{Schema: "http", Hote: "suite.test", Port: 80, Nom: "final.bin"})
+	_, c, err := b.getBrut(t, "http", "depart.test", "/ok")
+	if err != nil || string(c) != "charge /final.bin" {
+		t.Fatalf("redirection listée non suivie : %v %q", err, c)
+	}
+	for _, ch := range []string{"/tiers", "/requete"} {
+		avant := b.sorties.Load()
+		if r, c, err := b.getBrut(t, "http", "depart.test", ch); err == nil && r.StatusCode == 200 {
+			t.Fatalf("%s : redirection hors liste suivie %q", ch, c)
+		}
+		if b.sorties.Load()-avant != 1 {
+			t.Fatalf("%s : %d sorties (seul le premier saut autorisé)", ch, b.sorties.Load()-avant)
+		}
 	}
 }

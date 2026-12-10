@@ -33,7 +33,8 @@ func TestRefusRaisonPuisCatalogue(t *testing.T) {
 		t.Fatalf("catalogue non remis : %v %v %q", err, r, c)
 	}
 	l = lignes(t, b.p, "p-cat")
-	if x := l[len(l)-1]; x.Verdict != "catalogue" || !strings.HasPrefix(x.Raison, "resolution_echec;bot.aarch64") || x.Octets != 9 {
+	// #4657 : chemin et requête hors liste : jamais relayé, le catalogue est remis au titre de hors_session.
+	if x := l[len(l)-1]; x.Verdict != "catalogue" || !strings.HasPrefix(x.Raison, RaisonHorsSession+";bot.aarch64") || x.Octets != 9 {
 		t.Fatalf("ligne catalogue : %+v", x)
 	}
 	if _, err := os.Stat(filepath.Join(d, "bot.aarch64")); err != nil {

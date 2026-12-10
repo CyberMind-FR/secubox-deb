@@ -132,7 +132,7 @@ func TestTFTPAdresseLitteraleRelayee(t *testing.T) {
 			return &mappeUDP{PacketConn: pc, public: public}, err
 		}
 	})
-	autoriserRelais(t, b.p, "p-tftp-ip", urlAutorisee{Schema: "tftp", Hote: "203.0.113.9", Port: 69, Nom: "mozi.m"})
+	autoriserRelais(t, b.p, "p-tftp-ip", urlAutorisee{Schema: "tftp", Hote: "203.0.113.9", Port: 69, Nom: "mozi.m", Chemin: "/mozi.m"})
 	recu := lireTFTP(t, b, "mozi.m")
 	if !bytes.Equal(recu, charge) {
 		t.Fatalf("%d octets", len(recu))

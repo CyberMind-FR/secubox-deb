@@ -298,7 +298,14 @@ PY
     clone_ok "$1"
     journal banc_seconde "${1#banc-}" "tirer_$2"
     # Invité (uid 1000), environnement vidé (aucun proxy hérité) ; adresse FIXE du clone, jamais celle de l'annonce.
-    attacher "$1" invite /bin/busybox timeout 15 /bin/busybox wget -q -T 10 -O - "http://$ADRESSE_CLONE:$2/$3"
+    # Sortie bornée ici aussi (20 Mio + 1 : l'appelant voit le dépassement), résultat audité (relecture #4657).
+    rcf=$(mktemp) || exit 1
+    { ( attacher "$1" invite /bin/busybox timeout 15 /bin/busybox wget -q -T 10 -O - "http://$ADRESSE_CLONE:$2/$3" )
+      echo $? > "$rcf"; } | head -c 20971521
+    rc=$(cat "$rcf" 2>/dev/null); rm -f "$rcf"
+    case "$rc" in 0) journal banc_seconde_resultat "${1#banc-}" "tirer_$2_ok" ;;
+      *) journal banc_seconde_resultat "${1#banc-}" "tirer_$2_echec_${rc:-coupe}" ;; esac
+    exit "${rc:-1}"
     ;;
   couche-haute)
     [ $# -eq 1 ] && nom_ok "$1" || usage

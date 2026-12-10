@@ -30,6 +30,9 @@ type urlAutorisee struct {
 	Hote   string `json:"hote"`
 	Port   int    `json:"port"`
 	Nom    string `json:"nom"`
+	// Chemin : chemin complet normalisé ("/" initial unique, sans requête ni fragment) ; seul ce chemin part à
+	// l'amont, jamais celui que la charge demande (relecture #4657 : pas de canal par répertoire ni par requête).
+	Chemin string `json:"chemin"`
 }
 
 type listeAutorisee struct {
@@ -76,15 +79,26 @@ func (p *Puits) lireAutorise(id string) []urlAutorisee {
 	return l.URLs
 }
 
-// relaisAutorise : vrai si (schéma, hôte, port, nom final) est un téléchargement nommé par la session.
+// cheminNormal : "/" + chemin sans "/" initiaux ; "" si le chemin porte une requête ou un fragment.
+func cheminNormal(chemin string) string {
+	if strings.ContainsAny(chemin, "?#") {
+		return ""
+	}
+	return "/" + strings.TrimLeft(chemin, "/")
+}
+
+// relaisAutorise : vrai si (schéma, hôte, port, chemin COMPLET sans requête) est un téléchargement nommé par la
+// session. Toute requête ou tout fragment refuse : la charge ne peut rien glisser à l'amont hors de la liste.
 func (p *Puits) relaisAutorise(id, schema, hote string, port int, chemin string) bool {
+	norm := cheminNormal(chemin)
 	nom := nomFinal(chemin)
 	hote = strings.TrimSuffix(strings.ToLower(hote), ".")
-	if nom == "" || hote == "" {
+	if norm == "" || nom == "" || hote == "" {
 		return false
 	}
 	for _, u := range p.lireAutorise(id) {
-		if u.Schema == schema && strings.TrimSuffix(strings.ToLower(u.Hote), ".") == hote && u.Port == port && u.Nom == nom {
+		if u.Schema == schema && strings.TrimSuffix(strings.ToLower(u.Hote), ".") == hote && u.Port == port &&
+			u.Nom == nom && u.Chemin != "" && u.Chemin == norm {
 			return true
 		}
 	}

@@ -17,6 +17,10 @@ secubox-sas-banc (0.18.0-1~trixie1) trixie; urgency=medium
   * Rapport (#4657, passage 20261210112356-c585a21f de gk6) : script texte relayé et exécuté à la volée
     (install.sh, seulement dans charges/<sha>.zip) gardé en entier dans textes.zip (zone « charge », #! ou
     UTF-8, 256 Kio, 8 au plus) et aperçu de genre charge_texte.
+  * Relecture sécurité (#4657) : le relais compare le chemin COMPLET (champ « chemin » de relais-autorise.json)
+    et refuse toute requête ou fragment ; seul ce chemin normalisé part à l'amont, jamais celui de la charge.
+    Chaque redirection est revérifiée contre la liste (schéma, hôte, port, chemin). Verbe tirer : sortie bornée
+    à 20 Mio + 1, résultat audité (banc_seconde_resultat).
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:00:00 +0100
 
