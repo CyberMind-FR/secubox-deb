@@ -50,11 +50,12 @@ type scenario struct {
 	Segments  []segScript `json:"segments"`
 
 	// état du rejeu d'UNE connexion (jamais partagé)
-	pos   int
-	ref   time.Time // dernier événement du dialogue (début, ⬆️ reçu, ⬇️ programmé)
-	file  []sortieScript
-	notes []string
-	fini  bool
+	pos      int
+	derniere time.Time // échéance du dernier ⬇️ mis en file
+	ref      time.Time // dernier événement du dialogue (début, ⬆️ reçu, ⬇️ programmé)
+	file     []sortieScript
+	notes    []string
+	fini     bool
 }
 
 type sortieScript struct {
@@ -92,7 +93,9 @@ func (p *Puits) chargerScenario(rel string) *scenario {
 		}
 	}
 	sc.ref = time.Now()
+	sc.derniere = sc.ref
 	sc.programmer()
+	sc.finir()
 	return &sc
 }
 
@@ -132,21 +135,18 @@ func (s *scenario) tete() *segScript {
 	return nil
 }
 
-// programmer : à chaque événement du dialogue (début, ⬆️ reçu), les ⬇️ qui suivent sont mis en file, chacun dû à
-// l'événement précédent + son delai_ms (chaînés : un ⬇️ consécutif se mesure depuis le ⬇️ précédent).
+// programmer : à chaque événement du dialogue (début, ⬆️ reçu), les ⬇️ qui suivent sont mis en file FIFO (l'ordre
+// enregistré n'est jamais inversé), chacun dû à max(échéance du ⬇️ précédent, événement + delai_ms), chaînés.
 func (s *scenario) programmer() {
 	for t := s.tete(); t != nil && t.Sens == SensBas; t = s.tete() {
-		s.ref = s.ref.Add(time.Duration(t.DelaiMs) * time.Millisecond)
-		i := len(s.file) // file triée par échéance (stable) : un ⬇️ tardif n'en retient pas un plus proche
-		for i > 0 && s.file[i-1].due.After(s.ref) {
-			i--
+		d := s.ref.Add(time.Duration(t.DelaiMs) * time.Millisecond)
+		if d.Before(s.derniere) {
+			d = s.derniere
 		}
-		s.file = append(s.file, sortieScript{})
-		copy(s.file[i+1:], s.file[i:])
-		s.file[i] = sortieScript{due: s.ref, donnees: t.Donnees}
+		s.ref, s.derniere = d, d
+		s.file = append(s.file, sortieScript{due: d, donnees: t.Donnees})
 		s.pos++
 	}
-	s.finir()
 }
 
 // echeance : échéance du prochain ⬇️ en file (rien en file ⇒ faux).
@@ -164,6 +164,7 @@ func (s *scenario) auDelai(now time.Time) ([]byte, bool) {
 	}
 	d := s.file[0].donnees
 	s.file = s.file[1:]
+	s.finir()
 	return d, true
 }
 
@@ -179,9 +180,9 @@ func (s *scenario) dus(now time.Time) []byte {
 	}
 }
 
-// finir : à la fin du scénario, le dit une fois si le dialogue d'origine était tronqué.
+// finir : une fois le dernier ⬇️ ENVOYÉ (pas seulement mis en file), le dit une fois si le dialogue d'origine était tronqué.
 func (s *scenario) finir() {
-	if s.pos >= len(s.Segments) && !s.fini {
+	if s.pos >= len(s.Segments) && len(s.file) == 0 && !s.fini {
 		s.fini = true
 		if s.Incomplet {
 			s.notes = append(s.notes, "incomplet")
@@ -211,7 +212,10 @@ func rejouerScript(sc *scenario, recu []byte, n int) []byte {
 		sc.notes = append(sc.notes, fmt.Sprintf("divergence : message %d (%d octets) ne correspond pas au repère %d", n, len(recu), sc.pos))
 		sc.pos++
 	}
-	sc.ref = now // événement : ce ⬆️ ; les ⬇️ suivants se mesurent depuis lui
+	sc.ref = now // événement : ce ⬆️ ; les ⬇️ suivants se mesurent depuis lui, sans passer devant la file
+	if sc.derniere.After(now) {
+		sc.ref = sc.derniere
+	}
 	sc.programmer()
 	return append(out, sc.dus(now)...) // delai_ms = 0 : tout de suite
 }

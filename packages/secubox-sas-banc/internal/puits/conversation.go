@@ -7,6 +7,7 @@ package puits
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -253,6 +254,12 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 				}
 			}
 		}
+	}
+	if sc := conv.script; sc != nil {
+		if len(sc.file) > 0 {
+			sc.notes = append(sc.notes, fmt.Sprintf("reponses_en_attente : %d ⬇️ non envoyé(s) à la fermeture", len(sc.file)))
+		}
+		conv.prendreNotes(sc)
 	}
 	return n
 }

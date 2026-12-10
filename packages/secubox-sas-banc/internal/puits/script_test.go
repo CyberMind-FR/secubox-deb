@@ -183,12 +183,26 @@ func TestScriptBanniereNonEnvoyeeAvantSonDelai(t *testing.T) {
 	}
 	defer c.Close()
 	t0 := time.Now()
-	c.Write([]byte("HI")) // la victime parle la première, bien avant l'échéance de la bannière
-	if g := lireN(t, c, 3); g != "OK\n" || time.Since(t0) > 600*time.Millisecond {
-		t.Fatalf("%q à %v", g, time.Since(t0))
+	c.Write([]byte("HI")) // la victime parle la première, avant l'échéance de la bannière
+	// ordre enregistré conservé : la bannière (pas avant 800 ms) puis OK, jamais OK d'abord.
+	if g := lireN(t, c, 9); g != "BANNIERE\n" || time.Since(t0) < 780*time.Millisecond {
+		t.Fatalf("bannière %q à %v", g, time.Since(t0))
 	}
-	if g := lireN(t, c, 9); g != "BANNIERE\n" || time.Since(t0) < 800*time.Millisecond {
-		t.Fatalf("bannière %q trop tôt : %v", g, time.Since(t0))
+	if g := lireN(t, c, 3); g != "OK\n" {
+		t.Fatalf("%q", g)
+	}
+}
+
+func TestScriptReponseEnAttenteALaFermeture(t *testing.T) {
+	b := bancCanal(t, "p-att", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", []segScript{
+		{Sens: SensHaut, Donnees: []byte("GO")},
+		{Sens: SensBas, Donnees: []byte("TARD"), DelaiMs: 60000},
+	}, true)
+	envoyer(t, b.p.Lies["canal-c2"].String(), []byte("GO"))
+	e := lireEchange(t, b, "p-att", attendreLignes(t, b.p, "p-att", 1)[0])
+	if len(e.Notes) != 1 || !strings.HasPrefix(e.Notes[0], "reponses_en_attente") {
+		t.Fatalf("%+v", e.Notes)
 	}
 }
 
