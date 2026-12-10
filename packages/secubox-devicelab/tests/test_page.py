@@ -119,3 +119,12 @@ def test_identifiants_techniques_non_traduits():
         assert "sha256" in d["dl.emp"] and "sha256" in d["dl.col.sha"]
         assert "cron" in d["dl.pers.cron"]
         assert "L4" in d["dl.note.niveaux"] and "L0" in d["dl.note.niveaux"]
+
+
+def test_aucune_pollution_de_prototype_par_les_cles_du_rapport():
+    """T12 : une phase ou une erreur « __proto__ » venue d'un rapport ne touche jamais Object.prototype."""
+    t = PAGE.read_text(encoding="utf-8")
+    assert "par=Object.create(null)" in t and "par={}" not in t
+    assert "hasOwnProperty.call(o,k)" in t
+    for brut in ("PR[e.phase]", "m[c]", "TYPES[m.type]"):
+        assert brut not in t, brut

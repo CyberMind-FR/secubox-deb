@@ -5,7 +5,8 @@
 # See LICENCE-CMSD-1.0.md for terms.
 set -e
 if [ -d /run/systemd/system ]; then
-    for _u in secubox-devicelab-api.service; do
+    for _u in secubox-devicelab-demande.path secubox-devicelab-api.service secubox-devicelab-puits.service \
+      secubox-devicelab-prep.service; do
       if systemctl cat "$_u" >/dev/null 2>&1; then
         systemctl stop "$_u" 2>/dev/null || true
       fi

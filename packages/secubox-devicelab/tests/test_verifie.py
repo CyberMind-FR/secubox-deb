@@ -376,3 +376,19 @@ def test_conf_reseau_devicelab():
     t = (PKG / "conf" / "devicelab.toml").read_text()
     assert 'pont = "br-devlab"' in t and 'adresse = "10.102.0.1/24"' in t
     assert "br-banc" not in t and "10.66." not in t
+
+
+@sous_root
+def test_ctl_detruire_passe_par_l_outil(tmp_path):
+    """T12 : une seule destruction — le verbe detruire du ctl appelle secubox-devicelab-detruire (aucun doublon)."""
+    r = _essai(tmp_path)
+    _faux(r, "systemctl", 'case "$1" in is-active) exit 3 ;; *) exit 0 ;; esac')
+    (r / "usr/lib/secubox").mkdir(parents=True)
+    (r / "usr/lib/secubox/sas-banc").symlink_to(PKG.parent / "secubox-sas-banc")
+    (r / "data/lxc/devicelab-clones" / NOM / "overlay/delta").mkdir(parents=True)
+    p, ev = _ctl(r, "detruire", NOM)
+    assert p.returncode == 0, p.stderr
+    assert not (r / "data/lxc/devicelab-clones" / NOM).exists()
+    assert ev[-1]["event"] == "devicelab_destruction"
+    actif = "\n".join(x for x in CTL.read_text().splitlines() if not x.lstrip().startswith("#"))
+    assert "secubox-devicelab-detruire" in actif and "from sas_banc import detruire" not in actif

@@ -36,10 +36,12 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 022
 R=""
 VERIFIE=/usr/sbin/secubox-devicelab-verifie
+DETRUIRE=/usr/sbin/secubox-devicelab-detruire
 if [ -n "${SECUBOX_DEVICELAB_ESSAI:-}" ]; then
   [ "$(id -u)" -ne 0 ] || { echo "mode essai refusé sous root" >&2; exit 2; }
   R=$SECUBOX_DEVICELAB_ESSAI; PATH=$R/bin:$PATH
   VERIFIE=$(cd "$(dirname "$0")" && pwd)/secubox-devicelab-verifie
+  DETRUIRE=$(cd "$(dirname "$0")" && pwd)/secubox-devicelab-detruire
 fi
 PASSAGES=$R/var/lib/secubox-devicelab/passages
 RUNP=$R/run/secubox-devicelab
@@ -177,18 +179,12 @@ case "$verbe" in
     if systemctl is-active --quiet "secubox-devicelab@$1.service"; then echo "clone $1 encore actif" >&2; exit 1; fi
     # sas_banc.detruire du banc : parcours par descripteurs, sans suivre de lien ni quitter le système de fichiers ;
     # seul le motif du nom change (devlab-<ID>), propriétaire attendu : root (posé par creer).
-    proprio=0; [ -z "$R" ] || proprio=$(id -u)
-    ( cd "$LIBBANC" && python3 -I -c '
-import re, sys
-sys.path.insert(0, ".")
-from sas_banc import detruire as d
-d.MOTIF_NOM = re.compile(r"devlab-[0-9]{14}-[0-9a-f]{8}")
-try:
-    d.detruire(sys.argv[1], sys.argv[2], int(sys.argv[3]))
-except (d.Refus, OSError) as e:
-    print(f"refus : {e}", file=sys.stderr)
-    sys.exit(1)
-' "$1" "$CL" "$proprio" )
+    # Une seule implémentation : l'outil secubox-devicelab-detruire (aucune copie ici).
+    if [ -n "$R" ]; then
+      SBX_DEVICELAB_ESSAI="$CL:$LIBBANC:$(dirname "$DETRUIRE")/.." "$DETRUIRE" "$1"
+    else
+      env -i PATH="$PATH" "$DETRUIRE" "$1"
+    fi
     journal devicelab_destruction "${1#devlab-}" detruit
     ;;
   capture-debut)

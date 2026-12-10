@@ -16,14 +16,27 @@ if [ "$1" = "configure" ]; then
     for _f in /etc/subuid /etc/subgid; do
       grep -q '^root:1327000:2000$' "$_f" 2>/dev/null || echo 'root:1327000:2000' >> "$_f"
     done
+    # État : passages (utilisateur du service) ; sessions à rejouer déposées par root (lues par le passage, 0640).
+    install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /var/lib/secubox-devicelab
+    install -d -o root -g secubox-devicelab -m 0750 /var/lib/secubox-devicelab-sessions
+    install -d -o root -g root -m 0755 /data/devicelab /data/devicelab/images /data/lxc/devicelab-clones 2>/dev/null || true
     if [ -d /run/systemd/system ]; then
+      if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r /etc/apparmor.d/secubox-devicelab-api || echo "secubox-devicelab : profil de l'API non chargé" >&2
+        apparmor_parser -r /etc/apparmor.d/secubox-devicelab-puits || echo "secubox-devicelab : profil du puits non chargé" >&2
+      fi
       systemctl daemon-reload || true
-      # Aucune unité n'existe encore (les tâches suivantes les ajoutent) : on n'active que celles qui sont présentes.
-      for _u in secubox-devicelab-api.service; do
-        if systemctl cat "$_u" >/dev/null 2>&1; then
-          systemctl enable --now "$_u" >/dev/null 2>&1 || echo "secubox-devicelab : $_u non démarrée" >&2
-        fi
-      done
+      # Seul enable des unités (dh_installsystemd --no-enable --no-start) : prep (table nft + br-devlab) puis puits.
+      systemctl enable secubox-devicelab-prep.service secubox-devicelab-puits.service >/dev/null 2>&1 || true
+      if systemctl restart secubox-devicelab-prep.service; then
+        systemctl restart secubox-devicelab-puits.service || echo "secubox-devicelab : puits non démarré" >&2
+      else
+        echo "secubox-devicelab : table nft ou br-devlab non posés : DeviceLab fermé" >&2
+      fi
+      systemctl enable --now secubox-devicelab-api.service >/dev/null 2>&1 || echo "secubox-devicelab : API non démarrée" >&2
+      # Consommateur root des demandes de passage (audit avant tout passage). Mode observation : rien ne part seul.
+      systemctl enable --now secubox-devicelab-demande.path >/dev/null 2>&1 || true
+      if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
     fi
 fi
 #DEBHELPER#

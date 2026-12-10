@@ -1,0 +1,160 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-devicelab-demande (#4637) : consommateur ROOT de /run/secubox-devicelab/demande-file, déposée par l'API
+(utilisateur secubox-devicelab, POST /passer). Lancé par secubox-devicelab-demande.path → .service.
+
+Le JSON vient d'un utilisateur non root : il est REVALIDÉ ici sans rien croire de l'API — ouverture sans suivre de lien
+(répertoire par descripteur, O_NOFOLLOW), fichier régulier appartenant à secubox-devicelab, taille bornée, clés exactes,
+acteur et modèle par motif strict, modèle présent dans modeles.d, session résolue dans le seul répertoire fixe
+/var/lib/secubox-devicelab-sessions/<session>.jsonl (fichier régulier à root, jamais un lien, taille bornée).
+La demande est retirée dès sa lecture (une seule consommation, pas de boucle du .path). Toute décision est écrite dans
+/var/log/secubox/audit.log : « devicelab_demande » (avec l'acteur) AVANT le lancement du passage, « devicelab_refus »
+sinon (raison fermée, jamais le contenu refusé). Le passage tourne ensuite SOUS secubox-devicelab (runuser, env. vidé),
+jamais en root : ses actions root restent les verbes fixes de secubox-devicelabctl.
+Essai (tests) : SBX_DEVICELAB_ESSAI=<racine> préfixe les chemins, propriétaire attendu = l'appelant, passage remplacé
+par SBX_DEVICELAB_ESSAI_PASSER ; refusé sous root."""
+import json
+import os
+import pwd
+import re
+import stat
+import subprocess
+import sys
+import time
+
+USAGER = "secubox-devicelab"
+PASSER = "/usr/sbin/secubox-devicelab-passer"
+DEMANDE_MAX = 4096
+SESSION_MAX = 4 << 20
+CLES = {"acteur", "modele", "session"}
+ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
+MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+SESSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+
+R = ""
+bib = "/usr/lib/secubox/devicelab"
+essai = os.environ.get("SBX_DEVICELAB_ESSAI")
+if essai:
+    if os.geteuid() == 0:
+        print("mode essai refusé sous root", file=sys.stderr)
+        sys.exit(2)
+    R = essai.rstrip("/")
+    bib = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+elif os.geteuid() != 0:
+    print("root requis", file=sys.stderr)
+    sys.exit(2)
+sys.path.insert(0, bib)
+from devicelab import modeles  # noqa: E402
+
+RUN = R + "/run/secubox-devicelab"
+MODELES = R + "/etc/secubox/devicelab/modeles.d"
+SESSIONS = R + "/var/lib/secubox-devicelab-sessions"
+AUDIT = R + "/var/log/secubox/audit.log"
+
+
+class Refus(Exception):
+    pass
+
+
+def journal(evenement: str, **champs) -> None:
+    os.makedirs(os.path.dirname(AUDIT), mode=0o755, exist_ok=True)
+    ev = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "devicelab", "event": evenement, **champs}
+    fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o640)
+    try:
+        os.write(fd, (json.dumps(ev, ensure_ascii=False) + "\n").encode())
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _lire_sans_lien(dossier: str, nom: str, proprio: int, maxi: int, trop: str, lien: str) -> bytes:
+    """Fichier régulier `nom` de `dossier` : répertoire ouvert sans suivre de lien, fichier O_NOFOLLOW, propriétaire et
+    taille vérifiés sur le descripteur ouvert (aucune course entre vérification et lecture)."""
+    dfd = os.open(dossier, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fd = os.open(nom, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=dfd)
+        except OSError as e:
+            raise Refus(lien) from e
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_uid != proprio:
+                raise Refus(lien)
+            if st.st_size > maxi:
+                raise Refus(trop)
+            brut = os.read(fd, maxi + 1)
+            if len(brut) > maxi:
+                raise Refus(trop)
+            return brut
+        finally:
+            os.close(fd)
+    finally:
+        os.close(dfd)
+
+
+def _retirer() -> None:
+    try:
+        os.unlink(RUN + "/demande-file")
+    except FileNotFoundError:
+        pass
+
+
+def valider() -> tuple[dict, str]:
+    """(demande, chemin de la session) ; lève Refus(raison fermée)."""
+    usager = os.geteuid() if R else pwd.getpwnam(USAGER).pw_uid
+    try:
+        brut = _lire_sans_lien(RUN, "demande-file", usager, DEMANDE_MAX, "demande_trop_grande", "demande_lien")
+    finally:
+        _retirer()
+    try:
+        d = json.loads(brut.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise Refus("demande_illisible") from None
+    if not isinstance(d, dict) or set(d) != CLES:
+        raise Refus("demande_illisible")
+    if not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"]):
+        raise Refus("acteur_invalide")
+    if not isinstance(d["modele"], str) or not MODELE.fullmatch(d["modele"]):
+        raise Refus("modele_invalide")
+    if not isinstance(d["session"], str) or not SESSION.fullmatch(d["session"]):
+        raise Refus("session_invalide")
+    try:
+        connus = modeles.charger(MODELES)
+    except (OSError, ValueError):
+        raise Refus("modeles_illisibles") from None
+    if d["modele"] not in connus:
+        raise Refus("modele_inconnu")
+    nom = d["session"] + ".jsonl"
+    proprio = os.geteuid() if R else 0
+    _lire_sans_lien(SESSIONS, nom, proprio, SESSION_MAX, "session_trop_grande", "session_absente")
+    return d, SESSIONS + "/" + nom
+
+
+def main() -> int:
+    if not os.path.lexists(RUN + "/demande-file"):
+        return 0
+    try:
+        d, session = valider()
+    except Refus as e:
+        journal("devicelab_refus", passage="-", raison=str(e))
+        print(f"refus : {e}", file=sys.stderr)
+        return 1
+    except OSError:
+        journal("devicelab_refus", passage="-", raison="demande_illisible")
+        return 1
+    # Trace de la demande AVANT tout lancement : jamais de passage sans ligne d'audit (fsync dans journal).
+    journal("devicelab_demande", acteur=d["acteur"], modele=d["modele"], session=d["session"])
+    if R:
+        cmd = [os.environ["SBX_DEVICELAB_ESSAI_PASSER"], d["modele"], session]
+        env = {k: v for k, v in os.environ.items() if k.startswith("FAUX_")}
+    else:
+        cmd = ["/usr/sbin/runuser", "-u", USAGER, "--", PASSER, d["modele"], session]
+        env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+    return subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, check=False).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
