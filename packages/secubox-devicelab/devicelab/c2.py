@@ -27,6 +27,7 @@ from .clone import ErreurDevicelab, ctl as _ctl
 REPONSES = ("rien", "echo", "ligne", "script")  # modes du puits (internal/puits/conversation.go, script.go)
 FICHIER = "c2.json"
 ECART_MAX = 0.10
+BORNES = {"duree_max": 600, "octets_max": 1 << 20}  # RelaisDureeMax / RelaisOctetsMax du puits : au-delà il ramène au défaut
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([1-9][0-9]{0,4})")
 _SOCKS = re.compile(r"(127\.0\.0\.1):([1-9][0-9]{0,4})")  # boucle locale seulement
 _REFUSEES = [ipaddress.ip_network(n) for n in (
@@ -56,7 +57,7 @@ def _relais_ok(r: object) -> dict:
     for cle in ("duree_max", "octets_max"):
         v = r.get(cle)
         if v is not None:
-            if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
+            if not isinstance(v, int) or isinstance(v, bool) or not 0 < v <= BORNES[cle]:
                 raise ErreurDevicelab("relais_invalide")
             out[cle] = v
     return out
@@ -103,19 +104,22 @@ def _octets(d: dict, nom: str, cle: str = "octets") -> int | None:
 def mesurer_octets(ctl=_ctl, octets_puits: int | None = None) -> dict:
     """Octets sortis du laboratoire d'après les compteurs nft (verbe ctl `compteurs`).
 
-    octets_sortis = devlab_forward_sortant + devlab_hors_pont ; `octets_tor_c2` (Tor, relais autorisé) est
-    séparé et jamais additionné. Compteur illisible : None (jamais 0). `ecart` : le total du puits
-    (`octets_puits`, s'il est fourni) s'écarte de plus de 10 % de la mesure nft."""
+    octets_sortis = devlab_forward_sortant + devlab_hors_pont : la FUITE, attendue 0. `fuite` (bool) est une ALARME :
+    vrai dès que octets_sortis > 0. `octets_tor_c2` (Tor, relais autorisé) est séparé et jamais additionné.
+    Compteur illisible : None (jamais 0), donc `fuite` False (inconnu, pas « sain » : lire octets_sortis).
+    `ecart` : l'échange relayé compté par le puits (`octets_puits`) s'écarte de plus de 10 % de `octets_tor_c2`
+    (|puits - tor| > 10 % de max(puits, tor)) ; faux si l'une des deux valeurs est inconnue."""
     try:
         p = ctl("compteurs", delai=15)
         d = json.loads(p.stdout) if p.returncode == 0 else None
     except (ErreurDevicelab, OSError, ValueError, TypeError, AttributeError):
         d = None
     if not isinstance(d, dict):
-        return {"octets_sortis": None, "octets_tor_c2": None, "ecart": False}
+        return {"octets_sortis": None, "octets_tor_c2": None, "ecart": False, "fuite": False}
     fwd, hors = _octets(d, "devlab_forward_sortant"), _octets(d, "devlab_hors_pont")
     sortis = fwd + hors if fwd is not None and hors is not None else None
+    tor = _octets(d, "devlab_tor_c2")
     ecart = False
-    if sortis is not None and octets_puits is not None:
-        ecart = octets_puits > 0 if sortis == 0 else abs(octets_puits - sortis) > ECART_MAX * sortis
-    return {"octets_sortis": sortis, "octets_tor_c2": _octets(d, "devlab_tor_c2"), "ecart": ecart}
+    if tor is not None and octets_puits is not None:
+        ecart = abs(octets_puits - tor) > ECART_MAX * max(octets_puits, tor)
+    return {"octets_sortis": sortis, "octets_tor_c2": tor, "ecart": ecart, "fuite": sortis is not None and sortis > 0}
