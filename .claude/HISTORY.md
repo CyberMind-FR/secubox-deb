@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — sas telnet : ban réel de 7 j en fin de session, audité (closes #4643)
+
+- Constat : le « ban de fin de session » n'existait pas (fins.log sans lecteur). Option (a) du propriétaire.
+- secubox-sas-telnet 0.9.1 puis 0.9.2 (PR #4645) : sbx-sas-hote écrit un plan `hote/bans-fin.json` ; `sbx-sas-bannir-fin`
+  (root, `secubox-sas-telnet-ban-fin.path`) revalide (exclusions, `waf-blocs verifier --exiger`, déjà dans waf_ban) et bannit
+  par `wafctl ban <ip> 7d --exiger-protegees` ; audit `sas_ban` (une ligne par session au plus), banzaï `sas_ban_omis`.
+  fins.log n'est plus écrit ; DNAT « bannis compris » (#4428) inchangé.
+- 0.9.1 sur gk2 : premier ban refusé `garde_illisible` (AppArmor refuse Ux sous NoNewPrivileges) ⇒ 0.9.2 sans profil pour
+  l'unité root (exception RULES-CODE § 10, posture de l'unité du malware).
+- VALIDÉ gk2 (10/12 10:09 UTC) : vraie session terminée ⇒ ligne `sas_ban` `applique`, source dans `inet secubox waf_ban`,
+  expiration 6 j 23 h 59 min. Tests : go test ./..., pytest du paquet (58), avant-commit.
+
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 
 - **sas-banc 0.9.2 → 0.11.2** (PR #4611 à #4620), fusionnées, publiées, installées sur gk6 : copies déposées rejouées sous qemu, persistance des binaires système (0.9.2) ; fin des flux du ctl et échéance sans PermissionError sur le sudo root (0.9.3, 0.10.1) ; élément 404 qui ne bloque plus la file (0.9.4) ; étape du rejeu isolée par `command eval` (0.9.5) ; archive complète, aperçus, rapport PDF fpdf2 et alertes (0.10.0, revue sécurité : 3 mineurs corrigés) ; rejeu chaîné des sessions liées dans un même clone (0.11.0, #4617) ; GET HTTP sur port haut remis au relais et au catalogue, plus gardé comme flux C2 (0.11.1) ; /dev/shm et /run inscriptibles et relevés (0.11.2).
