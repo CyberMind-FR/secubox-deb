@@ -262,8 +262,8 @@ def test_segment_sans_origine_none():
 
 
 def test_vu_juste_avant_le_segment():
-    # même couple tracé 0,1 s AVANT le segment (dans la tolérance) par un autre processus : déjà vu
-    st = _strace(_connect(300, 0.4, "203.0.113.50", 80), _connect(102, 3, "203.0.113.50", 80))
+    # même couple tracé 0,03 s AVANT le segment (dans la tolérance de 0,05 s) par un autre processus : déjà vu
+    st = _strace(_connect(300, 0.47, "203.0.113.50", 80), _connect(102, 3, "203.0.113.50", 80))
     assert c2.ordre_attaque(_echanges(), st, [_flux_c2(), _flux(4, "203.0.113.50", 80)]) == []
 
 
@@ -292,3 +292,10 @@ def test_detection_troncature():
     assert c2.trace_tronquee("x" * 10) is False
     assert c2.trace_tronquee("x" * c2.TRACE_MAX) is True
     assert c2.trace_tronquee(None) is False
+
+
+def test_trace_tronquee_fenetre_au_dela_de_la_fin_none():
+    # segment crédité 1 s avant la dernière ligne tracée, trace tronquée, aucun effet vu : indécidable
+    st = _strace(f'300 {T0 + 1.5:.6f} exit_group(0) = ?')
+    assert c2.ordre_attaque(_echanges(), st, [_flux_c2()], tronquee=True) is None
+    assert c2.ordre_attaque(_echanges(), st, [_flux_c2()]) == []  # non tronquée : « rien » est un constat

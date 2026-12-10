@@ -135,10 +135,10 @@ def mesurer_octets(ctl=_ctl, octets_puits: int | None = None) -> dict:
 # noyau de l'hôte) : tout est ramené en secondes epoch. Contrôle : `debut` et dernier segment ⬇️ hors de
 # [trace - ALIGNEMENT_MAX, trace + ALIGNEMENT_MAX] = deux horloges (ou deux passages) différentes : None.
 # Ordre : `noter("envoye")` est appelé APRÈS l'écriture vers la victime ; un effet peut donc précéder l'horodatage du
-# segment de quelques ms : tolérance TOLERANCE_ORDRE (0,25 s), pas plus.
+# segment de quelques ms (horodatage au ms, pris juste après l'écriture) : tolérance TOLERANCE_ORDRE (0,05 s), pas plus.
 # Précision avant rappel : dans le doute, aucun ordre.
 COMPORTEMENTS = ("balayage", "propagation", "attaque", "telechargement")
-TOLERANCE_ORDRE = 0.25
+TOLERANCE_ORDRE = 0.05
 ALIGNEMENT_MAX = 300.0
 PORTS_PROPAGATION = (22, 23, 2323)
 PROTOS_TELECHARGEMENT = ("http", "https", "ftp", "tftp")  # proto L7 posé par le puits (relais.go, ftp.go, tftp.go)
@@ -401,7 +401,7 @@ def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, 
             lignes_prises.add(a["ligne"])
             effets.append({"ligne": a["ligne"], "dest": cible[0], "port": cible[1], "flux": trouve[1],
                            "i_flux": trouve[0]})
-        indecis = indecis or ecarte
+        indecis = indecis or ecarte or (tronquee and not effets and fin > t_max)  # fenêtre coupée par la troncature
         if effets:
             out.append({"segment": {"echange": seg["fichier"], "index": seg["index"], "t_ms": seg["t_ms"]},
                         "ts": ts_seg, "comportement": _classer(effets, seuil_balayage),
