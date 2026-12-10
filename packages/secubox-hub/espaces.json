@@ -167,6 +167,10 @@
    "espace": "surveillance",
    "objet": "DEVICE"
   },
+  "devicelab": {
+   "espace": "surveillance",
+   "objet": null
+  },
   "devwatch": {
    "espace": "surveillance",
    "objet": "SERVICE"

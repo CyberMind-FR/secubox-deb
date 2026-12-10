@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Puits de SBX DeviceLab (#4637) : même binaire que le banc (paquet secubox-sas-banc), donc profil NOMMÉ SANS
+# ATTACHEMENT de chemin (celui du banc porte déjà /usr/sbin/sbx-banc-puits) ; appliqué par AppArmorProfile= de
+# secubox-devicelab-puits.service. Écoute et relais IPv4, écrit journaux et zips des passages ; n'exécute RIEN.
+#include <tunables/global>
+
+profile secubox-devicelab-puits {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet dgram,
+  network unix stream,
+  network unix dgram,
+
+  /usr/sbin/sbx-banc-puits mr,
+  /run/secubox-devicelab/ r,
+  /run/secubox-devicelab/passage r,
+  /run/secubox-devicelab/c2.json r,
+  /run/secubox-devicelab/puits-pret rw,
+  /run/secubox-devicelab/.puits-pret.tmp rw,
+  /data/devicelab/ r,
+  /data/devicelab/passages/ rw,
+  /data/devicelab/passages/** rw,
+  @{PROC}/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  deny /** x,
+}

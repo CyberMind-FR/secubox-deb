@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+Source: secubox-devicelab
+Section: net
+Priority: optional
+Maintainer: Gérald Kerma <devel@cybermind.fr>
+Build-Depends: debhelper (>= 13)
+Standards-Version: 4.6.2
+Homepage: https://cybermind.fr/secubox
+Rules-Requires-Root: no
+
+Package: secubox-devicelab
+Architecture: all
+Depends: ${misc:Depends}, secubox-sas-banc (>= 0.15~), secubox-core (>= 1.8.61), lxc, nftables, iproute2, qemu-user-static, binwalk, squashfs-tools, strace, tcpdump, apparmor, adduser, sudo, uidmap, python3 (>= 3.11), python3-fastapi, python3-uvicorn
+Description: SecuBox DeviceLab — banc d'analyse de micrologiciels d'objets connectés
+ Réutilise le banc simulateur secubox-sas-banc (pont isolé, puits, clones LXC éphémères) pour exécuter les
+ composants d'un micrologiciel dans des victimes LXC non privilégiées dont toute sortie est redirigée vers le puits.
+ Mode observation : aucun passage n'est lancé de lui-même, seulement par le geste de l'administrateur.
+ API locale sur socket Unix /run/secubox/devicelab.sock, actions root par le seul verbe fixe de secubox-devicelabctl.

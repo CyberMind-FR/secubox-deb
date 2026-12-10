@@ -176,6 +176,9 @@ jobs:
           # par défaut. YARA sauté si python3-yara manque sur le runner.
           - suite: secubox-sas-analyse
             chemin: packages/secubox-sas-analyse/tests
+          # DeviceLab (#4637) : squelette du paquet, enregistrement, dépendances, import du banc réutilisé.
+          - suite: secubox-devicelab
+            chemin: packages/secubox-devicelab/tests
           # DMZ (#4484) : réglage validé, rendu nftables, noms à la demande, jamais bannis (racine substituée).
           # Alertes SMS Free Mobile (#4626) : déclencheurs, plafonds, secret, codes HTTP (urllib simulé, aucun envoi).
           - suite: secubox-alertes-sms

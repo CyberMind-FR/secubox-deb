@@ -1,0 +1,57 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SecuBox-Deb :: DeviceLab, banc d'analyse de micrologiciels (#4637).
+# Pas de binaire propre : le puits est celui de secubox-sas-banc (sbx-banc-puits), jamais recopié.
+R = debian/secubox-devicelab
+
+%:
+	dh $@
+
+override_dh_auto_build:
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -d $(R)/usr/lib/secubox/devicelab/devicelab $(R)/usr/lib/secubox/devicelab/api
+	install -m 0644 devicelab/*.py $(R)/usr/lib/secubox/devicelab/devicelab/
+	install -m 0644 api/*.py $(R)/usr/lib/secubox/devicelab/api/
+	install -D -m 0755 sbin/secubox-devicelabctl $(R)/usr/sbin/secubox-devicelabctl
+	install -D -m 0755 sbin/secubox-devicelab-verifie $(R)/usr/sbin/secubox-devicelab-verifie
+	install -D -m 0755 sbin/secubox-devicelab-prep $(R)/usr/sbin/secubox-devicelab-prep
+	install -D -m 0755 sbin/secubox-devicelab-image $(R)/usr/sbin/secubox-devicelab-image
+	install -D -m 0755 sbin/secubox-devicelab-detruire $(R)/usr/sbin/secubox-devicelab-detruire
+	install -D -m 0755 sbin/secubox-devicelab-demande $(R)/usr/sbin/secubox-devicelab-demande
+	install -D -m 0755 sbin/secubox-devicelab-passer $(R)/usr/sbin/secubox-devicelab-passer
+	install -D -m 0755 sbin/secubox-devicelab-victime $(R)/usr/sbin/secubox-devicelab-victime
+	install -D -m 0644 nft/secubox-devicelab.nft $(R)/usr/share/secubox-devicelab/secubox-devicelab.nft
+	install -D -m 0644 lxc/commun.conf $(R)/usr/share/secubox-devicelab/commun.conf
+	install -D -m 0644 lxc/modele.conf.in $(R)/usr/share/secubox-devicelab/modele.conf.in
+	install -D -m 0644 systemd/secubox-devicelab-api.service $(R)/lib/systemd/system/secubox-devicelab-api.service
+	install -D -m 0644 systemd/secubox-devicelab-prep.service $(R)/lib/systemd/system/secubox-devicelab-prep.service
+	install -D -m 0644 systemd/secubox-devicelab-puits.service $(R)/lib/systemd/system/secubox-devicelab-puits.service
+	install -D -m 0644 systemd/secubox-devicelab@.service $(R)/lib/systemd/system/secubox-devicelab@.service
+	install -D -m 0644 systemd/secubox-devicelab-demande.path $(R)/lib/systemd/system/secubox-devicelab-demande.path
+	install -D -m 0644 systemd/secubox-devicelab-demande.service $(R)/lib/systemd/system/secubox-devicelab-demande.service
+	install -D -m 0644 apparmor/secubox-devicelab-api $(R)/etc/apparmor.d/secubox-devicelab-api
+	install -D -m 0644 apparmor/secubox-devicelab-puits $(R)/etc/apparmor.d/secubox-devicelab-puits
+	install -D -m 0644 nginx/devicelab.conf $(R)/etc/nginx/secubox-routes.d/devicelab.conf
+	install -D -m 0644 menu.d/480-devicelab.json $(R)/usr/share/secubox/menu.d/480-devicelab.json
+	install -D -m 0440 debian/secubox-devicelab.sudoers $(R)/etc/sudoers.d/secubox-devicelab
+	install -D -m 0640 conf/devicelab.toml $(R)/etc/secubox/devicelab/devicelab.toml
+	install -d $(R)/etc/secubox/devicelab/modeles.d
+	install -m 0644 modeles.d/*.toml $(R)/etc/secubox/devicelab/modeles.d/
+	install -D -m 0644 www/devicelab/index.html $(R)/usr/share/secubox/www/devicelab/index.html
+	install -D -m 0644 -t $(R)/usr/share/secubox/www/devicelab/i18n www/devicelab/i18n/*.json
+
+override_dh_fixperms:
+	dh_fixperms -X etc/secubox/devicelab/devicelab.toml -X etc/sudoers.d/secubox-devicelab
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
+
+override_dh_python3:
+override_dh_strip:
+override_dh_dwz:
+override_dh_shlibdeps:

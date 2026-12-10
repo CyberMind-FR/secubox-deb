@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+# Victime SYNTHÉTIQUE telnet (busybox-static Debian, GPL) pour valider le rejeu des sessions telnet (ref #4637).
+# Rootfs bâti hors ligne par `secubox-devicelab-victime iot-telnet-busybox 1.37 <busybox-static_*_armhf.deb>`.
+# telnetd -l /bin/sh sur 23 : shell direct (le rejeu ne rejoue que l'après-login). Aucun micrologiciel tiers.
+nom = "iot-telnet-busybox"
+emoji = "📟"
+type = "routeur"
+socle = "imite"
+arch = "arm"
+services = [23]
+image = "/data/devicelab/images/iot-telnet-busybox/1.37/rootfs"
+versions = ["1.37"]
+memoire_max = "128M"
+duree = 180
+# Identifiants triviaux que les droppers Mirai/Gafgyt tentent (public ; le shell est direct, non utilisés au rejeu).
+identifiants = ["root:xc3511", "admin:54321", "root:root", "root:"]

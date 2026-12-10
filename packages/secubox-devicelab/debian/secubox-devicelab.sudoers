@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SBX DeviceLab (#4637) : verbes FIXES de secubox-devicelabctl ; chaque argument est revalidé par motif strict dans le
+# ctl (le joker sudoers n'est qu'une première barrière). Jamais de sudo générique. L'extraction d'image
+# (secubox-devicelab-image) est un geste hors ligne de l'administrateur : JAMAIS par sudoers.
+Cmnd_Alias SBX_DEVICELAB_CTL = /usr/sbin/secubox-devicelabctl preuve, \
+  /usr/sbin/secubox-devicelabctl creer devlab-* *, /usr/sbin/secubox-devicelabctl etat devlab-*, \
+  /usr/sbin/secubox-devicelabctl veth devlab-*, /usr/sbin/secubox-devicelabctl tracer devlab-*, \
+  /usr/sbin/secubox-devicelabctl relever devlab-*, /usr/sbin/secubox-devicelabctl couche-haute devlab-*, \
+  /usr/sbin/secubox-devicelabctl demarrer devlab-*, /usr/sbin/secubox-devicelabctl arreter devlab-*, \
+  /usr/sbin/secubox-devicelabctl redemarrer devlab-*, /usr/sbin/secubox-devicelabctl detruire devlab-*, \
+  /usr/sbin/secubox-devicelabctl capture-debut * veth*, /usr/sbin/secubox-devicelabctl capture-fin *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_refus *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_passage *, \
+  /usr/sbin/secubox-devicelabctl audit devicelab_alerte *
+Defaults!SBX_DEVICELAB_CTL env_reset, !setenv
+secubox-devicelab ALL=(root) NOPASSWD: SBX_DEVICELAB_CTL

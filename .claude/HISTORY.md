@@ -9,6 +9,53 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — SBX DeviceLab lot 1 : paquet 0.1.2 publié, installé gk6, premier passage réel (ref #4637)
+
+- **secubox-devicelab 0.1.2-1~trixie1**, branche `feature/4637-devicelab-lot1` (non fusionnée, relecture finale en attente).
+  Publié sur apt.secubox.in, installé sur gk6. Les unités prep, puits, api et demande.path sont actives ; AppArmor api et puits en enforce ; socket 0660.
+- Garde : `secubox-devicelab-demande` (root, .path) revalide la demande de l'API et écrit `devicelab_demande` (acteur) AVANT le passage
+  (sous secubox-devicelab). Isolement de br-devlab prouvé : ICMP bloqué ; tout TCP et UDP finit au puits 10.102.0.1 ;
+  0 paquet hors du pont.
+- Correctifs du terrain : modèle LXC `/data/lxc/devicelab-modeles/<modele>` (0.1.1, lxc-copy exige le nom dans le
+  rootfs) ; passages sur `/data/devicelab/passages` (0.1.2, racine eMMC à 98 %). Place libérée sur la racine de gk6 :
+  apt-get clean, journal, journaux tournés ; de 137 Mo à ~500 Mo libres.
+- Passage 20261210113559-b78acc30 : OpenIPC hi3516ev300 nightly-20261209 en aarch32 natif ; session gk2
+  20261210T031909Z-f7a43542fe11. Clone détruit, rapport 0640, audit demande + passage, 0 sortie. LIMITE : l'init
+  BusyBox du micrologiciel ne lance pas telnetd ni httpd dans le LXC (getty sur /dev/console absent). La cible est
+  injoignable (RST sur 23) et l'attaque n'a PAS été rejouée : niveaux vides, pas de textes.zip. VALIDATION : NON TESTÉE
+  (rejeu de l'attaque).
+
+- **0.1.3** (console) : l'init busybox du micrologiciel bouclait sur `/dev/console` absent. LXC alloue désormais une
+  console (bind-montée, jamais de mknod dans la victime) et un devpts ; la victime reste non privilégiée (cap.keep=none,
+  idmap, seccomp, AppArmor enforce). Prouvé sur gk6 : l'init atteint rcS, getty + syslogd/ntpd/crond/majestic tournent.
+  Le consommateur nomme l'acteur dans un refus tardif.
+- CONSTAT (pourquoi le rejeu reste bloqué) : AUCUN port TCP ne s'ouvre. Deux causes mesurées sur gk6 :
+  1. la victime a `CapEff=0` (cap.keep=none), donc aucun service ne peut lier un port < 1024 — majestic « cannot bind
+     0.0.0.0:80 », dropbear « Failed listening on '22': Permission denied » ; un httpd sur 8080 lie, sur 80 non ;
+  2. ce micrologiciel OpenIPC n'a PAS de telnetd (applet absent de busybox) : il n'offre que dropbear (22), majestic
+     (80/554). La session captée est un dropper telnet (port 23) : rien à attaquer sur 23.
+  Décision laissée au relecteur : soit `lxc.cap.keep = net_bind_service` (sûr, réversible) + un modèle/firmware qui
+  sert telnet, soit une session visant un service réel de la caméra (ssh/http) et la cible du rejeu adaptée.
+  Rien fabriqué : pas de rejeu lancé contre une cible absente.
+- **0.1.4 → 0.1.6** (validation du rejeu réel) : (1) `lxc.cap.keep = net_bind_service` (seule capacité) — sans elle
+  les services IoT ne lient aucun port < 1024 ; (2) modèle `iot-telnet-busybox` + outil `secubox-devicelab-victime` :
+  rootfs busybox-static (Debian GPL, licence claire), `telnetd -l /bin/sh` sur 23 (shell direct : le rejeu ne rejoue
+  que l'après-login, aucun identifiant) ; OpenIPC gardé ; (3) nft `entree` : accepte le retour conntrack d'un flux
+  initié par l'hôte (le SYN-ACK de la victime partait dans le vide, handshake bloqué en SYN_RECV). Publié, installé gk6.
+- **REJEU RÉEL RÉUSSI** (passage 20261210120555-f27d96b1, session la plus récente arm analysée par sas-banc :
+  20261210T100617Z-…, décor arm6, dropper Mirai) : telnet lié (services_lies et après redémarrage = True), 11/11
+  commandes jouées (CLI-escape → BusyBox v1.37 shell → sondes de répertoires → `/bin/busybox wget`), niveau cohérent
+  L1 T1105 (Ingress Tool Transfer), persistance évaluée après redémarrage (rien de persistant), clone détruit, rapport
+  0640. ISOLEMENT : forward 0/0, `sortie` a jeté 9 paquets de la victime vers le hors-pont, AUCUN conntrack vers le
+  C2 (119.187.230.195) — rien n'a quitté br-devlab. Page `/devicelab/` 200.
+- LIMITE : pas de `textes.zip` AES ce rejeu — le `wget` du dropper a reçu 0 octet (le puits a rendu `amont_erreur`,
+  il ne joint pas le vrai C2 en lot 1) et les autres écritures sont des marqueurs vides. Le chemin AES
+  (rapport.textes_chiffres → sas_banc zipae) est en place et testé ; il n'archive que des fichiers texte non vides.
+- **Relecture d'ensemble : prête à fusionner** (0 critique, 0 important, 6 mineurs non bloquants : prerm ne démonte
+  pas la table/pont, famine possible du veilleur ~120 s sous verrou, preuve d'isolement ne couvre pas le DNAT/entrée).
+  Les 12 tâches du lot 1 sont faites et relues ; 307 tests du paquet au vert. Fusion de `feature/4637-devicelab-lot1`
+  en 0.1.6-1~trixie1. closes #4637. Lot 2 (#4650) : conception et plan approuvés, exécution en sous-agents, démarre
+  après cette fusion.
 ## 2026-12-10 — Binaires et caches Go retirés du dépôt, compilés à la construction (closes #4647)
 
 - PR #4649 (squash) : `git rm --cached` de 7 binaires ELF (`cmd/secubox/secubox` x86-64 jamais empaqueté, `sbx-banc-puits`,

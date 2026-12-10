@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SBX DeviceLab (#4637) : consommateur ROOT de la demande de passage. Revalide le JSON écrit par l'API (non root),
+# écrit « devicelab_demande » dans audit.log AVANT de lancer le passage sous secubox-devicelab (runuser). Pas de
+# ProtectSystem ni NoNewPrivileges : le passage appelle sudo secubox-devicelabctl (lxc, nft, strace) dans CET espace
+# de noms ; ses gardes sont celles du ctl et des unités secubox-devicelab@ et -puits.
+[Unit]
+RequiresMountsFor=/data/devicelab
+Description=SecuBox DeviceLab — passage demandé par l'administrateur
+ConditionPathExists=/run/secubox-devicelab/demande-file
+Requires=secubox-devicelab-puits.service
+After=secubox-devicelab-puits.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-devicelab-demande
+# Un refus (rc 1) est déjà audité : l'unité ne reste pas en échec pour autant.
+SuccessExitStatus=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Passage borné à 300 s de vie de victime + préparation, rapport et destruction.
+TimeoutStartSec=900
+UMask=0027

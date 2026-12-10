@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SBX DeviceLab (#4637) — chargé par secubox-devicelab-prep (`nft -c` puis `nft -f`) AVANT tout clone.
+# Pont br-devlab 10.102.0.0/24, puits = 10.102.0.1 (hôte). Table PROPRE, indépendante de celle du banc : la copie des
+# règles ne partage aucune logique, seulement l'indépendance du pont. GARANTIES :
+#   - forward : politique DROP ; rien ne traverse le pont dans aucun sens (le reste de l'hôte est accepté ICI pour que
+#     la politique ne casse pas le routage des autres tables) ; aucune traduction d'adresse sortante : pas de route vers Internet ;
+#   - redirection : jamais vers les ports de l'hôte mais vers des ports DÉDIÉS du puits, liés à 10.102.0.1 seulement :
+#     DNS 53 (udp+tcp) → 15353, 80 → 18080, 443 → 18443, 21/tcp → 12121, 69/udp → 16969, tout autre → 19999 ;
+#   - entree : depuis le pont, UNIQUEMENT ces 6 ports de 10.102.0.1 ; tout le reste est jeté et compté ;
+#   - la table ne touche aucune autre table (aucune purge globale des règles).
+table inet secubox_devicelab { }
+delete table inet secubox_devicelab
+
+table inet secubox_devicelab {
+	chain forward {
+		type filter hook forward priority -200; policy drop;
+		iifname "br-devlab" counter drop
+		oifname "br-devlab" counter drop
+		accept
+	}
+
+	chain entree {
+		type filter hook input priority -200; policy accept;
+		# Rejeu : l'attaquant (l'hôte) ouvre la connexion VERS la victime (ex. :23) ; le retour de la victime arrive
+		# sur un port éphémère de 10.102.0.1 et doit être accepté, sinon le handshake reste en SYN_RECV. On n'accepte
+		# QUE le retour d'un flux déjà suivi (initié par l'hôte) ; une connexion NEUVE victime→hôte reste jetée plus
+		# bas (pas d'évasion : la victime ne joint aucun service de l'hôte hors puits, et rien ne sort du pont).
+		iifname "br-devlab" ct state established,related accept
+		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 udp dport { 15353, 16969, 19999 } accept
+		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 tcp dport { 12121, 15353, 18080, 18443, 19999 } accept
+		iifname "br-devlab" counter drop
+	}
+
+	chain sortie {
+		type filter hook output priority -200; policy accept;
+		oifname "br-devlab" ip daddr != 10.102.0.0/24 counter drop
+	}
+
+	# TFTP (#4574) : UDP ne rend pas sa destination d'origine après redirection ; l'adresse est copiée dans la marque
+	# du paquet AVANT la redirection (priorité -150 < -120), le puits la lit (SO_RCVMARK). Seulement udp/69 du pont :
+	# la table locale (règle 0) livre le paquet redirigé avant toute règle fwmark, la marque ne route rien.
+	chain marque_tftp {
+		type filter hook prerouting priority -150; policy accept;
+		iifname "br-devlab" ip saddr 10.102.0.0/24 udp dport 69 meta mark set ip daddr
+	}
+
+	chain redirection {
+		type nat hook prerouting priority -120; policy accept;
+		iifname "br-devlab" ip saddr 10.102.0.0/24 udp dport 53 dnat ip to 10.102.0.1:15353
+		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 53 dnat ip to 10.102.0.1:15353
+		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 80 dnat ip to 10.102.0.1:18080
+		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 443 dnat ip to 10.102.0.1:18443
+		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 21 dnat ip to 10.102.0.1:12121
+		iifname "br-devlab" ip saddr 10.102.0.0/24 udp dport 69 dnat ip to 10.102.0.1:16969
+		iifname "br-devlab" ip saddr 10.102.0.0/24 meta l4proto tcp dnat ip to 10.102.0.1:19999
+		iifname "br-devlab" ip saddr 10.102.0.0/24 meta l4proto udp dnat ip to 10.102.0.1:19999
+	}
+}

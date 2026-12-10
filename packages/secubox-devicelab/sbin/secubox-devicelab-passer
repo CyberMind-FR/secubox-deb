@@ -1,0 +1,34 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-devicelab-passer MODELE SESSION (#4637) : UN passage DeviceLab (devicelab.passage.passer). Lancé par
+secubox-devicelab-demande (root) sous l'utilisateur secubox-devicelab, après l'audit de la demande ; jamais root."""
+import os
+import sys
+from pathlib import Path
+
+if os.geteuid() == 0:
+    sys.exit("refus : secubox-devicelab-passer tourne sous secubox-devicelab, jamais root")
+os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+os.umask(0o027)
+sys.path.insert(0, "/usr/lib/secubox/sas-banc")
+sys.path.insert(0, "/usr/lib/secubox/devicelab")
+from devicelab.passage import ErreurDevicelab, passer  # noqa: E402
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print("usage : secubox-devicelab-passer MODELE SESSION", file=sys.stderr)
+        return 2
+    try:
+        dossier = passer(argv[0], Path(argv[1]))
+    except ErreurDevicelab as e:
+        print(f"refus : {e}", file=sys.stderr)
+        return 1
+    print(dossier)
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))

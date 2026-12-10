@@ -1,0 +1,89 @@
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+-->
+
+# secubox-devicelab
+
+SBX DeviceLab (LOT 1, #4637) : analyse de micrologiciels d'objets connectés. Le paquet réutilise le banc
+`secubox-sas-banc` (binaire du puits `sbx-banc-puits`, importation de `sas_banc.*`) et n'en copie pas la logique ; il a
+son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox_devicelab`.
+
+- Mode observation : rien ne s'exécute de soi-même ; un passage n'est lancé que par le geste administrateur.
+- Service sous l'utilisateur dédié `secubox-devicelab`, socket Unix `/run/secubox/devicelab.sock`.
+- Version `0.1.5-1~trixie1`. Dépend de `secubox-sas-banc (>= 0.15~)`.
+
+## Cycle d'un passage
+
+1. L'administrateur dépose la session à rejouer (JSONL de `sas-telnet`) dans
+   `/var/lib/secubox-devicelab-sessions/<session>.jsonl` (root:secubox-devicelab, 0640).
+2. Geste : `POST /api/v1/devicelab/passer` `{modele, session}` avec JWT et en-tête `X-SBX-Geste: 1`. L'API (non root)
+   ne lance rien : elle dépose `/run/secubox-devicelab/demande-file`.
+3. `secubox-devicelab-demande.path` → `.service` (root) : revalide le JSON (aucun lien suivi, propriétaire
+   `secubox-devicelab`, 4 Kio au plus, clés exactes, acteur et modèle par motif, modèle présent dans `modeles.d`,
+   session dans le seul répertoire fixe, à root, jamais un lien), retire la demande, écrit `devicelab_demande`
+   (avec l'acteur) dans `/var/log/secubox/audit.log`, puis seulement lance `secubox-devicelab-passer` sous
+   `secubox-devicelab` (runuser). Refus : `devicelab_refus` avec une raison fermée.
+4. Le passage (`devicelab.passage`) prouve l'isolement (`secubox-devicelabctl preuve`), clone la victime
+   (`lxc-copy -s -B overlay` depuis le modèle LXC `/data/lxc/devicelab-modeles/<modele>`, non privilégiée par idmap 1327000:2000), rejoue la session, redémarre, relève, détruit le
+   clone, fige `/data/devicelab/passages/<id>/rapport.json` (0640) et `textes.zip` (AES). Victime bornée à 300 s (`RuntimeMaxSec`).
+
+## API (socket `/run/secubox/devicelab.sock`, nginx `/api/v1/devicelab/`)
+
+| Route | Garde | Rôle |
+|---|---|---|
+| `GET /health` | — | état |
+| `GET /modeles` | `require_lecture` | modèles de victimes |
+| `GET /passages`, `GET /passages/{id}` | `require_lecture` | résumés et champs non textuels (aucun texte d'attaquant) |
+| `GET /passages/{id}/complet` | `require_jwt` | rapport figé entier, non masqué |
+| `GET /passages/{id}.zip` | `require_jwt` | textes du passage, zip AES |
+| `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | dépose une demande (aucun lancement direct) |
+
+Page : `/devicelab/` (relecture seule, LOT 1), menu `480-devicelab.json`.
+
+## Configuration
+
+`/etc/secubox/devicelab/devicelab.toml` (0640) :
+
+```toml
+[reseau]
+pont = "br-devlab"
+adresse = "10.102.0.1/24"
+
+[execution]
+duree = 300
+memoire = "256M"
+```
+
+## Image d'un modèle
+
+`secubox-devicelab-image extraire FIRMWARE MODELE VERSION` : geste HORS LIGNE de root (jamais par sudoers ni par
+l'API). Le micrologiciel n'est jamais exécuté sur l'hôte : seulement dans la victime LXC.
+
+## Limites (LOT 1)
+
+- Une seule victime à la fois ; pas de flux direct (SSE) ni de bouton « Rejouer » dans la page.
+- `octets_sortis`, `ordre_attaque`, `identifiants_defaut` valent `null` (aucun effet affirmé sans trace) : L0, L3
+  par identifiants et L4 par ordre sont inatteignables avant le lot 2.
+- La session est déposée à la main par root : aucune récupération automatique depuis gk2.
+- Le consommateur root n'a ni `ProtectSystem` ni `NoNewPrivileges` (le passage appelle `sudo`) ; ses gardes sont
+  la revalidation, le ctl à verbes fixes et les unités des victimes.
+
+## Modèles de victimes
+
+Les modèles sont des fichiers TOML de `modeles.d/` (installés plus tard dans `/etc/secubox/devicelab/modeles.d/`),
+chargés et validés par `devicelab/modeles.py` (listes blanches de type, socle et architecture ; image obligatoirement
+sous `/data/devicelab/images/`, sans `..` ; ports entiers de 1 à 65535). Aucun binaire de micrologiciel n'est versionné.
+Premier modèle : `camera-arm-openipc` (version `nightly-20261209`, à titre de repère : étiquette de publication du dépôt).
+
+### Licence du micrologiciel OpenIPC (vérifiée le 2026-12-10)
+
+- Vérifié : `gh api repos/OpenIPC/firmware/license` (API GitHub) pour le dépôt `OpenIPC/firmware` : identifiant
+  SPDX `MIT` (fichier `LICENSE` à la racine, https://github.com/OpenIPC/firmware/blob/master/LICENSE).
+  Dernière publication constatée : `nightly-20261209-d6290e3` (2026-12-09).
+- Portée : cette licence MIT concerne le dépôt de construction (scripts, recettes). Les images produites embarquent
+  des composants tiers (noyau Linux, BusyBox, etc.) sous leurs propres licences, notamment GPLv2 : cela n'a pas été
+  vérifié composant par composant. Redistribution des images construites : licence à confirmer.
+- Aucun micrologiciel n'a été téléchargé pour cette vérification.

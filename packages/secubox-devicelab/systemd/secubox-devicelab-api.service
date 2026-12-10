@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# API locale de DeviceLab (#4637) : lit les passages, dépose une demande de passage (geste admin). Ne lance rien, ne lit aucune clé.
+[Unit]
+RequiresMountsFor=/data/devicelab
+Description=SecuBox DeviceLab — API locale
+After=network.target secubox-core.service
+
+[Service]
+Type=simple
+User=secubox-devicelab
+Group=secubox
+SupplementaryGroups=secubox-devicelab
+AppArmorProfile=secubox-devicelab-api
+WorkingDirectory=/usr/lib/secubox/devicelab
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=+/bin/rm -f /run/secubox/devicelab.sock
+ExecStartPre=+/usr/bin/install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /run/secubox-devicelab
+ExecStart=/usr/bin/python3 -m uvicorn api.main:app --uds /run/secubox/devicelab.sock --workers 1 --log-level warning
+# uvicorn force la socket en 0o666 après le bind : le chmod 660 est INDISPENSABLE (#2026).
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 1200); do [ -S /run/secubox/devicelab.sock ] && break; sleep 0.1; done; chmod 660 /run/secubox/devicelab.sock'
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/secubox -/run/secubox-devicelab
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

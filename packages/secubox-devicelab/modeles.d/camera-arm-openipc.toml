@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+# Victime : caméra IP ARM sous micrologiciel OpenIPC, exécutée en LXC non privilégié (ref #4637).
+nom = "camera-arm-openipc"
+emoji = "📷"
+type = "camera"
+socle = "lxc-firmware"
+arch = "arm"
+services = [23, 80, 554]
+image = "/data/devicelab/images/camera-arm-openipc/nightly-20261209/rootfs"
+versions = ["nightly-20261209"]
+memoire_max = "256M"
+duree = 300
