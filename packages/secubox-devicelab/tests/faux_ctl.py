@@ -10,6 +10,7 @@ FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_SUDO_ECHEC_UNE : éch
 ligne « fin » au journal à la fin d'un verbe réussi ; tracer : $FAUX_DIR/trace.txt s'il existe.
 FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING). FAUX_COMPTEURS : sortie JSON du verbe « compteurs ».
 redemarrer : lance $FAUX_DIR/apres-redemarrage.sh s'il existe.
+c2-emuler : pose l'autorisation root c2-emule-ID.json ; c2-emule-retirer/c2-desarmer/c2-purger la retirent.
 couche-haute : JSON du delta (comme sas_banc.diff) ; tracer : une ligne de strace hôte sur stderr."""
 import json
 import os
@@ -68,6 +69,15 @@ elif verbe == "compteurs" and os.environ.get("FAUX_COMPTEURS"):
 elif verbe == "redemarrer" and (D / "apres-redemarrage.sh").exists():
     import subprocess
     subprocess.run(["sh", str(D / "apres-redemarrage.sh")], check=False)
+elif verbe == "c2-emuler":  # autorisation root du C2 émulé (comme le vrai ctl, après l'audit)
+    aut = racine / "run/secubox-devicelab-c2"
+    aut.mkdir(parents=True, exist_ok=True)
+    (aut / f"c2-emule-{v[0]}.json").write_text(json.dumps({"passage": v[0], "commande_id": v[1], "sha256": v[2]}))
+elif verbe in ("c2-emule-retirer", "c2-desarmer", "c2-purger"):
+    aut = racine / "run/secubox-devicelab-c2"
+    for f in aut.glob("c2-emule-*.json") if aut.is_dir() else []:
+        if verbe == "c2-purger" or f.name == f"c2-emule-{v[0]}.json":
+            f.unlink()
 elif verbe == "detruire":
     shutil.rmtree(clones / v[0], ignore_errors=True)
 with open(D / "appels.jsonl", "a") as f:

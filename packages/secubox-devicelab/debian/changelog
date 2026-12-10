@@ -5,7 +5,13 @@ secubox-devicelab (0.3.0-1~trixie1) trixie; urgency=medium
     cibles limitées aux plages de documentation et au pont 10.102.0.0/24 (c2.cible_autorisee) ; audit root
     c2-emuler avant toute injection ; requête c2-injecter.json au puits ; fenêtre de 60 s par commande ;
     octets_sortis > 0, fuite ou compteurs illisibles : désarmement, alerte emule_fuite, passage interrompu.
-  * AppArmor du puits : c2-injecter.json en lecture et retrait. Dépend de secubox-sas-banc >= 0.17.0.
+  * Ctl : c2-emuler ID COMMANDE SHA256 audite puis pose l'autorisation root c2-emule-ID.json ; nouveau verbe
+    c2-emule-retirer ; c2-desarmer et c2-purger retirent aussi c2-emule-*.json (sudoers à jour).
+  * Statuts posee → injectee (témoin du puits, fenêtre de 60 s ouverte à la consommation), refusee_puits,
+    non_livree ; un seul geste en cours ; compteurs relus pendant et à la fin de chaque fenêtre ; entiers,
+    0x… et noms d'hôte refusés dans la commande apprise (confinement : nft).
+  * AppArmor du puits : c2-injecter.json et son témoin en écriture, c2-emule-*.json en lecture. Dépend de
+    secubox-sas-banc >= 0.17.0.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 20:00:00 +0100
 

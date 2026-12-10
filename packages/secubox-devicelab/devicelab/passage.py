@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -75,6 +76,9 @@ EMULE_DUREE_MAX = 60
 _ID_COMMANDE = re.compile(r"[a-z0-9_]{1,32}")  # = grammaire._ID, seule forme admise par `c2-emuler ID COMMANDE`
 _IPV4_JETON = re.compile(r"[0-9.]*[0-9]\.[0-9.]*[0-9][0-9.]*")
 _IPV6_JETON = re.compile(r"[0-9A-Fa-f]*:[0-9A-Fa-f]*:")
+_ENTIER_JETON = re.compile(r"(?<![0-9.])[0-9]{8,}(?![0-9.])")
+_HEX_JETON = re.compile(r"0[xX][0-9A-Fa-f]+")
+_NOM_HOTE = re.compile(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 _RAPPORT_SOURCE_MAX = 16 << 20
 _LIRE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
 _ECHANGES_MAX = 64
@@ -808,7 +812,10 @@ def _passer_rejeu(modele_nom, session, ident, duree, chemins, repertoire_modeles
             if not c2._DEST.fullmatch(dest) or ctl("c2-armer", ident, dest, delai=30).returncode != 0:
                 audit("devicelab_refus", ident, "rejeu_destination_refusee")
                 raise ErreurDevicelab("rejeu_destination_refusee")
-            c2.ecrire_reglage(c.run, "script", script=script)  # aucun relais : hors ligne
+            if emule is None:
+                c2.ecrire_reglage(c.run, "script", script=script)  # aucun relais : hors ligne
+            else:  # mode 3 : canal tenu, injection relevée (jamais de relais)
+                c2.ecrire_reglage(c.run, "script", script=script, canal_tenu=True)
             raison = "erreur"
             dossier = _passer_verrouille(c, modele, info, duree, Path(session), ident=ident, c2_dest=dest,
                                          rejeu={"script": script, "source": source}, emule=emule)
@@ -910,29 +917,50 @@ def _synthese_rejeu(c: Chemins, dossier: Path, rapport: dict) -> None:
 
 # --- C2 émulé, mode 3 (#4650) ----------------------------------------------------------------------------------------
 # Nous jouons le C2 contre la SEULE victime du passage. Le passage se déroule comme un rejeu (mode 2 : le puits rejoue
-# l'enregistrement capturé, aucun relais), puis, la victime « enregistrée », chaque geste d'administrateur fournit UNE
-# commande `observee` du catalogue de la famille et ses paramètres typés. Ordre par geste : contrôles (observee,
-# paramètres fermés, toute adresse = documentation ou pont), audit root `c2-emuler` (échec : rien n'est injecté),
-# requête `<Run>/c2-injecter.json` que le puits consomme une fois et écrit sur la connexion C2 ouverte de ce passage
-# (segment ⬇️ d'origine `emule`), puis fenêtre d'observation FENETRE_EMULE pendant laquelle tout autre geste est
-# refusé et les compteurs nft sont relus : octets_sortis > 0, fuite ou compteurs illisibles = désarmement, alerte
-# auditée, passage interrompu (clone détruit). Le rapport (administrateur seulement) ne porte que l'identifiant de
-# la commande, son effet et nos arguments, jamais le texte de l'attaquant.
+# l'enregistrement capturé, aucun relais) avec c2.json `canal_tenu` : le puits tient la connexion du canal (borne de
+# vie du clone) et relève les injections. Chaque geste d'administrateur fournit UNE commande `observee` du catalogue
+# et des paramètres typés. Ordre par geste : refus si une commande est posée, en vol ou en fenêtre (requête ou
+# autorisation root encore présentes : `emule_commande_en_cours`) ; contrôles (observee, paramètres fermés, cibles) ;
+# ctl root `c2-emuler ID COMMANDE SHA256` (audit D'ABORD, puis autorisation root portant le sha256 des octets : la
+# requête seule, que l'API pourrait écrire, ne vaut rien au puits) ; requête `<Run>/c2-injecter.json` (statut
+# `posee`). Le puits la consomme et pose le témoin `c2-injecter.envoye.json` : statut `injectee`, autorisation
+# retirée (`c2-emule-retirer`), fenêtre FENETRE_EMULE ouverte À CE MOMENT. Requête disparue sans témoin : refusée ou
+# non livrée par le puits (`refusee_puits`). Jamais consommée à la fin : `non_livree`. Pendant et à la fin de chaque
+# fenêtre, compteurs nft relus : octets_sortis > 0, fuite ou compteurs illisibles = désarmement, alerte auditée,
+# passage interrompu (clone détruit). Le rapport (administrateur seulement) ne porte que l'identifiant de la
+# commande, son effet, nos arguments et le statut, jamais le texte de l'attaquant.
+FICHIER_ENVOYEE = "c2-injecter.envoye.json"  # témoin d'envoi posé par le puits (emule.go)
+GRACE_TEMOIN = 1.0  # s : requête retirée par le puits, témoin attendu (retrait AVANT envoi, témoin APRÈS)
+
+
+def _aut_emule(c: Chemins, ident: str) -> Path:
+    return c.racine / "run/secubox-devicelab-c2" / f"c2-emule-{ident}.json"
+
+
+def _present(p: Path) -> bool:
+    try:
+        os.lstat(p)
+        return True
+    except FileNotFoundError:
+        return False
 
 
 def _retirer_injection(c: Chemins) -> None:
-    try:
-        os.unlink(c.run / FICHIER_INJECTION)  # un lien est retiré, jamais suivi
-    except FileNotFoundError:
-        pass
+    """Requête, témoin et temporaires d'injection retirés (un lien est retiré, jamais suivi)."""
+    for p in [c.run / FICHIER_INJECTION, c.run / FICHIER_ENVOYEE,
+              *c.run.glob(f".{FICHIER_INJECTION}.*.tmp"), *c.run.glob(f".{FICHIER_ENVOYEE}.*.tmp")]:
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
 
 
 def _ecrire_injection(run: Path, ident: str, commande_id: str, octets: bytes) -> None:
-    """Requête unique `<run>/c2-injecter.json` {passage, commande_id, octets_b64} : temporaire O_EXCL|O_NOFOLLOW,
-    0640, fsync, rename atomique (un lien à la cible est remplacé, jamais suivi)."""
+    """Requête unique `<run>/c2-injecter.json` {passage, commande_id, octets_b64} : temporaire au nom aléatoire
+    (O_EXCL|O_NOFOLLOW), 0640, fsync, rename atomique (un lien à la cible est remplacé, jamais suivi)."""
     import base64
     run = Path(run)
-    tmp = run / f".{FICHIER_INJECTION}.{os.getpid()}.tmp"
+    tmp = run / f".{FICHIER_INJECTION}.{secrets.token_hex(8)}.tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
         with os.fdopen(fd, "w") as f:
@@ -948,6 +976,22 @@ def _ecrire_injection(run: Path, ident: str, commande_id: str, octets: bytes) ->
         except OSError:
             pass
         raise
+
+
+def _lire_temoin(c: Chemins) -> dict | None:
+    try:
+        dfd = os.open(c.run, _LIRE | os.O_DIRECTORY)
+    except OSError:
+        return None
+    try:
+        brut = _lire_borne(dfd, FICHIER_ENVOYEE, 4096)
+    finally:
+        os.close(dfd)
+    try:
+        t = json.loads(brut) if brut else None
+    except ValueError:
+        return None
+    return t if isinstance(t, dict) else None
 
 
 def _arguments_emules(params) -> list[str] | str:
@@ -972,16 +1016,30 @@ def _arguments_emules(params) -> list[str] | str:
     return args
 
 
+def _entier_hors_plages(jeton: str) -> bool:
+    """Entier de 8 chiffres ou plus lu comme une adresse IPv4 (forme « 134744072 ») hors des plages autorisées."""
+    v = int(jeton)
+    if v > 0xFFFFFFFF:
+        return True
+    return not c2.cible_autorisee(str(ipaddress.IPv4Address(v)))
+
+
 def construire_commande(entree: dict, params) -> bytes | str:
     """Octets envoyés à la victime (commande du catalogue + arguments + « \\n », ≤ grammaire.COMMANDE_MAX), ou un
-    code de refus. TOUT jeton d'allure IPv4 du résultat (commande apprise comprise) doit passer cible_autorisee ;
-    un jeton d'allure IPv6 est refusé."""
+    code de refus. Filtre de PREMIER rang sur le texte (commande apprise comprise) : adresse IPv4 pointée hors des
+    plages autorisées, entier de 8 chiffres ou plus lu comme une IPv4 hors plages, jeton hexadécimal `0x…`, jeton
+    d'allure IPv6, ou nom d'hôte (lettres, point, terminaison de type domaine) : refus. Ce filtre ne voit pas une
+    cible codée autrement (octets bruts d'un protocole binaire, encodage propre à une famille) : le CONFINEMENT
+    repose en dernier ressort sur nft (forward en `policy drop` depuis br-devlab, compté ; tout TCP/UDP de la victime
+    DNATé vers le puits, DNS compris ; sortie de l'uid du service bornée au pont), pas sur ce filtre."""
     from .grammaire import COMMANDE_MAX
     args = _arguments_emules(params)
     if isinstance(args, str):
         return args
     texte = " ".join([entree["commande"].rstrip("\n"), *args]) + "\n"
-    if any(not c2.cible_autorisee(j) for j in _IPV4_JETON.findall(texte)) or _IPV6_JETON.search(texte):
+    if (any(not c2.cible_autorisee(j) for j in _IPV4_JETON.findall(texte)) or _IPV6_JETON.search(texte)
+            or _HEX_JETON.search(texte) or _NOM_HOTE.search(texte)
+            or any(_entier_hors_plages(j) for j in _ENTIER_JETON.findall(texte))):
         return "emule_cible_refusee"
     octets = texte.encode("utf-8", "surrogatepass")
     if len(octets) > COMMANDE_MAX:
@@ -1005,61 +1063,109 @@ def _controle_sortie(c: Chemins, ident: str, rapport: dict) -> None:
         raise ErreurDevicelab(code)
 
 
+class _Emulation:
+    """État de la phase émulée : au plus UNE commande posée (en attente du puits) OU en fenêtre d'observation."""
+
+    def __init__(self, c: Chemins, ident: str, rapport: dict):
+        self.c, self.ident, self.rapport = c, ident, rapport
+        self.posee: dict | None = None      # entrée de rapport de la commande posée
+        self.sha: str | None = None
+        self.disparue_a: float | None = None
+        self.fenetre_fin = 0.0               # fenêtre ouverte à la consommation
+
+    def occupee(self) -> bool:
+        return (self.posee is not None or bool(self.fenetre_fin) or _present(self.c.run / FICHIER_INJECTION)
+                or _present(_aut_emule(self.c, self.ident)))
+
+    def _clore_posee(self, statut: str) -> None:
+        self.posee["statut"] = statut
+        self.posee = self.sha = self.disparue_a = None
+        ctl("c2-emule-retirer", self.ident, delai=15)
+
+    def suivre(self) -> None:
+        """Consommation par le puits, fin de fenêtre (compteurs relus), contrôle pendant la fenêtre."""
+        if self.posee is not None:
+            t = _lire_temoin(self.c)
+            if t is not None and t.get("passage") == self.ident and t.get("commande_id") == \
+                    self.posee["commande_id"] and t.get("sha256") == self.sha:
+                try:
+                    os.unlink(self.c.run / FICHIER_ENVOYEE)
+                except FileNotFoundError:
+                    pass
+                self._clore_posee("injectee")
+                self.fenetre_fin = time.monotonic() + FENETRE_EMULE  # la fenêtre part de la consommation
+            elif not _present(self.c.run / FICHIER_INJECTION):
+                self.disparue_a = self.disparue_a or time.monotonic()
+                if time.monotonic() - self.disparue_a >= GRACE_TEMOIN:
+                    self._clore_posee("refusee_puits")
+        if self.fenetre_fin:
+            _controle_sortie(self.c, self.ident, self.rapport)  # pendant, et à la fin de la fenêtre
+            if time.monotonic() >= self.fenetre_fin:
+                self.fenetre_fin = 0.0
+
+    def poser(self, vu: dict, cid: str, octets: bytes) -> str | None:
+        sha = hashlib.sha256(octets).hexdigest()
+        if ctl("c2-emuler", self.ident, cid, sha, delai=15).returncode != 0:  # audit + autorisation root d'abord
+            return "emule_audit"
+        _ecrire_injection(self.c.run, self.ident, cid, octets)
+        vu["statut"] = "posee"
+        self.posee, self.sha = vu, sha
+        return None
+
+    def terminer(self) -> None:
+        if self.posee is not None:
+            _retirer_injection(self.c)
+            self._clore_posee("non_livree")
+
+
 def _phase_emulee(c: Chemins, ident: str, clone: Clone, veille: "_Veilleur", emule: dict, rapport: dict) -> None:
     gestes, entrees = emule["gestes"], emule["entrees"]
-    occupe_jusqua = 0.0
+    em = _Emulation(c, ident, rapport)
     fini = False
-    while not fini and clone.restant() > 0:
-        veille.verifier()
-        maintenant = time.monotonic()
-        if occupe_jusqua and maintenant >= occupe_jusqua:
-            _controle_sortie(c, ident, rapport)  # APRÈS la commande : fenêtre close
-            occupe_jusqua = 0.0
-        elif occupe_jusqua:
-            _controle_sortie(c, ident, rapport)  # PENDANT la commande
-        g = gestes(min(VEILLE_PAS * 5, max(0.0, clone.restant())))
-        if g == FIN_GESTES:
-            fini = True
-            continue
-        if g is None:
-            continue
-        cid, params = g if isinstance(g, tuple) and len(g) == 2 else (None, None)
-        vu = {"commande_id": cid if isinstance(cid, str) and _ID_COMMANDE.fullmatch(cid) else None, "effet": None,
-                 "statut": None, "arguments": None, "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        rapport["emulations"].append(vu)
-        code = None
-        e = entrees.get(cid) if vu["commande_id"] else None
-        if occupe_jusqua:
-            code = "emule_commande_en_cours"
-        elif e is None:
-            code = "emule_commande_inconnue"
-        elif e.get("etat") != "observee":
-            code = "emule_commande_non_observee"
-        if e is not None:
-            vu["effet"] = e.get("effet")
-        octets = None
-        if code is None:
-            octets = construire_commande(e, params)
-            if isinstance(octets, str):
-                code = octets
-        if code is None:
-            vu["arguments"] = {k: params[k] for k in EMULE_PARAMS if k in params}
-            if ctl("c2-emuler", ident, cid, delai=15).returncode != 0:  # l'audit d'abord : en échec, rien n'est injecté
-                code = "emule_audit"
-        if code is not None:
-            vu["statut"] = code
-            audit("devicelab_refus", ident, code)
-            continue
-        _ecrire_injection(c.run, ident, cid, octets)
-        vu["statut"] = "injectee"
-        occupe_jusqua = time.monotonic() + FENETRE_EMULE
-    if occupe_jusqua:  # FIN pendant une fenêtre : l'observation va à son terme (bornée par la vie du clone)
-        while time.monotonic() < occupe_jusqua and clone.restant() > 0:
+    try:
+        while not fini and clone.restant() > 0:
             veille.verifier()
-            _controle_sortie(c, ident, rapport)
-            time.sleep(min(VEILLE_PAS * 5, max(0.0, occupe_jusqua - time.monotonic())))
-        _controle_sortie(c, ident, rapport)
-    _retirer_injection(c)
+            em.suivre()
+            g = gestes(min(VEILLE_PAS * 5, max(0.0, clone.restant())))
+            if g == FIN_GESTES:
+                fini = True
+                continue
+            if g is None:
+                continue
+            cid, params = g if isinstance(g, tuple) and len(g) == 2 else (None, None)
+            vu = {"commande_id": cid if isinstance(cid, str) and _ID_COMMANDE.fullmatch(cid) else None,
+                  "effet": None, "statut": None, "arguments": None,
+                  "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            rapport["emulations"].append(vu)
+            code = None
+            e = entrees.get(cid) if vu["commande_id"] else None
+            if em.occupee():
+                code = "emule_commande_en_cours"
+            elif e is None:
+                code = "emule_commande_inconnue"
+            elif e.get("etat") != "observee":
+                code = "emule_commande_non_observee"
+            if e is not None:
+                vu["effet"] = e.get("effet")
+            octets = None
+            if code is None:
+                octets = construire_commande(e, params)
+                if isinstance(octets, str):
+                    code = octets
+            if code is None:
+                vu["arguments"] = {k: params[k] for k in EMULE_PARAMS if k in params}
+                code = em.poser(vu, cid, octets)
+            if code is not None:
+                vu["statut"] = code
+                audit("devicelab_refus", ident, code)
+        # FIN : une fenêtre ouverte va à son terme (bornée par la vie du clone) ; une commande jamais consommée
+        # est « non_livree ».
+        while em.fenetre_fin and clone.restant() > 0:
+            veille.verifier()
+            em.suivre()
+            time.sleep(VEILLE_PAS)
+    finally:
+        em.terminer()
 
 
 def _synthese_emule(dossier: Path, rapport: dict) -> None:

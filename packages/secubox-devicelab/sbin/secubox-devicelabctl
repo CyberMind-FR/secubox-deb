@@ -39,8 +39,12 @@
 #   c2-purger RAISON       SANS identifiant (celui d'un passage tué peut être perdu) : c2_canal vidé, TOUTES les
 #                          autorisations c2-autorise-*.json retirées, réglage c2.json retiré (le puits retombe sur
 #                          « rien », relais inactif) ; idempotent, audité. Début de passage et arrêt de l'unité.
-#   c2-emuler ID COMMANDE  geste d'émulation audité ; COMMANDE = identifiant fermé [a-z0-9_]{1,32} du catalogue ;
-#                          aucun nft, aucun argument libre.
+#   c2-emuler ID COMMANDE SHA256  geste d'émulation : audit D'ABORD, puis autorisation root
+#                          /run/secubox-devicelab-c2/c2-emule-ID.json {passage, commande_id, sha256} (0640
+#                          root:secubox-devicelab, temporaire puis mv -fT) ; le puits n'envoie les octets de la requête
+#                          que si leur sha256 y figure. COMMANDE = [a-z0-9_]{1,32}, SHA256 = 64 hex minuscules ; aucun nft.
+#   c2-emule-retirer ID    autorisation c2-emule-ID.json retirée (commande consommée par le puits) ; idempotent.
+#   (c2-desarmer et c2-purger retirent aussi c2-emule-*.json.)
 # L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
 # NOM = devlab-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_DEVICELAB_ESSAI=<racine>, refusé sous root.
 # Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
@@ -77,7 +81,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -103,6 +107,7 @@ EOT
   [ "$_a.$_b" != 192.168 ] && [ "$_a.$_b" != 169.254 ] || return 1
 }
 commande_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[a-z0-9_]{1,32}'; }
+sha_ok()      { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[0-9a-f]{64}'; }
 # Répertoire des autorisations : créé à root s'il manque ; sinon répertoire RÉEL (jamais un lien) à PROPRIO.
 c2_repertoire() {
   if [ ! -e "$C2AUT" ] && [ ! -L "$C2AUT" ]; then
@@ -300,7 +305,7 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     # Fichiers d'abord (I-N1) : un nft en échec ne laisse jamais l'autorisation root ni c2.json actif derrière lui.
     rm -f "$RUNP/c2.json"
     c2_repertoire "$1"
-    rm -f "$C2AUT/c2-autorise-$1.json"
+    rm -f "$C2AUT/c2-autorise-$1.json" "$C2AUT/c2-emule-$1.json"
     nft flush set inet secubox_devicelab c2_canal || refus "$1" nft_echec
     journal devicelab_c2_desarme "$1" "$2"
     ;;
@@ -310,13 +315,24 @@ print(json.dumps(o, sort_keys=True))' "$c" "$q"
     # que le répertoire root des autorisations.
     rm -f "$RUNP/c2.json"
     c2_repertoire -
-    rm -f "$C2AUT"/c2-autorise-*.json
+    rm -f "$C2AUT"/c2-autorise-*.json "$C2AUT"/c2-emule-*.json
     nft flush set inet secubox_devicelab c2_canal || refus - nft_echec
     journal devicelab_c2_desarme - "$1"
     ;;
   c2-emuler)
-    [ $# -eq 2 ] && id_ok "$1" && commande_ok "$2" || usage
-    journal devicelab_c2_emule "$1" "$2"
+    [ $# -eq 3 ] && id_ok "$1" && commande_ok "$2" && sha_ok "$3" || usage
+    c2_repertoire "$1"
+    journal devicelab_c2_emule "$1" "$2"  # l'audit d'abord : sans lui, aucune autorisation
+    umask 027
+    t=$(mktemp "$C2AUT/.c2-emule-$1.XXXXXX")
+    printf '{"passage":"%s","commande_id":"%s","sha256":"%s"}\n' "$1" "$2" "$3" > "$t"
+    chmod 0640 "$t"; chgrp "$GROUPE" "$t"
+    mv -fT "$t" "$C2AUT/c2-emule-$1.json"
+    ;;
+  c2-emule-retirer)
+    [ $# -eq 1 ] && id_ok "$1" || usage
+    c2_repertoire "$1"
+    rm -f "$C2AUT/c2-emule-$1.json"
     ;;
   audit)
     [ $# -eq 3 ] || usage

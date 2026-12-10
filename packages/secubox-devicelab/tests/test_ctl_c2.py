@@ -201,12 +201,57 @@ def test_ctl_desarmer_vide_jeu_et_audite(tmp_path):
         [("devicelab_c2_desarme", ID, "fin_de_passage")]
 
 
-def test_ctl_emuler_audite_sans_nft(tmp_path):
-    p, audit, appels, _ = _ctl(tmp_path, "c2-emuler", ID, "attaque_udp_flood")
+SHA = "ab" * 32
+
+
+def _emule(r):
+    return r / "run/secubox-devicelab-c2" / f"c2-emule-{ID}.json"
+
+
+def test_ctl_emuler_audite_puis_autorise_sans_nft(tmp_path):
+    p, audit, appels, r = _ctl(tmp_path, "c2-emuler", ID, "attaque_udp_flood", SHA)
     assert p.returncode == 0, p.stderr
     assert appels == []
     assert [(x["event"], x["passage"], x["raison"]) for x in audit] == \
         [("devicelab_c2_emule", ID, "attaque_udp_flood")]
+    a = _emule(r)
+    assert json.loads(a.read_text()) == {"passage": ID, "commande_id": "attaque_udp_flood", "sha256": SHA}
+    assert a.stat().st_mode & 0o777 == 0o640
+    assert not list(a.parent.glob(".c2-emule-*"))  # temporaire renommé
+
+
+def test_ctl_emuler_remplace_lien_sans_le_suivre(tmp_path):
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
+    cible = tmp_path / "victime.txt"
+    cible.write_text("intact")
+    _emule(r).symlink_to(cible)
+    p, _, _, _ = _ctl(tmp_path, "c2-emuler", ID, "udp", SHA)
+    assert p.returncode == 0, p.stderr
+    assert cible.read_text() == "intact" and not _emule(r).is_symlink()
+
+
+def test_ctl_emuler_audit_impossible_rien_autorise(tmp_path):
+    r = tmp_path / "essai"
+    (r / "var/log/secubox/audit.log").mkdir(parents=True)  # journal en échec (répertoire à la place du fichier)
+    (r / "bin").mkdir(parents=True)
+    p = subprocess.run([str(CTL), "c2-emuler", ID, "udp", SHA], capture_output=True, text=True,
+                       env={"SECUBOX_DEVICELAB_ESSAI": str(r), "PATH": "/usr/bin:/bin"})
+    assert p.returncode != 0 and not _emule(r).exists()
+
+
+def test_ctl_emule_retirer_desarmer_purger(tmp_path):
+    r = tmp_path / "essai"
+    (r / "run/secubox-devicelab-c2").mkdir(parents=True)
+    for verbe in (["c2-emule-retirer", ID], ["c2-desarmer", ID, "fin"], ["c2-purger", "debut_passage"]):
+        _emule(r).write_text("{}")
+        autre = r / "run/secubox-devicelab-c2" / "c2-emule-20261210120000-ffffffff.json"
+        autre.write_text("{}")
+        p, _, _, _ = _ctl(tmp_path, *verbe)
+        assert p.returncode == 0, p.stderr
+        assert not _emule(r).exists()
+        assert autre.exists() is (verbe[0] != "c2-purger")
+        autre.unlink(missing_ok=True)
 
 
 MAUVAIS = [
@@ -244,13 +289,22 @@ MAUVAIS = [
     ["c2-armer", ID, "100.64.0.1:23"],
     ["c2-armer", ID, "100.127.255.1:23"],
     ["c2-armer", ID, "169.254.1.1:23"],
-    ["c2-emuler", ID + "\n", "x"],
+    ["c2-emuler", ID + "\n", "x", SHA],
     ["c2-emuler", ID],
-    ["c2-emuler", ID, "Attaque"],
-    ["c2-emuler", ID, "x" * 33],
-    ["c2-emuler", ID, "a\nb"],
-    ["c2-emuler", ID, "a b"],
-    ["c2-emuler", ID, "x", "en-trop"],
+    ["c2-emuler", ID, "x"],
+    ["c2-emuler", ID, "Attaque", SHA],
+    ["c2-emuler", ID, "x" * 33, SHA],
+    ["c2-emuler", ID, "a\nb", SHA],
+    ["c2-emuler", ID, "a b", SHA],
+    ["c2-emuler", ID, "x", SHA, "en-trop"],
+    ["c2-emuler", ID, "x", SHA.upper()],
+    ["c2-emuler", ID, "x", SHA[:-1]],
+    ["c2-emuler", ID, "x", SHA + "0"],
+    ["c2-emuler", ID, "x", SHA[:-1] + "\n"],
+    ["c2-emuler", ID, "x", "g" * 64],
+    ["c2-emule-retirer", ID + "\n"],
+    ["c2-emule-retirer", "../x"],
+    ["c2-emule-retirer", ID, "en-trop"],
     ["compteurs", "en-trop"],
 ]
 

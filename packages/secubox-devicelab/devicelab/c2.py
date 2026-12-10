@@ -88,8 +88,11 @@ def _relais_ok(r: object) -> dict:
     return out
 
 
-def ecrire_reglage(run: Path, reponse: str, script: str | None = None, relais: dict | None = None) -> None:
-    """Écrit `<run>/c2.json` (0640, atomique). `script` : chemin relatif d'un scénario sous l'état du puits."""
+def ecrire_reglage(run: Path, reponse: str, script: str | None = None, relais: dict | None = None,
+                   canal_tenu: bool = False) -> None:
+    """Écrit `<run>/c2.json` (0640, atomique). `script` : chemin relatif d'un scénario sous l'état du puits.
+    `canal_tenu` (mode 3, C2 émulé) : le puits tient la connexion du canal (borne de vie du clone) et relève
+    l'injection émulée — seulement avec une autorisation root du passage, jamais avec un relais."""
     if reponse not in REPONSES:
         raise ErreurDevicelab("reponse_invalide")
     reglage: dict = {"reponse": reponse}
@@ -101,6 +104,10 @@ def ecrire_reglage(run: Path, reponse: str, script: str | None = None, relais: d
         raise ErreurDevicelab("script_invalide")
     if relais is not None:
         reglage["relais"] = _relais_ok(relais)
+    if canal_tenu is True:
+        if relais is not None:
+            raise ErreurDevicelab("canal_tenu_avec_relais")
+        reglage["canal_tenu"] = True
     run = Path(run)
     cible = run / FICHIER
     tmp = run / f".{FICHIER}.{os.getpid()}"

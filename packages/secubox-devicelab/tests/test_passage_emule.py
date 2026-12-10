@@ -7,6 +7,7 @@
 de la victime (requête `<Run>/c2-injecter.json`), cible contrainte aux adresses de documentation ou du pont,
 octets_sortis = 0 exigé (sinon passage interrompu, alerte `emule_fuite`)."""
 import base64
+import hashlib
 import json
 import os
 import time
@@ -65,10 +66,13 @@ S = grammaire.id_commande("syn")
 
 
 class _Gestes:
-    """Faux guichet de gestes : rend un geste par appel, puis FIN."""
+    """Faux guichet de gestes : rend un geste par appel, puis FIN. Jalons : « pause » (rien pendant le délai),
+    « consomme » (le puits consomme la requête et pose le témoin, comme emule.go), « rejette » (le puits retire la
+    requête sans témoin), « aut » (une autorisation root du C2 émulé traîne)."""
 
-    def __init__(self, gestes):
+    def __init__(self, gestes, chemins=None, ident=IDENT):
         self.file = list(gestes)
+        self.c, self.ident = chemins, ident
         self.appels = 0
 
     def __call__(self, delai):
@@ -78,6 +82,20 @@ class _Gestes:
         g = self.file.pop(0)
         if g == "pause":
             time.sleep(delai)
+            return None
+        if g in ("consomme", "rejette"):
+            req = self.c.run / passage.FICHIER_INJECTION
+            r = json.loads(req.read_text())
+            req.unlink()
+            if g == "consomme":
+                (self.c.run / passage.FICHIER_ENVOYEE).write_text(json.dumps({
+                    "passage": r["passage"], "commande_id": r["commande_id"],
+                    "sha256": hashlib.sha256(base64.b64decode(r["octets_b64"])).hexdigest()}))
+            return None
+        if g == "aut":
+            a = self.c.racine / "run/secubox-devicelab-c2"
+            a.mkdir(parents=True, exist_ok=True)
+            (a / f"c2-emule-{self.ident}.json").write_text("{}")
             return None
         return g
 
@@ -89,6 +107,14 @@ def env(tmp_path, chemins, faux_ctl, monkeypatch):
     monkeypatch.setattr(passage, "VEILLE_PAS", 0.02)
     monkeypatch.setattr(passage, "OBSERVATION_REDEMARRAGE", 0.1)
     monkeypatch.setattr(passage, "FENETRE_EMULE", 0.3)
+    monkeypatch.setattr(passage, "GRACE_TEMOIN", 0.05)
+    reglages = []
+    vrai_reglage = passage.c2.ecrire_reglage
+
+    def noter_reglage(run, reponse, script=None, relais=None, canal_tenu=False):
+        reglages.append({"reponse": reponse, "relais": relais, "canal_tenu": canal_tenu})
+        vrai_reglage(run, reponse, script, relais, canal_tenu)
+    monkeypatch.setattr(passage.c2, "ecrire_reglage", noter_reglage)
     monkeypatch.setenv("FAUX_COMPTEURS", COMPTEURS_OK)
     monkeypatch.setattr(passage.rejeu_reseau, "rejouer", lambda cible, info, duree, repere: {"etapes": []})
     injections = []
@@ -106,6 +132,7 @@ def env(tmp_path, chemins, faux_ctl, monkeypatch):
     class E:
         c = chemins
         inj = injections
+        regl = reglages
         session = _session(tmp_path / "ok.jsonl")
 
         @staticmethod
@@ -130,7 +157,19 @@ def env(tmp_path, chemins, faux_ctl, monkeypatch):
 
         @staticmethod
         def passer(cat, gestes, **kw):
+            if isinstance(gestes, list):
+                gestes = _Gestes(gestes, chemins)
+            elif isinstance(gestes, _Gestes):
+                gestes.c = chemins
             return passage.passer_emule(MODELE, E.session, IDENT, cat, gestes, chemins=chemins, **kw)
+
+        @staticmethod
+        def aut():
+            return chemins.racine / "run/secubox-devicelab-c2" / f"c2-emule-{IDENT}.json"
+
+        @staticmethod
+        def statuts():
+            return [x["statut"] for x in E.rapport()["emulations"]]
     return E
 
 
@@ -158,13 +197,18 @@ def test_emule_commande_hypothese_refusee(env):
 
 def test_emule_une_commande_par_geste(env):
     cat = env.catalogue([("udp", "attaque", "observee"), ("syn", "attaque", "observee")])
-    gestes = _Gestes([(U, {"cible": "192.0.2.5", "port": 80, "duree": 30}),
-                      (S, {"cible": "192.0.2.6"}),  # pendant la fenêtre : refusé
-                      "pause", "pause", "pause", "pause", "pause",
-                      (S, {"cible": "10.102.0.7"})])  # après la fenêtre : accepté
-    env.passer(cat, gestes)
+    env.passer(cat, [(U, {"cible": "192.0.2.5", "port": 80, "duree": 30}),
+                     "pause", "pause", "pause", "pause",   # > fenêtre, mais rien consommé : la fenêtre n'a pas couru
+                     (S, {"cible": "192.0.2.6"}),          # posée, non consommée : refusée
+                     "consomme",
+                     (S, {"cible": "192.0.2.6"}),          # fenêtre ouverte à la consommation : refusée
+                     "pause", "pause", "pause", "pause", "pause",
+                     (S, {"cible": "10.102.0.7"}),         # après la fenêtre : acceptée
+                     "consomme"])
     emul = [v for v in env.verbes() if v[0] == "c2-emuler"]
-    assert emul == [["c2-emuler", IDENT, U], ["c2-emuler", IDENT, S]]
+    sha0 = hashlib.sha256(b"udp 192.0.2.5 80 30\n").hexdigest()
+    assert emul == [["c2-emuler", IDENT, U, sha0],
+                    ["c2-emuler", IDENT, S, hashlib.sha256(b"syn 10.102.0.7\n").hexdigest()]]
     assert ["devicelab_refus", IDENT, "emule_commande_en_cours"] in env.audits()
     assert len(env.inj) == 2
     i0 = env.inj[0]
@@ -172,19 +216,42 @@ def test_emule_une_commande_par_geste(env):
     assert i0["contenu"]["passage"] == IDENT and i0["contenu"]["commande_id"] == U
     assert base64.b64decode(i0["contenu"]["octets_b64"]) == b"udp 192.0.2.5 80 30\n"
     assert base64.b64decode(env.inj[1]["contenu"]["octets_b64"]) == b"syn 10.102.0.7\n"
-    # requête retirée à la fin du passage, relais désarmé
-    assert not (env.c.run / passage.FICHIER_INJECTION).exists()
+    assert env.statuts() == ["injectee", "emule_commande_en_cours", "emule_commande_en_cours", "injectee"]
+    assert [v for v in env.verbes() if v[0] == "c2-emule-retirer"] == [["c2-emule-retirer", IDENT]] * 2
+    # requête, témoin, autorisation retirés ; relais désarmé ; canal tenu demandé, jamais avec un relais
+    assert not (env.c.run / passage.FICHIER_INJECTION).exists() and not env.aut().exists()
+    assert not (env.c.run / passage.FICHIER_ENVOYEE).exists()
     assert [v for v in env.verbes() if v[0] == "c2-desarmer"][-1] == ["c2-desarmer", IDENT, "fin_passage"]
+    assert {"reponse": "script", "relais": None, "canal_tenu": True} in env.regl
     r = env.rapport()
-    assert [x["statut"] for x in r["emulations"]] == ["injectee", "emule_commande_en_cours", "injectee"]
     assert r["erreur"] is None and r["clone_detruit"] is True
+
+
+def test_emule_non_consommee_non_livree(env):
+    cat = env.catalogue([("udp", "attaque", "observee")])
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "pause"])
+    assert env.statuts() == ["non_livree"]
+    assert not (env.c.run / passage.FICHIER_INJECTION).exists() and not env.aut().exists()
+
+
+def test_emule_retiree_sans_temoin_refusee_puits(env):
+    cat = env.catalogue([("udp", "attaque", "observee")])
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "rejette", "pause", "pause", (U, {"cible": "192.0.2.5"}),
+                     "consomme"])
+    assert env.statuts() == ["refusee_puits", "injectee"]
+
+
+def test_emule_autorisation_root_restante_refuse(env):
+    cat = env.catalogue([("udp", "attaque", "observee")])
+    env.passer(cat, ["aut", (U, {"cible": "192.0.2.5"})])
+    assert env.statuts() == ["emule_commande_en_cours"] and not env.inj
 
 
 def test_emule_audit_en_echec_rien_injecte(env, monkeypatch):
     cat = env.catalogue([("udp", "attaque", "observee")])
     monkeypatch.setenv("FAUX_SUDO_ECHEC", "c2-emuler")
-    env.passer(cat, _Gestes([(U, {"cible": "192.0.2.5"})]))
-    assert not env.inj
+    env.passer(cat, [(U, {"cible": "192.0.2.5"})])
+    assert not env.inj and not env.aut().exists()
     assert ["devicelab_refus", IDENT, "emule_audit"] in env.audits()
 
 
@@ -199,16 +266,19 @@ def test_cible_autorisee(arg, ok):
 
 
 def test_emule_cible_publique_refusee(env):
-    cat = env.catalogue([("udp", "attaque", "observee"), ("flood 1.2.3.4", "attaque", "observee")])
+    appris = ["flood 1.2.3.4", "flood evil.example", "flood 134744072", "flood 0x08080808", "x8.8.8.8 y",
+              "flood 2001:db8::1"]
+    cat = env.catalogue([("udp", "attaque", "observee"), *[(a, "attaque", "observee") for a in appris]])
     gestes = _Gestes([(U, {"cible": "8.8.8.8"}),
                       (U, {"cible": "192.0.2.5", "texte": "x"}),       # paramètre hors de l'ensemble fermé
                       (U, {"cible": "192.0.2.5", "port": 0}),
                       (U, {"cible": "192.0.2.5", "duree": 61}),
                       (U, {"cible": "192.0.2.5", "port": True}),
-                      (grammaire.id_commande("flood 1.2.3.4"), {}),        # adresse publique DANS la commande
+                      *[(grammaire.id_commande(a), {}) for a in appris],  # cible réelle DANS la commande apprise
                       (U, {"cible": "192.0.2.5"})])                     # seule acceptée
     env.passer(cat, gestes)
-    assert [v for v in env.verbes() if v[0] == "c2-emuler"] == [["c2-emuler", IDENT, U]]
+    assert [v[:3] for v in env.verbes() if v[0] == "c2-emuler"] == [["c2-emuler", IDENT, U]]
+    assert env.statuts().count("emule_cible_refusee") == 1 + len(appris)
     assert len(env.inj) == 1
     assert base64.b64decode(env.inj[0]["contenu"]["octets_b64"]) == b"udp 192.0.2.5\n"
     refus = [a for a in env.audits() if a[0] == "devicelab_refus"]
@@ -221,9 +291,9 @@ def test_emule_interrompt_si_octets_sortis_non_nul(env, monkeypatch):
     monkeypatch.setenv("FAUX_COMPTEURS", json.dumps({"devlab_forward_sortant": {"octets": 7},
                                                      "devlab_hors_pont": {"octets": 0},
                                                      "devlab_tor_c2": {"octets": 0}}))
-    gestes = _Gestes([(U, {"cible": "192.0.2.5"}), (U, {"cible": "192.0.2.5"})])
-    env.passer(cat, gestes)
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "pause", "consomme", (U, {"cible": "192.0.2.5"})])
     assert ["devicelab_alerte", IDENT, "emule_fuite"] in env.audits()
+    assert env.statuts() == ["injectee"]  # alerte dès la fenêtre ouverte : le second geste n'arrive jamais
     assert len(env.inj) == 1  # plus aucune commande après l'alerte
     r = env.rapport()
     assert r["erreur"] == "emule_fuite" and r["alarme"] == "emule_fuite" and r["clone_detruit"] is True
@@ -237,7 +307,7 @@ def test_emule_interrompt_si_octets_sortis_non_nul(env, monkeypatch):
 def test_emule_compteurs_illisibles_interrompt(env, monkeypatch):
     cat = env.catalogue([("udp", "attaque", "observee")])
     monkeypatch.setenv("FAUX_COMPTEURS", "")
-    env.passer(cat, _Gestes([(U, {"cible": "192.0.2.5"})]))
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "consomme"])
     r = env.rapport()
     assert r["erreur"] == "emule_compteurs_illisibles"
     assert ["devicelab_alerte", IDENT, "emule_compteurs_illisibles"] in env.audits()
@@ -253,7 +323,37 @@ def test_emule_purge_requete_perimee_au_debut(env):
 
 def test_emule_rapport_sans_texte_attaquant(env):
     cat = env.catalogue([("udp", "attaque", "observee")])
-    env.passer(cat, _Gestes([(U, {"cible": "192.0.2.5"})]))
+    env.passer(cat, [(U, {"cible": "192.0.2.5"}), "consomme"])
     r = env.rapport()
     assert r["emulations"][0] == {"commande_id": U, "effet": "attaque", "statut": "injectee",
                                   "arguments": {"cible": "192.0.2.5"}, "t": r["emulations"][0]["t"]}
+
+
+def test_emule_entier_ip_autorisee_acceptee(env):
+    cmd = "flood 3221225985"  # = 192.0.2.1 : entier dans une plage de documentation
+    cat = env.catalogue([(cmd, "attaque", "observee")])
+    env.passer(cat, [(grammaire.id_commande(cmd), {}), "consomme"])
+    assert env.statuts() == ["injectee"]
+
+
+def test_emule_fuite_a_la_fin_de_la_fenetre(env, monkeypatch):
+    """Compteurs sains au début de la fenêtre, fuite à sa fin : relevée à la fin, passage interrompu."""
+    cat = env.catalogue([("udp", "attaque", "observee")])
+    vrai = passage.c2.mesurer_octets
+    t0 = []
+
+    def mesurer(ctl=None, octets_puits=None):
+        m = vrai(passage.ctl)
+        if t0 and time.monotonic() - t0[0] >= passage.FENETRE_EMULE * 0.8:
+            m.update(octets_sortis=5, fuite=True)
+        return m
+
+    class G(_Gestes):
+        def __call__(self, delai):
+            if self.file and self.file[0] == "consomme":
+                t0.append(time.monotonic())
+            return super().__call__(delai)
+    monkeypatch.setattr(passage.c2, "mesurer_octets", mesurer)
+    env.passer(cat, G([(U, {"cible": "192.0.2.5"}), "consomme"]))
+    r = env.rapport()
+    assert r["erreur"] == "emule_fuite" and ["devicelab_alerte", IDENT, "emule_fuite"] in env.audits()
