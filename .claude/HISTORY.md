@@ -9,6 +9,20 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — SBX DeviceLab lot 2 : chaînage C2, rejeu scénarisé, émulation, front multi-service (ref #4650)
+
+- 13 tâches en développement piloté par sous-agents, chacune relue puis corrigée ; relecture finale de la branche propre.
+- sas-banc 0.17.0 (puits Go) : canal C2 `-canal-c2 19998`, mode `script` (rejeu de `connexions[k]`), `origine` sur chaque segment ⬇️,
+  relais Tor seul et conditionné à une autorisation root `mode: relais`, injection émulée gardée par sha256 + témoin.
+- devicelab 0.5.0 : set nft `c2_canal`, compteurs nommés, quota Tor 2 Mio, boucle locale réduite à 127.0.0.1:9059,
+  verbes ctl `c2-armer ID DEST relais|canal`, `c2-desarmer`, `c2-purger`, `c2-emuler`, `scenario-retirer` ; modules
+  `c2`, `scenario`, `grammaire`, `autorise`, `geste` ; purge à chaque passage + ExecStopPost ; routes `/c2`, bouton 4 états ;
+  front multi-service inerte (liste blanche 554/7547, garde « même boîte »). sas-telnet 0.9.3 : map `ports_devlab` vide, additive.
+- Tests : devicelab pytest 688, sas-telnet 58, `go test -race` OK, shellcheck/visudo/`nft -c` OK.
+- DÉPLOIEMENT : partiel gk6 (sas-banc 0.16.0 + devicelab 0.2.0, état de la tâche 9) ; 0.17.0/0.5.0 NON FAIT. Le relais Tor 9059 reste inactif par défaut.
+- Limites : rejeu de l'émulation au redémarrage du puits, témoin falsifiable par l'API, `c2-emule-retirer` non audité,
+  strace après redémarrage, pas de profil AppArmor du passage, seuil d'écart 10 % à calibrer sur gk6.
+
 ## 2026-12-10 — « Requêtes reçues » par site sur 24 h : « Le mur » ne reste plus vide (ref #4651)
 
 - Constat (10/12) : panneau « Le mur, en 24 h → Requêtes reçues » toujours « — » sur gk2 **et** gk1. Cause racine **prouvée**
