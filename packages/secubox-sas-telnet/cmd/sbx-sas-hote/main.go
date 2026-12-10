@@ -3,7 +3,7 @@
 // Source-Disclosed License — All rights reserved except as expressly granted.
 // See LICENCE-CMSD-1.0.md for terms.
 
-// sbx-sas-hote — côté hôte du sas telnet (#4396). Utilisateur secubox-sas-telnet, seule capacité CAP_NET_ADMIN
+// (pour nft). Ne lance jamais rien d'autre que nft ; ne bannit jamais lui-même (plan relu par root, #4643).
 // (pour nft). Ne lance jamais rien d'autre que nft.
 //
 // BATTEMENT. Toutes les 20 s : si la redirection du WAN est demandée (mode ≠ arret ET redirection_wan = true),
@@ -32,6 +32,7 @@ import (
 
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/analyse"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/conf"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/finban"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/nftsas"
 )
 
@@ -266,11 +267,12 @@ func ecrireJSON(chemin string, v any) {
 	_ = os.Remove(f.Name())
 }
 
-// analyser : rapport des captures + fins de session à transmettre à authwatch.
+// analyser : rapport des captures + ban de fin de session (#4643).
 //
-// FIN DE SESSION (relecture I5). Une ligne n'est écrite que pour une session TERMINÉE dont l'adresse a été vue
+// FIN DE SESSION (relecture I5). Un ban n'est demandé que pour une session TERMINÉE dont l'adresse a été vue
 // par le NOYAU dans la redirection (ensemble vus4) : l'adresse écrite par le conteneur n'est jamais crue seule.
-// La ligne ne porte que des champs de l'hôte : horodatage, adresse validée, motif fixe.
+// Observation : la source entre dans le plan hote/bans-fin.json ; sbx-sas-bannir-fin (root, déclenché par le
+// chemin) revalide, bannit 7 j par wafctl et écrit `sas_ban`. Banzaï : aucun ban, ligne `sas_ban_omis` écrite ici.
 var lecteur analyse.Lecteur
 
 func lireSansLien(chemin string) ([]byte, error) {
@@ -316,8 +318,8 @@ type Resume struct {
 	Indicateurs int            `json:"indicateurs_proposes"`
 }
 
-func analyser(ctx context.Context, captures, dossier, fins string) {
-	// Banzaï : pas de ban de fin de session, le même robot doit pouvoir revenir (décision du 06/12).
+func analyser(ctx context.Context, captures, dossier, audit string) {
+	// Banzaï : pas de ban de fin de session, le même robot doit pouvoir revenir (décision du 06/12) ; audité (#4643).
 	cc, _, _ := conf.Lire("/etc/secubox/sas-telnet.toml")
 	banzai := cc.Mode == conf.ModeBanzai
 	ss := lecteur.Dossier(captures)
@@ -378,29 +380,47 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 			}
 		}
 	}
-	f, err := os.OpenFile(fins, os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
-	if err != nil {
-		return
+	// Plan des bans demandés (#4643), lu par sbx-sas-bannir-fin (root) qui revalide et pose le ban.
+	cheminPlan := filepath.Join(dossier, finban.NomPlan)
+	var plan []finban.Entree
+	if b, err := lireSansLien(cheminPlan); err == nil {
+		_ = json.Unmarshal(b, &plan)
 	}
-	defer f.Close()
+	lus := len(plan)
+	plan = finban.Elaguer(plan, time.Now())
+	// Écrit seulement s'il change : chaque écriture déclenche l'unité root (PathChanged).
+	change := len(plan) != lus
 	for _, s := range ss {
 		a, err := netip.ParseAddr(s.Src)
-		if err != nil || !s.Terminee || notees[s.ID] || !a.Is4() || !a.IsGlobalUnicast() || a.IsPrivate() {
+		if err != nil || !s.Terminee || notees[s.ID] || !finban.SessionValide(s.ID) {
 			continue
 		}
 		vu := false
 		for _, p := range vus {
 			vu = vu || p.Contains(a)
 		}
-		if !vu || estBanni(a) {
-			continue // déjà banni ailleurs : pas de nouveau ban (#4428)
+		if !vu || !finban.Bannissable(a) {
+			continue // jamais le LAN, le maillage, le loopback (#4643) ; adresse non vue par le noyau : jamais crue
 		}
-		if banzai {
-			notees[s.ID] = true // notée sans ban : un retour en observation ne la bannit pas après coup
+		if estBanni(a) {
+			notees[s.ID] = true // déjà banni ailleurs : pas de nouveau ban ni de ligne (#4428)
 			continue
 		}
-		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
+		if banzai {
+			// Notée sans ban : un retour en observation ne la bannit pas après coup. L'absence de ban est auditée.
+			if auditer(audit, finban.Ligne(time.Now(), "sas_ban_omis", a.String(), []string{s.ID}, "omis", "banzai")) {
+				notees[s.ID] = true
+			}
+			continue
+		}
+		var ok bool
+		if plan, ok = finban.Ajouter(plan, a, s.ID, time.Now()); ok {
+			change = true
+		}
 		notees[s.ID] = true
+	}
+	if change {
+		ecrireJSON(cheminPlan, plan)
 	}
 	// Ne garder que les sessions encore présentes : la liste reste bornée par le dossier lui-même.
 	var l []string
@@ -412,6 +432,21 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 	ecrireJSON(cheminNotees, l)
 }
 
+// auditer : une ligne dans audit.log (ACL d'écriture du compte, fichier jamais créé ni suivi s'il est un lien).
+func auditer(chemin string, ligne []byte) bool {
+	f, err := os.OpenFile(chemin, os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		signalerEcriture(chemin, err)
+		return false
+	}
+	defer f.Close()
+	if _, err := f.Write(ligne); err != nil {
+		signalerEcriture(chemin, err)
+		return false
+	}
+	return true
+}
+
 func main() {
 	cheminConf := flag.String("conf", "/etc/secubox/sas-telnet.toml", "configuration")
 	cible := flag.String("cible", "10.231.23.2:2323", "écoute du sas")
@@ -421,7 +456,7 @@ func main() {
 	unefois := flag.Bool("une-fois", false, "un seul battement")
 	captures := flag.String("captures", "/var/lib/secubox-sas-telnet/capture/sessions", "captures du conteneur")
 	dossier := flag.String("dossier", "/var/lib/secubox-sas-telnet/hote", "rapports de l'hôte")
-	fins := flag.String("fins", "/var/log/secubox/sas-telnet/fins.log", "fins de session pour authwatch")
+	audit := flag.String("audit", "/var/log/secubox/audit.log", "journal d'audit (sas_ban_omis en banzaï, #4643)")
 	verifier := flag.String("verifier", "", "vérifie un fichier de configuration et sort (0 = valide)")
 	valeurs := flag.Bool("valeurs-lxc", false, "imprime les valeurs VALIDÉES pour le modèle LXC et nft, et sort")
 	flag.Parse()
@@ -465,7 +500,7 @@ func main() {
 	for {
 		e := battement(ctx, *cheminConf, *cible, *cibleSSH)
 		ecrireEtat(*etat, e)
-		analyser(ctx, *captures, *dossier, *fins)
+		analyser(ctx, *captures, *dossier, *audit)
 		if r := fmt.Sprintf("%v/%v/%v/%v/%s", e.RedirectionActive, e.SondeOK, e.SSHActive, e.SondeSSHOK, e.Erreur); r != prec {
 			log.Printf("sbx-sas-hote: mode=%s redirection demandée=%v active=%v sonde=%v ssh demandé=%v actif=%v sonde=%v bannis=%d %s",
 				e.Mode, e.RedirectionDemandee, e.RedirectionActive, e.SondeOK, e.SSHDemandee, e.SSHActive, e.SondeSSHOK, e.Bannis, e.Erreur)

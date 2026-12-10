@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Ban de fin de session (#4643) : sbx-sas-hote réécrit son plan seulement quand il change ; root l'applique.
+[Unit]
+Description=SecuBox sas telnet — ban de fin de session (plan de l'hôte)
+
+[Path]
+PathChanged=/var/lib/secubox-sas-telnet/hote/bans-fin.json
+MakeDirectory=no
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target
