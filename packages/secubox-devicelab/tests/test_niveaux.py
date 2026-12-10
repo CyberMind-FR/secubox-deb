@@ -126,3 +126,12 @@ def test_technique_persistance_selon_chemin():
 def test_c2_contacte_sans_charge_est_L1_informatif():
     ev = niveaux.classer({"c2_groupes": [{"proto": "tcp", "port": 4444}]})
     assert [(e["niveau"], e["phase"]) for e in ev] == [("L1", "c2_contacte")]
+
+
+def test_ordre_attaque_liste_non_vide_L4_et_L0_seulement_si_zero_lu():
+    ordre = [{"segment": {"echange": "c2/1-198.51.100.10_4444.echange.json", "index": 1}, "ts": 1.0,
+              "comportement": "attaque", "preuves": {}}]
+    assert _niv(niveaux.classer({"ordre_attaque": ordre, "octets_sortis": 0})) == {"L4", "L0"}
+    assert _niv(niveaux.classer({"ordre_attaque": ordre})) == {"L4"}  # compteur non lu : pas de L0
+    assert niveaux.classer({"ordre_attaque": [], "octets_sortis": 0}) == []
+    assert niveaux.classer({"ordre_attaque": None, "octets_sortis": 0}) == []

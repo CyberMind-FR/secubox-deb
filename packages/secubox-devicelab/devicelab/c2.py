@@ -123,3 +123,190 @@ def mesurer_octets(ctl=_ctl, octets_puits: int | None = None) -> dict:
     if tor is not None and octets_puits is not None:
         ecart = abs(octets_puits - tor) > ECART_MAX * max(octets_puits, tor)
     return {"octets_sortis": sortis, "octets_tor_c2": tor, "ecart": ecart, "fuite": sortis is not None and sortis > 0}
+
+
+# --- Corrélation `ordre_attaque` (tâche 6) ---------------------------------------------------------------------------
+# Horloges : strace -ttt (strace-hote.txt, ctl `tracer` sur l'HÔTE) = CLOCK_REALTIME de l'hôte, secondes epoch ;
+# echange.json : `debut` = time.Now() de l'hôte (puits, RFC 3339 UTC) + `t_ms` (écoulé monotone depuis debut) ;
+# flux.jsonl : `t` = time.Now() de l'hôte (RFC 3339 UTC) à la FIN du flux. Même horloge murale (le LXC partage le
+# noyau de l'hôte) : tout est ramené en secondes epoch. Contrôle : un `debut` hors de [trace - 1 h, trace + 1 h] veut
+# dire deux horloges (ou deux passages) différentes : None, jamais deviné.
+# Ordre : `noter("envoye")` est appelé APRÈS l'écriture vers la victime ; un effet peut donc précéder l'horodatage du
+# segment de quelques ms : tolérance TOLERANCE_ORDRE (0,25 s), pas plus.
+COMPORTEMENTS = ("balayage", "propagation", "attaque", "telechargement")
+TOLERANCE_ORDRE = 0.25
+ALIGNEMENT_MAX = 3600.0
+PORTS_PROPAGATION = (22, 23, 2323)
+PROTOS_TELECHARGEMENT = ("http", "https", "ftp", "tftp")  # proto L7 posé par le puits (relais.go, ftp.go, tftp.go)
+_T_HOTE = re.compile(r"^\s*(\d+)\s+(\d{1,12}\.\d{6})\s+(.*)$")
+_APPEL = re.compile(r"^([a-z_0-9]+)\((.*)$")
+_REPRIS = re.compile(r"^<\.\.\. ([a-z_0-9]+) resumed>(.*)$")
+_INACHEVE = "<unfinished ...>"
+_RESULTAT = re.compile(r"\)\s*=\s*(-?\d+)")
+_INET4 = re.compile(r'sin_port=htons\((\d+)\).*?inet_addr\("([0-9.]+)"\)')  # = sas_banc.traces._CONNECT4
+_FORKS = {"fork", "vfork", "clone", "clone3"}
+_NOM_ECHANGE = re.compile(r"(?:^|/)\d+-([0-9.]+)_(\d+)\.echange\.json$")
+
+
+def _ts_iso(v: object) -> float | None:
+    if not isinstance(v, str) or not v:
+        return None
+    from datetime import datetime
+    s = v.strip().replace("Z", "+00:00")
+    m = re.fullmatch(r"(.*T\d\d:\d\d:\d\d)(\.\d+)?([+-]\d\d:\d\d)", s)
+    if not m:
+        return None
+    try:  # Go RFC3339Nano : jusqu'à 9 décimales, Python n'en lit que 6
+        base = datetime.fromisoformat(m.group(1) + m.group(3)).timestamp()
+    except ValueError:
+        return None
+    return base + (float("0" + m.group(2)) if m.group(2) else 0.0)
+
+
+def _lire_strace(texte: str) -> tuple[list[dict], dict[int, int]] | None:
+    """Appels horodatés (n° de ligne 1-based, pid, ts, appel, reste) et arbre parent ; None si aucune ligne -ttt."""
+    appels: list[dict] = []
+    parent: dict[int, int] = {}
+    attente: dict[int, tuple[int, float, str]] = {}
+    for n, brute in enumerate(texte.splitlines(), 1):
+        m = _T_HOTE.match(brute)
+        if not m:
+            continue
+        pid, ts, corps = int(m.group(1)), float(m.group(2)), m.group(3).rstrip()
+        r = _REPRIS.match(corps)
+        if r:
+            if pid not in attente:
+                continue
+            n0, ts0, debut = attente.pop(pid)
+            corps = debut + r.group(2)
+            n, ts = n0, ts0  # l'appel date de son entrée
+        elif corps.endswith(_INACHEVE):
+            attente[pid] = (n, ts, corps[:-len(_INACHEVE)].rstrip())
+            continue
+        a = _APPEL.match(corps)
+        if not a:
+            continue
+        appel, reste = a.group(1), a.group(2)
+        res = _RESULTAT.search(reste)
+        rv = int(res.group(1)) if res else None
+        if appel in _FORKS and rv is not None and rv > 0:
+            parent[rv] = pid
+        appels.append({"ligne": n, "pid": pid, "ts": ts, "appel": appel, "reste": reste})
+    return (appels, parent) if appels else None
+
+
+def _descend(pid: int, ancetre: int, parent: dict[int, int]) -> bool:
+    vus = set()
+    while pid not in vus:
+        if pid == ancetre:
+            return True
+        vus.add(pid)
+        if pid not in parent:
+            return False
+        pid = parent[pid]
+    return False
+
+
+def _cible(a: dict) -> tuple[str, int] | None:
+    if a["appel"] not in ("connect", "sendto"):
+        return None
+    m = _INET4.search(a["reste"])
+    return (m.group(2), int(m.group(1))) if m else None
+
+
+def _classer(effets: list[dict], seuil_balayage: int) -> str:
+    par_port: dict[int, set] = {}
+    for e in effets:
+        par_port.setdefault(e["port"], set()).add(e["dest"])
+    if any(len(d) >= seuil_balayage for d in par_port.values()):
+        return "balayage"
+    if any(str(e["flux"].get("proto")) in PROTOS_TELECHARGEMENT for e in effets):
+        return "telechargement"
+    if any(e["port"] in PORTS_PROPAGATION and (e["flux"].get("octets") or 0) > 0 for e in effets):
+        return "propagation"  # session ouverte sur 22/23 ET octets envoyés (tentative d'authentification)
+    return "attaque"
+
+
+def ordre_attaque(echanges: list | None, strace: str | None, flux: list | None, fenetre: float = 60,
+                  seuil_balayage: int = 8) -> list | None:
+    """Ordres d'attaque prouvés : segment ⬇️ du canal C2 → connect/sendto d'un pid descendant du porteur de la socket C2
+    (ou lui-même), dans `fenetre` s, vers une destination ou un port jamais vus dans le flux avant le segment → ligne
+    flux.jsonl correspondante (même dest, port). Un élément par segment ayant au moins un effet prouvé.
+    None (jamais [] ni deviné) : strace absent ou sans horodatage, flux illisible, horloges non alignées, ou socket C2
+    introuvable dans la trace alors que des segments ⬇️ existent."""
+    if not isinstance(strace, str) or not isinstance(flux, list):
+        return None
+    lu = _lire_strace(strace)
+    if lu is None:
+        return None
+    appels, parent = lu
+    t_min, t_max = min(a["ts"] for a in appels), max(a["ts"] for a in appels)
+    lignes_flux = []
+    for i, f in enumerate(flux):
+        if isinstance(f, dict):
+            t = _ts_iso(f.get("t"))
+            port = f.get("port")
+            if t is not None and isinstance(f.get("dest"), str) and isinstance(port, int) and not isinstance(port, bool):
+                lignes_flux.append((i, t, f))
+    out: list[dict] = []
+    porteur_vu = False
+    a_segments = False
+    for ech in echanges if isinstance(echanges, list) else []:
+        if not isinstance(ech, dict):
+            continue
+        fichier = str(ech.get("fichier") or "")
+        debut = _ts_iso(ech.get("debut"))
+        segs = ech.get("segments") if isinstance(ech.get("segments"), list) else []
+        descendants = [(k, s) for k, s in enumerate(segs) if isinstance(s, dict) and s.get("sens") == "envoye"
+                       and isinstance(s.get("t_ms"), int) and not isinstance(s.get("t_ms"), bool)]
+        if not descendants:
+            continue
+        a_segments = True
+        if debut is None or not t_min - ALIGNEMENT_MAX <= debut <= t_max + ALIGNEMENT_MAX:
+            return None
+        # destination d'origine du canal : ligne flux qui cite cet échange, sinon le nom du fichier
+        c2dest = next(((f["dest"], f["port"]) for _, _, f in lignes_flux if fichier and f.get("echange") == fichier),
+                      None)
+        if c2dest is None:
+            m = _NOM_ECHANGE.search(fichier)
+            c2dest = (m.group(1), int(m.group(2))) if m else None
+        if c2dest is None:
+            continue
+        for j, (k, seg) in enumerate(descendants):
+            ts_seg = debut + seg["t_ms"] / 1000.0
+            # un effet appartient au DERNIER segment ⬇️ qui le précède, jamais à deux
+            fin = ts_seg + fenetre
+            if j + 1 < len(descendants):
+                fin = min(fin, debut + descendants[j + 1][1]["t_ms"] / 1000.0 - TOLERANCE_ORDRE)
+            porteurs = [a for a in appels if a["appel"] == "connect" and _cible(a) == c2dest
+                        and a["ts"] <= ts_seg]
+            if not porteurs:
+                continue
+            porteur_vu = True
+            porteur = porteurs[-1]
+            vus_d = {f["dest"] for _, t, f in lignes_flux if t < ts_seg}
+            vus_p = {f["port"] for _, t, f in lignes_flux if t < ts_seg}
+            effets, utilises = [], set()
+            for a in appels:
+                cible = _cible(a)
+                if cible is None or cible == c2dest or not ts_seg - TOLERANCE_ORDRE <= a["ts"] <= fin:
+                    continue
+                if not _descend(a["pid"], porteur["pid"], parent):
+                    continue
+                if cible[0] in vus_d and cible[1] in vus_p:
+                    continue
+                trouve = next(((i, f) for i, t, f in lignes_flux if (f["dest"], f["port"]) == cible
+                               and a["ts"] - TOLERANCE_ORDRE <= t <= a["ts"] + fenetre), None)
+                if trouve is None:
+                    continue
+                effets.append({"ligne": a["ligne"], "dest": cible[0], "port": cible[1], "flux": trouve[1],
+                               "i_flux": trouve[0]})
+                utilises.add(trouve[0])
+            if effets:
+                out.append({"segment": {"echange": fichier, "index": k, "t_ms": seg["t_ms"]}, "ts": ts_seg,
+                            "comportement": _classer(effets, seuil_balayage),
+                            "preuves": {"pid_c2": porteur["pid"], "ligne_c2": porteur["ligne"],
+                                        "strace": [e["ligne"] for e in effets], "flux": sorted(utilises)}})
+    if a_segments and not porteur_vu:
+        return None
+    return out

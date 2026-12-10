@@ -5,9 +5,9 @@
 
 """Niveaux d'alerte L0–L4 d'un passage DeviceLab (ref #4637), tirés des seules données du rapport.
 
-L4 persistance PROUVÉE / C2 actif ; L3 charge exécutée / identifiants par défaut acceptés ;
+L4 persistance PROUVÉE / C2 actif / ordre d'attaque prouvé (c2.ordre_attaque, liste non vide) ; L3 charge exécutée / identifiants par défaut acceptés ;
 L2 fichier caché, effacement, tentative latérale ; L1 découverte, téléchargement ;
-L0 attaque jouée et captée par le puits (0 octet sorti, prouvé).
+L0 attaque jouée ou ordonnée et captée par le puits (0 octet sorti, prouvé).
 Règles de prudence : seul `persistance_prouvee` monte à L4 ; `survit` seul reste à L1 ; un relevé `non_evaluable`
 ne produit rien ; aucun effet n'est affirmé sans trace (L0 exige `octets_sortis == 0` explicite)."""
 from __future__ import annotations
@@ -91,8 +91,10 @@ def classer(rapport: dict) -> list[dict]:
         ev.append(_ev("L4", None, "c2", "C2 actif contacté par une charge exécutée : " + ", ".join(ports[:4])))
     if c2 and not executees:
         ev.append(_ev("L1", None, "c2_contacte", f"C2 contacté sans charge exécutée : {len(c2)} groupe(s)"))
-    if r.get("ordre_attaque") is True:
-        ev.append(_ev("L4", None, "c2", "ordre d'attaque reçu"))
+    ordres = _liste(r, "ordre_attaque")  # liste prouvée (c2.ordre_attaque) ; None / [] / autre : rien
+    if ordres:
+        genres = sorted({str(o.get("comportement") or "?") for o in ordres})
+        ev.append(_ev("L4", None, "c2", f"ordre d'attaque reçu : {len(ordres)} ordre(s), " + ", ".join(genres)))
     for s in executees:
         if s.get("genre") == "charge":
             ev.append(_ev("L3", None, "execution", f"charge exécutée : {s.get('chemin') or '?'}"))
@@ -128,6 +130,9 @@ def classer(rapport: dict) -> list[dict]:
     if jouees and r.get("octets_sortis") == 0 and not isinstance(r.get("octets_sortis"), bool):
         ev.append(_ev("L0", None, "puits", f"{len(jouees)} étape(s) jouée(s), {int(r.get('contacts_total') or 0)} "
                                            "contact(s) captés par le puits, 0 octet sorti"))
+    if ordres and r.get("octets_sortis") == 0 and not isinstance(r.get("octets_sortis"), bool):
+        ev.append(_ev("L0", None, "puits", f"{len(ordres)} ordre(s) d'attaque exécuté(s), captés par le puits, "
+                                           "0 octet sorti"))
     return ev
 
 
