@@ -406,3 +406,16 @@ def test_ctl_detruire_passe_par_l_outil(tmp_path):
     assert ev[-1]["event"] == "devicelab_destruction"
     actif = "\n".join(x for x in CTL.read_text().splitlines() if not x.lstrip().startswith("#"))
     assert "secubox-devicelab-detruire" in actif and "from sas_banc import detruire" not in actif
+
+
+def test_commun_conf_console_pour_init_busybox():
+    """0.1.3 : le micrologiciel (init BusyBox) exige /dev/console et /dev/pts ; console allouée par LXC (bind-mount,
+    jamais mknod dans la victime non privilégiée), devpts actif. L'isolement ne change pas (idmap, réseau, caps)."""
+    c = (PKG / "lxc" / "commun.conf").read_text()
+    actif = [x.strip() for x in c.splitlines() if x.strip() and not x.lstrip().startswith("#")]
+    assert "lxc.console.path = none" not in actif  # une console est allouée
+    assert "lxc.autodev = 1" in actif
+    pty = [x for x in actif if x.startswith("lxc.pty.max")]
+    assert pty and int(pty[0].split("=")[1]) >= 1  # devpts : /dev/pts et le pty de la console
+    # Aucune capacité rendue, pas de privilège : la console ne rouvre pas la victime.
+    assert "lxc.cap.keep = none" in actif and "lxc.idmap = u 0 1327000 2000" in actif

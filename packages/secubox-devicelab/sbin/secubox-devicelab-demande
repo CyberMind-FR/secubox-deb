@@ -56,7 +56,10 @@ AUDIT = R + "/var/log/secubox/audit.log"
 
 
 class Refus(Exception):
-    pass
+    def __init__(self, raison: str, acteur: str = "-"):
+        super().__init__(raison)
+        self.raison = raison
+        self.acteur = acteur  # « - » tant que l'acteur n'est pas validé : jamais d'acteur non vérifié dans l'audit
 
 
 def journal(evenement: str, **champs) -> None:
@@ -117,19 +120,23 @@ def valider() -> tuple[dict, str]:
         raise Refus("demande_illisible")
     if not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"]):
         raise Refus("acteur_invalide")
+    acteur = d["acteur"]  # validé : désormais nommé dans tout refus
     if not isinstance(d["modele"], str) or not MODELE.fullmatch(d["modele"]):
-        raise Refus("modele_invalide")
+        raise Refus("modele_invalide", acteur)
     if not isinstance(d["session"], str) or not SESSION.fullmatch(d["session"]):
-        raise Refus("session_invalide")
+        raise Refus("session_invalide", acteur)
     try:
         connus = modeles.charger(MODELES)
     except (OSError, ValueError):
-        raise Refus("modeles_illisibles") from None
+        raise Refus("modeles_illisibles", acteur) from None
     if d["modele"] not in connus:
-        raise Refus("modele_inconnu")
+        raise Refus("modele_inconnu", acteur)
     nom = d["session"] + ".jsonl"
     proprio = os.geteuid() if R else 0
-    _lire_sans_lien(SESSIONS, nom, proprio, SESSION_MAX, "session_trop_grande", "session_absente")
+    try:
+        _lire_sans_lien(SESSIONS, nom, proprio, SESSION_MAX, "session_trop_grande", "session_absente")
+    except Refus as e:
+        raise Refus(e.raison, acteur) from None
     return d, SESSIONS + "/" + nom
 
 
@@ -139,8 +146,8 @@ def main() -> int:
     try:
         d, session = valider()
     except Refus as e:
-        journal("devicelab_refus", passage="-", raison=str(e))
-        print(f"refus : {e}", file=sys.stderr)
+        journal("devicelab_refus", passage="-", acteur=e.acteur, raison=e.raison)
+        print(f"refus : {e.raison}", file=sys.stderr)
         return 1
     except OSError:
         journal("devicelab_refus", passage="-", raison="demande_illisible")

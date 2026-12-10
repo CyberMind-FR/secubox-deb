@@ -99,6 +99,25 @@ def test_demande_refusee_auditee_sans_passage(racine, contenu, raison):
     assert "shadow" not in json.dumps(ev) and "ad min" not in json.dumps(ev)  # le contenu refusé n'est jamais recopié
 
 
+def test_refus_tardif_porte_l_acteur(racine):
+    """Une demande dont l'acteur est valide mais la session absente : le refus nomme l'acteur (traçabilité)."""
+    _deposer(racine, {**BONNE, "acteur": "alice", "session": "absente-123"})
+    p, sortie = _lancer(racine)
+    assert p.returncode == 1 and not sortie.exists()
+    ev = _audit(racine)[-1]
+    assert ev["event"] == "devicelab_refus" and ev["raison"] == "session_absente" and ev["acteur"] == "alice"
+
+
+def test_refus_precoce_sans_acteur(racine):
+    """Un acteur non validé n'est jamais recopié dans l'audit (ni comme acteur, ni ailleurs)."""
+    _deposer(racine, {**BONNE, "acteur": "ad min\n{}"})
+    p, _ = _lancer(racine)
+    assert p.returncode == 1
+    ev = _audit(racine)[-1]
+    assert ev["raison"] == "acteur_invalide" and ev.get("acteur", "-") == "-"
+    assert "ad min" not in json.dumps(ev)
+
+
 def test_demande_lien_symbolique_refuse(racine, tmp_path):
     cible = tmp_path / "ailleurs.json"
     cible.write_text(json.dumps(BONNE))

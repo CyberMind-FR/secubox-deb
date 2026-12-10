@@ -13,7 +13,7 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
 
 - Mode observation : rien ne s'exécute de soi-même ; un passage n'est lancé que par le geste administrateur.
 - Service sous l'utilisateur dédié `secubox-devicelab`, socket Unix `/run/secubox/devicelab.sock`.
-- Version `0.1.2-1~trixie1`. Dépend de `secubox-sas-banc (>= 0.15~)`.
+- Version `0.1.3-1~trixie1`. Dépend de `secubox-sas-banc (>= 0.15~)`.
 
 ## Cycle d'un passage
 

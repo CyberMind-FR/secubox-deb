@@ -1,3 +1,11 @@
+secubox-devicelab (0.1.3-1~trixie1) trixie; urgency=medium
+
+  * Console pour la victime : LXC alloue une console bind-montée sur /dev/console et un devpts (lxc.pty.max,
+    lxc.tty.max) pour que l'init busybox du micrologiciel atteigne rcS et lance ses services ; victime toujours
+    non privilégiée, AppArmor enforce, idmap inchangé. Refus du consommateur : l'acteur validé est journalisé (ref #4637).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 13:30:00 +0100
+
 secubox-devicelab (0.1.2-1~trixie1) trixie; urgency=medium
 
   * Passages (rapports, pcap, zip) sur /data/devicelab/passages : la racine eMMC de gk6 est pleine ; mêmes
