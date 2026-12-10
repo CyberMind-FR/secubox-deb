@@ -71,13 +71,14 @@ def nettoyer(c: Chemins) -> list[str]:
 def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o640) -> None:
     tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}.tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
+    os.fchmod(fd, mode)  # mode exact, quel que soit l'umask (0640 : jamais lisible par tous)
     with os.fdopen(fd, "w") as f:
         f.write(texte)
     os.replace(tmp, chemin)
 
 
 def _ecrire_rapport(dossier: Path, rapport: dict) -> None:
-    from .rapport import ecrire  # rapport figé : format, niveaux, compteurs, adresses masquées
+    from .rapport import ecrire  # rapport figé : format, niveaux, compteurs ; en clair, 0640 (masquage au service)
     ecrire(dossier, rapport)
 
 

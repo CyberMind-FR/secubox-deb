@@ -212,13 +212,15 @@ def test_fichiers_systeme():
 def test_complet_admin_voit_les_domaines(client_admin, passage_avec_ip):
     r = client_admin.get(f"/passages/{passage_avec_ip}/complet")
     assert r.status_code == 200 and "c2.evil-botnet.ru" in r.text and "http://c2.evil-botnet.ru/x" in r.text
-    assert "192.168.1.1" not in r.text and "2001:db8" not in r.text
+    assert "192.168.1.1" in r.text and "2001:db8::1:2" in r.text  # admin : IP de l'attaquant en clair
     assert r.json()["c2"] == [{"domaine": "c2.evil-botnet.ru"}]
 
 
 def test_complet_refuse_au_lecteur(client_lecture, passage_avec_ip):
     assert client_lecture.get(f"/passages/{passage_avec_ip}/complet").status_code == 401
-    assert "evil-botnet" not in client_lecture.get(f"/passages/{passage_avec_ip}").text
+    for url in (f"/passages/{passage_avec_ip}", "/passages"):
+        txt = client_lecture.get(url).text
+        assert "evil-botnet" not in txt and "192.168.1.1" not in txt and "2001:db8" not in txt
 
 
 def test_rapport_sur_disque_intact(client_admin, client_lecture, env, passage_avec_ip):

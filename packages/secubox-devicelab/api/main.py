@@ -10,7 +10,7 @@
   GET  /passages             résumés des passages, sans adresse (require_lecture)
   GET  /passages/{id}        liste blanche du rapport figé : en-tête, niveaux, compteurs, scénario, persistance ;
                              IP, URL et domaines masqués (require_lecture, lisible sans jeton depuis le LAN)
-  GET  /passages/{id}/complet  rapport figé entier, IP masquées, domaines/URL du C2 en clair (require_jwt)
+  GET  /passages/{id}/complet  rapport figé entier, NON masqué : IP, domaines, URL en clair (require_jwt)
   GET  /passages/{id}.zip    textes.zip du passage, AES « infected » (require_jwt)
   POST /passer               {modele, session} (require_jwt, en-tête X-SBX-Geste: 1) : l'API ne lance rien elle-même,
                              elle dépose /run/secubox-devicelab/demande-file ; le passage (et son audit) est l'affaire
@@ -84,19 +84,6 @@ def _masque(v, n: int = 512):
     if v is None or isinstance(v, (bool, int, float)):
         return v
     return masquer(_DOMAINE.sub("<domaine>", _URL.sub("<url>", str(v))))[:n]
-
-
-def _masquer_ip(x, prof: int = 0):
-    """Lecture admin : toute chaîne (clés et valeurs) passe par masquer ; URL et domaines restent en clair."""
-    if prof > 12:
-        return None
-    if isinstance(x, str):
-        return masquer(x)
-    if isinstance(x, list):
-        return [_masquer_ip(v, prof + 1) for v in x[:2000]]
-    if isinstance(x, dict):
-        return {masquer(str(k)): _masquer_ip(v, prof + 1) for k, v in x.items()}
-    return x
 
 
 def _choisir(d, cles: tuple) -> dict:
@@ -197,13 +184,12 @@ def passage(ident: str):
 
 @app.get("/passages/{ident}/complet", dependencies=[Depends(require_jwt)])
 def passage_complet(ident: str):
-    """Rapport figé entier pour l'administrateur : adresses IP masquées, domaines et URL du C2 en clair (traces)."""
+    """Rapport figé entier pour l'administrateur, SANS masquage (IP, domaines et URL du C2 en clair : traces)."""
     if not ID.fullmatch(ident):
         raise HTTPException(400, "identifiant invalide")
     r = _rapport(ident)
     if r is None:
         raise HTTPException(404, "passage inconnu")
-    r = _masquer_ip(r)
     r["id"] = ident
     r["zip"] = (PASSAGES / ident / "textes.zip").is_file()
     return r

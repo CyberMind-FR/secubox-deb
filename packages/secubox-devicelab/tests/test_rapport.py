@@ -48,14 +48,21 @@ def test_octets_sortis_absent_ne_donne_jamais_l0(tmp_path):
     assert any(e["niveau"] == "L0" for e in _lire(tmp_path)["niveaux"])
 
 
-def test_aucune_adresse_en_clair(tmp_path):
-    rapport.ecrire(tmp_path, {"contacts_groupes": [{"proto": "tcp", "port": 23, "exemples": ["203.0.113.7", "2001:db8::1"]}],
-                              "c2_groupes": [{"exemples": ["198.51.100.9"], "signature": "GET http://192.0.2.1/x"}],
-                              "contacts": [{"dest": "203.0.113.7"}], "erreur": "a 8.8.8.8"})
-    brut = (tmp_path / "rapport.json").read_text()
-    for ip in ("203.0.113.7", "2001:db8::1", "198.51.100.9", "192.0.2.1", "8.8.8.8"):
-        assert ip not in brut
-    assert "<ip>" in brut
+def test_adresses_en_clair_sur_disque_mode_0640(tmp_path):
+    """Décision du propriétaire (fix T10) : le rapport figé garde IP, domaines et URL en clair ; lisible par root et
+    secubox-devicelab seulement (0640). Le masquage se fait au service, en lecture anonyme."""
+    import os
+    ancien = os.umask(0)
+    try:
+        rapport.ecrire(tmp_path, {"c2_groupes": [{"exemples": ["198.51.100.9"], "signature": "GET http://c2.example.ru/x"}],
+                                  "contacts": [{"dest": "2001:db8::1"}], "erreur": "a 8.8.8.8"})
+    finally:
+        os.umask(ancien)
+    p = tmp_path / "rapport.json"
+    brut = p.read_text()
+    for x in ("198.51.100.9", "2001:db8::1", "8.8.8.8", "http://c2.example.ru/x"):
+        assert x in brut
+    assert "<ip>" not in brut and p.stat().st_mode & 0o777 == 0o640
 
 
 def test_textes_chiffres_jamais_en_clair(tmp_path):

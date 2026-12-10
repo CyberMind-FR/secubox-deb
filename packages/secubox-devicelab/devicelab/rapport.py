@@ -5,8 +5,9 @@
 
 """Rapport figé d'un passage DeviceLab (`rapport.json`) et zip AES « infected » des textes (ref #4637).
 
-- Les niveaux (`niveaux.classer`) et les compteurs sont calculés ICI, sur les données reçues, avant masquage.
-- Aucune adresse IP en clair : toute chaîne qui en contient une passe par `sas_banc.analyste.masquer` (R6, réutilisé).
+- Les niveaux (`niveaux.classer`) et les compteurs sont calculés ICI, sur les données reçues (aucun masquage à l'écriture).
+- Le rapport figé garde IP, domaines et URL EN CLAIR (décision du propriétaire, fix T10) : fichier 0640
+  (root/secubox-devicelab). Le masquage se fait au service, en lecture anonyme seulement (api/main.py).
 - `octets_sortis` : la valeur donnée par l'appelant est gardée telle quelle ; absente, elle s'écrit null (jamais 0 :
   rien n'est déduit) et ne produit jamais L0.
 - Les textes (couche haute, tmpfs) ne vont jamais en clair sur disque : `sas_banc.passage._garder_textes` (zip AES).
@@ -16,7 +17,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sas_banc import analyste
 from sas_banc.passage import _garder_textes
 
 from . import niveaux
@@ -29,19 +29,8 @@ DEFAUTS = (("id", None), ("modele", None), ("version", None), ("arch", None), ("
            ("executions", list), ("extraits", list), ("textes", list))
 
 
-def _masquer(v):
-    """Récursif : chaîne contenant une adresse IPv4/IPv6 → `analyste.masquer` ; le reste est inchangé."""
-    if isinstance(v, str):
-        return analyste.masquer(v) if analyste._IPV4.search(v) or analyste._IPV6.search(v) else v
-    if isinstance(v, list):
-        return [_masquer(x) for x in v]
-    if isinstance(v, dict):
-        return {k: _masquer(x) for k, x in v.items()}
-    return v
-
-
 def figer(rapport: dict) -> dict:
-    """Rapport au format figé : niveaux et compteurs calculés, adresses masquées."""
+    """Rapport au format figé : niveaux et compteurs calculés ; rien n'est masqué (voir l'en-tête)."""
     r = dict(rapport) if isinstance(rapport, dict) else {}
     evenements = niveaux.classer(r)  # sur les données fournies : octets_sortis absent ⇒ jamais L0
     out: dict = {"format": FORMAT}
@@ -52,7 +41,7 @@ def figer(rapport: dict) -> dict:
     out["octets_sortis"] = r.get("octets_sortis")
     for cle, v in r.items():  # champs propres au passage (pcap, services_lies, persistance_statut, …)
         out.setdefault(cle, v)
-    return _masquer(out)
+    return out
 
 
 def ecrire(dossier: Path, rapport: dict) -> None:
