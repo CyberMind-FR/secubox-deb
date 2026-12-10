@@ -1,4 +1,14 @@
 {
   "commun.note_geo": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, relay or cloud distorts the real origin.",
-  "vh.d.aucun_os": "No system recognised."
+  "vh.d.aucun_os": "No system recognised.",
+  "vh.col.uniques.t": "Distinct humans (bots excluded): {u} · of which local network: {l}",
+  "vh.col.uniques": "{u} humans · {l} local",
+  "vh.l4": "L4 access (dnat redirections)",
+  "vh.l4.note": "new connections since last apply, sources over 24 h; no address",
+  "vh.l4.redir": "Redirection",
+  "vh.l4.ports": "Ports",
+  "vh.l4.cx": "Connections",
+  "vh.l4.src": "Distinct sources",
+  "vh.l4.loc": "of which local",
+  "vh.l4.aucun": "No measured dnat redirection (—)."
 }

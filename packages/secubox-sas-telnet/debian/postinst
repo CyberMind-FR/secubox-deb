@@ -29,6 +29,8 @@ case "$1" in
     # audit.log : groupe en lecture seule, une ACL d'écriture par compte (patron des autres modules).
     if [ -f /var/log/secubox/audit.log ] && command -v setfacl >/dev/null 2>&1; then
       setfacl -m u:secubox-sas-collecte:w /var/log/secubox/audit.log || true
+      # #4643 : sbx-sas-hote écrit sas_ban_omis (banzaï).
+      setfacl -m u:secubox-sas-telnet:w /var/log/secubox/audit.log || true
     fi
     install -d -m 0755 /data/secubox
     install -d -m 0750 -o root -g secubox-sas-telnet /data/secubox/sas
@@ -70,6 +72,8 @@ case "$1" in
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-collecte || echo "secubox-sas-telnet : profil du collecteur non chargé" >&2
+      # 0.9.1 seulement : profil du ban de fin de session retiré en 0.9.2 (#4643).
+      if [ -f /etc/apparmor.d/secubox-sas-bannir-fin ]; then apparmor_parser -R /etc/apparmor.d/secubox-sas-bannir-fin 2>/dev/null || true; rm -f /etc/apparmor.d/secubox-sas-bannir-fin; fi
       apparmor_parser -r /etc/apparmor.d/secubox-sas-remontee || echo "secubox-sas-telnet : profil de la remontée non chargé" >&2
     fi
     for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
@@ -98,6 +102,7 @@ case "$1" in
       systemctl enable --now secubox-sas-remontee.timer >/dev/null 2>&1 || true
       systemd-tmpfiles --create /usr/lib/tmpfiles.d/secubox-sas-telnet.conf || true
       systemctl enable --now secubox-sas-telnet-geste.path >/dev/null 2>&1 || true
+      systemctl enable --now secubox-sas-telnet-ban-fin.path >/dev/null 2>&1 || true
       systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-api.service || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then

@@ -26,8 +26,8 @@ AmbientCapabilities=CAP_NET_ADMIN
 CapabilityBoundingSet=CAP_NET_ADMIN
 NoNewPrivileges=yes
 ProtectSystem=strict
-# Rapports de l'hôte et fins de session : seuls chemins écrits (sans eux, analyse.json n'était jamais écrit, #4397).
-ReadWritePaths=/var/lib/secubox-sas-telnet/hote /var/log/secubox/sas-telnet
+# Rapports de l'hôte, plan des bans de fin de session et audit.log (sas_ban_omis, #4643) : seuls chemins écrits (sans eux, analyse.json n'était jamais écrit, #4397).
+ReadWritePaths=/var/lib/secubox-sas-telnet/hote /var/log/secubox/sas-telnet /var/log/secubox/audit.log
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

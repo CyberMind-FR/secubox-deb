@@ -1,3 +1,13 @@
+secubox-metrics (1.34.0-1~trixie1) trixie; urgency=medium
+
+  * Visiteurs uniques par site et par jour (#4642) : sources humaines distinctes (robots exclus), locales à part,
+    sans double compte nginx/journal direct ; empreintes HMAC salées (sel local 0600), jamais l'adresse.
+    vhost-jours.json : visiteurs, visiteurs_locaux. Page vhosts : « N humains · N locaux » (— si absent).
+  * Accès L4 des redirections dnat (#4642) : GET /api/v1/metrics/acces-l4, lu dans le relevé root de
+    secubox-dmz (compteurs seuls), tableau « Accès L4 » de la page vhosts.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:00:00 +0100
+
 secubox-metrics (1.33.9-1~trixie1) trixie; urgency=medium
 
   * Vhosts (#4529) : lecture de /var/log/secubox/waf/direct-access.log (écrit par sbxwaf) en plus des journaux nginx ; les vhosts DMZ relayés sans nginx apparaissent dans /metrics/vhosts.html.

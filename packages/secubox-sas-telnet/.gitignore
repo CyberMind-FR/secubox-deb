@@ -4,6 +4,8 @@
 /_gopath/
 /sbx-sas-telnetd
 /sbx-sas-hote
+/sbx-sas-collecte
+/sbx-sas-bannir-fin
 /debian/secubox-sas-telnet/
 /debian/.debhelper/
 /debian/debhelper-build-stamp

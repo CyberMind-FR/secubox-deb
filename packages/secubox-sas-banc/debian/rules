@@ -15,8 +15,12 @@ export CGO_ENABLED = 0
 export GOPROXY = off
 export GOFLAGS = -mod=vendor
 export GOTOOLCHAIN = local
-export GOCACHE = $(CURDIR)/_gocache
-export GOPATH  = $(CURDIR)/_gopath
+# GOCACHE/GOPATH HORS DE L'ARBRE (#4647) : un cache dans le paquet a deja ete
+# versionne (1850 fichiers sous secubox-sas-banc/_gocache). On le garde dans
+# le HOME de celui qui construit, un dossier par paquet.
+SBX_GOBASE ?= $(HOME)/.cache/secubox-deb/secubox-sas-banc
+export GOCACHE = $(SBX_GOBASE)/gocache
+export GOPATH  = $(SBX_GOBASE)/gopath
 R = debian/secubox-sas-banc
 
 %:

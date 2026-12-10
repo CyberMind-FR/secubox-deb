@@ -56,6 +56,50 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   Les 12 tâches du lot 1 sont faites et relues ; 307 tests du paquet au vert. Fusion de `feature/4637-devicelab-lot1`
   en 0.1.6-1~trixie1. closes #4637. Lot 2 (#4650) : conception et plan approuvés, exécution en sous-agents, démarre
   après cette fusion.
+## 2026-12-10 — Binaires et caches Go retirés du dépôt, compilés à la construction (closes #4647)
+
+- PR #4649 (squash) : `git rm --cached` de 7 binaires ELF (`cmd/secubox/secubox` x86-64 jamais empaqueté, `sbx-banc-puits`,
+  toolbox-ng `sbx-actord`/`sbx-authwatch`/`sbx-sentinel`/`cmd/sbxdpi/sbxdpi`, waf-ng `sbx-actord`) et des caches Go versionnés
+  (`secubox-sas-banc/_gocache/`, 1850 fichiers venus de #4636 ; `secubox-pilotage-agent/_gocache/`, 2). `.gitignore` par chemins exacts.
+  Tous étaient déjà compilés par `debian/rules` ; GOCACHE/GOPATH de sas-banc, toolbox-ng, waf-ng sortis sous `$HOME/.cache/secubox-deb/<paquet>`.
+- **Laissé** : `secubox-sentinelle-gsm/bin/secubox-redsea` (pas de source dans le dépôt).
+- Tests : `dpkg-deb -c` avant/après identique (chemins, droits) ; 7 binaires aarch64 statiques (`file`). avant-commit rc=1 :
+  7 playwright hub connus + `waf-ng test_page_attaquants_2354::test_aucune_ressource_externe`, rouge aussi sur master (à traiter à part).
+- Publiés : sas-banc 0.15.2, toolbox-ng 0.23.3, waf-ng 1.76.37. Installés et validés sur **gk6** (apt, audit `apt_install`,
+  waf-ng et sas-banc actifs, 7 binaires exécutables). gk2 et gk1 : NON déployés, arriveront par les mises à jour normales.
+
+## 2026-12-10 — sas-banc : le ctl refuse toute valeur sur plusieurs lignes (closes #4646)
+
+- `secubox-sas-bancctl` : `grep -Eqx` validait ligne par ligne ; une RAISON ou un ID à LF/CR forgeait une ligne JSON dans audit.log ou glissait `../` dans un nom. Helper `une_ligne` (case pur, LF/CR littéraux, patron devicelabctl) en tête de `id_ok`, `nom_ok`, `compte_ok`, `veth_ok` et de la RAISON du verbe `audit`.
+- Tests `tests/test_une_ligne_4646.py` : 19 cas × LF/CR + 2 valides (40 passent ; 17 échouent sur l'ancien script). `avant-commit.sh` rc 0. PR #4648 fusionnée.
+- Paquet 0.15.1-1~trixie1 publié sur apt.secubox.in, installé sur gk6 (ligne `deploiement` dans audit.log).
+- Validé sur gk6 : `sudo -u secubox-sas-banc sudo -n secubox-sas-bancctl audit banc_refus - "<2 lignes>"` → rc 2, ID à LF → rc 2, audit.log inchangé (73 → 73 lignes), aucune ligne forgée.
+
+## 2026-12-10 — sas telnet : ban réel de 7 j en fin de session, audité (closes #4643)
+
+- Constat : le « ban de fin de session » n'existait pas (fins.log sans lecteur). Option (a) du propriétaire.
+- secubox-sas-telnet 0.9.1 puis 0.9.2 (PR #4645) : sbx-sas-hote écrit un plan `hote/bans-fin.json` ; `sbx-sas-bannir-fin`
+  (root, `secubox-sas-telnet-ban-fin.path`) revalide (exclusions, `waf-blocs verifier --exiger`, déjà dans waf_ban) et bannit
+  par `wafctl ban <ip> 7d --exiger-protegees` ; audit `sas_ban` (une ligne par session au plus), banzaï `sas_ban_omis`.
+  fins.log n'est plus écrit ; DNAT « bannis compris » (#4428) inchangé.
+- 0.9.1 sur gk2 : premier ban refusé `garde_illisible` (AppArmor refuse Ux sous NoNewPrivileges) ⇒ 0.9.2 sans profil pour
+  l'unité root (exception RULES-CODE § 10, posture de l'unité du malware).
+- VALIDÉ gk2 (10/12 10:09 UTC) : vraie session terminée ⇒ ligne `sas_ban` `applique`, source dans `inet secubox waf_ban`,
+  expiration 6 j 23 h 59 min. Tests : go test ./..., pytest du paquet (58), avant-commit.
+## 2026-12-10 — Visiteurs uniques par site, accès L4 dnat, sondes DMZ polies et espacées (closes #4642)
+
+- secubox-metrics 1.34.0 : visiteurs uniques humains par site/jour (empreintes HMAC salées, sel local 0600), locaux à
+  part, sans double compte nginx/journal direct ; `vhost-jours.json` (`visiteurs`, `visiteurs_locaux`) ;
+  `GET /api/v1/metrics/acces-l4` et tableau « Accès L4 » de la page vhosts.
+- secubox-dmz 0.5.0 : compteur nommé `acces_<id>` + ensemble `src_<id>` (24 h, 65 536) par dnat, sans verdict ;
+  relevé sans adresse `/var/cache/secubox-dmz/acces-l4.json` ; sondes au plus toutes les 10 min, polies (TLS
+  close_notify, SMTP QUIT, IMAP LOGOUT), verbe `sonder`.
+- Publié, installé gk1 (PR #4644). Validé gk1 : compteur dnat 2 → 3 après un accès externe ; visiteurs uniques présents
+  pour lgm/kforum (depuis le déploiement 10:53 seulement) ; aucune IPv4 dans la réponse vhost-stats. Connexions
+  gk1 → 10.6.2.41:465 : 0 en 9 min 43 s au moment de la décision, 0 sur 11:21:16 → 11:41:06 (~20 min, conntrack
+  relevé toutes les 30 s, après le redémarrage de 11:02) ; avant : ~1/min.
+- Fermeture décidée par le propriétaire. Limites : compteurs L4 remis à zéro à chaque `appliquer`/redémarrage ; journée
+  complète des visiteurs = rafraîchissement depuis la page ; logs de LGM2 non vérifiés (pas d'accès).
 
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 

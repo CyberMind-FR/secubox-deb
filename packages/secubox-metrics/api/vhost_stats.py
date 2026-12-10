@@ -29,6 +29,8 @@ comme sur un mois sans garder chaque requete.
 
 import asyncio
 import gzip
+import hashlib
+import hmac
 import json
 import ipaddress
 import os
@@ -52,6 +54,10 @@ PLAFOND_IP = 20000      # IP distinctes memorisees par vhost et par jour
 # surf-*, un scanner qui invente des en-tetes Host) ouvrait un seau chacun : 152 878 seaux, 1,4 Go sur gk2.
 PLAFOND_SEAUX_JOUR = 2000
 AUTRES = "(autres)"
+# #4642 — visiteurs uniques (humains) : EMPREINTE HMAC-SHA256 tronquée (16 hex) d'un sel local, jamais l'adresse.
+# Le sel vit à côté du cache (0600, propriétaire secubox), n'est pas versionné ni servi.
+SEL_FICHIER = "sel-visiteurs"
+_SEL: Optional[bytes] = None
 # Surf sert chaque site distant sous sa propre origine `surf-<hote-aplati>.<box>` (cookies cloisonnes) : c'est UN site.
 _SURF = re.compile(r"surf-[a-z0-9_-]+\.(.+)")
 
@@ -355,6 +361,36 @@ def _drapeau(cc: Optional[str]) -> str:
     return chr(0x1F1E6 + ord(cc[0].upper()) - 65) + chr(0x1F1E6 + ord(cc[1].upper()) - 65)
 
 
+def _sel() -> bytes:
+    """Sel local des empreintes : lu, ou créé une fois (0600). Illisible et non créable : sel de processus."""
+    global _SEL
+    if _SEL is None:
+        f = CACHE.with_name(SEL_FICHIER)
+        try:
+            _SEL = bytes.fromhex(f.read_text().strip())
+        except (OSError, ValueError):
+            sel = os.urandom(32)
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as fh:
+                    fh.write(sel.hex())
+            except FileExistsError:
+                try:
+                    sel = bytes.fromhex(f.read_text().strip())
+                except (OSError, ValueError):
+                    pass
+            except OSError:
+                pass
+            _SEL = sel
+    return _SEL
+
+
+def empreinte(ip: str) -> str:
+    """Empreinte non réversible d'une source (#4642) : sert à dédoublonner, jamais à afficher."""
+    return hmac.new(_sel(), ip.encode(), hashlib.sha256).hexdigest()[:16]
+
+
 def cle_seau(hote: str) -> str:
     """Le site auquel une requete est imputee : toutes les origines Surf d'une box sont « surf.<box> » (#3217)."""
     m = _SURF.fullmatch(hote)
@@ -371,8 +407,10 @@ def _ajouter(t: dict, s: dict, plafond_ip: Optional[int] = None) -> None:
     t["ips"].update(s.get("ips", ()))
     t["ips_debordees"] |= bool(s.get("ips_debordees", False))
     t["ips_lan"].update(s.get("ips_lan", ()))
+    t["vu"].update(s.get("vu", ()))
+    t["vu_lan"].update(s.get("vu_lan", ()))
     if plafond_ip is not None:
-        for c in ("ips", "ips_lan"):
+        for c in ("ips", "ips_lan", "vu", "vu_lan"):
             if len(t[c]) > plafond_ip:
                 t[c] = set(sorted(t[c])[:plafond_ip])
                 if c == "ips":
@@ -383,6 +421,8 @@ def _vierge() -> dict:
     return {
         "visites": 0, "requetes": 0, "octets": 0,
         "ips": set(), "ips_debordees": False, "ips_lan": set(),
+        # #4642 — empreintes des sources HUMAINES (robots exclus), publiques et locales.
+        "vu": set(), "vu_lan": set(),
         "navigateurs": Counter(), "plateformes": Counter(),
         "statuts": Counter(), "chemins": Counter(), "referents": Counter(),
         "sondes": 0, "erreurs": 0, "robots": 0,
@@ -429,6 +469,12 @@ def _compter(s: dict, m: re.Match) -> None:
 
     nav, humain = navigateur(ua)
     s["navigateurs"][nav] += 1
+    if humain:
+        if _publique(g["ip"]):
+            if len(s["vu"]) < PLAFOND_IP:
+                s["vu"].add(empreinte(g["ip"]))
+        elif _lan(g["ip"]) and len(s["vu_lan"]) < PLAFOND_IP:
+            s["vu_lan"].add(empreinte(g["ip"]))
     if not humain:
         s["robots"] += 1
     else:
@@ -737,6 +783,9 @@ class VhostStatsAggregator:
             "visiteurs": len(s["ips"]),
             "visiteurs_minores": s["ips_debordees"],
             "visiteurs_lan": len(s["ips_lan"]),
+            # #4642 — sources HUMAINES distinctes (robots exclus) ; locales (LAN, Freebox) à part.
+            "visiteurs_uniques": len(s["vu"]),
+            "visiteurs_locaux": len(s["vu_lan"]),
             "octets": s["octets"],
             "robots": s["robots"],
             "humains": s["requetes"] - s["robots"],
@@ -1018,6 +1067,8 @@ class VhostStatsAggregator:
                         "ips": sorted(s["ips"]),
                         "ips_debordees": s["ips_debordees"],
                         "ips_lan": sorted(s["ips_lan"]),
+                        "vu": sorted(s["vu"]),
+                        "vu_lan": sorted(s["vu_lan"]),
                         # `pays` A ETE OUBLIE ICI pendant que _charger le
                         # relisait : la repartition geographique repartait donc
                         # de zero a CHAQUE redemarrage, et sur ce nœud 0 des
@@ -1034,7 +1085,8 @@ class VhostStatsAggregator:
         qui ne peuvent pas relire le cache complet (60 Mo sur gk2). `depuis` exclut le plus vieux jour de la fenêtre, qui peut
         n'avoir été lu qu'en partie ; un jour absent entre `depuis` et `maj` est un 0 réel."""
         with self._verrou:
-            jours = {j: {v: {c: s[c] for c in ("requetes", "visites", "robots", "sondes", "erreurs")} for v, s in vh.items()}
+            jours = {j: {v: {**{c: s[c] for c in ("requetes", "visites", "robots", "sondes", "erreurs")},
+                             "visiteurs": len(s["vu"]), "visiteurs_locaux": len(s["vu_lan"])} for v, s in vh.items()}
                      for j, vh in self._jours.items()}
             maj = self._maj
         cles = sorted(jours)
@@ -1097,6 +1149,8 @@ class VhostStatsAggregator:
                 seau["ips"] = set(s.get("ips", []))
                 seau["ips_debordees"] = s.get("ips_debordees", False)
                 seau["ips_lan"] = set(s.get("ips_lan", []))
+                seau["vu"] = set(s.get("vu", []))
+                seau["vu_lan"] = set(s.get("vu_lan", []))
                 for c in ("navigateurs", "plateformes", "statuts", "chemins", "referents", "pays"):
                     seau[c] = Counter(s.get(c, {}))
                 # #3217 : fusion des origines Surf et plafond de seaux, comme a la collecte.

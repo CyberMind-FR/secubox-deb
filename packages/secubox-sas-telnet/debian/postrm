@@ -10,6 +10,7 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     ip link del br-sas 2>/dev/null || true
     apparmor_parser -R /etc/apparmor.d/secubox-sas-telnet 2>/dev/null || true
     apparmor_parser -R /etc/apparmor.d/secubox-sas-remontee 2>/dev/null || true
+    apparmor_parser -R /etc/apparmor.d/secubox-sas-bannir-fin 2>/dev/null || true
     # #4489 : routes maillées de la remontée retirées avec le paquet.
     if [ -f /etc/nginx/secubox-mesh.d/sas-telnet.conf ]; then
         rm -f /etc/nginx/secubox-mesh.d/sas-telnet.conf
