@@ -7,6 +7,7 @@ package puits
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -34,7 +35,11 @@ const (
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
 type ReglageC2 struct {
 	Reponse string         `json:"reponse"`
+	Script  string         `json:"script,omitempty"` // mode « script » : scénario, chemin RELATIF sous -etat (script.go)
 	Relais  *ReglageRelais `json:"relais,omitempty"`
+	// CanalTenu (#4650, mode 3) : connexion du canal tenue CanalTenuMax et injection émulée relevée (emule.go),
+	// seulement avec une autorisation root du passage courant.
+	CanalTenu bool `json:"canal_tenu,omitempty"`
 }
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
@@ -44,6 +49,9 @@ type ReglageRelais struct {
 	Socks       string `json:"socks"`       // 127.0.0.1:port du SOCKS de Tor
 	DureeMax    int    `json:"duree_max"`   // secondes
 	OctetsMax   int64  `json:"octets_max"`  // par sens
+	// Connexions : connexions relayées au plus pour ce passage (#4650) : 1 par défaut ; 2 seulement quand l'orchestrateur
+	// de DeviceLab autorise LA reconnexion d'après redémarrage (c2.json réécrit après le redémarrage). Hors bornes : 1.
+	Connexions int `json:"connexions,omitempty"`
 }
 
 func (p *Puits) reglageC2() ReglageC2 {
@@ -59,10 +67,13 @@ func (p *Puits) reglageC2() ReglageC2 {
 	switch lu.Reponse {
 	case ReponseEcho, ReponseLigne:
 		r.Reponse = lu.Reponse
+	case ReponseScript:
+		r.Reponse, r.Script = lu.Reponse, lu.Script
 	}
 	if lu.Relais != nil && lu.Relais.Actif {
 		r.Relais = lu.Relais
 	}
+	r.CanalTenu = lu.CanalTenu
 	return r
 }
 
@@ -85,7 +96,18 @@ type Segment struct {
 	Sens    string `json:"sens"`
 	Octets  int    `json:"octets"`
 	Donnees []byte `json:"donnees"` // au plus SegmentOctetsMax (base64 en JSON)
+	// Origine d'un ⬇️ (#4650) : seul un ⬇️ venu d'un vrai C2 (relais, script rejoué, émulation) peut être un ordre ;
+	// une réponse toute faite du puits (rien/echo/ligne) jamais. Vide pour un ⬆️.
+	Origine string `json:"origine,omitempty"`
 }
+
+// Origines d'un segment ⬇️. OrigineEmule : commande du C2 émulé (emule.go), seule écrivaine.
+const (
+	OrigineRelais = "relais"
+	OrigineScript = "script"
+	OrigineEmule  = "emule"
+	OriginePuits  = "puits"
+)
 
 // Echange : fichier .echange.json d'une connexion.
 type Echange struct {
@@ -99,13 +121,24 @@ type Echange struct {
 	Envoyes  int64     `json:"envoyes"`
 	Segments []Segment `json:"segments"`
 	Omis     int       `json:"segments_omis,omitempty"`
+	Notes    []string  `json:"notes,omitempty"`  // faits du rejeu « script » : divergence, incomplet
 	Relais   string    `json:"relais,omitempty"` // issue du relais : ok | refus_<raison>
+	Canal    string    `json:"canal,omitempty"`  // canal C2 (19998) : clair | chiffre (entête TLS), vide ailleurs
+	// CanalTronque : canal.txt incomplet, et pourquoi : plafond | ecriture (vide = complet).
+	CanalTronque string `json:"canal_tronque,omitempty"`
 }
 
 type conversation struct {
 	mu    sync.Mutex
 	debut time.Time
 	e     Echange
+	txt   *os.File // canal.txt (canal.go) : copie complète (plafonnée, marqueur explicite), ou nil
+	// octets enregistrés dans canal.txt par sens ; journal : diagnostic du puits
+	txtArret  bool // plafond atteint ou écriture en échec : plus rien n'est écrit
+	txtOctets map[string]int64
+	journal   func(string, ...any)
+	script    *scenario // mode « script » (script.go), nil sinon ; touché par la seule goroutine de simuler
+	echeance  time.Time // non nulle : fin de lecture de simuler (canal tenu, mode 3) au lieu de acceptantDelai
 }
 
 func nouvelleConversation(port int, mode, reponse string) *conversation {
@@ -114,7 +147,10 @@ func nouvelleConversation(port int, mode, reponse string) *conversation {
 		Mode: mode, Reponse: reponse, Segments: []Segment{}}}
 }
 
-func (c *conversation) noter(sens string, x []byte) {
+func (c *conversation) noter(sens string, x []byte) { c.noterOrigine(sens, "", x) }
+
+// noterOrigine : comme noter, avec l'origine d'un ⬇️ (Origine*).
+func (c *conversation) noterOrigine(sens, origine string, x []byte) {
 	if len(x) == 0 {
 		return
 	}
@@ -125,12 +161,13 @@ func (c *conversation) noter(sens string, x []byte) {
 	} else {
 		c.e.Envoyes += int64(len(x))
 	}
+	c.ecrireCanal(sens, x) // sous c.mu ; non tronqué, contrairement à l'échange.json
 	if len(c.e.Segments) >= SegmentsMax {
 		c.e.Omis++
 		return
 	}
 	k := min(len(x), SegmentOctetsMax)
-	c.e.Segments = append(c.e.Segments, Segment{T: time.Since(c.debut).Milliseconds(), Sens: sens, Octets: len(x),
+	c.e.Segments = append(c.e.Segments, Segment{T: time.Since(c.debut).Milliseconds(), Sens: sens, Octets: len(x), Origine: origine,
 		Donnees: append([]byte(nil), x[:k]...)})
 }
 
@@ -176,11 +213,39 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 	buf := make([]byte, 4096)
 	var n int64
 	fin := false
+	nrecu := 0
 	echeance := time.Now().Add(acceptantDelai)
+	if !conv.echeance.IsZero() {
+		echeance = conv.echeance
+	}
 	for !fin && n < acceptantMax {
 		lim := min(int64(len(buf)), acceptantMax-n)
+		if sc := conv.script; sc != nil { // mode script : lecture bornée par l'échéance du prochain ⬇️ en attente
+			if d, ok := sc.echeance(); ok && d.Before(echeance) {
+				c.SetReadDeadline(d)
+			} else {
+				c.SetReadDeadline(echeance)
+			}
+		}
 		k, err := flux.Read(buf[:lim])
 		fin = err != nil
+		if sc := conv.script; sc != nil && k == 0 && fin {
+			if _, att := sc.echeance(); att && time.Now().Before(echeance) {
+				if ne, ok := err.(net.Error); ok && ne.Timeout() {
+					fin = false
+					r, _ := sc.auDelai(time.Now())
+					if len(r) > 0 {
+						m, e := c.Write(r)
+						conv.noterOrigine("envoye", OrigineScript, r[:m])
+						if e != nil {
+							break
+						}
+					}
+					conv.prendreNotes(sc)
+					continue
+				}
+			}
+		}
 		// Complément du même message : lecture courte, délai bref, puis échéance d'origine rétablie.
 		for !fin && k > 0 && int64(k) < lim {
 			c.SetReadDeadline(time.Now().Add(coalesceDelai))
@@ -198,14 +263,41 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 			n += int64(k)
 			w.Write(buf[:k])
 			conv.noter("recu", buf[:k])
-			if r := reponseA(mode, buf[:k]); len(r) > 0 {
+			var r []byte
+			origine := OriginePuits
+			if sc := conv.script; sc != nil {
+				origine = OrigineScript
+				r = rejouerScript(sc, buf[:k], nrecu)
+				nrecu++
+				conv.prendreNotes(sc)
+			} else {
+				r = reponseA(mode, buf[:k])
+			}
+			if len(r) > 0 {
 				m, e := c.Write(r)
-				conv.noter("envoye", r[:m])
+				conv.noterOrigine("envoye", origine, r[:m])
 				if e != nil {
 					break
 				}
 			}
 		}
 	}
+	if sc := conv.script; sc != nil {
+		if len(sc.file) > 0 {
+			sc.notes = append(sc.notes, fmt.Sprintf("reponses_en_attente : %d ⬇️ non envoyé(s) à la fermeture", len(sc.file)))
+		}
+		conv.prendreNotes(sc)
+	}
 	return n
+}
+
+// prendreNotes : verse dans l'échange les faits du rejeu « script » (une seule fois chacun).
+func (c *conversation) prendreNotes(sc *scenario) {
+	if len(sc.notes) == 0 {
+		return
+	}
+	c.mu.Lock()
+	c.e.Notes = append(c.e.Notes, sc.notes...)
+	c.mu.Unlock()
+	sc.notes = nil
 }

@@ -14,6 +14,12 @@
   confirmé dans la page ; 409 si une demande est déjà en attente).
   TOUT texte venu d'un rapport est choisi par un robot, même dans la vue administrateur : posé en textContent, jamais
   en HTML. Mesure absente = « — », jamais 0.
+  Lot 2 (#4650) — bouton « Relais C2 » (motif du panneau relais du banc, PR #4640) : quatre états toujours en couleur ET
+  en texte (éteint gris, armé orange, en cours rouge, terminé bleu), lus par GET /c2 (lecture MASQUÉE : codes et
+  compteurs seulement). Gestes administrateur (require_jwt, X-SBX-Geste: 1, confirmés dans la page) : POST /c2/capture,
+  /c2/rejeu, /c2/couper, /c2/emuler (paramètres fermés ip, port, durée ≤ 60), DELETE /c2/scenarios/<modèle>/<empreinte>.
+  « Rejeu vivant » (GET /c2/vivant, require_jwt) : sondage court (3 s) pendant « en cours » et « terminé », jamais de
+  flux continu ; dialogue en clair posé en textContent.
   Traduction (bêta 3) : /shared/i18n.js, catalogues /devicelab/i18n/<langue>.json, français source.
 -->
 <html lang="fr">
@@ -40,7 +46,10 @@
   .pas{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700;border:1px solid currentColor;white-space:nowrap}
   .p-vert{color:var(--vert);background:rgba(46,204,113,.12)} .p-orange{color:var(--orange);background:rgba(255,159,28,.12)}
   .p-rouge{color:var(--rouge);background:rgba(255,77,94,.12)} .p-cyan{color:var(--cyan);background:rgba(41,182,246,.12)}
-  .p-gris{color:var(--doux);background:rgba(159,179,214,.1)}
+  .p-gris{color:var(--doux);background:rgba(159,179,214,.1)} .p-bleu{color:var(--bleu);background:rgba(59,130,246,.14)}
+  #bRelaisC2[data-etat="arme"]{border-color:var(--orange)} #bRelaisC2[data-etat="en_cours"]{border-color:var(--rouge)} #bRelaisC2[data-etat="termine"]{border-color:var(--bleu)}
+  .dlg{display:grid;gap:2px;max-height:360px;overflow:auto} .dlg div{display:grid;grid-template-columns:2em 5em minmax(0,1fr);gap:6px;font-size:.82rem;padding:2px 6px;border-radius:6px}
+  .dlg .haut{background:rgba(255,159,28,.08)} .dlg .bas{background:rgba(41,182,246,.08)}
   button{font:inherit;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--trait2);background:rgba(18,40,78,.7);color:var(--texte);cursor:pointer}
   button:hover{border-color:var(--cyan)} button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   button.prim{background:var(--bleu);border-color:var(--bleu);font-weight:700} button:disabled{opacity:.45;cursor:not-allowed}
@@ -102,6 +111,8 @@
       <span class="pas p-cyan" data-i18n="dl.pas.relecture">📼 relecture</span>
       <span id="heure" data-i18n-attr="title:dl.heure.titre" title="Heure de la dernière lecture">—</span>
       <button id="bRafraichir" type="button" data-i18n="dl.b.rafraichir">Rafraîchir</button>
+      <span id="c2Etat" class="pas p-gris">⚪ Relais C2 : éteint</span>
+      <button id="bRelaisC2" type="button" aria-pressed="false" aria-controls="relaisC2" data-etat="eteint" data-i18n="dl.c2.b" data-i18n-attr="title:dl.c2.b.titre" title="Relais C2 : capture vivante par Tor, rejeu hors ligne ou C2 émulé (administrateur)">Relais C2</button>
       <button id="bPasser" class="prim" type="button" data-i18n="dl.b.passer" data-i18n-attr="title:dl.b.passer.titre" title="Demander un passage d'attaque (administrateur)">Demander un passage</button>
     </div>
   </div>
@@ -116,6 +127,34 @@
     </div>
     <div class="actions"><button class="prim" id="dOui" type="button" data-i18n="dl.conf.oui">Confirmer</button><button id="dNon" type="button" data-i18n="dl.conf.non">Annuler</button></div>
   </div>
+  <section class="pan" id="relaisC2" hidden>
+    <h3><span data-i18n="dl.c2.titre">Relais C2</span> <i id="c2Info"></i></h3>
+    <div class="bandeau" id="c2Bandeau"></div>
+    <p class="note" data-i18n="dl.c2.note">Un seul passage C2 à la fois. Capture vivante : seul le canal de commande du robot sort, par Tor, vers une adresse publique qu'il a déjà contactée ; ses attaques restent au puits. Armement valable 15 minutes, pour un seul passage.</p>
+    <div class="actions" id="c2Armer">
+      <label><span data-i18n="dl.demande.modele">Victime</span> <select id="c2Modele"></select></label>
+      <label><span data-i18n="dl.demande.session">Session</span> <input id="c2Session" type="text" maxlength="128" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" autocomplete="off" spellcheck="false"></label>
+      <label><span data-i18n="dl.c2.dest">C2 (ip:port)</span> <input id="c2Dest" class="mono" type="text" maxlength="21" pattern="[0-9.]+:[0-9]+" autocomplete="off" spellcheck="false"></label>
+      <button class="prim" id="c2Capture" type="button" data-i18n="dl.c2.b.capture">Capture vivante</button>
+      <label><span data-i18n="dl.c2.scenario">Scénario</span> <input id="c2Scenario" type="text" maxlength="128" autocomplete="off" spellcheck="false"></label>
+      <label><span data-i18n="dl.c2.catalogue">Catalogue (famille/empreinte)</span> <input id="c2Catalogue" type="text" maxlength="257" autocomplete="off" spellcheck="false"></label>
+      <button id="c2Rejeu" type="button" data-i18n="dl.c2.b.rejeu">Rejeu hors ligne</button>
+    </div>
+    <div class="conf" id="c2Conf" hidden><span id="c2ConfTxt"></span>
+      <div class="actions"><button class="prim" id="c2Oui" type="button" data-i18n="dl.conf.oui">Confirmer</button><button id="c2Non" type="button" data-i18n="dl.conf.non">Annuler</button></div></div>
+    <div class="actions"><button id="c2Couper" type="button" data-i18n="dl.c2.b.couper">Couper</button></div>
+    <div class="actions" id="c2Emuler" hidden>
+      <label><span data-i18n="dl.c2.commande">Commande</span> <input id="c2Cmd" class="mono" type="text" maxlength="32" pattern="[a-z0-9_]+" autocomplete="off" spellcheck="false"></label>
+      <label><span data-i18n="dl.c2.ip">Cible</span> <input id="c2Ip" class="mono" type="text" maxlength="15" autocomplete="off" spellcheck="false"></label>
+      <label><span data-i18n="dl.c2.port">Port</span> <input id="c2Port" type="number" min="1" max="65535"></label>
+      <label><span data-i18n="dl.c2.duree">Durée (s)</span> <input id="c2Duree" type="number" min="1" max="60"></label>
+      <button id="c2Envoyer" type="button" data-i18n="dl.c2.b.emuler">Envoyer la commande</button>
+    </div>
+    <div id="c2Vivant" hidden><h4 data-i18n="dl.c2.vivant">Rejeu vivant</h4><div class="dlg" id="c2Dialogue"></div><div class="puces" id="c2Reaction"></div></div>
+    <div id="c2Admin" hidden><h4 data-i18n="dl.c2.corpus">Scénarios et catalogues</h4>
+      <div class="scroll"><table class="tab"><tbody id="c2Scen"></tbody></table></div>
+      <div class="scroll"><table class="tab"><tbody id="c2Cat"></tbody></table></div></div>
+  </section>
   <div class="tuiles" id="tuiles"></div>
 
   <div class="grille paire">
@@ -388,13 +427,101 @@
     var modele=el('dModele').value,session=el('dSession').value.trim();
     if(!modele||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(session)){erreur(T("dl.demande.invalide","Choisir une victime et saisir un nom de session valide."));return;}
     erreur('');ok('');
-    var e=entetes();e['Content-Type']='application/json';e['X-SBX-Geste']='1';
-    fetch(API+'passer',{method:'POST',headers:e,credentials:'same-origin',body:JSON.stringify({modele:modele,session:session})}).then(function(r){
+    geste('passer',{modele:modele,session:session}).then(function(r){
       if(r.status===409){erreur(T("dl.demande.deja","Une demande est déjà en attente."));return;}
       if(r.status===401||r.status===403){erreur(T("dl.d.refus","Réservé à l'administrateur."));return;}
       if(r.status===404){erreur(T("dl.demande.inconnu","Victime inconnue."));return;}
       if(!r.ok){erreur(T("dl.demande.echec","Demande refusée ({s}).",{s:r.status}));return;}
       el('demande').hidden=true;ok(T("dl.demande.ok","Demande déposée : le passage apparaîtra dans la liste une fois terminé."));
+    }).catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});});
+
+  // Geste administrateur : SEUL appel d'écriture de la page (POST par défaut, DELETE pour un retrait).
+  function geste(chemin,corps,methode){
+    var e=entetes();e['Content-Type']='application/json';e['X-SBX-Geste']='1';
+    return fetch(API+chemin,{method:methode||'POST',headers:e,credentials:'same-origin',body:corps==null?undefined:JSON.stringify(corps)});}
+
+  // ---------- bouton « Relais C2 » (#4650) : quatre états, couleur ET texte ----------
+  // <c2-etats>
+  var C2_ORDRE=['eteint','arme','en_cours','termine'];
+  function c2Bouton(etat,mode){
+    var m={eteint:{cls:'p-gris',txt:T("dl.c2.etat.eteint","⚪ Relais C2 : éteint")},
+      arme:{cls:'p-orange',txt:T("dl.c2.etat.arme","🟠 Relais C2 : armé")},
+      en_cours:{cls:'p-rouge',txt:T("dl.c2.etat.en_cours","🔴 Relais C2 : en cours")},
+      termine:{cls:'p-bleu',txt:T("dl.c2.etat.termine","🔵 Relais C2 : terminé")}};
+    var e=C2_ORDRE.indexOf(etat)>=0?etat:'eteint',x=m[e];
+    return {etat:e,cls:x.cls,txt:x.txt,armer:e==='eteint'||e==='termine',couper:e==='arme'||e==='en_cours',
+      vivant:e==='en_cours'||e==='termine',emuler:e==='en_cours'&&mode==='emule'};}
+  // </c2-etats>
+  var C2={etat:null,vivant:null,corpus:null,minuterie:null,corps:null,chemin:null,methode:null};
+  function c2Texte(b,x){
+    if(b.etat==='arme')return T("dl.c2.bandeau.arme","Armé pour un passage : il démarre dès que la file le prend (expire en 15 min).");
+    if(b.etat==='en_cours')return T("dl.c2.bandeau.en_cours","Passage C2 en cours : dialogue observé, ordres d'attaque observés et captés par le puits, jamais relayés.");
+    if(b.etat==='termine')return x&&x.erreur?T("dl.c2.bandeau.refus","Passage C2 terminé : {e}.",{e:nomErreur(x.erreur)}):T("dl.c2.bandeau.termine","Passage C2 terminé : relais désarmé, rapport figé.");
+    return T("dl.c2.bandeau.eteint","Aucun relais possible : rien n'est armé.");}
+  function c2Rendre(){
+    var x=C2.etat||{},b=c2Bouton(x.etat,x.mode),ch=el('c2Etat'),bt=el('bRelaisC2');
+    ch.className='pas '+b.cls;ch.textContent=b.txt;bt.setAttribute('data-etat',b.etat);
+    el('c2Bandeau').textContent=c2Texte(b,x);
+    el('c2Info').textContent=(x.mode?x.mode+' · ':'')+(x.destination_masquee||'')+(x.dialogue?' · '+T("dl.c2.info.dialogue","{n} connexion(s), ⬆️ {h} o, ⬇️ {b} o",{n:nb(x.dialogue.connexions),h:nb(x.dialogue.octets_haut),b:nb(x.dialogue.octets_bas)}):'');
+    var adm=!!jeton();
+    el('c2Armer').hidden=!(adm&&b.armer);el('c2Couper').disabled=!(adm&&b.couper);el('c2Couper').hidden=!adm;
+    el('c2Emuler').hidden=!(adm&&b.emuler);el('c2Vivant').hidden=!(adm&&b.vivant&&C2.vivant);el('c2Admin').hidden=!(adm&&C2.corpus);
+    c2RendreVivant();c2RendreCorpus();hauteur();}
+  function c2RendreVivant(){
+    var v=C2.vivant,d=vide(el('c2Dialogue')),r=vide(el('c2Reaction'));if(!v)return;
+    (v.dialogue||[]).forEach(function(cx){(cx.segments||[]).forEach(function(g){
+      var l=h('div',g.sens==='haut'?'haut':'bas');add(l,h('span','',g.sens==='haut'?'⬆️':'⬇️'),h('span','mono',typeof g.t_ms==='number'?g.t_ms+' ms':'—'),h('span','mono',typeof g.texte==='string'?g.texte:'—'));d.appendChild(l);});});
+    if(!d.firstChild)d.appendChild(h('div','vide',T("dl.c2.vivant.vide","Aucun dialogue C2 encore enregistré.")));
+    var re=v.reaction;if(re){
+      r.appendChild(chip('🎯 '+T("dl.c2.ordres","Ordres d'attaque : {n}",{n:Array.isArray(re.ordre_attaque)?nb(re.ordre_attaque.length):'—'})));
+      r.appendChild(chip('⚙️ '+T("dl.c2.executions","Exécutions tracées : {n}",{n:nb(re.executions)})));
+      r.appendChild(chip('🌐 '+T("dl.d.sortis","Sorti : {o}",{o:octets(re.octets_sortis)}),re.octets_sortis===0?'p-vert':(typeof re.octets_sortis==='number'?'p-rouge':'p-gris')));
+      if(re.alarme)r.appendChild(chip('🚨 '+String(re.alarme),'p-rouge'));}}
+  function c2RendreCorpus(){
+    var c=C2.corpus,s=vide(el('c2Scen')),k=vide(el('c2Cat'));if(!c)return;
+    (c.scenarios||[]).forEach(function(x){var tr=h('tr');
+      add(tr,h('td','mono',x.modele+' / '+x.empreinte),h('td','mono',x.destination||'—'),h('td','',octets(x.taille)));
+      var td=h('td'),b=h('button','',T("dl.c2.b.retirer","Retirer"));b.type='button';
+      b.addEventListener('click',function(){c2Confirmer(T("dl.c2.conf.retirer","Retirer le scénario {s} ? Le retrait est audité.",{s:x.modele+' / '+x.empreinte}),'c2/scenarios/'+encodeURIComponent(x.modele)+'/'+encodeURIComponent(x.empreinte),null,'DELETE');});
+      td.appendChild(b);tr.appendChild(td);s.appendChild(tr);});
+    if(!s.firstChild){var t1=h('tr'),d1=h('td','vide',T("dl.c2.scen.vide","Aucun scénario capturé."));t1.appendChild(d1);s.appendChild(t1);}
+    (c.catalogues||[]).forEach(function(x){var tr=h('tr');
+      add(tr,h('td','mono',x.famille+' / '+x.empreinte),h('td','',T("dl.c2.cat.entrees","{n} commande(s), {o} observée(s)",{n:nb(x.entrees),o:nb(x.observees)})),
+        h('td','',x.lisible===false?T("dl.c2.cat.illisible","catalogue illisible"):(x.lignes_ignorees>0?'⚠️ '+T("dl.c2.cat.abime","{n} ligne(s) ignorée(s) : catalogue endommagé",{n:nb(x.lignes_ignorees)}):T("dl.c2.cat.sain","aucune ligne ignorée"))));k.appendChild(tr);});
+    if(!k.firstChild){var t2=h('tr'),d2=h('td','vide',T("dl.c2.cat.vide","Aucun catalogue de commandes."));t2.appendChild(d2);k.appendChild(t2);}}
+  function c2Lire(){
+    return lire('c2').then(function(x){if(bon(x))C2.etat=x;
+      var b=c2Bouton(C2.etat&&C2.etat.etat);
+      if(!jeton()||el('relaisC2').hidden){C2.vivant=null;return null;}
+      return Promise.all([b.vivant?lire('c2/vivant'):Promise.resolve(null),lire('c2/scenarios')]);
+    }).then(function(r){if(r){C2.vivant=bon(r[0])?r[0]:null;C2.corpus=bon(r[1])?r[1]:null;}c2Rendre();})
+      .catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});}
+  function c2Sonder(){if(C2.minuterie)clearInterval(C2.minuterie);
+    C2.minuterie=setInterval(function(){if(document.hidden||el('relaisC2').hidden)return;var e=C2.etat&&C2.etat.etat;if(e==='arme'||e==='en_cours'||e==='termine')c2Lire();},3000);}
+  function c2Confirmer(txt,chemin,corps,methode){C2.chemin=chemin;C2.corps=corps;C2.methode=methode||null;el('c2ConfTxt').textContent=txt;el('c2Conf').hidden=false;hauteur();}
+  el('bRelaisC2').addEventListener('click',function(){var o=el('relaisC2').hidden;el('relaisC2').hidden=!o;el('bRelaisC2').setAttribute('aria-pressed',String(o));
+    if(o){var s=vide(el('c2Modele'));ETAT.modeles.forEach(function(m){var op=h('option','',(m.emoji||'')+' '+m.nom);op.value=m.nom;s.appendChild(op);});c2Lire();c2Sonder();}hauteur();});
+  el('c2Capture').addEventListener('click',function(){
+    var dest=el('c2Dest').value.trim(),session=el('c2Session').value.trim();
+    if(!/^[0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{1,5}$/.test(dest)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(session)){erreur(T("dl.c2.invalide","Saisir une session et un C2 ip:port (IPv4 publique)."));return;}
+    c2Confirmer(T("dl.c2.conf.capture","Armer la capture vivante vers {d} ? Pour UN passage : le vrai C2 verra les réponses du robot, par Tor.",{d:dest}),'c2/capture',{modele:el('c2Modele').value,session:session,destination:dest,confirmation:true});});
+  el('c2Rejeu').addEventListener('click',function(){
+    var session=el('c2Session').value.trim(),sc=el('c2Scenario').value.trim(),ca=el('c2Catalogue').value.trim(),corps={modele:el('c2Modele').value,session:session};
+    if(sc)corps.scenario=sc;if(ca)corps.catalogue=ca;
+    c2Confirmer(ca?T("dl.c2.conf.emule","Lancer un C2 émulé hors ligne (catalogue {c}) ?",{c:ca}):T("dl.c2.conf.rejeu","Lancer un rejeu hors ligne du dernier scénario capturé ?"),'c2/rejeu',corps);});
+  el('c2Couper').addEventListener('click',function(){c2Confirmer(T("dl.c2.conf.couper","Couper le passage C2 ? Le relais est désarmé tout de suite (audité)."),'c2/couper',null);});
+  el('c2Envoyer').addEventListener('click',function(){
+    var a={},ip=el('c2Ip').value.trim(),po=parseInt(el('c2Port').value,10),du=parseInt(el('c2Duree').value,10);
+    if(ip)a.ip=ip;if(isFinite(po))a.port=po;if(isFinite(du))a.duree=du;
+    c2Confirmer(T("dl.c2.conf.emuler","Envoyer la commande {c} à la victime ?",{c:el('c2Cmd').value.trim()}),'c2/emuler',{commande:el('c2Cmd').value.trim(),arguments:a});});
+  el('c2Non').addEventListener('click',function(){el('c2Conf').hidden=true;hauteur();});
+  el('c2Oui').addEventListener('click',function(){
+    el('c2Conf').hidden=true;erreur('');ok('');
+    geste(C2.chemin,C2.corps,C2.methode).then(function(r){
+      if(r.status===409){erreur(T("dl.c2.occupe","Refusé : un passage est déjà armé, en attente ou en cours."));return;}
+      if(r.status===401||r.status===403){erreur(T("dl.d.refus","Réservé à l'administrateur."));return;}
+      if(!r.ok){erreur(T("dl.demande.echec","Demande refusée ({s}).",{s:r.status}));return;}
+      ok(T("dl.c2.ok","Geste pris en compte."));c2Lire();
     }).catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});});
 
   function charger(){
@@ -404,7 +531,7 @@
       if(!bon(p)||!Array.isArray(p.passages)){if(p&&p.__statut&&p.__statut!==401)erreur(T("dl.err.lecture","Lecture impossible ({s}).",{s:p.__statut}));ETAT.liste=[];}
       else{erreur('');ETAT.liste=p.passages;}
       ETAT.modeles=bon(m)&&Array.isArray(m.modeles)?m.modeles:[];
-      tuiles();cumul();parc();liste();hauteur();
+      tuiles();cumul();parc();liste();hauteur();c2Lire();
     }).catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});}
   el('bRafraichir').addEventListener('click',charger);
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
@@ -412,7 +539,7 @@
     el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();liste();charger();
     setInterval(function(){if(!document.hidden&&!ETAT.lecture)charger();},60000);
   });
-  window.addEventListener('sbx-langue',function(){el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();liste();if(ETAT.det)detail();});
+  window.addEventListener('sbx-langue',function(){el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();liste();c2Rendre();if(ETAT.det)detail();});
 })();
 </script>
 </body>

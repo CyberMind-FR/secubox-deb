@@ -14,6 +14,10 @@ La demande est retirée dès sa lecture (une seule consommation, pas de boucle d
 /var/log/secubox/audit.log : « devicelab_demande » (avec l'acteur) AVANT le lancement du passage, « devicelab_refus »
 sinon (raison fermée, jamais le contenu refusé). Le passage tourne ensuite SOUS secubox-devicelab (runuser, env. vidé),
 jamais en root : ses actions root restent les verbes fixes de secubox-devicelabctl.
+Lot 2 (#4650) : champ `mode` facultatif — `capture` | `rejeu` | `emule` (+ `passage` = identifiant posé par l'API,
+le même que celui de `autorise.poser` ; `scenario` et `catalogue` = noms validés) lance le passage C2 correspondant
+(secubox-devicelab-passer MODELE SESSION MODE ID SCENARIO|- CATALOGUE|-) ; `scenario_retirer` {modele, empreinte}
+appelle le verbe root `secubox-devicelabctl scenario-retirer` (audité par le ctl), sans passage.
 Essai (tests) : SBX_DEVICELAB_ESSAI=<racine> préfixe les chemins, propriétaire attendu = l'appelant, passage remplacé
 par SBX_DEVICELAB_ESSAI_PASSER ; refusé sous root."""
 import json
@@ -27,9 +31,18 @@ import time
 
 USAGER = "secubox-devicelab"
 PASSER = "/usr/sbin/secubox-devicelab-passer"
+CTL = "/usr/sbin/secubox-devicelabctl"
 DEMANDE_MAX = 4096
 SESSION_MAX = 4 << 20
 CLES = {"acteur", "modele", "session"}
+FORMES = {  # mode → (clés obligatoires, clés facultatives) en plus de « acteur » et « mode »
+    "capture": ({"modele", "session", "passage"}, set()),
+    "rejeu": ({"modele", "session", "passage"}, {"scenario"}),
+    "emule": ({"modele", "session", "passage", "catalogue"}, {"scenario"}),
+    "scenario_retirer": ({"modele", "empreinte"}, set()),
+}
+IDENT = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+NOM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")  # = scenario._NOM / grammaire._NOM
 ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 SESSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -47,7 +60,7 @@ elif os.geteuid() != 0:
     print("root requis", file=sys.stderr)
     sys.exit(2)
 sys.path.insert(0, bib)
-from devicelab import modeles  # noqa: E402
+from devicelab import geste, modeles  # noqa: E402
 
 RUN = R + "/run/secubox-devicelab"
 MODELES = R + "/etc/secubox/devicelab/modeles.d"
@@ -59,6 +72,7 @@ class Refus(Exception):
     def __init__(self, raison: str, acteur: str = "-"):
         super().__init__(raison)
         self.raison = raison
+        self.passage = None  # identifiant C2 validé : le refus est alors noté dans c2-fin.json (bouton « terminé »)
         self.acteur = acteur  # « - » tant que l'acteur n'est pas validé : jamais d'acteur non vérifié dans l'audit
 
 
@@ -116,15 +130,49 @@ def valider() -> tuple[dict, str]:
         d = json.loads(brut.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise Refus("demande_illisible") from None
-    if not isinstance(d, dict) or set(d) != CLES:
+    if not isinstance(d, dict):
         raise Refus("demande_illisible")
+    mode = d.get("mode")
+    if mode is None:
+        if set(d) != CLES:
+            raise Refus("demande_illisible")
+    else:
+        forme = FORMES.get(mode) if isinstance(mode, str) else None
+        if forme is None:
+            raise Refus("demande_illisible")
+        cles = set(d) - {"acteur", "mode"}
+        if "acteur" not in d or not forme[0] <= cles or not cles <= forme[0] | forme[1]:
+            raise Refus("demande_illisible")
     if not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"]):
         raise Refus("acteur_invalide")
     acteur = d["acteur"]  # validé : désormais nommé dans tout refus
     if not isinstance(d["modele"], str) or not MODELE.fullmatch(d["modele"]):
         raise Refus("modele_invalide", acteur)
+    if mode == "scenario_retirer":
+        if not isinstance(d["empreinte"], str) or not NOM.fullmatch(d["empreinte"]):
+            raise Refus("empreinte_invalide", acteur)
+        return d, ""
     if not isinstance(d["session"], str) or not SESSION.fullmatch(d["session"]):
         raise Refus("session_invalide", acteur)
+    if mode is not None:
+        if not isinstance(d["passage"], str) or not IDENT.fullmatch(d["passage"]):
+            raise Refus("passage_invalide", acteur)
+        try:
+            return _valider_suite(d, acteur, mode)
+        except Refus as e:
+            e.passage = d["passage"]
+            raise
+    return _valider_suite(d, acteur, mode)
+
+
+def _valider_suite(d: dict, acteur: str, mode) -> tuple[dict, str]:
+    if mode is not None:
+        if "scenario" in d and (not isinstance(d["scenario"], str) or not NOM.fullmatch(d["scenario"])):
+            raise Refus("scenario_invalide", acteur)
+        if "catalogue" in d:
+            parts = d["catalogue"].split("/") if isinstance(d["catalogue"], str) else []
+            if len(parts) != 2 or not all(NOM.fullmatch(x) for x in parts):
+                raise Refus("catalogue_invalide", acteur)
     try:
         connus = modeles.charger(MODELES)
     except (OSError, ValueError):
@@ -140,25 +188,54 @@ def valider() -> tuple[dict, str]:
     return d, SESSIONS + "/" + nom
 
 
+def noter_refus_c2(passage: str, raison: str) -> None:
+    """Refus d'une demande C2 (I-2) : c2-fin.json (code fermé) pour que le bouton passe à « terminé » au lieu de rester
+    « armé », et la demande d'autorisation de CE passage retirée. Fichier rendu à secubox-devicelab (lu par l'API)."""
+    try:
+        geste.ecrire_fin(RUN, passage, raison)
+        if not R:
+            u = pwd.getpwnam(USAGER)
+            os.chown(RUN + "/" + geste.FIN, u.pw_uid, u.pw_gid, follow_symlinks=False)
+        a = geste.lire(RUN + "/c2-demande.json")
+        if a and a.get("passage") == passage:
+            os.unlink(RUN + "/c2-demande.json")
+    except (OSError, KeyError):
+        pass  # le refus est déjà audité ; l'état « armé » expirera de lui-même (15 min)
+
+
 def main() -> int:
     if not os.path.lexists(RUN + "/demande-file"):
         return 0
     try:
         d, session = valider()
     except Refus as e:
-        journal("devicelab_refus", passage="-", acteur=e.acteur, raison=e.raison)
+        journal("devicelab_refus", passage=e.passage or "-", acteur=e.acteur, raison=e.raison)
+        if e.passage:
+            noter_refus_c2(e.passage, e.raison)
         print(f"refus : {e.raison}", file=sys.stderr)
         return 1
     except OSError:
         journal("devicelab_refus", passage="-", raison="demande_illisible")
         return 1
     # Trace de la demande AVANT tout lancement : jamais de passage sans ligne d'audit (fsync dans journal).
-    journal("devicelab_demande", acteur=d["acteur"], modele=d["modele"], session=d["session"])
+    mode = d.get("mode")
+    if mode == "scenario_retirer":
+        journal("devicelab_demande", acteur=d["acteur"], mode=mode, modele=d["modele"], empreinte=d["empreinte"])
+        ctl = os.environ["SBX_DEVICELAB_ESSAI_CTL"] if R else CTL
+        env = {k: v for k, v in os.environ.items() if k.startswith(("FAUX_", "SECUBOX_DEVICELAB_ESSAI"))} if R \
+            else {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+        return subprocess.run([ctl, "scenario-retirer", d["modele"], d["empreinte"]], env=env,
+                              stdin=subprocess.DEVNULL, check=False).returncode
+    champs = {"mode": mode, "passage": d["passage"]} if mode else {}
+    journal("devicelab_demande", acteur=d["acteur"], modele=d["modele"], session=d["session"], **champs)
+    args = [d["modele"], session]
+    if mode:
+        args += [mode, d["passage"], d.get("scenario", "-"), d.get("catalogue", "-")]
     if R:
-        cmd = [os.environ["SBX_DEVICELAB_ESSAI_PASSER"], d["modele"], session]
+        cmd = [os.environ["SBX_DEVICELAB_ESSAI_PASSER"], *args]
         env = {k: v for k, v in os.environ.items() if k.startswith("FAUX_")}
     else:
-        cmd = ["/usr/sbin/runuser", "-u", USAGER, "--", PASSER, d["modele"], session]
+        cmd = ["/usr/sbin/runuser", "-u", USAGER, "--", PASSER, *args]
         env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
     return subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, check=False).returncode
 

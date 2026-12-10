@@ -28,7 +28,8 @@ GESTE = {"X-SBX-Geste": "1"}
 def test_gardes_explicites():
     gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
     assert set(gardes) == {"/health", "/modeles", "/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
-                           "/passages/{ident}/complet"}
+                           "/passages/{ident}/complet", "/c2", "/c2/vivant", "/c2/scenarios", "/c2/capture",
+                           "/c2/rejeu", "/c2/couper", "/c2/emuler", "/c2/scenarios/{modele}/{empreinte}"}
     for p in ("/modeles", "/passages", "/passages/{ident}"):
         assert require_lecture in gardes[p] and require_jwt not in gardes[p]
     assert require_jwt in gardes["/passages/{ident}/complet"]
@@ -114,7 +115,8 @@ def test_passer_demande_en_attente_409(client_admin, env):
     r = client_admin.post("/passer", headers=GESTE, json=dict(corps, session="s2"))
     assert r.status_code == 409
     assert json.loads((env / "run" / "demande-file").read_text())["session"] == "s1"
-    assert [p.name for p in (env / "run").iterdir()] == ["demande-file"]
+    # seuls la demande et le verrou d'armement (fichier vide, flock) : aucun temporaire laissé
+    assert sorted(p.name for p in (env / "run").iterdir()) == ["c2-armement.verrou", "demande-file"]
 
 
 @pytest.mark.parametrize("corps", [
@@ -161,7 +163,7 @@ def test_liste_blanche(client_lecture, passage_avec_ip):
             assert interdit not in r.text, (url, interdit)
     j = client_lecture.get(f"/passages/{passage_avec_ip}").json()
     assert set(j) == {"id", "modele", "version", "arch", "debut", "fin", "duree", "erreur", "clone_detruit",
-                      "octets_sortis", "persistance_statut", "niveaux", "compteurs", "scenario", "persistance", "zip"}
+                      "octets_sortis", "persistance_statut", "mode", "c2_destination_masquee", "niveaux", "compteurs", "scenario", "persistance", "zip"}
     import hashlib
     cmd = "wget http://192.168.1.1/bot"
     assert j["scenario"]["etapes"][0]["commande"] == {"longueur": len(cmd), "sha256": hashlib.sha256(cmd.encode()).hexdigest()}

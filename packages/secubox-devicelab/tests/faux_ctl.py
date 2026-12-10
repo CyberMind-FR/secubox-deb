@@ -8,7 +8,10 @@ aucun binaire réel lancé. Journal des appels : $FAUX_DIR/appels.jsonl (une lig
 
 FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_SUDO_ECHEC_UNE : échec à la première fois seulement ; FAUX_TRONQUEE_UNE : premier couche-haute tronqué ; FAUX_SUDO_LENT : verbes ralentis (0,3 s) ;
 ligne « fin » au journal à la fin d'un verbe réussi ; tracer : $FAUX_DIR/trace.txt s'il existe.
-FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING).
+FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING). FAUX_COMPTEURS : sortie JSON du verbe « compteurs ».
+redemarrer : lance $FAUX_DIR/apres-redemarrage.sh s'il existe.
+c2-armer ID DEST MODE : pose c2-autorise-ID.json (relais) ou c2-canal-ID.json (canal), comme le vrai ctl.
+c2-emuler : pose l'autorisation root c2-emule-ID.json ; c2-emule-retirer/c2-desarmer/c2-purger la retirent.
 couche-haute : JSON du delta (comme sas_banc.diff) ; tracer : une ligne de strace hôte sur stderr."""
 import json
 import os
@@ -62,6 +65,27 @@ elif verbe == "tracer" and (D / "trace.txt").exists():
     sys.stderr.write((D / "trace.txt").read_text())
 elif verbe == "tracer":
     print("1234 1700000000.000001 execve(\"/bin/busybox\", [\"sh\"], 0x0 /* 0 vars */) = 0", file=sys.stderr)
+elif verbe == "compteurs" and os.environ.get("FAUX_COMPTEURS"):
+    print(os.environ["FAUX_COMPTEURS"])
+elif verbe == "redemarrer" and (D / "apres-redemarrage.sh").exists():
+    import subprocess
+    subprocess.run(["sh", str(D / "apres-redemarrage.sh")], check=False)
+elif verbe == "c2-armer":  # I2 : le fichier dépend du mode, l'autre est retiré
+    aut = racine / "run/secubox-devicelab-c2"
+    aut.mkdir(parents=True, exist_ok=True)
+    fichier, autre = ("c2-autorise", "c2-canal") if v[2] == "relais" else ("c2-canal", "c2-autorise")
+    (aut / f"{autre}-{v[0]}.json").unlink(missing_ok=True)
+    (aut / f"{fichier}-{v[0]}.json").write_text(json.dumps({"passage": v[0], "destination": v[1], "mode": v[2]}))
+elif verbe == "c2-emuler":  # autorisation root du C2 émulé (comme le vrai ctl, après l'audit)
+    aut = racine / "run/secubox-devicelab-c2"
+    aut.mkdir(parents=True, exist_ok=True)
+    (aut / f"c2-emule-{v[0]}.json").write_text(json.dumps({"passage": v[0], "commande_id": v[1], "sha256": v[2]}))
+elif verbe in ("c2-emule-retirer", "c2-desarmer", "c2-purger"):
+    aut = racine / "run/secubox-devicelab-c2"
+    motifs = ("c2-emule-",) if verbe == "c2-emule-retirer" else ("c2-emule-", "c2-autorise-", "c2-canal-")
+    for f in aut.glob("c2-*.json") if aut.is_dir() else []:
+        if f.name.startswith(motifs) and (verbe == "c2-purger" or f.name.endswith(f"-{v[0]}.json")):
+            f.unlink()
 elif verbe == "detruire":
     shutil.rmtree(clones / v[0], ignore_errors=True)
 with open(D / "appels.jsonl", "a") as f:

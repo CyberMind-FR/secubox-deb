@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
@@ -64,7 +65,7 @@ func fauxSOCKS(t *testing.T) (string, *atomic.Value) {
 
 func dialoguer(t *testing.T, b *banc, lignes ...string) []string {
 	t.Helper()
-	c, err := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,6 +83,7 @@ func dialoguer(t *testing.T, b *banc, lignes ...string) []string {
 
 func bancRelais(t *testing.T, id, reglage string, dest string, tor func(context.Context, string, netip.AddrPort) (net.Conn, error)) *banc {
 	return nouveauBancAvec(t, id, func(b *banc) {
+		b.p.CanalC2 = portLibre(t) // le relais n'existe que sur l'écouteur de canal (#4650)
 		b.p.Garde = boucleLocaleAdmise
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return netip.MustParseAddrPort(dest), nil }
 		if tor != nil {
@@ -119,6 +121,9 @@ func TestRelaisTorDeuxSensEnregistre(t *testing.T) {
 	sens := map[string]string{}
 	ordre := ""
 	for _, g := range e.Segments {
+		if g.Sens == "envoye" && g.Origine != OrigineRelais {
+			t.Fatalf("⬇️ relayé sans origine relais : %+v", g)
+		}
 		sens[g.Sens] += string(g.Donnees)
 		if ordre == "" || ordre[len(ordre)-1:] != g.Sens[:1] {
 			ordre += g.Sens[:1]
@@ -241,7 +246,7 @@ func TestRelaisTorReponseApresFinRobot(t *testing.T) {
 	socks, _ := fauxSOCKS(t)
 	reg := `{"relais":{"actif":true,"destination":"8.8.4.4:9111","socks":"` + socks + `","duree_max":3}}`
 	b := bancRelais(t, "p-demi", reg, "8.8.4.4:9111", nil)
-	c, _ := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	c, _ := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
 	c.Write([]byte("REGISTER fin\n"))
 	c.(*net.TCPConn).CloseWrite()
 	c.SetDeadline(time.Now().Add(4 * time.Second))
@@ -250,5 +255,82 @@ func TestRelaisTorReponseApresFinRobot(t *testing.T) {
 	e := lireEchange(t, b, "p-demi", attendreLignes(t, b.p, "p-demi", 1)[0])
 	if string(x) != "ORDRE REGISTER fin\n" || e.Envoyes != int64(len(x)) {
 		t.Fatalf("%q %+v", x, e)
+	}
+}
+
+// #4650 : une seule connexion relayée par défaut ; une seconde seulement si le réglage le dit (connexions=2), jamais
+// une troisième ; une valeur hors bornes vaut 1.
+func TestRelaisTorConnexionsPlafond(t *testing.T) {
+	p := &Puits{etats: map[string]*etatPassage{}}
+	dest := netip.MustParseAddrPort("8.8.4.4:4444")
+	r := &ReglageRelais{Actif: true, Destination: dest.String(), Socks: "127.0.0.1:9059"}
+	if !p.prendreRelaisTor("p1", dest, r) || p.prendreRelaisTor("p1", dest, r) {
+		t.Fatal("défaut : une seule connexion relayée")
+	}
+	r.Connexions = 2
+	if !p.prendreRelaisTor("p1", dest, r) || p.prendreRelaisTor("p1", dest, r) {
+		t.Fatal("connexions=2 : exactement une seconde, jamais une troisième")
+	}
+	r.Connexions = 9
+	if !p.prendreRelaisTor("p2", dest, r) || p.prendreRelaisTor("p2", dest, r) {
+		t.Fatal("hors bornes : 1")
+	}
+}
+
+// #4650 (C1) : instance DeviceLab (C2Autorise posé) : relais seulement si l'autorisation root du passage COURANT
+// existe (fichier régulier, jamais par lien) et nomme la même destination ; sinon simulateur, et c'est journalisé.
+func TestRelaisTorExigeAutorisationRoot(t *testing.T) {
+	dir := t.TempDir()
+	var vus []string
+	p := &Puits{etats: map[string]*etatPassage{}, C2Autorise: dir,
+		Log: func(f string, a ...any) { vus = append(vus, fmt.Sprintf(f, a...)) }}
+	dest := netip.MustParseAddrPort("8.8.4.4:4444")
+	r := &ReglageRelais{Actif: true, Destination: dest.String(), Socks: "127.0.0.1:9059"}
+	id := "20261210120000-0123abcd"
+	ecrire := func(nom, passage, d string) {
+		os.WriteFile(filepath.Join(dir, nom), []byte(`{"passage":"`+passage+`","destination":"`+d+`","mode":"relais","arme_a":1}`), 0o640)
+	}
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("fichier absent : jamais de relais")
+	}
+	ecrire("c2-autorise-"+id+".json", id, "8.8.8.8:4444")
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autre destination : jamais de relais")
+	}
+	ecrire("c2-autorise-20261210110000-ffffffff.json", "20261210110000-ffffffff", dest.String())
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autorisation d'un ancien passage : jamais de relais")
+	}
+	cible := filepath.Join(t.TempDir(), "x.json")
+	os.WriteFile(cible, []byte(`{"passage":"`+id+`","destination":"8.8.4.4:4444"}`), 0o640)
+	os.Symlink(cible, filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("lien : jamais suivi")
+	}
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	// I2 : une autorisation sans "mode":"relais" (ou d'un autre mode) n'autorise jamais le relais.
+	for _, corps := range []string{`{"passage":"` + id + `","destination":"8.8.4.4:4444"}`,
+		`{"passage":"` + id + `","destination":"8.8.4.4:4444","mode":"canal"}`} {
+		os.WriteFile(filepath.Join(dir, "c2-autorise-"+id+".json"), []byte(corps), 0o640)
+		if p.prendreRelaisTor(id, dest, r) {
+			t.Fatalf("autorisation sans mode relais : jamais de relais (%s)", corps)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "c2-canal-"+id+".json"),
+		[]byte(`{"passage":"`+id+`","destination":"8.8.4.4:4444","mode":"canal"}`), 0o640)
+	os.Remove(filepath.Join(dir, "c2-autorise-"+id+".json"))
+	if p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("armement du canal (rejeu, émule) : jamais de relais")
+	}
+	ecrire("c2-autorise-"+id+".json", id, dest.String())
+	if !p.prendreRelaisTor(id, dest, r) {
+		t.Fatal("autorisation du passage courant, même destination : relais")
+	}
+	if len(vus) < 4 {
+		t.Fatalf("refus non journalisés : %v", vus)
+	}
+	if p.prendreRelaisTor("../x", dest, r) {
+		t.Fatal("identifiant hors motif")
 	}
 }

@@ -29,6 +29,21 @@ bannit la source **7 jours** dans `inet secubox waf_ban`, par le chemin du WAF (
   session (ACL `u:secubox-sas-telnet:w`, `ReadWritePaths`, AppArmor `w`).
 - `fins.log` (lu par personne) n'est plus écrit. L'exclusion « bannis compris » du DNAT telnet (#4428) est inchangée.
 
+## Front multi-service DeviceLab (0.9.3, #4650)
+
+La map `ports_devlab` (table `inet secubox_sas_telnet`, port → `ip . port` d'un émulateur sur `br-devlab`) est
+**livrée vide**. Une règle placée après les redirections existantes redirige une connexion vers l'émulateur
+seulement si toutes ces conditions tiennent : elle arrive par le WAN ; sa source est une IPv4 publique non bannie ;
+son port est dans la liste blanche constante `PORTS_IOT { 554, 7547 }` (RTSP, TR-069) et présent dans la map. Les
+ports 443, 25, 53, 22 et 23 ne peuvent jamais être armés.
+
+L'observation vient d'abord : la map reste vide tant qu'aucun geste d'administrateur ne l'a remplie. Le sas
+enregistre la session comme avant, et DeviceLab la rejoue hors ligne. Aucun code de cette version ne remplit la
+map, et un rechargement de la table la vide. Le geste futur d'armement doit passer la garde
+`modeles.garde_front_meme_boite()` de DeviceLab : elle exige `br-devlab` et la table `inet secubox_devicelab` sur
+cette box, sinon refus audité (`devicelab_refus front_hors_boite`), car la DNAT ne joint `br-devlab` que sur la
+même box. Détail : README de `secubox-devicelab`, § « Front multi-service du sas ».
+
 ## HoneyEvent v1 (#4570, #4574)
 
 Bibliothèque Go `honeyevent/` (validation, forme canonique, empreinte chaînée, adaptateurs de lecture), jumelle de

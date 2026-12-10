@@ -60,8 +60,16 @@ type Ligne struct {
 type Puits struct {
 	Adresse string // seule adresse d'écoute ; jamais non spécifiée
 	Ports   Ports
-	Etat    string // /var/lib/secubox-sas-banc
-	Run     string // /run/secubox-sas-banc
+	rangC2  rangC2 // rang de la connexion C2 du passage (script.go), jamais copié
+	CanalC2 int    // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
+	// InjectionPas : période de relève de la requête du C2 émulé (emule.go) ; 0 = InjectionPasDefaut.
+	InjectionPas time.Duration
+	Log          func(format string, a ...any) // diagnostic (défaut : log.Printf)
+	Etat         string                        // /var/lib/secubox-sas-banc
+	Run          string                        // /run/secubox-sas-banc
+	// C2Autorise : répertoire des autorisations ROOT du relais C2 de DeviceLab (#4650, /run/secubox-devicelab-c2) ;
+	// posé, le relais exige c2-autorise-<passage courant>.json nommant la même destination. Vide (banc) : sans objet.
+	C2Autorise string
 	// PortsAmont : ports des serveurs réels (80, 443, 21, 69) ; remplacés par les tests.
 	PortsAmont map[string]int
 	Debit      int64
@@ -77,15 +85,18 @@ type Puits struct {
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 
-	mu       sync.Mutex
-	etats    map[string]*etatPassage
-	memoDNS  map[netip.Addr]memo
-	pasv     map[string]*attentePASV
-	fermes   []func() error
-	httpHaut *ecouteurInterne    // GET HTTP reçus sur l écouteur « autre » (http_haut.go)
-	Lies     map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
-	tlsConf  *tls.Config
-	pretPose bool
+	mu    sync.Mutex
+	etats map[string]*etatPassage
+	// emuleConsommee : autorisation root du C2 émulé déjà servie (emule.go) ; le puits ne peut pas la retirer
+	// (répertoire root en lecture seule) : jamais servie deux fois.
+	emuleConsommee empreinteAut
+	memoDNS        map[netip.Addr]memo
+	pasv           map[string]*attentePASV
+	fermes         []func() error
+	httpHaut       *ecouteurInterne    // GET HTTP reçus sur l écouteur « autre » (http_haut.go)
+	Lies           map[string]net.Addr // adresse effective de chaque écouteur (dns-udp, dns-tcp, http, https, ftp, tftp, autre-tcp, autre-udp)
+	tlsConf        *tls.Config
+	pretPose       bool
 }
 
 type memo struct {
@@ -99,7 +110,7 @@ type etatPassage struct {
 	lignes      int
 	c2          int           // échanges de flux de commande enregistrés (c2/)
 	c2g         *groupesC2    // tous les flux de commande, regroupés (sans plafond de comptage)
-	relaisTor   bool          // connexion relayée par Tor déjà prise pour ce passage (#4634, une seule)
+	relaisTor   int           // connexions relayées par Tor déjà prises pour ce passage (#4634 ; plafond : connexionsMax)
 	seul        chan struct{} // un relais à la fois
 	debit       *debit
 	jmu         sync.Mutex

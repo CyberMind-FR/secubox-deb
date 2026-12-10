@@ -4,7 +4,8 @@
 # See LICENCE-CMSD-1.0.md for terms.
 # SBX DeviceLab (#4637) : verbes FIXES de secubox-devicelabctl ; chaque argument est revalidé par motif strict dans le
 # ctl (le joker sudoers n'est qu'une première barrière). Jamais de sudo générique. L'extraction d'image
-# (secubox-devicelab-image) est un geste hors ligne de l'administrateur : JAMAIS par sudoers.
+# (secubox-devicelab-image) est un geste hors ligne de l'administrateur : JAMAIS par sudoers. Les événements
+# d'audit C2 (capture armée, canal armé, désarmé, émulé) ne sont écrits que par le ctl lui-même, jamais via sudo.
 Cmnd_Alias SBX_DEVICELAB_CTL = /usr/sbin/secubox-devicelabctl preuve, \
   /usr/sbin/secubox-devicelabctl creer devlab-* *, /usr/sbin/secubox-devicelabctl etat devlab-*, \
   /usr/sbin/secubox-devicelabctl veth devlab-*, /usr/sbin/secubox-devicelabctl tracer devlab-*, \
@@ -14,6 +15,13 @@ Cmnd_Alias SBX_DEVICELAB_CTL = /usr/sbin/secubox-devicelabctl preuve, \
   /usr/sbin/secubox-devicelabctl capture-debut * veth*, /usr/sbin/secubox-devicelabctl capture-fin *, \
   /usr/sbin/secubox-devicelabctl audit devicelab_refus *, \
   /usr/sbin/secubox-devicelabctl audit devicelab_passage *, \
-  /usr/sbin/secubox-devicelabctl audit devicelab_alerte *
+  /usr/sbin/secubox-devicelabctl audit devicelab_alerte *, \
+  /usr/sbin/secubox-devicelabctl compteurs, \
+  /usr/sbin/secubox-devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\:[1-9]* relais, \
+  /usr/sbin/secubox-devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\:[1-9]* canal, \
+  /usr/sbin/secubox-devicelabctl c2-desarmer [0-9]*-[0-9a-f]* [a-z_]*, \
+  /usr/sbin/secubox-devicelabctl c2-purger [a-z_]*, \
+  /usr/sbin/secubox-devicelabctl c2-emuler [0-9]*-[0-9a-f]* [a-z0-9_]* [0-9a-f]*, \
+  /usr/sbin/secubox-devicelabctl c2-emule-retirer [0-9]*-[0-9a-f]*
 Defaults!SBX_DEVICELAB_CTL env_reset, !setenv
 secubox-devicelab ALL=(root) NOPASSWD: SBX_DEVICELAB_CTL

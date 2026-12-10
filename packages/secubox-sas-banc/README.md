@@ -281,6 +281,32 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   page indique que la mise en file se fait depuis la box d'analyse.
 - `/passages/{id}/analyse` et `/direct` portent `c2_conversations` (50 × 40 lignes, masquées) : section « Dialogue avec le C2 ».
 
+## Canal C2 du puits pour DeviceLab (0.16.0-0.17.0, #4650)
+
+Options de `sbx-banc-puits`, utilisées par l'instance DeviceLab (`secubox-devicelab-puits.service`) ; le banc ne les
+pose pas :
+- `-canal-c2 PORT` (0 = désactivé) : écouteur du canal C2 (DeviceLab : 19998). Il enregistre le texte sans troncature
+  (`….canal.txt`, borné par `octets_max`) et c'est le seul écouteur qui peut relayer par Tor.
+- `-c2-autorise DIR` (vide = sans objet) : répertoire root des autorisations. Le relais exige
+  `DIR/c2-autorise-<passage courant>.json`, un fichier régulier (jamais un lien) qui nomme ce passage, la même
+  destination et `"mode":"relais"`. Le canal tenu (mode 3) exige `c2-canal-<passage>.json` ou
+  `c2-emule-<passage>.json`.
+
+Réponse `script` (c2.json `"reponse":"script"`, `"script":"scenarios/<modele>/<empreinte>.json"`, relatif à `-etat`) :
+le puits rejoue un dialogue capturé au format `secubox-devicelab/c2-scenario/1`. Les segments ⬆️ servent de repères
+(préfixe ou longueur), les segments ⬇️ partent à leur délai ; en cas de divergence, il note et continue. Un
+scénario illisible fait retomber sur `rien`. Format complet : `docs/superpowers/specs/2026-12-10-sbx-devicelab-lot2-c2-design.md`, § « Du dialogue capturé au scénario
+rejouable », et `internal/puits/script.go`.
+
+`origine` d'un segment ⬇️ dans `.echange.json` : `relais` (vrai C2 par Tor), `script` (rejeu), `emule` (C2 émulé)
+ou `puits`. Seuls les trois premiers peuvent être un ordre du C2.
+
+C2 émulé (mode 3, c2.json `"canal_tenu":true`, jamais avec un relais) : la connexion du canal est tenue 300 s au
+plus. La requête `<run>/c2-injecter.json` `{passage, commande_id, octets_b64}` (≤ 4 Kio, O_NOFOLLOW) n'est envoyée
+qu'une fois, et seulement si `c2-emule-<passage>.json` porte le sha256 de ces octets. Après un envoi réussi, le
+puits écrit le témoin `<run>/c2-injecter.envoye.json`. Sans ce témoin, DeviceLab ne note jamais une commande
+« injectée ». Une requête périmée, malformée, d'un autre passage ou atteinte par un lien est retirée sans envoi.
+
 ## Analyseur automatique (0.6.0)
 
 La box d'analyse met en file, sans geste, chaque échantillon collecté et chaque session du sas avec commandes (les

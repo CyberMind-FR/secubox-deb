@@ -21,11 +21,25 @@ profile secubox-devicelab-puits {
   /run/secubox-devicelab/ r,
   /run/secubox-devicelab/passage r,
   /run/secubox-devicelab/c2.json r,
+  # C2 émulé (#4650, mode 3) : requête posée par DeviceLab, lue puis retirée (consommée une fois).
+  /run/secubox-devicelab/c2-injecter.json rw,
+  # Témoin d'envoi (temporaire exclusif puis rename) : DeviceLab passe la commande de « posee » à « injectee ».
+  /run/secubox-devicelab/c2-injecter.envoye.json rw,
+  /run/secubox-devicelab/.c2-injecter.envoye.json.*.tmp rw,
+  /run/secubox-devicelab-c2/ r,
+  /run/secubox-devicelab-c2/c2-autorise-*.json r,
+  # Armement du canal (rejeu, émulé ; ctl c2-armer … canal) : canal tenu, jamais une permission de relais (I2).
+  /run/secubox-devicelab-c2/c2-canal-*.json r,
+  # Autorisation root du C2 émulé (ctl c2-emuler, après audit) : lecture seule.
+  /run/secubox-devicelab-c2/c2-emule-*.json r,
   /run/secubox-devicelab/puits-pret rw,
   /run/secubox-devicelab/.puits-pret.tmp rw,
   /data/devicelab/ r,
   /data/devicelab/passages/ rw,
   /data/devicelab/passages/** rw,
+  # Scénarios C2 (#4650, mode « script ») : lecture seule, jamais une écriture.
+  /data/devicelab/scenarios/ r,
+  /data/devicelab/scenarios/** r,
   @{PROC}/sys/net/core/somaxconn r,
   /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
   deny /** x,

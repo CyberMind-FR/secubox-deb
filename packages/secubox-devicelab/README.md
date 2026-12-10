@@ -39,9 +39,27 @@ son propre pont isolé `br-devlab` (10.102.0.1/24) et sa table nft `inet secubox
 | `GET /passages`, `GET /passages/{id}` | `require_lecture` | résumés et champs non textuels (aucun texte d'attaquant) |
 | `GET /passages/{id}/complet` | `require_jwt` | rapport figé entier, non masqué |
 | `GET /passages/{id}.zip` | `require_jwt` | textes du passage, zip AES |
-| `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | dépose une demande (aucun lancement direct) |
+| `POST /passer` | `require_jwt` + `X-SBX-Geste: 1` | dépose une demande (aucun lancement direct) ; 409 si une demande attend ou si un passage tourne |
+| `GET /c2` | `require_lecture` | état du bouton « Relais C2 » (`eteint`, `arme`, `en_cours`, `termine`), **masqué** : destination `masquer_destination`, codes fermés, compteurs |
+| `GET /c2/vivant` | `require_jwt` | dialogue C2 orienté en clair (`haut`/`bas`, `t_ms`, texte ≤ 512 o) et réaction de la victime ; anonyme : 401 |
+| `GET /c2/scenarios` | `require_jwt` | scénarios capturés (destination en clair) et catalogues de commandes (`lignes_ignorees`) |
+| `POST /c2/capture` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, destination, confirmation}` : IPv4 publique `ip:port` contactée en TCP par ce robot dans un passage de cette session ; `autorise.poser` + demande `mode: capture` |
+| `POST /c2/rejeu` | `require_jwt` + `X-SBX-Geste: 1` | `{modele, session, scenario?, catalogue?}` (`session` obligatoire : le passage la rejoue ; absente ⇒ 404) : demande `mode: rejeu` (ou `emule` si `catalogue` = `famille/empreinte`) |
+| `POST /c2/couper` | `require_jwt` + `X-SBX-Geste: 1` | coupe le passage C2 armé ou en cours (`c2-coupe.json`) : le passage désarme, audit root, jamais de réarmement |
+| `POST /c2/emuler` | `require_jwt` + `X-SBX-Geste: 1` | `{commande, arguments: {ip?, port?, duree? ≤ 60}}` : UN geste à la fois pour le passage émulé en cours (`c2-geste.json`, 60 s) |
+| `DELETE /c2/scenarios/{modele}/{empreinte}` | `require_jwt` + `X-SBX-Geste: 1` | demande `mode: scenario_retirer` → verbe root `scenario-retirer`, audité |
 
-Page : `/devicelab/` (relecture seule, LOT 1), menu `480-devicelab.json`.
+Modèles Pydantic (lot 2) : `Capture`, `Rejeu`, `Emulation` / `Arguments` (`extra="forbid"`, entiers stricts, jamais de
+texte libre). Le rapport sert en lecture `mode` (code fermé) et `c2_destination_masquee` ; `c2_destination`,
+`c2_scenario`, `rejeu_source` et `session` ne sont servis qu'à l'administrateur (`/complet`).
+
+Demande (`/run/secubox-devicelab/demande-file`) : `{acteur, modele, session}` (lot 1), plus `mode` ∈ `capture`,
+`rejeu`, `emule` avec `passage` (le même identifiant que la demande d'autorisation), `scenario?`, `catalogue`
+(émulé) ; ou `{acteur, mode: scenario_retirer, modele, empreinte}`. Le consommateur root revalide tout, audite
+`devicelab_demande` puis lance `secubox-devicelab-passer MODELE SESSION [MODE ID SCENARIO|- CATALOGUE|-]`.
+
+Page : `/devicelab/` (relecture, plus le bouton « Relais C2 » à quatre états et la vue « rejeu vivant » de
+l'administrateur, sondage de 3 s), menu `480-devicelab.json`.
 
 ## Configuration
 
@@ -61,6 +79,63 @@ memoire = "256M"
 
 `secubox-devicelab-image extraire FIRMWARE MODELE VERSION` : geste HORS LIGNE de root (jamais par sudoers ni par
 l'API). Le micrologiciel n'est jamais exécuté sur l'hôte : seulement dans la victime LXC.
+
+## Front multi-service du sas (lot 2, #4650)
+
+Un port attaqué sur le WAN de la box du sas peut être servi par l'émulateur du bon appareil. Le modèle est choisi par
+`modeles.modele_pour_port(modeles, port)` : le modèle qui déclare le port dans `services`. Si plusieurs modèles le
+déclarent, le plus grand `priorite` (0 à 100, 0 par défaut) gagne, et l'ordre des noms départage une égalité. Si aucun
+modèle ne le déclare, la fonction rend `None` et le sas garde son comportement de leurre.
+
+`/etc/secubox/devicelab/exposition.toml` déclare les ports de capture (`[ports.<n>]` : `service`, `modele`, `direct`).
+Seuls les ports de la liste blanche IoT sont acceptés : 554 (RTSP) et 7547 (TR-069/CWMP). C'est `PORTS_FRONT_IOT`, miroir
+exact de la constante `PORTS_IOT` du sas, et un test épingle l'égalité. Le noyau exige aussi le port dans `$PORTS_IOT` :
+443, 25, 53, 22, 23 ne peuvent jamais être armés.
+
+**OBSERVATION** (`direct = false`, valeur livrée pour tout port, valeur par défaut si absente), c'est-à-dire :
+- aucune connexion vivante n'est transmise à un émulateur : la map `ports_devlab` du sas et le jeu
+  `entree_emulateurs` de DeviceLab restent vides ;
+- le sas enregistre la session comme aujourd'hui ;
+- une fois la session terminée, elle est rejouée hors ligne sur le modèle (chaîne capture → scénario existante).
+
+**Direct** : l'administrateur arme un port par un geste audité, port par port. Le geste pose un élément
+`port : ip . port` dans `ports_devlab` (table `inet secubox_sas_telnet`) et `ip . port` dans `entree_emulateurs`
+(table `inet secubox_devicelab`). Ce geste n'est **pas livré** dans cette version. Règle pour ce geste futur : avant d'écrire dans l'un
+ou l'autre jeu, il appelle `modeles.garde_front_meme_boite()`. Si `br-devlab` ou la table `inet secubox_devicelab`
+manque sur cette box, il refuse (ligne d'audit `devicelab_refus front_hors_boite`). Aucun code de cette version ne
+remplit ces jeux : la garde est livrée avec ses tests. Recharger l'une des tables vide les
+jeux, si bien qu'aucun armement ne survit à un rechargement.
+
+Passerelle d'entrée (`secubox-devicelab-entree.nft`, chargée par `secubox-devicelab-prep` après la table) : elle
+admet vers `br-devlab` la seule session redirigée (`ct status dnat`, sens original), et depuis le pont les seules
+réponses de cette session. Il n'y a aucune règle pour une connexion ouverte par l'émulateur : la politique `DROP` du
+pont est inchangée.
+
+Exposition : le front est du NAT nft pur, sans HAProxy. Le TCP brut d'un port de capture ne passe pas par HAProxy :
+en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), et il n'y a rien à filtrer par sbxwaf
+(ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
+`br-devlab` que si DeviceLab tourne sur la même box que le sas.
+
+## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
+
+La capture vivante ne relaie le canal C2 que par un SOCKS Tor dédié, `127.0.0.1:9059`. Sans lui, chaque capture
+est refusée (`preuve_tor`) : rien ne sort, mais le mode 1 est inutilisable. Activation, une fois, en root :
+
+```sh
+cp /usr/share/secubox-devicelab/tor/10-secubox-devicelab.conf /etc/tor/torrc.d/10-secubox-devicelab.conf
+systemctl reload tor
+ss -ltn | grep 9059      # attendu : LISTEN 127.0.0.1:9059
+```
+
+Pourquoi ce n'est pas automatique : le mode 1 contacte un vrai C2 (par Tor). C'est un choix de l'administrateur, pas
+un effet de l'installation. Le paquet ne modifie pas non plus la configuration de `tor`, partagée avec le banc
+(9058) et `secubox-tor`. Le rejeu (mode 2) et le C2 émulé (mode 3) n'en ont pas besoin. Retrait : supprimer le
+fichier puis `systemctl reload tor`.
+
+Autorisations root (`/run/secubox-devicelab-c2`, écrites par `secubox-devicelabctl c2-armer ID DEST MODE`) :
+- `relais` (capture seulement, après la demande consommée) écrit `c2-autorise-ID.json` avec `"mode":"relais"`. C'est
+  la seule permission de relais que le puits accepte.
+- `canal` (rejeu, émulé) écrit `c2-canal-ID.json`. Ce fichier tient le canal mais n'autorise jamais un relais.
 
 ## Limites (LOT 1)
 

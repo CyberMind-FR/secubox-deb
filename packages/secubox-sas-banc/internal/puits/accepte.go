@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/netip"
 	"os"
@@ -23,8 +24,7 @@ import (
 // JAMAIS relayé : aucun chemin de ce fichier n'appelle composer/ComposerUDP.
 
 const (
-	acceptantDelai = 20 * time.Second
-	acceptantMax   = 1 << 20
+	acceptantMax = 1 << 20
 	// C2OctetsMax / C2FichiersMax : début de chaque flux sortant vers un tiers (le plus souvent le poste de commande
 	// du botnet : enregistrement, poignée de main, identifiant du bot) gardé dans passages/<id>/c2/ (#4574). Au-delà de
 	// C2FichiersMax, plus aucun fichier, mais chaque flux reste compté et regroupé (groupes.go, c2_groupes.json).
@@ -32,15 +32,29 @@ const (
 	C2FichiersMax = 200
 )
 
+// acceptantDelai : variable pour les tests seulement.
+var acceptantDelai = 20 * time.Second
+
+// journalPuits : une ligne de diagnostic (journal du service) ; remplaçable par Puits.Log (tests).
+func (p *Puits) journalPuits(format string, a ...any) {
+	if p.Log != nil {
+		p.Log(format, a...)
+		return
+	}
+	log.Printf(format, a...)
+}
+
 // enregistrerC2 : fichier c2/<n>-<ip>_<port>.bin du passage (n borné par C2FichiersMax), ou nil.
 func (p *Puits) enregistrerC2(id, dest string, port int) (*os.File, string) {
 	if id == HorsPassage {
+		p.journalPuits("puits : capture C2 refusée vers %s:%d (aucun passage en cours)", assainir(dest), port)
 		return nil, ""
 	}
 	e := p.etat(id)
 	p.mu.Lock()
 	if e.c2 >= C2FichiersMax {
 		p.mu.Unlock()
+		p.journalPuits("puits : capture C2 refusée vers %s:%d (passage %s : %d emplacements épuisés)", assainir(dest), port, id, C2FichiersMax)
 		return nil, ""
 	}
 	e.c2++
@@ -105,56 +119,109 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 		if get && p.remettreHTTP(c, flux) {
 			return
 		}
-		c.SetDeadline(time.Now().Add(acceptantDelai))
-		id := p.Passage()
-		f, nom := p.enregistrerC2(id, dest, port)
-		// Début de l'échange toujours gardé en mémoire (signature du groupe), même au-delà de C2FichiersMax.
-		tete := &tampon{n: SignatureOctets}
-		var sortie io.Writer = tete
-		if f != nil {
-			sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
+		p.traiterC2(c, flux, dest, port, false)
+	})
+}
+
+// traiterC2 : corps commun des écouteurs 19999 (acceptant) et 19998 (canal C2, canal.go). Le RELAIS par Tor n'existe
+// QUE sur le canal (canal=true) : le 19999 ne le prend jamais, même réglé (#4650).
+func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, canal bool) {
+	c.SetDeadline(time.Now().Add(acceptantDelai))
+	id := p.Passage()
+	f, nom := p.enregistrerC2(id, dest, port)
+	// Début de l'échange toujours gardé en mémoire (signature du groupe), même au-delà de C2FichiersMax.
+	tete := &tampon{n: SignatureOctets}
+	var sortie io.Writer = tete
+	if f != nil {
+		sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
+	}
+	debut := time.Now()
+	// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
+	reg := p.reglageC2()
+	var scenarioC2 *scenario
+	if reg.Reponse == ReponseScript { // scénario illisible, lien, hors -etat… : « rien », jamais d'invention
+		if scenarioC2 = p.chargerScenario(reg.Script); scenarioC2 == nil {
+			reg.Reponse = ReponseRien
 		}
-		debut := time.Now()
-		// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
-		reg := p.reglageC2()
-		conv := nouvelleConversation(port, "simulateur", reg.Reponse)
-		var n int64
-		verdict, raison := "puits", "c2_"
-		// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
-		// jamais de repli en clair.
-		if ap, err := netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port)); err == nil && p.prendreRelaisTor(id, ap, reg.Relais) {
-			var issue string
-			conv.e.Mode, conv.e.Reponse = "relais_tor", ""
-			n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
-			conv.e.Relais = issue
-			if issue == "ok" {
-				verdict, raison = "relaye", "c2_tor_"
-			} else {
-				conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
-				raison = "c2_" + issue + "_"
-				c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
-				n = simuler(c, flux, sortie, conv, reg.Reponse)
-			}
+	}
+	conv := nouvelleConversation(port, "simulateur", reg.Reponse)
+	conv.script = scenarioC2
+	conv.journal = p.journalPuits
+	var txt *os.File
+	tenu := canal && p.canalTenu(reg, id) // mode 3 : connexion tenue CanalTenuMax, injection émulée relevée
+	echeanceLecture := time.Now().Add(acceptantDelai)
+	if tenu {
+		conv.echeance = debut.Add(CanalTenuMax)
+		echeanceLecture = conv.echeance
+		c.SetDeadline(conv.echeance)
+	}
+	if canal {
+		conv.e.Canal = CanalClair
+		if f != nil {
+			txt = conv.ouvrirCanal(p.dossier(id), nom)
+		}
+		flux = conv.detecterTLS(c, flux, echeanceLecture)
+	}
+	var n int64
+	verdict, raison := "puits", "c2_"
+	// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
+	// jamais de repli en clair.
+	var ap netip.AddrPort
+	relaie := false
+	if canal {
+		var err error
+		ap, err = netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port))
+		relaie = err == nil && p.prendreRelaisTor(id, ap, reg.Relais)
+	}
+	// #4650 mode 3 : C2 émulé, seulement sur un canal tenu (canal_tenu + autorisation root), jamais pendant un relais.
+	// Arrêtée avant l'écriture de l'échange : aucun segment ⬇️ ne lui échappe.
+	arreterEmule := func() {}
+	if tenu && !relaie && id != HorsPassage {
+		fin := make(chan struct{})
+		fini := make(chan struct{})
+		go func() { defer close(fini); p.injecterEmule(c, conv, id, fin) }()
+		arreterEmule = func() { close(fin); <-fini }
+	}
+	if relaie {
+		var issue string
+		conv.e.Mode, conv.e.Reponse = "relais_tor", ""
+		n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
+		conv.e.Relais = issue
+		if issue == "ok" {
+			verdict, raison = "relaye", "c2_tor_"
 		} else {
+			conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
+			raison = "c2_" + issue + "_"
+			c.SetDeadline(time.Now().Add(acceptantDelai)) // l'essai de Tor a pu consommer l'échéance
+			conv.echeance = time.Time{}                   // relais tenté : jamais de canal tenu
 			n = simuler(c, flux, sortie, conv, reg.Reponse)
 		}
-		p.noterC2(id, "tcp", dest, port, n, tete.b)
-		echange := ""
-		if f != nil {
-			f.Close()
-			if n == 0 {
-				os.Remove(filepath.Join(p.dossier(id), nom))
-			} else {
-				echange = conv.ecrire(p.dossier(id), nom)
-			}
-			if n == 0 {
-				nom = ""
-			}
+	} else {
+		n = simuler(c, flux, sortie, conv, reg.Reponse)
+	}
+	arreterEmule()
+	p.noterC2(id, "tcp", dest, port, n, tete.b)
+	echange := ""
+	if txt != nil {
+		conv.fermerCanal()
+		if n == 0 {
+			os.Remove(txt.Name())
 		}
-		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
-			Verdict: verdict, Raison: raison + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
-			Echange: echange})
-	})
+	}
+	if f != nil {
+		f.Close()
+		if n == 0 {
+			os.Remove(filepath.Join(p.dossier(id), nom))
+		} else {
+			echange = conv.ecrire(p.dossier(id), nom)
+		}
+		if n == 0 {
+			nom = ""
+		}
+	}
+	p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
+		Verdict: verdict, Raison: raison + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
+		Echange: echange})
 }
 
 // servirAutreUDP : la destination d'origine d'un datagramme redirigé n'est pas disponible (REDIRECT ne la rend pas

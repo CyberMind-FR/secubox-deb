@@ -59,6 +59,9 @@ func TestSimulateurC2Echo(t *testing.T) {
 		e.Segments[1].Sens != "envoye" || string(e.Segments[0].Donnees) != ligne || e.Port != 9111 {
 		t.Fatalf("échange : %+v", e)
 	}
+	if e.Segments[0].Origine != "" || e.Segments[1].Origine != OriginePuits {
+		t.Fatalf("origine : ⬆️ sans origine, ⬇️ du puits attendu : %+v", e.Segments)
+	}
 	if l.Envoyes != int64(len(ligne)) || l.Fichier == "" || l.Dest != "203.0.113.7" {
 		t.Fatalf("ligne : %+v", l)
 	}

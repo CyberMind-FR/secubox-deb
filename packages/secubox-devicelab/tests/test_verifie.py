@@ -336,6 +336,18 @@ def test_sudoers_verbes_fixes():
     assert "secubox-devicelabctl preuve" in s and "devicelabctl creer devlab-* *" in s
     cmds = re.findall(r"/usr/sbin/(\S+)", "\n".join(lignes))
     assert set(cmds) == {"secubox-devicelabctl"}
+    # Lot 2 (#4650) : verbes c2 aux motifs serrés (le ctl revalide tout).
+    assert "/usr/sbin/secubox-devicelabctl compteurs," in s
+    assert "devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\\:[1-9]* relais," in s
+    assert "devicelabctl c2-armer [0-9]*-[0-9a-f]* [1-9]*.*.*.*\\:[1-9]* canal," in s
+    assert "devicelabctl c2-desarmer [0-9]*-[0-9a-f]* [a-z_]*" in s
+    assert "devicelabctl c2-emuler [0-9]*-[0-9a-f]* [a-z0-9_]* [0-9a-f]*," in s
+    assert "devicelabctl c2-emule-retirer [0-9]*-[0-9a-f]*\n" in s
+    assert "scenario-retirer" not in s  # appelé par le seul consommateur root, jamais par sudo
+    assert "/usr/sbin/secubox-devicelabctl c2-purger [a-z_]*" in s and "c2-purger *" not in s
+    # M1 : aucun événement devicelab_c2_* par `audit` via sudo (seul le ctl les écrit) : pas de « désarmé » forgé.
+    assert "audit devicelab_c2" not in s
+    assert "audit devicelab_c2_*" not in s and "c2-armer *" not in s
     assert "Defaults!SBX_DEVICELAB_CTL env_reset, !setenv" in s
     assert "secubox-devicelab ALL=(root) NOPASSWD: SBX_DEVICELAB_CTL" in s
 

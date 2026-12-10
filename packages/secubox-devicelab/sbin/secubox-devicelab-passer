@@ -3,27 +3,58 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""secubox-devicelab-passer MODELE SESSION (#4637) : UN passage DeviceLab (devicelab.passage.passer). Lancé par
-secubox-devicelab-demande (root) sous l'utilisateur secubox-devicelab, après l'audit de la demande ; jamais root."""
+"""secubox-devicelab-passer MODELE SESSION [MODE ID SCENARIO|- CATALOGUE|-] (#4637, #4650) : UN passage DeviceLab.
+Sans MODE : passage du lot 1 (devicelab.passage.passer). MODE = capture (passer_capture, la demande d'autorisation
+posée par l'API sous le MÊME identifiant est consommée par le passage), rejeu (passer_rejeu) ou emule (passer_emule,
+catalogue <racine>/grammaires/FAMILLE/EMPREINTE.jsonl, gestes relevés par devicelab.geste.guichet). Un refus ou une
+erreur d'un passage C2 est noté dans c2-fin.json (code fermé) pour l'état « terminé » du bouton « Relais C2 ».
+Lancé par secubox-devicelab-demande (root) sous l'utilisateur secubox-devicelab, après l'audit ; jamais root."""
 import os
 import sys
 from pathlib import Path
 
 if os.geteuid() == 0:
     sys.exit("refus : secubox-devicelab-passer tourne sous secubox-devicelab, jamais root")
-os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
-os.umask(0o027)
 sys.path.insert(0, "/usr/lib/secubox/sas-banc")
 sys.path.insert(0, "/usr/lib/secubox/devicelab")
-from devicelab.passage import ErreurDevicelab, passer  # noqa: E402
+from devicelab import geste  # noqa: E402
+from devicelab.passage import (FIN_GESTES, RACINE_SCENARIOS, ErreurDevicelab, passer, passer_capture,  # noqa: E402
+                               passer_emule, passer_rejeu)
+
+USAGE = "usage : secubox-devicelab-passer MODELE SESSION [capture|rejeu|emule ID SCENARIO|- CATALOGUE|-]"
+RUN = Path("/run/secubox-devicelab")
+
+
+def lancer(argv: list[str], run: Path = RUN, racine: Path = RACINE_SCENARIOS) -> Path:
+    if len(argv) == 2:
+        return passer(argv[0], Path(argv[1]))
+    if len(argv) != 6 or argv[2] not in geste.MODES:
+        raise ValueError(USAGE)
+    modele, session, mode, ident, scen, cat = argv[0], Path(argv[1]), argv[2], argv[3], argv[4], argv[5]
+    scen = None if scen == "-" else scen
+    try:
+        if mode == "capture":
+            return passer_capture(modele, session, ident)
+        if mode == "rejeu":
+            return passer_rejeu(modele, session, ident, scenario_nom=scen)
+        famille, _, empreinte = cat.partition("/")
+        catalogue = racine / "grammaires" / famille / (empreinte + ".jsonl")  # noms revalidés par grammaire
+        return passer_emule(modele, session, ident, catalogue, geste.guichet(run, ident, FIN_GESTES),
+                            scenario_nom=scen)
+    except ErreurDevicelab as e:
+        geste.ecrire_fin(run, ident, e.raison)
+        raise
+    except Exception:
+        geste.ecrire_fin(run, ident, "autre")
+        raise
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
-        print("usage : secubox-devicelab-passer MODELE SESSION", file=sys.stderr)
-        return 2
     try:
-        dossier = passer(argv[0], Path(argv[1]))
+        dossier = lancer(argv)
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     except ErreurDevicelab as e:
         print(f"refus : {e}", file=sys.stderr)
         return 1
@@ -31,4 +62,7 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-sys.exit(main(sys.argv[1:]))
+if __name__ == "__main__":
+    os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+    os.umask(0o027)
+    sys.exit(main(sys.argv[1:]))

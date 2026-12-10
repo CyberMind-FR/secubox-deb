@@ -154,6 +154,13 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return echec(err)
 	}
+	if p.CanalC2 > 0 {
+		cl, err := tcp("canal-c2", p.CanalC2)
+		if err != nil {
+			return echec(err)
+		}
+		go p.servirCanalC2(cl)
+	}
 	sh, shs, shh := p.serveurHTTP("http"), p.serveurHTTP("https"), p.serveurHTTP("http")
 	sh.SetKeepAlivesEnabled(false)
 	shs.SetKeepAlivesEnabled(false)

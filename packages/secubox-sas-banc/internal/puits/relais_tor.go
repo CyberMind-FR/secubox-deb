@@ -7,11 +7,15 @@ package puits
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -143,7 +147,8 @@ func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Co
 	return c, nil
 }
 
-// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois).
+// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois ;
+// une seconde seulement si le réglage l'autorise, connexionsMax).
 func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelais) bool {
 	if r == nil || !r.Actif || id == HorsPassage {
 		return false
@@ -152,14 +157,28 @@ func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelai
 	if err != nil || voulu != dest || !Permise(dest.Addr()) {
 		return false
 	}
+	if p.C2Autorise != "" {
+		if raison := p.autorisationRoot(id, dest); raison != "" {
+			p.journalPuits("puits : relais C2 refusé (passage %s : autorisation root %s), simulateur", id, raison)
+			return false
+		}
+	}
 	e := p.etat(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if e.relaisTor {
+	if e.relaisTor >= connexionsMax(r) {
 		return false
 	}
-	e.relaisTor = true
+	e.relaisTor++
 	return true
+}
+
+// connexionsMax : 1 par défaut ; 2 (reconnexion d'après redémarrage, #4650) seulement si demandé ; jamais plus.
+func connexionsMax(r *ReglageRelais) int {
+	if r.Connexions == 2 {
+		return 2
+	}
+	return 1
 }
 
 // borneR : durée et octets du relais, valeurs hors bornes ramenées au défaut.
@@ -233,7 +252,7 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 			k, err := amont.Read(buf[:min(int64(len(buf)), maxi-n)])
 			if k > 0 {
 				n += int64(k)
-				conv.noter("envoye", buf[:k])
+				conv.noterOrigine("envoye", OrigineRelais, buf[:k])
 				if _, e := c.Write(buf[:k]); e != nil {
 					break
 				}
@@ -247,4 +266,39 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 	}()
 	wg.Wait()
 	return recus, "ok"
+}
+
+var motifPassageC2 = regexp.MustCompile(`^[0-9]{14}-[0-9a-f]{8}$`)
+
+// autorisationRoot (#4650, défense en profondeur) : "" si <C2Autorise>/c2-autorise-<id>.json, écrit par le ctl root à
+// l'armement et retiré au désarmement ou à la purge, est un fichier régulier (répertoire ni fichier atteints par un
+// lien) qui nomme ce passage, cette destination et le mode "relais" (I2 : l'armement du canal des modes rejeu et
+// émulé écrit c2-canal-<id>.json, jamais ce fichier ; le mode exigé ici est la défense en profondeur) ; sinon la raison du refus. Un relais resté armé après un passage
+// tué ne sert donc jamais le passage suivant.
+func (p *Puits) autorisationRoot(id string, dest netip.AddrPort) string {
+	if !motifPassageC2.MatchString(id) {
+		return "identifiant"
+	}
+	if st, err := os.Lstat(p.C2Autorise); err != nil || !st.IsDir() {
+		return "repertoire"
+	}
+	b, err := lireBorne(filepath.Join(p.C2Autorise, "c2-autorise-"+id+".json"), 4096)
+	if err != nil {
+		return "absente"
+	}
+	var a struct {
+		Passage     string `json:"passage"`
+		Destination string `json:"destination"`
+		Mode        string `json:"mode"`
+	}
+	if json.Unmarshal(b, &a) != nil || a.Passage != id {
+		return "illisible"
+	}
+	if a.Mode != "relais" {
+		return "mode"
+	}
+	if voulu, err := netip.ParseAddrPort(a.Destination); err != nil || voulu != dest {
+		return "autre_destination"
+	}
+	return ""
 }

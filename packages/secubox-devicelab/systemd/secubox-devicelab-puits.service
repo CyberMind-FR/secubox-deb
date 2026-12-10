@@ -24,7 +24,10 @@ User=secubox-devicelab
 Group=secubox-devicelab
 AppArmorProfile=secubox-devicelab-puits
 # br-devlab (posé par secubox-devicelab-prep.service) porte 10.102.0.1 avant que le puits ne lie.
-ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.102.0.1 -etat /data/devicelab -run /run/secubox-devicelab
+ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.102.0.1 -etat /data/devicelab -run /run/secubox-devicelab -c2-autorise /run/secubox-devicelab-c2 -canal-c2 19998
+# -canal-c2 19998 (#4650) : écouteur du canal C2, cible du dnat nft (c2_canal → 10.102.0.1:19998, accepté en entrée).
+# -c2-autorise (#4650) : le relais C2 exige l'autorisation root du passage courant (lecture seule, groupe).
+ReadOnlyPaths=-/run/secubox-devicelab-c2
 ExecStopPost=/bin/rm -f /run/secubox-devicelab/puits-pret
 Restart=on-failure
 RestartSec=5
