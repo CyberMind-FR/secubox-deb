@@ -39,10 +39,11 @@ type ReglageC2 struct {
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
 type ReglageRelais struct {
-	Actif     bool   `json:"actif"`
-	Socks     string `json:"socks"`      // adresse:port du SOCKS de Tor
-	DureeMax  int    `json:"duree_max"`  // secondes
-	OctetsMax int64  `json:"octets_max"` // par sens
+	Actif       bool   `json:"actif"`
+	Destination string `json:"destination"` // ip:port du C2 identifié, seule destination relayée
+	Socks       string `json:"socks"`       // 127.0.0.1:port du SOCKS de Tor
+	DureeMax    int    `json:"duree_max"`   // secondes
+	OctetsMax   int64  `json:"octets_max"`  // par sens
 }
 
 func (p *Puits) reglageC2() ReglageC2 {

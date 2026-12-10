@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -117,7 +118,25 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 		// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
 		reg := p.reglageC2()
 		conv := nouvelleConversation(port, "simulateur", reg.Reponse)
-		n := simuler(c, flux, sortie, conv, reg.Reponse)
+		var n int64
+		verdict, raison := "puits", "c2_"
+		// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
+		// jamais de repli en clair.
+		if ap, err := netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port)); err == nil && p.prendreRelaisTor(id, ap, reg.Relais) {
+			var issue string
+			conv.e.Mode, conv.e.Reponse = "relais_tor", ""
+			n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
+			conv.e.Relais = issue
+			if issue == "ok" {
+				verdict, raison = "relaye", "c2_tor_"
+			} else {
+				conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
+				raison = "c2_" + issue + "_"
+				n = simuler(c, flux, sortie, conv, reg.Reponse)
+			}
+		} else {
+			n = simuler(c, flux, sortie, conv, reg.Reponse)
+		}
 		p.noterC2(id, "tcp", dest, port, n, tete.b)
 		echange := ""
 		if f != nil {
@@ -132,7 +151,7 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			}
 		}
 		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
-			Verdict: "puits", Raison: "c2_" + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
+			Verdict: verdict, Raison: raison + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
 			Echange: echange})
 	})
 }

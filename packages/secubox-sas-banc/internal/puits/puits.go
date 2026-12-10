@@ -70,6 +70,8 @@ type Puits struct {
 	// Composer / ComposerUDP : seules sorties réseau du puits (adresse déjà vérifiée, revérifiée au connect).
 	Composer    func(ctx context.Context, ip netip.Addr, port int) (net.Conn, error)
 	ComposerUDP func() (net.PacketConn, error)
+	// ComposerTor : seule sortie du relais C2 (#4634), par le SOCKS local de Tor ; remplacée par les tests.
+	ComposerTor func(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error)
 	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
 	OrigDst func(net.Conn) (netip.AddrPort, error)
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
@@ -97,6 +99,7 @@ type etatPassage struct {
 	lignes      int
 	c2          int           // échanges de flux de commande enregistrés (c2/)
 	c2g         *groupesC2    // tous les flux de commande, regroupés (sans plafond de comptage)
+	relaisTor   bool          // connexion relayée par Tor déjà prise pour ce passage (#4634, une seule)
 	seul        chan struct{} // un relais à la fois
 	debit       *debit
 	jmu         sync.Mutex
@@ -131,6 +134,9 @@ func (p *Puits) init() {
 	}
 	if p.ComposerUDP == nil {
 		p.ComposerUDP = func() (net.PacketConn, error) { return net.ListenPacket("udp4", ":0") }
+	}
+	if p.ComposerTor == nil {
+		p.ComposerTor = composerTor
 	}
 	if p.OrigDst == nil {
 		p.OrigDst = origDstSys

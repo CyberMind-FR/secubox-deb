@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+package puits
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"sync"
+	"time"
+)
+
+// Relais vers le vrai C2 PAR TOR SEULEMENT (#4634, niveau 2, arbitrage du propriétaire du 10/12). Désactivé par
+// défaut ([c2.relais_tor] de sas-banc.toml, recopié dans <Run>/c2.json). Le dialogue C2 est un aller-retour : la
+// connexion robot ↔ C2 identifié est relayée DANS LES DEUX SENS et tout est enregistré, horodaté et orienté
+// (c2/….echange.json, mode « relais_tor »), script rejouable plus tard par le simulateur local.
+// Garanties :
+//   - une seule destination (ip:port réglé), une seule connexion relayée par passage ; tout autre flux (attaques,
+//     balayages déclenchés par les ordres) reste au puits, jamais relayé ;
+//   - sortie uniquement par le SOCKS de Tor en boucle locale (127.0.0.1) ; Tor absent ou refus : AUCUN repli en clair,
+//     la connexion est servie par le simulateur et l'échange le dit (relais = refus_<raison>) ;
+//   - bornes : durée (duree_max) et octets par sens (octets_max).
+
+const (
+	RelaisDureeMax  = 600
+	RelaisOctetsMax = 1 << 20
+	torDelai        = 60 * time.Second
+)
+
+var (
+	ErrSocksNonLocal = errors.New("SOCKS de Tor hors boucle locale")
+	ErrSocks         = errors.New("SOCKS de Tor : refus")
+)
+
+// socksValide : 127.0.0.1:<port> seulement (le reste du réseau est fermé au puits, IPAddressDeny).
+func socksValide(s string) (netip.AddrPort, error) {
+	ap, err := netip.ParseAddrPort(s)
+	if err != nil || ap.Addr() != netip.MustParseAddr("127.0.0.1") || ap.Port() == 0 {
+		return netip.AddrPort{}, ErrSocksNonLocal
+	}
+	return ap, nil
+}
+
+// composerTor : CONNECT SOCKS5 (sans authentification, adresse IPv4) vers dest par le SOCKS local de Tor.
+func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error) {
+	s, err := socksValide(socks)
+	if err != nil {
+		return nil, err
+	}
+	var d net.Dialer
+	c, err := d.DialContext(ctx, "tcp4", s.String())
+	if err != nil {
+		return nil, err
+	}
+	if dl, ok := ctx.Deadline(); ok {
+		c.SetDeadline(dl)
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			c.Close()
+		}
+	}()
+	if _, err := c.Write([]byte{5, 1, 0}); err != nil {
+		return nil, err
+	}
+	r := make([]byte, 10)
+	if _, err := io.ReadFull(c, r[:2]); err != nil || r[0] != 5 || r[1] != 0 {
+		return nil, ErrSocks
+	}
+	a := dest.Addr().As4()
+	req := append([]byte{5, 1, 0, 1}, a[:]...)
+	req = append(req, byte(dest.Port()>>8), byte(dest.Port()))
+	if _, err := c.Write(req); err != nil {
+		return nil, err
+	}
+	if _, err := io.ReadFull(c, r[:4]); err != nil || r[0] != 5 {
+		return nil, ErrSocks
+	}
+	if r[1] != 0 {
+		return nil, fmt.Errorf("%w (code %d)", ErrSocks, r[1])
+	}
+	reste := 6 // ATYP 1 : 4 octets d'adresse + 2 de port
+	switch r[3] {
+	case 4:
+		reste = 18
+	case 3:
+		if _, err := io.ReadFull(c, r[:1]); err != nil {
+			return nil, ErrSocks
+		}
+		reste = int(r[0]) + 2
+	}
+	if _, err := io.ReadFull(c, make([]byte, reste)); err != nil {
+		return nil, ErrSocks
+	}
+	c.SetDeadline(time.Time{})
+	ok = true
+	return c, nil
+}
+
+// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois).
+func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelais) bool {
+	if r == nil || !r.Actif || id == HorsPassage {
+		return false
+	}
+	voulu, err := netip.ParseAddrPort(r.Destination)
+	if err != nil || voulu != dest || !Permise(dest.Addr()) {
+		return false
+	}
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.relaisTor {
+		return false
+	}
+	e.relaisTor = true
+	return true
+}
+
+// borneR : durée et octets du relais, valeurs hors bornes ramenées au défaut.
+func borneR(r *ReglageRelais) (time.Duration, int64) {
+	d, o := r.DureeMax, r.OctetsMax
+	if d <= 0 || d > RelaisDureeMax {
+		d = 120
+	}
+	if o <= 0 || o > RelaisOctetsMax {
+		o = 256 << 10
+	}
+	return time.Duration(d) * time.Second, o
+}
+
+// relayerTor : relaie robot ↔ C2 par Tor, enregistre. Rend (octets du robot, issue) ; issue = "ok" ou "refus_…" (alors
+// rien n'est sorti et l'appelant sert la connexion par le simulateur).
+func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, dest netip.AddrPort,
+	r *ReglageRelais) (int64, string) {
+	duree, maxi := borneR(r)
+	ctx, fin := context.WithTimeout(context.Background(), torDelai)
+	amont, err := p.ComposerTor(ctx, r.Socks, dest)
+	fin()
+	if err != nil {
+		if errors.Is(err, ErrSocksNonLocal) {
+			return 0, "refus_socks_non_local"
+		}
+		if errors.Is(err, ErrSocks) {
+			return 0, "refus_tor_connexion"
+		}
+		return 0, "refus_tor_indisponible"
+	}
+	defer amont.Close()
+	echeance := time.Now().Add(duree)
+	c.SetDeadline(echeance)
+	amont.SetDeadline(echeance)
+	var recus int64
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { // robot → C2
+		defer wg.Done()
+		buf := make([]byte, 4096)
+		for recus < maxi {
+			k, err := flux.Read(buf[:min(int64(len(buf)), maxi-recus)])
+			if k > 0 {
+				recus += int64(k)
+				w.Write(buf[:k])
+				conv.noter("recu", buf[:k])
+				if _, e := amont.Write(buf[:k]); e != nil {
+					break
+				}
+			}
+			if err != nil {
+				break
+			}
+		}
+		amont.Close()
+		c.SetDeadline(time.Now())
+	}()
+	go func() { // C2 → robot
+		defer wg.Done()
+		buf := make([]byte, 4096)
+		var n int64
+		for n < maxi {
+			k, err := amont.Read(buf[:min(int64(len(buf)), maxi-n)])
+			if k > 0 {
+				n += int64(k)
+				conv.noter("envoye", buf[:k])
+				if _, e := c.Write(buf[:k]); e != nil {
+					break
+				}
+			}
+			if err != nil {
+				break
+			}
+		}
+		c.SetDeadline(time.Now())
+		amont.Close()
+	}()
+	wg.Wait()
+	return recus, "ok"
+}
