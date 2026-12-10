@@ -10,9 +10,14 @@ suivante une entrée `{id, commande, effet, reponse_attendue, source, etat, preu
 
 - AJOUT SEUL : ouverture `O_APPEND|O_NOFOLLOW` sous `flock`, jamais de troncature ni de réécriture. L'état effectif
   d'une commande est sa DERNIÈRE entrée (`etat_courant`). `confirmer` ajoute donc une nouvelle entrée `observee` ;
-  une observation contraire ajoute aussi, sans toucher l'existante.
+  une observation contraire ajoute aussi, sans toucher l'existante. Jamais de rétrogradation : une `hypothese` sur
+  une commande `observee`, ou un doublon identique (même id, état, effet), n'écrit rien.
+- Lignes : JSON ASCII (`ensure_ascii`), découpées sur `\n` seul (U+2028/U+0085 ne coupent rien). Un fragment final
+  non terminé (écriture interrompue) est ignoré en lecture ; le prochain ajout le ferme par `\n` + un marqueur
+  `{"type":"reprise"}` (la ligne qui précède un marqueur est écartée). Toute autre ligne malformée ⇒ refus.
+  Lecteurs en LOCK_SH, écrivains (dont `confirmer`, lecture comprise) en LOCK_EX.
 - `observee` exige une preuve : dict non vide `{passage, ordre_attaque: {segment, ts, comportement, preuves}}`
-  (forme de `c2.ordre_attaque`). Aucune preuve ⇒ refus, y compris par `ajouter`.
+  (forme de `c2.ordre_attaque`). Aucune preuve ⇒ refus, y compris par `ajouter`. Le passage n'est PAS cherché sur disque ici (forme seulement).
 - `id` = `^[a-z0-9_]{1,32}$` (seule forme acceptée par `c2-emuler ID COMMANDE`), dérivé de la commande.
 - Entrées de l'attaquant bornées : commande 256 octets, 512 entrées par dérivation, fichier 4 Mio.
 - `deriver_statique` est PUR : il ne lit que des extraits déjà produits (`sas_banc.extraits`) et n'ouvre, n'exécute
@@ -31,6 +36,8 @@ import re
 import stat
 from pathlib import Path
 
+from .clone import MOTIF_ID  # identifiant de passage : <14 chiffres>-<8 hex>
+
 FORMAT = "secubox-devicelab/c2-grammaire/1"
 GROUPE = "secubox-devicelab"
 RACINE = Path("/data/devicelab")
@@ -38,12 +45,16 @@ EFFETS = ("balayage", "propagation", "attaque", "telechargement", "mise_a_jour",
 SOURCES = ("statique", "dynamique", "emulee")
 ETATS = ("hypothese", "observee")
 COMPORTEMENTS = ("balayage", "propagation", "attaque", "telechargement")  # = c2.COMPORTEMENTS
+# effet du catalogue -> comportement d'`ordre_attaque` qui le prouve ; les autres effets (mise à jour, arrêt,
+# inconnu) ne se prouvent pas par un ordre d'attaque : non confirmables ici.
+EFFET_COMPORTEMENT = {"balayage": "balayage", "propagation": "propagation", "attaque": "attaque",
+                      "telechargement": "telechargement"}
 COMMANDE_MAX = 256  # octets
 ENTREES_MAX = 512  # par dérivation
 FICHIER_MAX = 4 << 20
 PREUVES_MAX = 16 << 10  # octets JSON de preuves par entrée
 _LIGNES_MAX = 4096  # lignes lues par extrait
-_ID = re.compile(r"^[a-z0-9_]{1,32}$")
+_ID = re.compile(r"[a-z0-9_]{1,32}")
 _NOM = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _LIRE = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
 _CLES = ("id", "commande", "effet", "reponse_attendue", "source", "etat", "preuves")
@@ -60,16 +71,19 @@ _VERBES = {
 _MOT = re.compile(r"[A-Za-z]{3,16}")
 
 
+TYPE_REPRISE = "reprise"
+
+
 class GrammaireRefuse(ValueError):
     """Entrée, preuve ou catalogue refusé."""
 
 
 def id_commande(commande: str) -> str:
-    """Identifiant déterministe : la commande elle-même si c'est déjà un id, sinon tranche normalisée + empreinte."""
-    if _ID.fullmatch(commande):
-        return commande
-    tranche = re.sub(r"[^a-z0-9_]+", "_", commande.lower()).strip("_")[:23]
-    return f"{tranche}_{hashlib.sha256(commande.encode('utf-8', 'surrogatepass')).hexdigest()[:8]}".lstrip("_")
+    """Identifiant déterministe, toujours `<tranche ≤ 15>_<16 hex de sha256>` (≤ 32) : jamais un littéral, donc
+    jamais en collision avec lui, et lié à la commande exacte."""
+    tranche = re.sub(r"[^a-z0-9_]+", "_", commande.lower()).strip("_")[:15]
+    h = hashlib.sha256(commande.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+    return f"{tranche}_{h}"
 
 
 def _texte(v, nom: str, vide_ok: bool = False) -> str:
@@ -84,27 +98,44 @@ def _texte(v, nom: str, vide_ok: bool = False) -> str:
     return v
 
 
-def valider_preuve(p) -> None:
-    """Preuve d'observation : passage + un élément d'`ordre_attaque` (segment, ts, comportement, preuves)."""
+def _entier(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def valider_preuve(p, effet: str | None = None) -> None:
+    """Preuve d'observation : `{passage, ordre_attaque: {segment: {echange, index, t_ms}, ts, comportement,
+    preuves: [..]}}` (forme de `c2.ordre_attaque`). `effet` : le comportement doit le prouver (table explicite).
+    Le passage n'est pas recherché sur disque ici : le contrôle est de forme."""
     if not isinstance(p, dict) or not p:
         raise GrammaireRefuse("preuve absente : observee exige une preuve")
-    if not isinstance(p.get("passage"), str) or not p["passage"] or len(p["passage"]) > 128:
-        raise GrammaireRefuse("preuve : passage manquant")
+    if not isinstance(p.get("passage"), str) or not MOTIF_ID.fullmatch(p["passage"]):
+        raise GrammaireRefuse("preuve : identifiant de passage invalide")
     o = p.get("ordre_attaque")
-    if not isinstance(o, dict) or not all(k in o for k in ("segment", "ts", "comportement", "preuves")):
-        raise GrammaireRefuse("preuve : élément ordre_attaque incomplet")
-    if o["comportement"] not in COMPORTEMENTS or not o["preuves"]:
-        raise GrammaireRefuse("preuve : comportement ou preuves invalides")
+    if not isinstance(o, dict):
+        raise GrammaireRefuse("preuve : élément ordre_attaque manquant")
+    seg = o.get("segment")
+    if (not isinstance(seg, dict) or not isinstance(seg.get("echange"), str) or not seg["echange"]
+            or not _entier(seg.get("index")) or not _entier(seg.get("t_ms"))):
+        raise GrammaireRefuse("preuve : segment invalide (echange, index, t_ms)")
+    ts = o.get("ts")
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or ts != ts:
+        raise GrammaireRefuse("preuve : ts invalide")
+    if o.get("comportement") not in COMPORTEMENTS:
+        raise GrammaireRefuse("preuve : comportement invalide")
+    if not isinstance(o.get("preuves"), list) or not o["preuves"]:
+        raise GrammaireRefuse("preuve : preuves vides")
+    if effet is not None and EFFET_COMPORTEMENT.get(effet) != o["comportement"]:
+        raise GrammaireRefuse("preuve : le comportement ne prouve pas cet effet")
 
 
 def valider_entree(e) -> dict:
-    """Entrée normalisée (id dérivé si absent), ou GrammaireRefuse."""
+    """Entrée normalisée (id dérivé si absent, sinon id == id_commande(commande)), ou GrammaireRefuse."""
     if not isinstance(e, dict):
         raise GrammaireRefuse("entrée : objet attendu")
     cmd = _texte(e.get("commande"), "commande")
-    ident = e.get("id") or id_commande(cmd)
-    if not isinstance(ident, str) or not _ID.fullmatch(ident):  # fullmatch + `$` : jamais « a\n »
-        raise GrammaireRefuse("entrée : id invalide")
+    ident = e.get("id", id_commande(cmd))
+    if not isinstance(ident, str) or not _ID.fullmatch(ident) or ident != id_commande(cmd):
+        raise GrammaireRefuse("entrée : id invalide ou sans rapport avec la commande")
     if e.get("effet") not in EFFETS or e.get("source") not in SOURCES or e.get("etat") not in ETATS:
         raise GrammaireRefuse("entrée : effet, source ou état inconnu")
     rep = e.get("reponse_attendue")
@@ -112,13 +143,13 @@ def valider_entree(e) -> dict:
         _texte(rep, "reponse_attendue", vide_ok=True)
     preuves = e.get("preuves", [])
     try:
-        taille = len(json.dumps(preuves, ensure_ascii=False))
-    except (TypeError, ValueError):
+        taille = len(json.dumps(preuves))  # ASCII : caractères = octets
+    except (TypeError, ValueError, RecursionError):
         raise GrammaireRefuse("entrée : preuves non sérialisables") from None
     if taille > PREUVES_MAX:
         raise GrammaireRefuse("entrée : preuves trop grosses")
     if e["etat"] == "observee":
-        valider_preuve(preuves)
+        valider_preuve(preuves, e["effet"])
     return {"id": ident, "commande": cmd, "effet": e["effet"], "reponse_attendue": rep, "source": e["source"],
             "etat": e["etat"], "preuves": preuves}
 
@@ -130,23 +161,88 @@ def _nom_catalogue(catalogue: Path) -> tuple[str, str]:
     return famille, empreinte
 
 
+def _gid():
+    try:
+        return grp.getgrnam(GROUPE).gr_gid
+    except KeyError:  # groupe absent (poste de dev) : groupe hérité, comme scenario.py
+        return None
+
+
 def _mkdir(d: Path) -> None:
     try:
         os.mkdir(d, 0o750)
         os.chmod(d, 0o750)
+        gid = _gid()
+        if gid is not None:
+            os.chown(d, -1, gid)  # un administrateur du groupe doit pouvoir traverser
     except FileExistsError:
         pass
     if not stat.S_ISDIR(os.lstat(d).st_mode):
         raise GrammaireRefuse(f"répertoire de grammaire = lien ou non-répertoire : {d}")
 
 
-def _ecrire(catalogue: Path, entree: dict) -> None:
-    famille, empreinte = _nom_catalogue(catalogue)
-    ligne = (json.dumps(entree, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
-    _mkdir(catalogue.parent.parent)
-    _mkdir(catalogue.parent)
+def _ligne(obj) -> bytes:
+    return json.dumps(obj, ensure_ascii=True, separators=(",", ":")).encode("ascii") + b"\n"
+
+
+def _lire_fd(fd: int) -> bytes:
+    if os.fstat(fd).st_size > FICHIER_MAX:
+        raise GrammaireRefuse("catalogue trop grand")
+    out, pos = bytearray(), 0
+    while True:
+        b = os.pread(fd, 1 << 16, pos)
+        if not b:
+            return bytes(out)
+        out += b
+        pos += len(b)
+
+
+def _analyser(b: bytes) -> list[dict]:
+    """Entrées valides d'un catalogue. Fragment final non terminé ignoré ; ligne avant un marqueur de reprise
+    écartée ; toute autre ligne malformée ⇒ refus."""
+    lignes = b.split(b"\n")  # \n seul : U+2028 & co ne coupent rien
+    lignes.pop()  # fragment final (b"" si le fichier finit par \n)
+    if not lignes:
+        raise GrammaireRefuse("catalogue sans en-tête")
     try:
-        fd = os.open(catalogue, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+        en_tete = json.loads(lignes[0])
+    except (ValueError, RecursionError):
+        en_tete = None
+    if not isinstance(en_tete, dict) or en_tete.get("format") != FORMAT:
+        raise GrammaireRefuse("catalogue illisible ou corrompu : en-tête")
+    lus: list = []  # (None | "reprise" | entrée) par ligne
+    for x in lignes[1:]:
+        try:
+            o = json.loads(x)
+            if isinstance(o, dict) and o.get("type") == TYPE_REPRISE and len(o) == 1:
+                lus.append("reprise")
+            else:
+                lus.append(valider_entree(o))
+        except (ValueError, RecursionError):  # JSON, UTF-8, GrammaireRefuse
+            lus.append(None)
+    for i, v in enumerate(lus):
+        if v == "reprise":
+            if i == 0:
+                raise GrammaireRefuse("catalogue illisible ou corrompu : reprise sans fragment")
+            lus[i - 1] = "reprise"  # le fragment (valide ou non) ne compte pas
+    if any(v is None for v in lus):
+        raise GrammaireRefuse("catalogue illisible ou corrompu")
+    return [v for v in lus if v != "reprise"]
+
+
+def _sous_verrou(catalogue: Path, construire, creer: bool) -> bool:
+    """Sous LOCK_EX : lit l'état, appelle `construire(etat_courant)` → entrée ou None (rien à écrire), puis ajoute
+    en UNE écriture (bouclée sur les écritures courtes). Retourne True si une ligne a été ajoutée."""
+    famille, empreinte = _nom_catalogue(catalogue)
+    flags = os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC
+    if creer:
+        _mkdir(catalogue.parent.parent)
+        _mkdir(catalogue.parent)
+        flags |= os.O_CREAT
+    try:
+        fd = os.open(catalogue, flags, 0o640)
+    except FileNotFoundError:
+        raise GrammaireRefuse(f"catalogue absent : {catalogue}") from None
     except OSError as e:  # ELOOP : lien
         raise GrammaireRefuse(f"catalogue illisible ou lien : {e.strerror}") from None
     try:
@@ -154,31 +250,52 @@ def _ecrire(catalogue: Path, entree: dict) -> None:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise GrammaireRefuse("catalogue non régulier")
-        morceau = ligne
+        prefixe = b""
         if st.st_size == 0:
-            try:
-                os.fchown(fd, -1, grp.getgrnam(GROUPE).gr_gid)
-            except KeyError:  # groupe absent (poste de dev)
-                pass
+            entrees = []
+            prefixe = _ligne({"format": FORMAT, "famille": famille, "empreinte": empreinte})
+            gid = _gid()
+            if gid is not None:
+                os.fchown(fd, -1, gid)
             os.fchmod(fd, 0o640)
-            en_tete = {"format": FORMAT, "famille": famille, "empreinte": empreinte}
-            morceau = (json.dumps(en_tete, separators=(",", ":")) + "\n").encode() + ligne
+        else:
+            donnees = _lire_fd(fd)
+            entrees = _analyser(donnees)
+            if not donnees.endswith(b"\n"):  # fragment d'une écriture interrompue : on le ferme et on le signale
+                prefixe = b"\n" + _ligne({"type": TYPE_REPRISE})
+        entree = construire(etat_courant(entrees))
+        if entree is None:
+            return False
+        morceau = prefixe + _ligne(entree)
         if st.st_size + len(morceau) > FICHIER_MAX:
             raise GrammaireRefuse("catalogue plein : ajout refusé")
-        if os.write(fd, morceau) != len(morceau):  # O_APPEND : une seule écriture, sous verrou
-            raise GrammaireRefuse("écriture incomplète")
+        vue = memoryview(morceau)
+        while vue:
+            vue = vue[os.write(fd, vue):]
         os.fsync(fd)
+        return True
     finally:
         os.close(fd)  # libère aussi le verrou
 
 
-def ajouter(catalogue: Path, entree: dict) -> None:
-    """Ajoute une entrée (jamais de réécriture). `observee` exige une preuve valide."""
-    _ecrire(Path(catalogue), valider_entree(entree))
+def ajouter(catalogue: Path, entree: dict) -> bool:
+    """Ajoute une entrée (jamais de réécriture). `observee` exige une preuve valide. N'écrit rien (False) pour une
+    `hypothese` sur une commande déjà `observee` ni pour un doublon identique (id, état, effet)."""
+    e = valider_entree(entree)
+
+    def construire(etat):
+        cur = etat.get(e["id"])
+        if cur is not None:
+            if e["etat"] == "hypothese" and cur["etat"] == "observee":
+                return None
+            if cur["etat"] == e["etat"] and cur["effet"] == e["effet"]:
+                return None
+        return e
+    return _sous_verrou(Path(catalogue), construire, creer=True)
 
 
 def charger(catalogue: Path) -> list[dict]:
-    """Entrées dans l'ordre d'ajout (lien refusé, borné à 4 Mio, chaque ligne revalidée)."""
+    """Entrées dans l'ordre d'ajout (lien refusé, LOCK_SH, borné à 4 Mio, chaque ligne revalidée)."""
     catalogue = Path(catalogue)
     _nom_catalogue(catalogue)
     try:
@@ -190,20 +307,10 @@ def charger(catalogue: Path) -> list[dict]:
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise GrammaireRefuse("catalogue non régulier")
-        with os.fdopen(os.dup(fd), "rb") as f:
-            b = f.read(FICHIER_MAX + 1)
+        fcntl.flock(fd, fcntl.LOCK_SH)
+        return _analyser(_lire_fd(fd))
     finally:
         os.close(fd)
-    if len(b) > FICHIER_MAX:
-        raise GrammaireRefuse("catalogue trop grand")
-    try:
-        lignes = b.decode("utf-8").splitlines()
-        en_tete = json.loads(lignes[0])
-        if not isinstance(en_tete, dict) or en_tete.get("format") != FORMAT:
-            raise ValueError
-        return [valider_entree(json.loads(x)) for x in lignes[1:]]
-    except (ValueError, IndexError):  # JSONDecodeError, UnicodeDecodeError, GrammaireRefuse ⊂ ValueError
-        raise GrammaireRefuse("catalogue illisible ou corrompu") from None
 
 
 def etat_courant(catalogue) -> dict[str, dict]:
@@ -214,12 +321,16 @@ def etat_courant(catalogue) -> dict[str, dict]:
 
 def confirmer(catalogue: Path, commande: str, preuve) -> None:
     """`hypothese → observee` seulement avec preuve : ajoute une entrée `observee` (rien n'est réécrit).
-    `commande` : id de la commande dans le catalogue."""
-    valider_preuve(preuve)
-    cur = etat_courant(catalogue).get(commande)
-    if cur is None:
-        raise GrammaireRefuse("commande inconnue du catalogue")
-    ajouter(catalogue, dict(cur, source="dynamique", etat="observee", preuves=preuve))
+    `commande` : id de la commande. Lecture de l'état et ajout sous un même LOCK_EX."""
+    def construire(etat):
+        cur = etat.get(commande)
+        if cur is None:
+            raise GrammaireRefuse("commande inconnue du catalogue")
+        valider_preuve(preuve, cur["effet"])
+        if cur["etat"] == "observee":
+            return None
+        return valider_entree(dict(cur, source="dynamique", etat="observee", preuves=preuve))
+    _sous_verrou(Path(catalogue), construire, creer=False)
 
 
 def deriver_statique(extraits) -> list[dict]:
