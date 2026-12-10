@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Modèle LXC « devicelab-modele-@MODELE@ » (#4637) : rien que les clés autorisées (voir secubox-devicelab-verifie).
+# Écrit par `secubox-devicelab-image extraire` dans /data/lxc/devicelab-modele-@MODELE@/config (root, 0644).
+# Racine en LECTURE SEULE par la propriété (root hôte) ; chaque victime en est un clone `lxc-copy -s -B overlay`
+# (jamais -e) qui la prend en couche basse d'overlay.
+lxc.include = /usr/share/secubox-devicelab/commun.conf
+lxc.uts.name = @MODELE@
+lxc.rootfs.path = dir:@IMAGE@

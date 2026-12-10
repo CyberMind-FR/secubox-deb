@@ -1,0 +1,214 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-devicelabctl VERBE [ARG...] — seules actions ROOT de SBX DeviceLab (#4637), appelées par l'utilisateur
+# secubox-devicelab via sudoers étroit. Calqué sur secubox-sas-bancctl (#4574). Verbes FIXES, arguments validés par
+# motif strict :
+#   preuve                 isolement : table inet secubox_devicelab chargée, forward en policy drop, aucun
+#                          masquerade/snat, puits-pret présent, br-devlab porte 10.102.0.1/24 (sinon rc 1 + audit).
+#                          Le réseau est posé par secubox-devicelab-prep.
+#   creer NOM MODELE       clone overlay du modèle LXC devicelab-modele-MODELE, SANS démarrage : config du modèle
+#                          revérifiée, rootfs RÉSOLU à l'exécution (realpath : aucun lien, toujours sous
+#                          /data/devicelab/images), puis `lxc-copy -s -B overlay` (jamais -e) en root ; le clone reste
+#                          non privilégié par lxc.idmap (root du clone = uid 1327000 de l'hôte). Audité.
+#   demarrer|arreter|redemarrer NOM  unité secubox-devicelab@NOM (vérification root de la config, copie lue par
+#                          lxc-start) ; redemarrer est audité.
+#   etat NOM | veth NOM    état (RUNNING…) ou port veth du clone (lxc-info)
+#   tracer NOM             strace -f côté HÔTE sur l'init du clone, trace sur la sortie d'erreur (-o /dev/stderr :
+#                          chaque ligne préfixée du pid) ; le seccomp du clone ne refuse ptrace qu'à l'invité.
+#   relever NOM            tar des tmpfs /tmp, /dev/shm et /run du clone sur la sortie standard (lxc-attach, env. vidé)
+#   couche-haute NOM       fichiers de la couche haute overlay/delta (JSON, SHA-256) par sas_banc.diff du banc, clone
+#                          ARRÊTÉ seulement, sans suivre aucun lien
+#   capture-debut ID VETH  tcpdump sur le port veth du clone (port de br-devlab) → passages/ID/flux.pcap, 16 Mo au plus
+#   capture-fin ID         arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
+#   detruire NOM           arrêt par l'unité, copie vérifiée retirée, suppression par descripteurs (sas_banc.detruire du
+#                          banc) : jamais lxc-destroy. Audité.
+#   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log
+#                          (devicelab_refus|devicelab_passage|devicelab_alerte)
+# L'extraction d'image (secubox-devicelab-image) n'est PAS un verbe : geste hors ligne de l'administrateur.
+# NOM = devlab-<ID>, ID = AAAAMMJJhhmmss-<8 hex>. Essai (tests) : SECUBOX_DEVICELAB_ESSAI=<racine>, refusé sous root.
+# Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
+# shellcheck disable=SC2015
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+R=""
+VERIFIE=/usr/sbin/secubox-devicelab-verifie
+if [ -n "${SECUBOX_DEVICELAB_ESSAI:-}" ]; then
+  [ "$(id -u)" -ne 0 ] || { echo "mode essai refusé sous root" >&2; exit 2; }
+  R=$SECUBOX_DEVICELAB_ESSAI; PATH=$R/bin:$PATH
+  VERIFIE=$(cd "$(dirname "$0")" && pwd)/secubox-devicelab-verifie
+fi
+PASSAGES=$R/var/lib/secubox-devicelab/passages
+RUNP=$R/run/secubox-devicelab
+ETAT=$R/run/secubox-devicelabctl
+VERIF=$R/run/secubox-devicelab-verifie
+AUDIT=$R/var/log/secubox/audit.log
+LXCP=$R/data/lxc
+CL=$LXCP/devicelab-clones
+IMAGES=$R/data/devicelab/images
+# Bibliothèque du banc, réutilisée sans copie (diff de la couche haute, destruction par descripteurs).
+LIBBANC=$R/usr/lib/secubox/sas-banc
+MAX_PCAP=16777216
+TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
+
+usage() { echo "usage : $0 preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|audit EV ID RAISON" >&2; exit 2; }
+id_ok()     { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
+nom_ok()    { case "$1" in devlab-*) id_ok "${1#devlab-}" ;; *) return 1 ;; esac; }
+modele_ok() { printf '%s' "$1" | grep -Eqx '[a-z0-9][a-z0-9-]{0,62}'; }
+veth_ok()   { printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+journal() {
+  install -d -m 0755 "$(dirname "$AUDIT")"
+  printf '{"ts":"%s","module":"devicelab","event":"%s","passage":"%s","raison":"%s"}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT"
+}
+refus() { journal devicelab_refus "$1" "$2"; echo "refus : $2" >&2; exit 1; }
+# Clone existant : répertoire réel (jamais un lien) sous $CL, répertoire et config à root (posés par creer).
+clone_ok() {
+  [ -d "$CL/$1" ] && [ ! -L "$CL/$1" ] && [ ! -L "$CL" ] || { echo "clone $1 absent" >&2; exit 1; }
+  [ -n "$R" ] && return 0
+  [ "$(stat -c %u "$CL/$1")" = 0 ] && [ -f "$CL/$1/config" ] && [ ! -L "$CL/$1/config" ] \
+    && [ "$(stat -c %u "$CL/$1/config")" = 0 ] || { echo "clone $1 : propriétaire inattendu" >&2; exit 1; }
+}
+arreter_capture() {
+  f=$ETAT/$1.pid
+  [ -f "$f" ] || return 0
+  pid=$(cat "$f"); rm -f "$f"
+  case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+  c=$(cat "$R/proc/$pid/comm" 2>/dev/null || true)
+  l=$(tr '\0' ' ' < "$R/proc/$pid/cmdline" 2>/dev/null || true)
+  case "$c" in tcpdump|prlimit) ;; *) return 0 ;; esac
+  case "$l" in *" $PASSAGES/$1/flux.pcap"*)
+    kill -TERM "$pid" 2>/dev/null || true
+    n=0; while [ "$n" -lt 30 ] && kill -0 "$pid" 2>/dev/null; do sleep 0.1; n=$((n + 1)); done ;;
+  esac
+}
+
+[ $# -ge 1 ] || usage
+verbe=$1; shift
+case "$verbe" in
+  preuve)
+    [ $# -eq 0 ] || usage
+    raison=""
+    t=$(nft list table inet secubox_devicelab 2>/dev/null) || raison=table_absente
+    if [ -z "$raison" ]; then
+      printf '%s\n' "$t" | grep -Eq 'hook forward .*policy drop;' || raison=forward_non_drop
+      ! printf '%s\n' "$t" | grep -Eq 'masquerade|snat' || raison=masquerade_present
+    fi
+    [ -n "$raison" ] || [ -e "$RUNP/puits-pret" ] || raison=puits_absent
+    [ -n "$raison" ] || ip -4 addr show dev br-devlab 2>/dev/null | grep -q 'inet 10\.102\.0\.1/24' || raison=pont_absent
+    if [ -n "$raison" ]; then journal devicelab_refus - "preuve_$raison"; echo "preuve échouée : $raison" >&2; exit 1; fi
+    ;;
+  creer)
+    [ $# -eq 2 ] && nom_ok "$1" && modele_ok "$2" || usage
+    id=${1#devlab-}
+    M=devicelab-modele-$2
+    MC=$LXCP/$M/config
+    [ ! -e "$CL/$1" ] && [ ! -L "$CL/$1" ] || { echo "clone $1 déjà présent" >&2; exit 1; }
+    [ -f "$MC" ] && [ ! -L "$MC" ] && [ ! -L "$LXCP/$M" ] || refus "$id" modele_absent
+    if [ -z "$R" ]; then
+      [ "$(stat -c %u "$LXCP/$M")" = 0 ] && [ "$(stat -c %u "$MC")" = 0 ] || refus "$id" modele_proprietaire
+    fi
+    # Config du modèle revérifiée (clés permises, image sans lien) : refus audité par le vérificateur lui-même.
+    "$VERIFIE" "$MC" --audit "$AUDIT" || exit 1
+    bas=$(sed -n 's/^lxc\.rootfs\.path = dir://p' "$MC")
+    [ -n "$bas" ] && [ "$(printf '%s\n' "$bas" | wc -l)" -eq 1 ] || refus "$id" image_absente
+    # Résolution À L'EXÉCUTION : un rootfs validé au chargement peut avoir été remplacé par un lien depuis.
+    reel=$(realpath -e -- "$R$bas" 2>/dev/null) || refus "$id" image_absente
+    case "$reel" in "$IMAGES"/*) ;; *) refus "$id" image_hors_racine ;; esac
+    [ "$reel" = "$R$bas" ] && [ -d "$reel" ] || refus "$id" image_lien
+    if [ -z "$R" ]; then [ "$(stat -c %u "$reel")" = 0 ] || refus "$id" image_proprietaire; fi
+    lxc-copy -P "$LXCP" -n "$M" -p "$CL" -N "$1" -s -B overlay
+    # lxc-copy donne le répertoire au root du clone : ramené à root, config 0644 root (le root du clone traverse
+    # sans pouvoir réécrire la config). Seuls rootfs et overlay/ restent au root du clone.
+    [ ! -L "$CL/$1" ] && [ ! -L "$CL/$1/config" ] || { echo "lien dans le clone : refus" >&2; exit 1; }
+    if [ -z "$R" ]; then chown root:root "$CL/$1" "$CL/$1/config"; fi
+    chmod 0755 "$CL/$1"; chmod 0644 "$CL/$1/config"
+    "$VERIFIE" "$CL/$1/config" --audit "$AUDIT" || exit 1
+    journal devicelab_creation "$id" "$2"
+    ;;
+  etat)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    lxc-info -P "$CL" -n "$1" -s -H
+    ;;
+  veth)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    v=$(lxc-info -P "$CL" -n "$1" | sed -n 's/^Link:[[:space:]]*//p' | head -n 1)
+    veth_ok "$v" || { echo "veth introuvable" >&2; exit 1; }
+    echo "$v"
+    ;;
+  tracer)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    pid=$(lxc-info -P "$CL" -n "$1" -p -H)
+    case "$pid" in ''|*[!0-9]*) echo "init du clone introuvable" >&2; exit 1 ;; esac
+    exec strace -f -qq -ttt -o /dev/stderr -s 200 -e signal=none -e "trace=$TRACE_APPELS" -p "$pid"
+    ;;
+  relever)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    exec lxc-attach -P "$CL" -n "$1" --clear-env -- /bin/busybox tar -cf - -C / tmp dev/shm run
+    ;;
+  couche-haute)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    if [ -z "$R" ] && systemctl is-active --quiet "secubox-devicelab@$1.service"; then echo "clone $1 actif : refus" >&2; exit 1; fi
+    for d in "$CL/$1/overlay" "$CL/$1/overlay/delta"; do [ ! -L "$d" ] || { echo "$d est un lien : refus" >&2; exit 1; }; done
+    cd "$LIBBANC" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.diff import main; sys.exit(main())' "$CL/$1/overlay/delta"
+    ;;
+  demarrer|arreter|redemarrer)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    case "$verbe" in demarrer) a=start ;; arreter) a=stop ;; *) a=restart ;; esac
+    [ "$verbe" != redemarrer ] || journal devicelab_redemarrage "${1#devlab-}" demande
+    systemctl "$a" "secubox-devicelab@$1.service"
+    ;;
+  detruire)
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    systemctl stop "secubox-devicelab@$1.service" 2>/dev/null || true
+    rm -f "$VERIF/$1.conf"
+    if systemctl is-active --quiet "secubox-devicelab@$1.service"; then echo "clone $1 encore actif" >&2; exit 1; fi
+    # sas_banc.detruire du banc : parcours par descripteurs, sans suivre de lien ni quitter le système de fichiers ;
+    # seul le motif du nom change (devlab-<ID>), propriétaire attendu : root (posé par creer).
+    proprio=0; [ -z "$R" ] || proprio=$(id -u)
+    ( cd "$LIBBANC" && python3 -I -c '
+import re, sys
+sys.path.insert(0, ".")
+from sas_banc import detruire as d
+d.MOTIF_NOM = re.compile(r"devlab-[0-9]{14}-[0-9a-f]{8}")
+try:
+    d.detruire(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+except (d.Refus, OSError) as e:
+    print(f"refus : {e}", file=sys.stderr)
+    sys.exit(1)
+' "$1" "$CL" "$proprio" )
+    journal devicelab_destruction "${1#devlab-}" detruit
+    ;;
+  capture-debut)
+    [ $# -eq 2 ] && id_ok "$1" && veth_ok "$2" || usage
+    d=$PASSAGES/$1
+    [ -d "$d" ] && [ ! -L "$d" ] && [ ! -e "$d/flux.pcap" ] || { echo "passage $1 invalide" >&2; exit 1; }
+    [ "$(sed -n 's/^INTERFACE=//p' "$R/sys/class/net/$2/master/uevent" 2>/dev/null)" = br-devlab ] \
+      || { echo "$2 n'est pas un port de br-devlab" >&2; exit 1; }
+    install -d -m 0700 "$ETAT"
+    # -Z : fichier ouvert APRÈS l'abandon des droits ; prlimit borne sa taille ; --immediate-mode : rien de perdu à l'arrêt.
+    setsid prlimit --fsize=$MAX_PCAP tcpdump --immediate-mode -n -s 0 -U -i "$2" -Z secubox-devicelab -w "$d/flux.pcap" \
+      </dev/null >/dev/null 2>&1 &
+    echo $! > "$ETAT/$1.pid"
+    ;;
+  capture-fin)
+    [ $# -eq 1 ] && id_ok "$1" || usage
+    arreter_capture "$1"
+    ;;
+  audit)
+    [ $# -eq 3 ] || usage
+    case "$1" in devicelab_refus|devicelab_passage|devicelab_alerte) ;; *) usage ;; esac
+    [ "$2" = - ] || id_ok "$2" || usage
+    printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+    journal "$1" "$2" "$3"
+    ;;
+  *) usage ;;
+esac

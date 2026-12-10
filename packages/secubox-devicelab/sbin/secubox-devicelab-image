@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-devicelab-image extraire FIRMWARE MODELE VERSION — geste HORS LIGNE de l'administrateur (root), JAMAIS par
+# sudoers ni par l'API (#4637). binwalk (repérage) + unsquashfs, liste vérifiée avant écriture, arbre assaini, rootfs
+# root en lecture seule déplacé atomiquement vers /data/devicelab/images/MODELE/VERSION/rootfs, qemu-<arch>-static
+# copié (jamais exécuté sur l'hôte), modèle LXC devicelab-modele-MODELE écrit, audité. Détail : devicelab/image.py.
+# Gardes « A && B || sortie » voulues (C = usage/refus/exit, jamais une branche alternative).
+# shellcheck disable=SC2015
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+usage() { echo "usage : $0 extraire FIRMWARE MODELE VERSION" >&2; exit 2; }
+[ $# -eq 4 ] && [ "$1" = extraire ] || usage
+printf '%s' "$3" | grep -Eqx '[a-z0-9][a-z0-9-]{0,62}' || usage
+printf '%s' "$4" | grep -Eqx '[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}' || usage
+case "$2" in /*) ;; *) usage ;; esac
+[ "$(id -u)" -eq 0 ] || { echo "root requis" >&2; exit 1; }
+exec python3 -I -c 'import sys; sys.path.insert(0, "/usr/lib/secubox/devicelab"); from devicelab.image import main; sys.exit(main(sys.argv[1:]))' "$@"

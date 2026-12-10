@@ -11,6 +11,11 @@ if [ "$1" = "configure" ]; then
     fi
     getent group secubox >/dev/null || addgroup --system secubox >/dev/null
     adduser secubox-devicelab secubox >/dev/null 2>&1 || true
+    # Plage de sous-identifiants de l'idmap des victimes (lxc/commun.conf : root du clone = 1327000), déléguée à root
+    # qui lance lxc-copy/lxc-start. Disjointe de 100000:65536, 1323000:2000 (sas telnet) et 1325000:2000 (banc).
+    for _f in /etc/subuid /etc/subgid; do
+      grep -q '^root:1327000:2000$' "$_f" 2>/dev/null || echo 'root:1327000:2000' >> "$_f"
+    done
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
       # Aucune unité n'existe encore (les tâches suivantes les ajoutent) : on n'active que celles qui sont présentes.
