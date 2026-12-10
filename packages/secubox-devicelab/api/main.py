@@ -8,8 +8,9 @@
   GET  /health               {"status": "ok"}
   GET  /modeles              modèles de victimes (nom, emoji, type, arch, services) (require_lecture)
   GET  /passages             résumés des passages, sans adresse (require_lecture)
-  GET  /passages/{id}        liste blanche du rapport figé : en-tête, niveaux, compteurs, scénario, persistance ;
-                             IP, URL et domaines masqués (require_lecture, lisible sans jeton depuis le LAN)
+  GET  /passages/{id}        champs NON TEXTUELS du rapport : en-tête validé, niveaux (phrase fixe par
+                             phase), compteurs, scénario en {longueur, sha256}, persistance en catégorie + sha256 ;
+                             aucun texte de l'attaquant (require_lecture, lisible sans jeton depuis le LAN)
   GET  /passages/{id}/complet  rapport figé entier, NON masqué : IP, domaines, URL en clair (require_jwt)
   GET  /passages/{id}.zip    textes.zip du passage, AES « infected » (require_jwt)
   POST /passer               {modele, session} (require_jwt, en-tête X-SBX-Geste: 1) : l'API ne lance rien elle-même,
@@ -17,10 +18,10 @@
                              du consommateur root. Aucun démarrage automatique.
 LOT 1 = relecture : aucune route /direct ni flux SSE. Aucun chemin ne vient du client : identifiant AAAAMMJJhhmmss-<8 hex>,
 modèle connu, session = simple nom validé par motif (résolu par le consommateur, jamais par l'API).
-Masquage : sas_banc.analyste.masquer (R6, réutilisé, jamais copié).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -35,10 +36,9 @@ for _p in ("/usr/lib/secubox/sas-banc", "/usr/lib/secubox/devicelab"):  # R2
 from fastapi import Depends, FastAPI, HTTPException, Request, Response  # noqa: E402
 from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
 
-from sas_banc.analyste import masquer  # noqa: E402
 from secubox_core.auth import require_jwt, require_lecture  # noqa: E402
 
-from devicelab import modeles  # noqa: E402
+from devicelab import modeles, niveaux  # noqa: E402
 
 app = FastAPI(title="secubox-devicelab", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -71,29 +71,62 @@ def _rapport(ident: str) -> dict | None:
     return r if isinstance(r, dict) else None
 
 
-# URL et noms de domaine (C2 possibles) : jamais servis en lecture, même anonyme depuis le LAN (masquer() ne
-# traite que les adresses IP). Liste de TLD bornée : un nom de fichier (« libc.so », « bot.arm7 ») reste lisible.
-_URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]{1,15}://[^\s'\"<>]+")
-_DOMAINE = re.compile(r"(?<![A-Za-z0-9-])(?:[A-Za-z0-9-]{1,63}\.)+(?:com|net|org|info|biz|io|co|cc|me|tv|ru|su|cn|"
-                      r"xyz|top|tk|pw|club|online|site|onion|in|de|fr|uk|eu|nl|us|br|ir|kr|jp|vn|ws|link|live|"
-                      r"shop|cloud|ddns|duckdns|no-ip)(?![A-Za-z0-9-])", re.IGNORECASE)
-
-
-def _masque(v, n: int = 512):
-    """Chaîne servie en lecture : IP → « <ip> » (sas_banc.analyste.masquer), URL → « <url> », domaine → « <domaine> »."""
-    if v is None or isinstance(v, (bool, int, float)):
-        return v
-    return masquer(_DOMAINE.sub("<domaine>", _URL.sub("<url>", str(v))))[:n]
-
-
-def _choisir(d, cles: tuple) -> dict:
-    """Liste blanche : seules les clés nommées, scalaires masqués ; le reste n'est jamais servi."""
-    d = d if isinstance(d, dict) else {}
-    return {k: _masque(d.get(k)) for k in cles}
+# Lecture anonyme (require_lecture) : AUCUN texte libre écrit par l'attaquant n'est servi (un masquage par motif fuit :
+# TLD inconnu, punycode, « [.] », point pleine chasse, hôte nu, IP hexa/décimale). Seuls des champs non textuels,
+# des codes en liste fermée et des phrases fixes. L'administrateur a tout via /complet.
+ERREURS = frozenset({
+    "arch_incompatible", "cible_hors_pont", "cible_injoignable", "clone_detruit", "clone_echec", "demarrage_echec",
+    "duree_invalide", "duree_max", "modele_inconnu", "modele_invalide", "nom_invalide", "non_demarre",
+    "passage_en_cours", "preuve_isolement", "redemarrage_echec", "session_invalide", "veth_introuvable"})
+PHRASES = {  # phase (niveaux.classer) → phrase fixe ; la preuve détaillée reste dans /complet
+    "persistance": "persistance prouvée après redémarrage", "depot": "fichier survivant au redémarrage",
+    "c2": "contact C2 par une charge exécutée", "c2_contacte": "C2 contacté sans charge exécutée",
+    "execution": "charge exécutée", "acces": "identifiants par défaut acceptés",
+    "tentative_effacement": "effacement refusé", "evasion": "évasion (effacement ou fichier caché)",
+    "lateral": "tentative de mouvement latéral", "telechargement": "commande de téléchargement",
+    "decouverte": "commande de découverte", "puits": "étapes jouées, contacts captés par le puits"}
+_JETON = re.compile(r"[A-Za-z0-9._-]{1,32}")      # niveau, technique, phase, type : jamais de texte libre
+_TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
+_SHA = re.compile(r"[0-9a-f]{64}")
 
 
 def _scalaire(v):
     return v if v is None or isinstance(v, (bool, int, float)) else None
+
+
+def _jeton(v, permis=None):
+    if not isinstance(v, str) or not _JETON.fullmatch(v):
+        return None
+    return v if permis is None or v in permis else None
+
+
+def _sha(v):
+    return v if isinstance(v, str) and _SHA.fullmatch(v) else None
+
+
+def _empreinte(v) -> dict | None:
+    """Texte libre → {longueur, sha256} : rien de lisible, seulement de quoi comparer."""
+    if v is None:
+        return None
+    b = str(v).encode("utf-8", "replace")
+    return {"longueur": len(b), "sha256": hashlib.sha256(b).hexdigest()}
+
+
+def _erreur(v):
+    if v is None:
+        return None
+    return v if isinstance(v, str) and v in ERREURS else "autre"
+
+
+def _date(v):
+    return v if isinstance(v, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z", v) else None
+
+
+def _categorie(chemin) -> str:
+    ch = str(chemin or "")
+    if niveaux._CRON.search(ch):
+        return "cron"
+    return "init" if niveaux._INIT.search(ch) else "autre"
 
 
 def _compteurs(c) -> dict | None:
@@ -109,14 +142,43 @@ def _scenario(s) -> dict | None:
     for e in (s.get("etapes") or [])[:200]:
         if isinstance(e, dict):
             x = {k: _scalaire(e.get(k)) for k in ("n", "t_session", "jouee", "debut", "fin")}
-            x["commande"] = _masque(e.get("commande"))
-            x["sortie"] = _masque(e.get("sortie"), 4096)
+            x["commande"] = _empreinte(e.get("commande"))
+            x["sortie"] = _empreinte(e.get("sortie"))
             etapes.append(x)
-    return {"etapes": etapes, "interrompu_a": _scalaire(s.get("interrompu_a")), "erreur": _masque(s.get("erreur"), 64)}
+    return {"etapes": etapes, "interrompu_a": _scalaire(s.get("interrompu_a")), "erreur": _erreur(s.get("erreur"))}
 
 
-ENTETE = ("modele", "version", "arch", "debut", "fin", "duree", "erreur", "clone_detruit", "octets_sortis",
-          "persistance_statut")
+def _niveau(e: dict) -> dict:
+    phase = _jeton(e.get("phase"), PHRASES)
+    return {"niveau": _jeton(e.get("niveau"), niveaux.EMOJIS), "emoji": niveaux.EMOJIS.get(e.get("niveau")),
+            "technique": (e.get("technique") if isinstance(e.get("technique"), str)
+                          and _TECHNIQUE.fullmatch(e["technique"]) else None), "phase": phase, "preuve": PHRASES.get(phase)}
+
+
+def _persistance(f: dict) -> dict:
+    return {"categorie": _categorie(f.get("chemin")), "sha256": _sha(f.get("sha256")),
+            "taille": _scalaire(f.get("taille")), "survit": _scalaire(f.get("survit")),
+            "persistance_prouvee": _scalaire(f.get("persistance_prouvee"))}
+
+
+def _entete(r: dict, modeles_connus: dict) -> dict:
+    modele = r.get("modele") if r.get("modele") in modeles_connus else None
+    m = modeles_connus.get(modele)
+    return {"modele": modele, "version": (r.get("version") if m and r.get("version") in m.versions else None),
+            "arch": _jeton(r.get("arch"), modeles.ARCHS), "debut": _date(r.get("debut")), "fin": _date(r.get("fin")),
+            "duree": _scalaire(r.get("duree")), "erreur": _erreur(r.get("erreur")),
+            "clone_detruit": _scalaire(r.get("clone_detruit")), "octets_sortis": _scalaire(r.get("octets_sortis")),
+            "persistance_statut": _jeton(r.get("persistance_statut"), ("evaluee", "non_evaluable"))}
+
+
+def _modeles_ou_vide() -> dict:
+    try:
+        return modeles.charger(MODELES)
+    except (OSError, ValueError):
+        return {}
+
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
@@ -132,11 +194,11 @@ def liste_modeles():
                         for m in ms.values()]}
 
 
-def _resume(ident: str) -> dict | None:
+def _resume(ident: str, connus: dict) -> dict | None:
     r = _rapport(ident)
     if r is None:
         return None
-    out = {"id": ident, **_choisir(r, ENTETE), "compteurs": _compteurs(r.get("compteurs"))}
+    out = {"id": ident, **_entete(r, connus), "compteurs": _compteurs(r.get("compteurs"))}
     out["persistance"] = len(r["persistance"]) if isinstance(r.get("persistance"), list) else 0
     out["zip"] = (PASSAGES / ident / "textes.zip").is_file()
     return out
@@ -148,7 +210,8 @@ def passages():
         noms = sorted((n for n in os.listdir(PASSAGES) if ID.fullmatch(n)), reverse=True)[:LISTE_MAX]
     except OSError:
         noms = []
-    return {"passages": [r for r in (_resume(n) for n in noms) if r]}
+    connus = _modeles_ou_vide()
+    return {"passages": [r for r in (_resume(n, connus) for n in noms) if r]}
 
 
 @app.get("/passages/{ident}.zip", dependencies=[Depends(require_jwt)])
@@ -171,13 +234,11 @@ def passage(ident: str):
     if r is None:
         raise HTTPException(404, "passage inconnu")
     return {
-        "id": ident, **_choisir(r, ENTETE),
-        "niveaux": [_choisir(e, ("niveau", "emoji", "technique", "phase", "preuve"))
-                    for e in (r.get("niveaux") or [])[:200] if isinstance(e, dict)],
+        "id": ident, **_entete(r, _modeles_ou_vide()),
+        "niveaux": [_niveau(e) for e in (r.get("niveaux") or [])[:200] if isinstance(e, dict)],
         "compteurs": _compteurs(r.get("compteurs")),
         "scenario": _scenario(r.get("scenario")),
-        "persistance": [_choisir(f, ("chemin", "taille", "sha256", "type", "survit", "persistance_prouvee"))
-                        for f in (r.get("persistance") or [])[:64] if isinstance(f, dict)],
+        "persistance": [_persistance(f) for f in (r.get("persistance") or [])[:64] if isinstance(f, dict)],
         "zip": (PASSAGES / ident / "textes.zip").is_file(),
     }
 
