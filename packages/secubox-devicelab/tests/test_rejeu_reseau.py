@@ -3,6 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 """Rejeu réseau d'une session vers la victime (ref #4637) : serveur telnet factice local."""
+import ipaddress
 import json
 import socket
 import threading
@@ -12,6 +13,15 @@ import pytest
 
 from devicelab import rejeu_reseau
 from sas_banc import rejeu
+
+
+@pytest.fixture(autouse=True)
+def _pont_local(request, monkeypatch):
+    """Les tests du faux serveur local simulent le pont par 127.0.0.0/24 ; les tests « hors_pont » gardent le vrai."""
+    if "hors_pont" in request.node.name or request.node.name == "test_cible_injoignable_ne_pend_pas":
+        return
+    monkeypatch.setattr(rejeu_reseau, "PONT", ipaddress.ip_network("127.0.0.0/24"))
+    monkeypatch.setattr(rejeu_reseau, "PASSERELLE", ipaddress.ip_address("127.0.0.254"))
 
 
 class FauxTelnet:
@@ -143,3 +153,21 @@ def test_commande_multiligne_refusee_non_envoyee(faux_telnet):
     assert faux_telnet.recu == ["id"]
     assert sc["etapes"][0]["jouee"] is False
     assert sc["etapes"][1]["jouee"] is True
+
+
+@pytest.mark.parametrize("hote", ["victime.example", "localhost", "192.168.1.1", "10.66.0.5", "10.102.0.1",
+                                  "10.102.0.0", "10.102.0.255", "10.102.1.5", "::1", "fd00::2", "::ffff:10.102.0.2"])
+def test_cible_hors_pont_refusee_sans_connexion(hote, monkeypatch):
+    def interdit(*a, **k):
+        raise AssertionError("socket ouverte")
+    monkeypatch.setattr(socket, "create_connection", interdit)
+    monkeypatch.setattr(socket, "getaddrinfo", interdit)
+    sc = rejeu_reseau.rejouer((hote, 23), _info("ls"), duree=2, repere=(0.0, 0.0))
+    assert sc == {"erreur": "cible_hors_pont", "etapes": []}
+
+
+def test_cible_du_pont_acceptee_hors_pont_test(monkeypatch):
+    appels = []
+    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: appels.append(a) or (_ for _ in ()).throw(OSError()))
+    assert rejeu_reseau.rejouer(("10.102.0.2", 23), _info("ls"), duree=2, repere=(0.0, 0.0))["erreur"] == "cible_injoignable"
+    assert appels

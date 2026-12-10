@@ -15,6 +15,7 @@ Ici, `duree` borne seulement le rejeu (connexion + toutes les étapes).
 """
 from __future__ import annotations
 
+import ipaddress
 import socket
 import time
 
@@ -24,6 +25,8 @@ SORTIE_MAX = 64 << 10      # octets conservés par commande
 CONNEXION_DELAI = 3.0      # s
 SILENCE = 0.4              # s sans octet : la réponse d'une commande est finie
 ATTENTE_MAX = 5.0          # s max par commande
+PONT = ipaddress.ip_network("10.102.0.0/24")  # br-devlab, jamais br-banc
+PASSERELLE = ipaddress.ip_address("10.102.0.1")  # l'hôte : jamais une victime
 IAC, DONT, DO, WONT, WILL, SB, SE = 255, 254, 253, 252, 251, 250, 240
 
 
@@ -89,8 +92,20 @@ def _etape(c: dict) -> dict:
             "debut": None, "fin": None, "code": None, "sortie": "", "strace_lignes": 0, "flux": []}
 
 
+def _cible_ok(hote) -> bool:
+    """Adresse IPv4 littérale d'une victime du pont : aucun nom (pas de DNS), ni passerelle, réseau, diffusion."""
+    try:
+        ip = ipaddress.ip_address(hote)
+    except ValueError:
+        return False
+    return (ip.version == PONT.version and ip in PONT and ip != PASSERELLE
+            and ip not in (PONT.network_address, PONT.broadcast_address))
+
+
 def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float, float]) -> dict:
     """Joue info["commandes"] sur la victime `cible` ; `duree` (s) borne tout le rejeu."""
+    if not (isinstance(cible, tuple) and len(cible) == 2 and isinstance(cible[0], str) and _cible_ok(cible[0])):
+        return {"erreur": "cible_hors_pont", "etapes": []}  # avant toute socket
     limite = time.monotonic() + max(1, duree)
     try:
         s = socket.create_connection(cible, timeout=min(CONNEXION_DELAI, max(1, duree)))
