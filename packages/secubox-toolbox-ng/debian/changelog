@@ -1,3 +1,13 @@
+secubox-toolbox-ng (0.23.3-1~trixie1) trixie; urgency=medium
+
+  * Construction (#4647) : sbx-authwatch et sbx-sentinel (sortie de debian/rules),
+    sbx-actord et cmd/sbxdpi/sbxdpi (restes de compilations à la main, jamais
+    installés) ne sont plus versionnés ; debian/rules compile les binaires
+    (CGO_ENABLED=0, -trimpath). GOCACHE et GOPATH sortent de l'arbre
+    ($HOME/.cache/secubox-deb/secubox-toolbox-ng). Contenu du paquet inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:06:28 +0100
+
 secubox-toolbox-ng (0.23.2-1~trixie1) trixie; urgency=medium
 
   * sbxmitm : suppression du délai global de 30 s (http.Client.Timeout) vers l'amont, qui coupait en 502 tout envoi

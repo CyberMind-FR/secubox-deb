@@ -102,6 +102,17 @@ img/
 /packages/secubox-toolbox-ng/sbx-authwatch
 /packages/secubox-toolbox-ng/_gocache/
 /packages/secubox-toolbox-ng/_gopath/
+# #4647 : binaires et caches Go qui avaient été versionnés. Chemins EXACTS,
+# jamais de motif nu (un motif nu a déjà effacé des sources).
+/cmd/secubox/secubox
+/packages/secubox-sas-banc/sbx-banc-puits
+/packages/secubox-sas-banc/_gocache/
+/packages/secubox-sas-banc/_gopath/
+/packages/secubox-toolbox-ng/cmd/sbxdpi/sbxdpi
+/packages/secubox-toolbox-ng/sbx-actord
+/packages/secubox-waf-ng/sbx-actord
+/packages/secubox-waf-ng/_gopath/
+/packages/secubox-pilotage-agent/_gocache/
 packages/secubox-ndpid-engine/nDPId-src/
 *.debhelper
 
