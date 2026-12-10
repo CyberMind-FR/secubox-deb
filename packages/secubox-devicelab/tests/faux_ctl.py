@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Faux sudo des tests de DeviceLab (#4637) : simule les verbes de secubox-devicelabctl ; aucun accès système réel,
+aucun binaire réel lancé. Journal des appels : $FAUX_DIR/appels.jsonl (une ligne JSON par appel, verbe et arguments).
+
+FAUX_SUDO_ECHEC=v1,v2 : ces verbes échouent (rc 1) ; FAUX_ETAT : sortie du verbe « etat » (défaut RUNNING)."""
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+D = Path(os.environ["FAUX_DIR"])
+racine = Path(os.environ["FAUX_RACINE"])
+args = sys.argv[1:]
+nom = Path(sys.argv[0]).name
+# sudo -n CTL VERBE ARG... : le verbe est le 4e mot de la ligne de commande.
+verbe = args[2] if nom == "sudo" and len(args) > 2 else ""
+v = args[3:]
+with open(D / "appels.jsonl", "a") as f:
+    f.write(json.dumps({"cmd": nom, "args": args}) + "\n")
+if nom != "sudo":
+    sys.exit(0)
+if verbe in os.environ.get("FAUX_SUDO_ECHEC", "").split(","):
+    print("échec simulé", file=sys.stderr)
+    sys.exit(1)
+clones = racine / "data/lxc/devicelab-clones"
+if verbe == "creer":
+    (clones / v[0] / "overlay/delta/etc").mkdir(parents=True)
+    (clones / v[0] / "overlay/delta/etc/trace").write_bytes(b"ecrit-par-la-victime")
+elif verbe == "etat":
+    print(os.environ.get("FAUX_ETAT", "RUNNING"))
+elif verbe == "veth":
+    print("vethab12cd")
+elif verbe == "detruire":
+    shutil.rmtree(clones / v[0], ignore_errors=True)
+sys.exit(0)

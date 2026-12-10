@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Victime éphémère de DeviceLab %i (#4637) : `secubox-devicelabctl demarrer <nom>` ; le clone <nom> est créé SANS
+# démarrage par `lxc-copy -P /data/lxc -n devicelab-modele-<modele> -p /data/lxc/devicelab-clones -N <nom> -s -B overlay`
+# (jamais `-e`). La config vérifiée est une COPIE root (/run/secubox-devicelab-verifie/<nom>.conf) : lxc-start ne lit
+# qu'elle (-f). Lancé par root (kernel.unprivileged_userns_clone = 0), le clone reste NON PRIVILÉGIÉ par lxc.idmap
+# (root du clone = uid 1327000 de l'hôte, plage 1327000:2000). Delegate=yes : cgroup2 (memory.max, pids.max).
+# AssertPathExists : jamais de victime tant que le puits n'a pas posé /run/secubox-devicelab/puits-pret ; le nom
+# d'unité secubox-devicelab@*.service est celui que secubox-devicelab-prep refuse de laisser actif au rechargement.
+[Unit]
+Description=Victime éphémère DeviceLab %i
+AssertPathExists=/run/secubox-devicelab/puits-pret
+# Jamais sans le puits (donc sans prep) : Requisite ne le démarre pas, BindsTo arrête la victime s'il tombe.
+Requisite=secubox-devicelab-puits.service
+BindsTo=secubox-devicelab-puits.service
+After=secubox-devicelab-puits.service network.target
+
+[Service]
+Type=simple
+Delegate=yes
+ExecStartPre=+/usr/sbin/secubox-devicelab-verifie /data/lxc/devicelab-clones/%i/config --copie /run/secubox-devicelab-verifie/%i.conf
+ExecStart=/usr/bin/lxc-start -F -P /data/lxc/devicelab-clones -n %i -f /run/secubox-devicelab-verifie/%i.conf
+ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/devicelab-clones -n %i
+ExecStopPost=+/bin/rm -f /run/secubox-devicelab-verifie/%i.conf
+TimeoutStopSec=15
+# Borne absolue : une victime survit au plus 300 s, même si l'orchestrateur est tué. Alignée sur
+# devicelab.modeles.DUREE_PLAFOND (durée maximale d'un modèle) : un test échoue si l'une change sans l'autre.
+RuntimeMaxSec=300
+PrivateTmp=yes
+ProtectHome=yes

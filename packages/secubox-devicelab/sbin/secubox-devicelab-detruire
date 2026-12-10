@@ -1,0 +1,43 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-devicelab-detruire devlab-<id> (#4637) : destruction ROOT d'un clone par `sas_banc.detruire` (parcours par
+descripteurs, jamais lxc-destroy, aucun outil LXC). Seul le motif du nom change ; propriétaire attendu : root, car
+`secubox-devicelabctl creer` ramène le répertoire du clone à root (seuls rootfs et overlay/ restent au root du clone).
+Essai : SBX_DEVICELAB_ESSAI=<clones>:<bibliothèque du banc>:<bibliothèque devicelab> (refusé sous root)."""
+import os
+import re
+import sys
+
+CLONES = "/data/lxc/devicelab-clones"
+MOTIF_NOM = re.compile(r"devlab-[0-9]{14}-[0-9a-f]{8}")
+bibs = ["/usr/lib/secubox/sas-banc", "/usr/lib/secubox/devicelab"]
+proprio = 0
+essai = os.environ.get("SBX_DEVICELAB_ESSAI")
+if essai:
+    if os.geteuid() == 0:
+        print("mode essai refusé sous root", file=sys.stderr)
+        sys.exit(2)
+    CLONES, *bibs = essai.split(":")
+    proprio = os.geteuid()
+for b in reversed(bibs):
+    sys.path.insert(0, b)
+from sas_banc import detruire as d  # noqa: E402
+
+
+def main(argv):
+    if len(argv) != 1:
+        print("usage : secubox-devicelab-detruire devlab-<id>", file=sys.stderr)
+        return 2
+    d.MOTIF_NOM = MOTIF_NOM
+    try:
+        d.detruire(argv[0], CLONES, proprio)
+    except (d.Refus, OSError) as e:
+        print(f"refus : {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))
