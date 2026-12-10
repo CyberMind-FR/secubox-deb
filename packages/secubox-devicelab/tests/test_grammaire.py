@@ -153,14 +153,6 @@ def test_plafond_de_fichier(cat, monkeypatch):
     assert cat.stat().st_size <= 600
 
 
-def test_charger_refuse_catalogue_corrompu(cat):
-    g.ajouter(cat, _entree())
-    with open(cat, "a") as f:
-        f.write("pas du json\n")
-    with pytest.raises(g.GrammaireRefuse):
-        g.charger(cat)
-
-
 def test_unicode_separateurs_de_ligne_ne_cassent_pas_le_catalogue(cat):
     for i, c in enumerate(("a\u2028b", "c\u2029d", "e\u0085f", "g\u000bh\u000ci\u001ck")):
         g.ajouter(cat, _entree(c, reponse_attendue=c, preuves=[c]))
@@ -192,14 +184,78 @@ def test_fragment_valide_non_termine_ecarte_apres_reprise(cat):
     assert [e["commande"] for e in g.charger(cat)] == ["attack", "kill"]
 
 
-def test_ligne_interieure_malformee_refusee(cat):
+def test_ligne_interieure_malformee_sautee_et_comptee(cat):
     g.ajouter(cat, _entree("attack"))
     with open(cat, "ab") as f:
         f.write(b"zzz\n")
+    ent, ign = g.charger_diagnostic(cat)
+    assert [e["commande"] for e in ent] == ["attack"] and ign == 1
+    assert g.ajouter(cat, _entree("scan", effet="balayage"))
+    assert [e["commande"] for e in g.charger(cat)] == ["attack", "scan"]
+    assert g.charger_diagnostic(cat)[1] == 1
+
+
+def test_n1a_reprise_interrompue_apres_un_octet(cat):
+    g.ajouter(cat, _entree("attack"))
+    with open(cat, "ab") as f:
+        f.write(b'{"id":"tor')  # écriture interrompue
+        f.write(b"\n")  # reprise coupée après son premier octet
+    assert [e["commande"] for e in g.charger(cat)] == ["attack"]
+    g.ajouter(cat, _entree("scan", effet="balayage"))
+    assert [e["commande"] for e in g.charger(cat)] == ["attack", "scan"]
+
+
+def test_n1b_reprise_interrompue_en_plein_marqueur(cat):
+    g.ajouter(cat, _entree("attack"))
+    with open(cat, "ab") as f:
+        f.write(b'{"id":"tor\n{"type":"rep')
+    ent, ign = g.charger_diagnostic(cat)
+    assert [e["commande"] for e in ent] == ["attack"] and ign == 2
+    g.ajouter(cat, _entree("scan", effet="balayage"))
+    assert [e["commande"] for e in g.charger(cat)] == ["attack", "scan"]
+
+
+def test_n1c_crash_a_la_creation_ne_laisse_rien_de_visible(cat, monkeypatch):
+    def plante(src, dst):
+        raise OSError("crash")
+    monkeypatch.setattr(g.os, "link", plante)
+    with pytest.raises(OSError):
+        g.ajouter(cat, _entree("attack"))
+    monkeypatch.undo()
+    assert not cat.exists() and list(cat.parent.iterdir()) == []  # ni catalogue partiel ni temporaire
+    assert g.ajouter(cat, _entree("attack"))
+    assert [e["commande"] for e in g.charger(cat)] == ["attack"]
+
+
+def test_creation_atomique_n_ecrase_pas_un_catalogue_publie(cat, monkeypatch):
+    g.ajouter(cat, _entree("attack"))
+    avant = cat.read_bytes()
+    g._creer(cat, "mirai", "ab" * 8)  # cible déjà là : sans effet
+    assert cat.read_bytes() == avant and sorted(p.name for p in cat.parent.iterdir()) == [cat.name]
+
+
+def test_en_tete_partiel_ou_falsifie_refuse(cat):
+    g.ajouter(cat, _entree("attack"))
+    cat.write_bytes(b'{"format":"secubox-dev')  # falsification : pas d'en-tête terminé
     with pytest.raises(g.GrammaireRefuse):
         g.charger(cat)
     with pytest.raises(g.GrammaireRefuse):
         g.ajouter(cat, _entree("scan", effet="balayage"))
+    cat.write_bytes(b'{"format":"autre"}\n')
+    with pytest.raises(g.GrammaireRefuse):
+        g.charger(cat)
+
+
+def test_preuves_elements_dicts_et_ts_fini(cat):
+    g.ajouter(cat, _entree("attack"))
+    for mauvaise in (_p(preuves=[1]), _p(preuves=[{"a": 1}, "x"]), _p(ts=float("inf")), _p(ts=float("nan"))):
+        with pytest.raises(g.GrammaireRefuse):
+            g.confirmer(cat, _id("attack"), mauvaise)
+
+
+def test_deriver_statique_ecarte_les_effets_non_confirmables():
+    out = g.deriver_statique([{"chemin": "/b", "genre": "texte", "lignes": ["kill stop exit update upgrade die scan"]}])
+    assert [e["commande"] for e in out] == ["scan"]
 
 
 def test_ecriture_courte_est_bouclee(cat, monkeypatch):

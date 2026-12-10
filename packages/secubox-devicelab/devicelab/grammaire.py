@@ -12,9 +12,14 @@ suivante une entrée `{id, commande, effet, reponse_attendue, source, etat, preu
   d'une commande est sa DERNIÈRE entrée (`etat_courant`). `confirmer` ajoute donc une nouvelle entrée `observee` ;
   une observation contraire ajoute aussi, sans toucher l'existante. Jamais de rétrogradation : une `hypothese` sur
   une commande `observee`, ou un doublon identique (même id, état, effet), n'écrit rien.
+- Création atomique : en-tête écrit + fsync dans un temporaire du même répertoire, puis publié par `os.link` (échoue
+  si la cible existe) : un en-tête partiel n'est jamais visible.
+- Lecteur TOLÉRANT : toute ligne malformée ou non terminée par `\n`, où qu'elle soit, est sautée et comptée
+  (`lignes_ignorees`, via `charger_diagnostic`). Seul l'en-tête doit être valide (sinon : falsification, refus).
 - Lignes : JSON ASCII (`ensure_ascii`), découpées sur `\n` seul (U+2028/U+0085 ne coupent rien). Un fragment final
   non terminé (écriture interrompue) est ignoré en lecture ; le prochain ajout le ferme par `\n` + un marqueur
-  `{"type":"reprise"}` (la ligne qui précède un marqueur est écartée). Toute autre ligne malformée ⇒ refus.
+  `{"type":"reprise"}` (la ligne qui précède un marqueur est écartée). Le marqueur est facultatif : la
+  correction ne dépend jamais de lui.
   Lecteurs en LOCK_SH, écrivains (dont `confirmer`, lecture comprise) en LOCK_EX.
 - `observee` exige une preuve : dict non vide `{passage, ordre_attaque: {segment, ts, comportement, preuves}}`
   (forme de `c2.ordre_attaque`). Aucune preuve ⇒ refus, y compris par `ajouter`. Le passage n'est PAS cherché sur disque ici (forme seulement).
@@ -30,6 +35,7 @@ from __future__ import annotations
 import fcntl
 import grp
 import hashlib
+import math
 import json
 import os
 import re
@@ -118,11 +124,12 @@ def valider_preuve(p, effet: str | None = None) -> None:
             or not _entier(seg.get("index")) or not _entier(seg.get("t_ms"))):
         raise GrammaireRefuse("preuve : segment invalide (echange, index, t_ms)")
     ts = o.get("ts")
-    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or ts != ts:
+    if isinstance(ts, bool) or not isinstance(ts, (int, float)) or not math.isfinite(ts):
         raise GrammaireRefuse("preuve : ts invalide")
     if o.get("comportement") not in COMPORTEMENTS:
         raise GrammaireRefuse("preuve : comportement invalide")
-    if not isinstance(o.get("preuves"), list) or not o["preuves"]:
+    if (not isinstance(o.get("preuves"), list) or not o["preuves"]
+            or not all(isinstance(x, dict) for x in o["preuves"])):
         raise GrammaireRefuse("preuve : preuves vides")
     if effet is not None and EFFET_COMPORTEMENT.get(effet) != o["comportement"]:
         raise GrammaireRefuse("preuve : le comportement ne prouve pas cet effet")
@@ -197,11 +204,12 @@ def _lire_fd(fd: int) -> bytes:
         pos += len(b)
 
 
-def _analyser(b: bytes) -> list[dict]:
-    """Entrées valides d'un catalogue. Fragment final non terminé ignoré ; ligne avant un marqueur de reprise
-    écartée ; toute autre ligne malformée ⇒ refus."""
+def _analyser(b: bytes) -> tuple[list[dict], int]:
+    """(entrées valides, nombre de lignes ignorées). Tolérant : toute ligne malformée, tout fragment final non
+    terminé et toute ligne qui précède un marqueur de reprise sont sautés et comptés. L'en-tête (1re ligne
+    terminée) doit être valide, sinon refus."""
     lignes = b.split(b"\n")  # \n seul : U+2028 & co ne coupent rien
-    lignes.pop()  # fragment final (b"" si le fichier finit par \n)
+    reste = lignes.pop()  # fragment final (b"" si le fichier finit par \n)
     if not lignes:
         raise GrammaireRefuse("catalogue sans en-tête")
     try:
@@ -209,7 +217,7 @@ def _analyser(b: bytes) -> list[dict]:
     except (ValueError, RecursionError):
         en_tete = None
     if not isinstance(en_tete, dict) or en_tete.get("format") != FORMAT:
-        raise GrammaireRefuse("catalogue illisible ou corrompu : en-tête")
+        raise GrammaireRefuse("catalogue illisible : en-tête invalide")
     lus: list = []  # (None | "reprise" | entrée) par ligne
     for x in lignes[1:]:
         try:
@@ -220,14 +228,36 @@ def _analyser(b: bytes) -> list[dict]:
                 lus.append(valider_entree(o))
         except (ValueError, RecursionError):  # JSON, UTF-8, GrammaireRefuse
             lus.append(None)
+    ignorees = 1 if reste else 0
     for i, v in enumerate(lus):
-        if v == "reprise":
-            if i == 0:
-                raise GrammaireRefuse("catalogue illisible ou corrompu : reprise sans fragment")
-            lus[i - 1] = "reprise"  # le fragment (valide ou non) ne compte pas
-    if any(v is None for v in lus):
-        raise GrammaireRefuse("catalogue illisible ou corrompu")
-    return [v for v in lus if v != "reprise"]
+        if v == "reprise" and i > 0 and lus[i - 1] not in (None, "reprise"):
+            lus[i - 1] = None  # fragment fermé par la reprise : jamais acquitté
+    ignorees += sum(1 for v in lus if v is None)
+    return [v for v in lus if v is not None and v != "reprise"], ignorees
+
+
+def _creer(catalogue: Path, famille: str, empreinte: str) -> None:
+    """Création atomique : en-tête + fsync dans un temporaire, puis `os.link` (échoue si la cible existe)."""
+    tmp = catalogue.with_name(f".{catalogue.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        try:
+            gid = _gid()
+            if gid is not None:
+                os.fchown(fd, -1, gid)
+            os.fchmod(fd, 0o640)
+            vue = memoryview(_ligne({"format": FORMAT, "famille": famille, "empreinte": empreinte}))
+            while vue:
+                vue = vue[os.write(fd, vue):]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        try:
+            os.link(tmp, catalogue)
+        except FileExistsError:  # un autre écrivain a publié avant nous
+            pass
+    finally:
+        os.unlink(tmp)
 
 
 def _sous_verrou(catalogue: Path, construire, creer: bool) -> bool:
@@ -238,7 +268,10 @@ def _sous_verrou(catalogue: Path, construire, creer: bool) -> bool:
     if creer:
         _mkdir(catalogue.parent.parent)
         _mkdir(catalogue.parent)
-        flags |= os.O_CREAT
+        try:
+            os.lstat(catalogue)
+        except FileNotFoundError:
+            _creer(catalogue, famille, empreinte)
     try:
         fd = os.open(catalogue, flags, 0o640)
     except FileNotFoundError:
@@ -251,18 +284,10 @@ def _sous_verrou(catalogue: Path, construire, creer: bool) -> bool:
         if not stat.S_ISREG(st.st_mode):
             raise GrammaireRefuse("catalogue non régulier")
         prefixe = b""
-        if st.st_size == 0:
-            entrees = []
-            prefixe = _ligne({"format": FORMAT, "famille": famille, "empreinte": empreinte})
-            gid = _gid()
-            if gid is not None:
-                os.fchown(fd, -1, gid)
-            os.fchmod(fd, 0o640)
-        else:
-            donnees = _lire_fd(fd)
-            entrees = _analyser(donnees)
-            if not donnees.endswith(b"\n"):  # fragment d'une écriture interrompue : on le ferme et on le signale
-                prefixe = b"\n" + _ligne({"type": TYPE_REPRISE})
+        donnees = _lire_fd(fd)
+        entrees, _ = _analyser(donnees)
+        if not donnees.endswith(b"\n"):  # fragment d'une écriture interrompue : on le ferme (marqueur facultatif)
+            prefixe = b"\n" + _ligne({"type": TYPE_REPRISE})
         entree = construire(etat_courant(entrees))
         if entree is None:
             return False
@@ -295,7 +320,12 @@ def ajouter(catalogue: Path, entree: dict) -> bool:
 
 
 def charger(catalogue: Path) -> list[dict]:
-    """Entrées dans l'ordre d'ajout (lien refusé, LOCK_SH, borné à 4 Mio, chaque ligne revalidée)."""
+    """Entrées valides (voir charger_diagnostic)."""
+    return charger_diagnostic(catalogue)[0]
+
+
+def charger_diagnostic(catalogue: Path) -> tuple[list[dict], int]:
+    """(entrées, lignes_ignorees) : `lignes_ignorees` > 0 = catalogue endommagé (pour l'API). Entrées dans l'ordre d'ajout (lien refusé, LOCK_SH, borné à 4 Mio, chaque ligne revalidée)."""
     catalogue = Path(catalogue)
     _nom_catalogue(catalogue)
     try:
@@ -349,7 +379,9 @@ def deriver_statique(extraits) -> list[dict]:
             for mot in _MOT.findall(ligne):
                 effet = _VERBES.get(mot.lower())
                 cmd = mot.lower()
-                if effet is None or id_commande(cmd) in out:
+                # arret / mise_a_jour / inconnu : aucun ordre d'attaque ne les prouve, ils ne sortiraient jamais de
+                # `hypothese` (voir EFFET_COMPORTEMENT) : non dérivés.
+                if effet not in EFFET_COMPORTEMENT or id_commande(cmd) in out:
                     continue
                 if len(out) >= ENTREES_MAX:
                     return list(out.values())
