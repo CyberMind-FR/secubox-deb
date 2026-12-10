@@ -1,3 +1,12 @@
+secubox-sas-telnet (0.9.2-1~trixie1) trixie; urgency=medium
+
+  * Ban de fin de session (#4643) : constaté sur gk2 en 0.9.1, la garde waf-blocs ne s'exécutait pas (AppArmor
+    refuse la sortie Ux sous NoNewPrivileges) : premier ban refusé « garde_illisible ». L'unité root perd son
+    profil AppArmor (posture de l'unité du malware, NoNewPrivileges gardé, exception RULES-CODE § 10) ; le
+    profil 0.9.1 est déchargé et retiré.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 11:15:00 +0100
+
 secubox-sas-telnet (0.9.1-1~trixie1) trixie; urgency=medium
 
   * Ban de fin de session réel (#4643, option a du propriétaire) : en observation, une session terminée dont la

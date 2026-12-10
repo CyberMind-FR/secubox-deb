@@ -8,7 +8,7 @@ See LICENCE-CMSD-1.0.md for terms.
 
 Leurre telnet/SSH (sas) en conteneur LXC isolé, collecteur et API. Ce fichier couvre le ban de fin de session, le contrat HoneyEvent, la collecte par rebond et l'import manuel.
 
-## Ban de fin de session (0.9.1, #4643)
+## Ban de fin de session (0.9.1-0.9.2, #4643)
 
 Mode observation : une session telnet TERMINÉE, dont la source a été vue par le noyau dans la redirection (`vus4`),
 bannit la source **7 jours** dans `inet secubox waf_ban`, par le chemin du WAF (`wafctl ban <ip> 7d
@@ -17,7 +17,7 @@ bannit la source **7 jours** dans `inet secubox waf_ban`, par le chemin du WAF (
 - `sbx-sas-hote` (sans privilège, `NoNewPrivileges`) ne bannit pas : il écrit le plan
   `/var/lib/secubox-sas-telnet/hote/bans-fin.json` (une entrée par source, ses sessions ; réécrit seulement s'il
   change, entrées de plus de 24 h retirées).
-- `secubox-sas-telnet-ban-fin.path` lance `sbx-sas-bannir-fin` (root, AppArmor `secubox-sas-bannir-fin`) : plan lu
+- `secubox-sas-telnet-ban-fin.path` lance `sbx-sas-bannir-fin` (root, `NoNewPrivileges`, sans AppArmor comme l'unité du malware : exception RULES-CODE § 10) : plan lu
   sans suivre de lien (fichier ordinaire du compte du sas, 256 Kio), source revalidée, gardes `waf-blocs verifier
   --exiger` (box, pairs, plages protégées dont le routeur amont), déjà dans `waf_ban` ⇒ aucun nouveau ban.
 - Jamais bannis : LAN et plages privées, maillage (10.10.0.0/24), CGNAT, loopback, lien local, multidiffusion, box,

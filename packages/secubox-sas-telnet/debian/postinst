@@ -72,7 +72,8 @@ case "$1" in
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-collecte || echo "secubox-sas-telnet : profil du collecteur non chargé" >&2
-      apparmor_parser -r /etc/apparmor.d/secubox-sas-bannir-fin || echo "secubox-sas-telnet : profil du ban de fin de session non chargé" >&2
+      # 0.9.1 seulement : profil du ban de fin de session retiré en 0.9.2 (#4643).
+      if [ -f /etc/apparmor.d/secubox-sas-bannir-fin ]; then apparmor_parser -R /etc/apparmor.d/secubox-sas-bannir-fin 2>/dev/null || true; rm -f /etc/apparmor.d/secubox-sas-bannir-fin; fi
       apparmor_parser -r /etc/apparmor.d/secubox-sas-remontee || echo "secubox-sas-telnet : profil de la remontée non chargé" >&2
     fi
     for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
