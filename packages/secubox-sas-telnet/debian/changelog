@@ -1,3 +1,18 @@
+secubox-sas-telnet (0.9.1-1~trixie1) trixie; urgency=medium
+
+  * Ban de fin de session réel (#4643, option a du propriétaire) : en observation, une session terminée dont la
+    source a été vue par le noyau bannit la source 7 j dans waf_ban par wafctl (--exiger-protegees, gardes de
+    waf-blocs). sbx-sas-hote écrit seulement un plan (hote/bans-fin.json) ; sbx-sas-bannir-fin (root, nouveau,
+    déclenché par secubox-sas-telnet-ban-fin.path, AppArmor secubox-sas-bannir-fin) revalide, bannit et écrit
+    une ligne sas_ban dans audit.log (applique, deja_banni, refuse, echec), jamais deux fois pour une session.
+  * Jamais bannis : LAN, maillage, CGNAT, loopback, box, pairs, plages protégées (routeur amont). Source déjà
+    bannie : aucun nouveau ban.
+  * Banzaï : ligne sas_ban_omis (raison banzai) écrite par sbx-sas-hote (ACL audit.log, ReadWritePaths,
+    AppArmor « w »).
+  * fins.log (lu par personne) n'est plus écrit. DNAT telnet « bannis compris » (#4428) inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 11:30:00 +0100
+
 secubox-sas-telnet (0.9.0-1~trixie1) trixie; urgency=medium
 
   * Collecte par rebond (#4574) : le chargeur collecté sur gk2 le 07/12 (loader.sh) nommait ses robots bot.<arch>,

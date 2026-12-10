@@ -6,7 +6,28 @@ See LICENCE-CMSD-1.0.md for terms.
 -->
 # secubox-sas-telnet
 
-Leurre telnet/SSH (sas) en conteneur LXC isolé, collecteur et API. Ce fichier couvre le contrat HoneyEvent, la collecte par rebond et l'import manuel.
+Leurre telnet/SSH (sas) en conteneur LXC isolé, collecteur et API. Ce fichier couvre le ban de fin de session, le contrat HoneyEvent, la collecte par rebond et l'import manuel.
+
+## Ban de fin de session (0.9.1, #4643)
+
+Mode observation : une session telnet TERMINÉE, dont la source a été vue par le noyau dans la redirection (`vus4`),
+bannit la source **7 jours** dans `inet secubox waf_ban`, par le chemin du WAF (`wafctl ban <ip> 7d
+--exiger-protegees`, celui de `sbx-sas-bannir-malware`).
+
+- `sbx-sas-hote` (sans privilège, `NoNewPrivileges`) ne bannit pas : il écrit le plan
+  `/var/lib/secubox-sas-telnet/hote/bans-fin.json` (une entrée par source, ses sessions ; réécrit seulement s'il
+  change, entrées de plus de 24 h retirées).
+- `secubox-sas-telnet-ban-fin.path` lance `sbx-sas-bannir-fin` (root, AppArmor `secubox-sas-bannir-fin`) : plan lu
+  sans suivre de lien (fichier ordinaire du compte du sas, 256 Kio), source revalidée, gardes `waf-blocs verifier
+  --exiger` (box, pairs, plages protégées dont le routeur amont), déjà dans `waf_ban` ⇒ aucun nouveau ban.
+- Jamais bannis : LAN et plages privées, maillage (10.10.0.0/24), CGNAT, loopback, lien local, multidiffusion, box,
+  pairs, plages protégées. Une source déjà bannie (copie des bannis) n'entre pas au plan.
+- Audit (`/var/log/secubox/audit.log`) : une ligne JSON par source et par passage, jamais deux fois pour une session
+  (`/var/lib/secubox-sas-telnet/bans-fin-fait.json`, 8 jours) : `{"ts","module":"sas-telnet","evenement":"sas_ban",
+  "source","sessions","resultat":"applique|deja_banni|refuse|echec","ensemble":"inet secubox waf_ban","duree":"7d"}`.
+- Banzaï : aucun ban ; `sbx-sas-hote` écrit `sas_ban_omis` (`resultat` `omis`, `detail` `banzai`), une ligne par
+  session (ACL `u:secubox-sas-telnet:w`, `ReadWritePaths`, AppArmor `w`).
+- `fins.log` (lu par personne) n'est plus écrit. L'exclusion « bannis compris » du DNAT telnet (#4428) est inchangée.
 
 ## HoneyEvent v1 (#4570, #4574)
 
