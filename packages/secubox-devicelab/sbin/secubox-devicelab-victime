@@ -1,0 +1,23 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-devicelab-victime MODELE VERSION BUSYBOX_DEB (#4637) : geste HORS LIGNE de l'administrateur (root), JAMAIS
+par sudoers ni par l'API. Bâtit une victime synthétique telnet (busybox-static Debian, GPL) pour valider le rejeu
+d'une session telnet. Détail : devicelab.victime."""
+import os
+import sys
+
+if len(sys.argv) != 4:
+    print("usage : secubox-devicelab-victime MODELE VERSION BUSYBOX_DEB", file=sys.stderr)
+    sys.exit(2)
+if os.geteuid() != 0:
+    print("root requis", file=sys.stderr)
+    sys.exit(1)
+os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+os.umask(0o022)
+sys.path.insert(0, "/usr/lib/secubox/devicelab")
+from devicelab.victime import main  # noqa: E402
+
+sys.exit(main(sys.argv[1:]))

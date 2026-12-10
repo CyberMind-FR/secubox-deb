@@ -129,7 +129,7 @@ def test_commun_conf_isolement():
                 "lxc.net.0.ipv4.gateway = 10.102.0.1", "lxc.apparmor.raw = deny network inet6,",
                 "lxc.apparmor.raw = deny network raw,", "lxc.apparmor.raw = deny network packet,",
                 "lxc.cgroup2.memory.max = 256M", "lxc.cgroup2.memory.swap.max = 0", "lxc.cgroup2.pids.max = 128",
-                "lxc.cgroup2.cpu.max = 100000 100000", "lxc.cap.keep = none", "lxc.no_new_privs = 1",
+                "lxc.cgroup2.cpu.max = 100000 100000", "lxc.cap.keep = net_bind_service", "lxc.no_new_privs = 1",
                 "lxc.seccomp.profile = /usr/share/secubox-sas-banc/seccomp", "lxc.apparmor.allow_nesting = 0"):
         assert cle in actif, cle
     assert not any("br-banc" in ligne or "10.101." in ligne for ligne in actif)
@@ -418,4 +418,4 @@ def test_commun_conf_console_pour_init_busybox():
     pty = [x for x in actif if x.startswith("lxc.pty.max")]
     assert pty and int(pty[0].split("=")[1]) >= 1  # devpts : /dev/pts et le pty de la console
     # Aucune capacité rendue, pas de privilège : la console ne rouvre pas la victime.
-    assert "lxc.cap.keep = none" in actif and "lxc.idmap = u 0 1327000 2000" in actif
+    assert "lxc.cap.keep = net_bind_service" in actif and "lxc.idmap = u 0 1327000 2000" in actif

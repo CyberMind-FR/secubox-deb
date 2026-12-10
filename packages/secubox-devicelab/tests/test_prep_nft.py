@@ -110,3 +110,16 @@ def test_prep_syntaxe_sh():
     t = PREP.read_text()
     assert t.startswith("#!/bin/sh\n") and "set -eu" in t
     assert "br-banc" not in t and "10.101" not in t
+
+
+def test_nft_entree_accepte_le_retour_de_la_connexion_attaquante():
+    """Le rejeu connecte l'attaquant (hôte) vers la victime :23 ; le SYN-ACK de la victime (dport éphémère) doit
+    revenir, sinon le handshake reste en SYN_RECV et le rejeu échoue (cible_injoignable). On accepte UNIQUEMENT le
+    retour conntrack (flux initié par l'hôte) ; une connexion NEUVE victime→hôte reste jetée (pas d'évasion)."""
+    t = NFT.read_text()
+    chain = t.split("chain entree", 1)[1].split("chain", 1)[0]
+    assert "ct state established,related accept" in chain
+    # l'acceptation du retour est AVANT le drop final du pont
+    assert chain.index("ct state established,related accept") < chain.rindex("counter drop")
+    # pas d'acceptation d'un état « new » généralisé depuis le pont vers l'hôte
+    assert "ct state new accept" not in t

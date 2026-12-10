@@ -24,6 +24,11 @@ table inet secubox_devicelab {
 
 	chain entree {
 		type filter hook input priority -200; policy accept;
+		# Rejeu : l'attaquant (l'hôte) ouvre la connexion VERS la victime (ex. :23) ; le retour de la victime arrive
+		# sur un port éphémère de 10.102.0.1 et doit être accepté, sinon le handshake reste en SYN_RECV. On n'accepte
+		# QUE le retour d'un flux déjà suivi (initié par l'hôte) ; une connexion NEUVE victime→hôte reste jetée plus
+		# bas (pas d'évasion : la victime ne joint aucun service de l'hôte hors puits, et rien ne sort du pont).
+		iifname "br-devlab" ct state established,related accept
 		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 udp dport { 15353, 16969, 19999 } accept
 		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 tcp dport { 12121, 15353, 18080, 18443, 19999 } accept
 		iifname "br-devlab" counter drop

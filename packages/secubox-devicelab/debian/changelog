@@ -1,3 +1,24 @@
+secubox-devicelab (0.1.6-1~trixie1) trixie; urgency=medium
+
+  * nft entree : accepte le retour conntrack d'un flux initié par l'hôte (rejeu attaquant → victime), sinon le
+    handshake reste en SYN_RECV ; une connexion neuve victime→hôte reste jetée, rien ne sort du pont (ref #4637).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 14:40:00 +0100
+
+secubox-devicelab (0.1.5-1~trixie1) trixie; urgency=medium
+
+  * secubox-devicelab-victime : busybox-static Debian récent expose le binaire dans ./usr/bin/busybox (ref #4637).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 14:25:00 +0100
+
+secubox-devicelab (0.1.4-1~trixie1) trixie; urgency=medium
+
+  * Victime qui sert vraiment telnet (validation lot 1) : lxc.cap.keep = net_bind_service (seule capacité, bind < 1024)
+    pour que les services de l'objet connecté lient leurs ports ; nouveau modèle iot-telnet-busybox (busybox-static
+    Debian GPL, telnetd -l /bin/sh sur 23) bâti hors ligne par secubox-devicelab-victime ; modèle OpenIPC conservé (ref #4637).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 14:10:00 +0100
+
 secubox-devicelab (0.1.3-1~trixie1) trixie; urgency=medium
 
   * Console pour la victime : LXC alloue une console bind-montée sur /dev/console et un devpts (lxc.pty.max,
