@@ -678,3 +678,9 @@ apt protégée au niveau 0 #1366. Détail : `HISTORY.md` (octobre).
 - Endpoints: 2215
 - Migration: 65%
 - Commits: 8318
+
+## CI Sync 2026-12-10
+- Packages: 134
+- Endpoints: 2222
+- Migration: 64%
+- Commits: 8344
