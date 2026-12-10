@@ -14,3 +14,5 @@ image = "/data/devicelab/images/camera-arm-openipc/nightly-20261209/rootfs"
 versions = ["nightly-20261209"]
 memoire_max = "256M"
 duree = 300
+# Front multi-service (#4650) : sert 80/554 (et 23 si le direct telnet était un jour routé) ; priorité déclarative.
+priorite = 10

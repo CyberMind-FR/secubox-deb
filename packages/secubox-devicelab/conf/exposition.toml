@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+# Front multi-service du sas (#4650) : un bloc par port de capture, port → service → modèle d'émulateur.
+# TOUT port livré est en OBSERVATION (`direct = false`) : rien n'est routé en direct ; le sas enregistre la session
+# comme aujourd'hui et la session terminée est rejouée HORS LIGNE sur le modèle. Le passage au direct est un geste
+# audité de l'administrateur, port par port (il pose l'élément de `ports_devlab` du sas et de `entree_emulateurs`).
+# Interdits : 22 et 23 (comportement du sas telnet inchangé), 80 et 443 (HAProxy de gk2).
+
+[ports.554]
+service = "rtsp"
+modele = "camera-arm-openipc"
+direct = false

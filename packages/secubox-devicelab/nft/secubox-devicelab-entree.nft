@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# SBX DeviceLab lot 2 (#4650) — passerelle d'ENTRÉE vers un émulateur de br-devlab (front multi-service du sas).
+# Chargé par secubox-devicelab-prep APRÈS secubox-devicelab.nft (`nft -c` puis `nft -f`), dans la MÊME table : une
+# acceptation dans une autre table n'empêcherait pas la politique DROP de la chaîne forward de jeter le paquet.
+# GARANTIES :
+#   - jeu `entree_emulateurs` (ip . port de l'émulateur) LIVRÉ VIDE : tant qu'aucun port n'est armé en direct par
+#     geste audité, ces deux règles ne correspondent à rien (OBSERVATION par défaut) ;
+#   - vers le pont : seule une session NEUVE ou établie dont la destination a été TRADUITE (ct status dnat, sens
+#     original) vers une paire du jeu ; depuis le pont : seules les RÉPONSES de ces sessions (ct direction reply) ;
+#   - aucune règle pour une connexion initiée par l'émulateur : sa sortie reste jetée (politique DROP inchangée).
+add set inet secubox_devicelab entree_emulateurs { type ipv4_addr . inet_service; size 16; }
+insert rule inet secubox_devicelab forward iifname "br-devlab" ip saddr . tcp sport @entree_emulateurs ct status dnat ct direction reply ct state established accept comment "reponses des sessions entrantes armees"
+insert rule inet secubox_devicelab forward oifname "br-devlab" ip daddr . tcp dport @entree_emulateurs ct status dnat ct direction original ct state new,established accept comment "session entrante armee vers l'emulateur"

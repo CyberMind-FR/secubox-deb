@@ -58,6 +58,10 @@ fi
 if [ -z "$RACINE" ]; then
   nft -c -f "$NFT"
   nft -f "$NFT"
+  # Lot 2 (#4650) : passerelle d'entrée du front multi-service, dans la table fraîche ; jeu livré VIDE (observation).
+  ENTREE=${NFT%.nft}-entree.nft
+  nft -c -f "$ENTREE"
+  nft -f "$ENTREE"
   # Lot 2 (#4650) : la table rechargée part d'un canal C2 vide et de compteurs nuls ; re-dit explicitement (aucun
   # armement ne survit à un rechargement de nftables ; le ctl réarme par geste audité).
   # "$TABLE" cité : nft reçoit la famille et le nom comme un seul mot et les découpe lui-même.

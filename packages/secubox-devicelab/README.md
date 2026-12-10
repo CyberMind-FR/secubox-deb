@@ -80,6 +80,37 @@ memoire = "256M"
 `secubox-devicelab-image extraire FIRMWARE MODELE VERSION` : geste HORS LIGNE de root (jamais par sudoers ni par
 l'API). Le micrologiciel n'est jamais exécuté sur l'hôte : seulement dans la victime LXC.
 
+## Front multi-service du sas (lot 2, #4650)
+
+Un port attaqué sur le WAN de la box du sas peut être servi par l'émulateur du bon appareil. Le modèle est choisi par
+`modeles.modele_pour_port(modeles, port)` : le modèle qui déclare le port dans `services`. Si plusieurs modèles le
+déclarent, le plus grand `priorite` (0 à 100, 0 par défaut) gagne, et l'ordre des noms départage une égalité. Si aucun
+modèle ne le déclare, la fonction rend `None` et le sas garde son comportement de leurre.
+
+`/etc/secubox/devicelab/exposition.toml` déclare les ports de capture (`[ports.<n>]` : `service`, `modele`, `direct`).
+Les ports 22, 23 (sas telnet inchangé), 80 et 443 (HAProxy de gk2) sont refusés.
+
+**OBSERVATION** (`direct = false`, valeur livrée pour tout port, valeur par défaut si absente), c'est-à-dire :
+- aucune connexion vivante n'est transmise à un émulateur : la map `ports_devlab` du sas et le jeu
+  `entree_emulateurs` de DeviceLab restent vides ;
+- le sas enregistre la session comme aujourd'hui ;
+- une fois la session terminée, elle est rejouée hors ligne sur le modèle (chaîne capture → scénario existante).
+
+**Direct** : l'administrateur arme un port par un geste audité, port par port. Le geste pose un élément
+`port : ip . port` dans `ports_devlab` (table `inet secubox_sas_telnet`) et `ip . port` dans `entree_emulateurs`
+(table `inet secubox_devicelab`). Ce geste n'est **pas livré** dans cette version. Recharger l'une des tables vide les
+jeux, si bien qu'aucun armement ne survit à un rechargement.
+
+Passerelle d'entrée (`secubox-devicelab-entree.nft`, chargée par `secubox-devicelab-prep` après la table) : elle
+admet vers `br-devlab` la seule session redirigée (`ct status dnat`, sens original), et depuis le pont les seules
+réponses de cette session. Il n'y a aucune règle pour une connexion ouverte par l'émulateur : la politique `DROP` du
+pont est inchangée.
+
+Exposition : le front est du NAT nft pur, sans HAProxy. Le TCP brut d'un port de capture ne passe pas par HAProxy :
+en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), et il n'y a rien à filtrer par sbxwaf
+(ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
+`br-devlab` que si DeviceLab tourne sur la même box que le sas.
+
 ## Limites (LOT 1)
 
 - Une seule victime à la fois ; pas de flux direct (SSE) ni de bouton « Rejouer » dans la page.

@@ -1,3 +1,12 @@
+secubox-devicelab (0.5.0-1~trixie1) trixie; urgency=medium
+
+  * Front multi-service du sas (ref #4650) : modeles.modele_pour_port (champ services, priorite déclarative,
+    None sans entrée), conf/exposition.toml (un bloc par port, direct = false livré : OBSERVATION), passerelle
+    d'entrée nft secubox-devicelab-entree.nft (jeu entree_emulateurs vide, session redirigée et ses réponses
+    seulement, aucune sortie d'émulateur), chargée par prep après la table.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 18:00:00 +0100
+
 secubox-devicelab (0.4.0-1~trixie1) trixie; urgency=medium
 
   * API C2 (ref #4650) : GET /c2 (lecture masquée, état du bouton eteint|arme|en_cours|termine), GET /c2/vivant
