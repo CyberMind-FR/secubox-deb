@@ -20,6 +20,20 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   l'unité root (exception RULES-CODE § 10, posture de l'unité du malware).
 - VALIDÉ gk2 (10/12 10:09 UTC) : vraie session terminée ⇒ ligne `sas_ban` `applique`, source dans `inet secubox waf_ban`,
   expiration 6 j 23 h 59 min. Tests : go test ./..., pytest du paquet (58), avant-commit.
+## 2026-12-10 — Visiteurs uniques par site, accès L4 dnat, sondes DMZ polies et espacées (closes #4642)
+
+- secubox-metrics 1.34.0 : visiteurs uniques humains par site/jour (empreintes HMAC salées, sel local 0600), locaux à
+  part, sans double compte nginx/journal direct ; `vhost-jours.json` (`visiteurs`, `visiteurs_locaux`) ;
+  `GET /api/v1/metrics/acces-l4` et tableau « Accès L4 » de la page vhosts.
+- secubox-dmz 0.5.0 : compteur nommé `acces_<id>` + ensemble `src_<id>` (24 h, 65 536) par dnat, sans verdict ;
+  relevé sans adresse `/var/cache/secubox-dmz/acces-l4.json` ; sondes au plus toutes les 10 min, polies (TLS
+  close_notify, SMTP QUIT, IMAP LOGOUT), verbe `sonder`.
+- Publié, installé gk1 (PR #4644). Validé gk1 : compteur dnat 2 → 3 après un accès externe ; visiteurs uniques présents
+  pour lgm/kforum (depuis le déploiement 10:53 seulement) ; aucune IPv4 dans la réponse vhost-stats. Connexions
+  gk1 → 10.6.2.41:465 : 0 en 9 min 43 s au moment de la décision, 0 sur 11:21:16 → 11:41:06 (~20 min, conntrack
+  relevé toutes les 30 s, après le redémarrage de 11:02) ; avant : ~1/min.
+- Fermeture décidée par le propriétaire. Limites : compteurs L4 remis à zéro à chaque `appliquer`/redémarrage ; journée
+  complète des visiteurs = rafraîchissement depuis la page ; logs de LGM2 non vérifiés (pas d'accès).
 
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 

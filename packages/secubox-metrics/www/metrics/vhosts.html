@@ -118,6 +118,7 @@
   @container a (max-width:599px){.opt{display:none}.repart{grid-template-columns:96px minmax(0,1fr)}.donut{width:96px;height:96px}.donut span{inset:17px}.ligne{grid-template-columns:minmax(0,1fr) auto 56px}td.site{max-width:112px}th,td{padding:5px 4px}}
   @container a (min-width:600px){.tuiles{grid-template-columns:repeat(3,1fr)}}
   @container a (min-width:900px){.tuiles{grid-template-columns:repeat(6,1fr)} .g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .g21{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+  .mini-t{font-size:10px;opacity:.65;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -171,6 +172,13 @@
         <tbody id="esTb"></tbody>
       </table></div>
       <div class="note" id="esLeg"></div>
+    </div>
+    <div class="pan" id="l4Pan">
+      <h3><span data-i18n="vh.l4">Accès L4 (redirections dnat)</span> <i data-i18n="vh.l4.note">connexions nouvelles depuis la dernière application, sources sur 24 h ; aucune adresse</i></h3>
+      <div class="scroll"><table>
+        <thead><tr><th data-i18n="vh.l4.redir">Redirection</th><th data-i18n="vh.l4.ports">Ports</th><th class="r" data-i18n="vh.l4.cx">Connexions</th><th class="r" data-i18n="vh.l4.src">Sources distinctes</th><th class="r" data-i18n="vh.l4.loc">dont locales</th></tr></thead>
+        <tbody id="l4Tb"><tr><td colspan="5" class="vide">—</td></tr></tbody>
+      </table></div>
     </div>
     <div class="grille g2">
       <div class="pan"><h3><span data-i18n="vh.statuts">Statuts HTTP</span> <i data-i18n="vh.statuts.i">réponses servies, tous sites</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="legS"></div></div></div>
@@ -432,7 +440,7 @@
     el('tb').innerHTML = l.length ? l.slice(0,lim).map(x=>{
       const v = x.v, multi = v.membres && v.membres.length>1;
       return '<tr class="cliq" tabindex="0" data-v="'+esc(v.vhost)+'"><td class="site" title="'+esc(multi ? v.membres.join(', ') : v.vhost)+'"><span class="dom">'+esc(v.vhost)+(multi?'<span class="fam">'+esc(T("vh.n_domaines", "{n} domaines", {n:v.membres.length}))+'</span>':'')+'</span><div class="mini"><i style="width:'+Math.max(2,100*num(v.requetes)/maxReq)+'%"></i></div></td>'
-        + '<td class="r">'+fmt(v.visites)+'</td><td class="r">'+fmt(v.visiteurs)+(v.visiteurs_minores?' +':'')+'</td><td class="r opt">'+fmt(v.requetes)+'</td><td class="r">'+pastErr(v)+'</td><td class="r opt">'+octets(v.octets)+'</td><td>'+pastCert(x.c)+'</td></tr>';
+        + '<td class="r">'+fmt(v.visites)+'</td><td class="r" title="'+esc(T("vh.col.uniques.t", "Humains distincts (robots exclus) : {u} · dont réseau local : {l}", {u:(v.visiteurs_uniques==null?'—':fmt(v.visiteurs_uniques)), l:(v.visiteurs_locaux==null?'—':fmt(v.visiteurs_locaux))}))+'">'+fmt(v.visiteurs)+(v.visiteurs_minores?' +':'')+'<div class="mini-t">'+esc(T("vh.col.uniques", "{u} humains · {l} locaux", {u:(v.visiteurs_uniques==null?'—':fmt(v.visiteurs_uniques)), l:(v.visiteurs_locaux==null?'—':fmt(v.visiteurs_locaux))}))+'</div></td><td class="r opt">'+fmt(v.requetes)+'</td><td class="r">'+pastErr(v)+'</td><td class="r opt">'+octets(v.octets)+'</td><td>'+pastCert(x.c)+'</td></tr>';
     }).join('') : '<tr><td colspan="7" class="vide">'+esc(vue ? T("vh.aucun_site", "Aucun site ne correspond.") : (session ? T("vh.aucune_mesure", "Aucune mesure disponible.") : T("vh.ouvre_session", "Ouvre une session pour voir les sites.")))+'</td></tr>';
     el('plus').innerHTML = l.length>25 ? (toutAfficher ? '<button type="button" class="bt" id="moins">'+esc(T("vh.reduire", "Réduire"))+'</button>' : '<button type="button" class="bt" id="plusBt">'+esc(T("vh.afficher_tous", "Afficher les {n} sites", {n:l.length}))+'</button>') : '';
     document.querySelectorAll('th.tri').forEach(h=>{ h.classList.toggle('actuel', h.dataset.t===tri); });
@@ -639,6 +647,14 @@
     el('esNote').textContent = (es.complet ? '' : T("vh.es.partiel", "relevé partiel · ")) + (es.passe_degradee ? T("vh.es.degradee", "dernière passe dégradée, relevé complet conservé · ") : '') + T("vh.es.releve", "relevé {h}", {h:String(es.genere||'').slice(11,16)});
     el('esLeg').textContent = T("vh.es.leg", "Typage déterministe : humain, robot (déclaré par son agent, la vérification DNS du WAF n’est pas journalisée), outil, aspirateur (catégorie aspirateur du WAF ou rafale d’une même empreinte sur l’historique de forge), sonde (signalée par le WAF ou chemin de scan). Fenêtres closes ; tendance : ▲/▼ au-delà de 3 fois la médiane des fenêtres précédentes. Octets d’entrée = octets des réponses. Aucune adresse n’est conservée ni affichée.");
   }
+  async function chargeL4(){
+    if(DEMO) return;
+    const r = await sûr(api('/acces-l4'));
+    const d = r && r.present ? r.redirections : [];
+    const n = x => (x==null ? '—' : fmt(x));
+    el('l4Tb').innerHTML = d.length ? d.map(x=>'<tr><td title="'+esc(x.description||'')+'">'+esc(x.id)+'</td><td>'+esc((x.ports||[]).join(', '))+'</td><td class="r">'+n(x.connexions)+'</td><td class="r">'+n(x.sources)+'</td><td class="r">'+n(x.sources_locales)+'</td></tr>').join('')
+      : '<tr><td colspan="5" class="vide">'+esc(T("vh.l4.aucun", "Aucune redirection dnat mesurée (—)."))+'</td></tr>';
+  }
   async function chargeES(){
     if(DEMO) return;
     const r = await sûr(api('/entree-sortie'));
@@ -662,6 +678,7 @@
       el('heure').textContent = new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
       rend();
       chargeES();
+      chargeL4();
       if(det && el('detail').style.display==='grid' && !DEMO){
         try{ det = await api(`/vhost-stats/${encodeURIComponent(courant)}?periode=${per}`); rendDetail(); }catch(e){}
       }

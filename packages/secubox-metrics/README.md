@@ -165,6 +165,7 @@ Relevé : `/var/lib/secubox/metrics/releve/releve-AAAAMM.jsonl`, une ligne par j
 | Méthode | Route | Garde | Réponse |
 |---|---|---|---|
 | GET | `/api/v1/metrics/entree-sortie` | `require_jwt` | `{genere, complet, sources:{nginx,waf,bans}, passe_degradee?, regles, total, vhosts:[…]}` |
+| GET | `/api/v1/metrics/acces-l4` | `require_jwt` | `{present, ts, redirections:[{id, ports, description, connexions, sources, sources_locales, fenetre_sources_h}]}` (#4642, lu dans `/var/cache/secubox-dmz/acces-l4.json`, écrit par secubox-dmzctl root ; aucune adresse) |
 
 Chaque site (et `total`) porte `fenetres` (`1h`, `8h`, `1j`, `7j` closes, `en_cours`), `tendance` (même règle
 que les ruptures du WAF #4005 : médiane de 3 à 6 fenêtres précédentes de même longueur, facteur 3) et
@@ -177,6 +178,11 @@ et p75 ; une session d'une seule page n'a pas de durée).
 
 Tâche de fond toutes les 120 s, lecture incrémentale de `secubox-hosts.log` (ou des `*_access.log`), de
 `waf-threats.log` et des compteurs de `waf_ban`/`waf_ban6` (`nft -j list set`, `CAP_NET_ADMIN` de l'unité).
+Visiteurs uniques (#4642) : `vhost-stats` rend par site `visiteurs_uniques` (sources humaines distinctes, robots
+exclus, nginx et journal direct de sbxwaf confondus) et `visiteurs_locaux` (RFC 1918, box exclue) ; le résumé
+`vhost-jours.json` porte `visiteurs` et `visiteurs_locaux` par jour et par site. Dédoublonnage par empreinte
+HMAC-SHA256 (16 hex) d'un sel local `/var/cache/secubox/metrics/sel-visiteurs` (0600), jamais l'adresse.
+
 Cache : `/var/cache/secubox/metrics/entree-sortie.json` (rapport, double tampon : une passe dégradée ne
 remplace jamais un rapport complet) et `entree-sortie-etat.json` (compteurs horaires 5 j, journaliers 50 j).
 Aucune adresse, aucun agent, aucune empreinte n'y est écrit. L'auto-test du WAF est exclu.
