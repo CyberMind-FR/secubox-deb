@@ -138,7 +138,14 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	debut := time.Now()
 	// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
 	reg := p.reglageC2()
+	var scenarioC2 *scenario
+	if reg.Reponse == ReponseScript { // scénario illisible, lien, hors -etat… : « rien », jamais d'invention
+		if scenarioC2 = p.chargerScenario(reg.Script); scenarioC2 == nil {
+			reg.Reponse = ReponseRien
+		}
+	}
 	conv := nouvelleConversation(port, "simulateur", reg.Reponse)
+	conv.script = scenarioC2
 	conv.journal = p.journalPuits
 	var txt *os.File
 	if canal {

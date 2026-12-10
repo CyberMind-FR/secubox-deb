@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+package puits
+
+import (
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func ecrireScenario(t *testing.T, b *banc, nom string, segs []segScript, incomplet bool) {
+	t.Helper()
+	x, err := json.Marshal(scenario{Format: FormatScenario, Incomplet: incomplet, Segments: segs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(b.p.Etat, filepath.Dir(nom)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(b.p.Etat, nom), x, 0o640); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func segsDeBase() []segScript {
+	return []segScript{
+		{Sens: SensHaut, Donnees: []byte("REGISTER "), Repere: "prefixe"},
+		{Sens: SensBas, Donnees: []byte("OK\n")},
+		{Sens: SensHaut, Donnees: []byte("PING"), Octets: 5, Repere: "longueur"},
+		{Sens: SensBas, Donnees: []byte("PONG\n"), DelaiMs: 30},
+	}
+}
+
+func lireN(t *testing.T, c net.Conn, n int) string {
+	t.Helper()
+	buf := make([]byte, n)
+	c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := io.ReadFull(c, buf); err != nil {
+		t.Fatalf("lecture de %d octets : %v", n, err)
+	}
+	return string(buf)
+}
+
+func TestScriptRejoueSegmentsDansLOrdre(t *testing.T) {
+	b := bancCanal(t, "p-script", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", segsDeBase(), false)
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.Write([]byte("REGISTER bot-4242\n")) // identifiant variable : préfixe seulement
+	if g := lireN(t, c, 3); g != "OK\n" {
+		t.Fatalf("premier segment %q", g)
+	}
+	time.Sleep(200 * time.Millisecond) // sépare les deux messages (coalescence)
+	c.Write([]byte("PING\n"))          // 5 octets : longueur attendue
+	if g := lireN(t, c, 5); g != "PONG\n" {
+		t.Fatalf("second segment %q", g)
+	}
+	c.(*net.TCPConn).CloseWrite()
+	io.Copy(io.Discard, c)
+	e := lireEchange(t, b, "p-script", attendreLignes(t, b.p, "p-script", 1)[0])
+	if e.Reponse != ReponseScript || len(e.Notes) != 0 {
+		t.Fatalf("%+v", e)
+	}
+}
+
+func TestScriptDivergenceContinueAuDelai(t *testing.T) {
+	b := bancCanal(t, "p-div", `{"reponse":"script","script":"scenarios/m/e.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/e.json", segsDeBase(), false)
+	c, err := net.Dial("tcp4", b.p.Lies["canal-c2"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.Write([]byte("TOTALEMENT AUTRE CHOSE\n")) // repère ⬆️ non reconnu
+	// le dialogue poursuit : ⬇️ « OK » puis, après son délai, « PONG » (le ⬆️ PING sera lui aussi sauté).
+	if g := lireN(t, c, 3); g != "OK\n" {
+		t.Fatalf("poursuite au délai : %q", g)
+	}
+	c.(*net.TCPConn).CloseWrite()
+	io.Copy(io.Discard, c)
+	e := lireEchange(t, b, "p-div", attendreLignes(t, b.p, "p-div", 1)[0])
+	trouve := false
+	for _, n := range e.Notes {
+		trouve = trouve || strings.HasPrefix(n, "divergence")
+	}
+	if !trouve {
+		t.Fatalf("pas de note divergence : %+v", e.Notes)
+	}
+}
+
+func TestScriptFichierAbsentRepondRien(t *testing.T) {
+	b := bancCanal(t, "p-abs", `{"reponse":"script","script":"scenarios/m/absent.json"}`, nil)
+	rep := envoyer(t, b.p.Lies["canal-c2"].String(), []byte("REGISTER x\n"))
+	if len(rep) != 0 {
+		t.Fatalf("réponse inattendue %q", rep)
+	}
+	e := lireEchange(t, b, "p-abs", attendreLignes(t, b.p, "p-abs", 1)[0])
+	if e.Reponse != ReponseRien {
+		t.Fatalf("repli attendu sur rien : %+v", e)
+	}
+}
+
+func TestScriptLienSymboliqueRefuse(t *testing.T) {
+	b := bancCanal(t, "p-lien", `{"reponse":"script","script":"scenarios/m/lien.json"}`, nil)
+	ecrireScenario(t, b, "scenarios/m/vrai.json", segsDeBase(), false)
+	if err := os.Symlink(filepath.Join(b.p.Etat, "scenarios/m/vrai.json"), filepath.Join(b.p.Etat, "scenarios/m/lien.json")); err != nil {
+		t.Fatal(err)
+	}
+	if rep := envoyer(t, b.p.Lies["canal-c2"].String(), []byte("REGISTER x\n")); len(rep) != 0 {
+		t.Fatalf("lien suivi : %q", rep)
+	}
+	// répertoire intermédiaire lien, et chemins évadés : refusés aussi.
+	os.Symlink(filepath.Join(b.p.Etat, "scenarios/m"), filepath.Join(b.p.Etat, "scenarios/l"))
+	for _, ch := range []string{"scenarios/l/vrai.json", "../x.json", "/etc/passwd", "scenarios/../scenarios/m/vrai.json"} {
+		if sc := b.p.chargerScenario(ch); sc != nil {
+			t.Fatalf("chemin %q accepté", ch)
+		}
+	}
+	if sc := b.p.chargerScenario("scenarios/m/vrai.json"); sc == nil {
+		t.Fatal("chemin légitime refusé")
+	}
+}
+
+func TestScriptIncompletLeDit(t *testing.T) {
+	sc := &scenario{Format: FormatScenario, Incomplet: true, Segments: segsDeBase()[:2]}
+	if r := rejouerScript(sc, []byte("REGISTER a"), 0); string(r) != "OK\n" {
+		t.Fatalf("%q", r)
+	}
+	if r := rejouerScript(sc, []byte("autre"), 1); r != nil {
+		t.Fatalf("%q", r)
+	}
+	if len(sc.notes) == 0 || sc.notes[len(sc.notes)-1] != "incomplet" {
+		t.Fatalf("notes %v", sc.notes)
+	}
+}

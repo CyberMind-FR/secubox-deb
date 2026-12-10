@@ -34,6 +34,7 @@ const (
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
 type ReglageC2 struct {
 	Reponse string         `json:"reponse"`
+	Script  string         `json:"script,omitempty"` // mode « script » : scénario, chemin RELATIF sous -etat (script.go)
 	Relais  *ReglageRelais `json:"relais,omitempty"`
 }
 
@@ -59,6 +60,8 @@ func (p *Puits) reglageC2() ReglageC2 {
 	switch lu.Reponse {
 	case ReponseEcho, ReponseLigne:
 		r.Reponse = lu.Reponse
+	case ReponseScript:
+		r.Reponse, r.Script = lu.Reponse, lu.Script
 	}
 	if lu.Relais != nil && lu.Relais.Actif {
 		r.Relais = lu.Relais
@@ -99,6 +102,7 @@ type Echange struct {
 	Envoyes  int64     `json:"envoyes"`
 	Segments []Segment `json:"segments"`
 	Omis     int       `json:"segments_omis,omitempty"`
+	Notes    []string  `json:"notes,omitempty"`  // faits du rejeu « script » : divergence, incomplet
 	Relais   string    `json:"relais,omitempty"` // issue du relais : ok | refus_<raison>
 	Canal    string    `json:"canal,omitempty"`  // canal C2 (19998) : clair | chiffre (entête TLS), vide ailleurs
 	// CanalTronque : canal.txt incomplet, et pourquoi : plafond | ecriture (vide = complet).
@@ -114,6 +118,7 @@ type conversation struct {
 	txtArret  bool // plafond atteint ou écriture en échec : plus rien n'est écrit
 	txtOctets map[string]int64
 	journal   func(string, ...any)
+	script    *scenario // mode « script » (script.go), nil sinon ; touché par la seule goroutine de simuler
 }
 
 func nouvelleConversation(port int, mode, reponse string) *conversation {
@@ -185,11 +190,36 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 	buf := make([]byte, 4096)
 	var n int64
 	fin := false
+	nrecu := 0
 	echeance := time.Now().Add(acceptantDelai)
 	for !fin && n < acceptantMax {
 		lim := min(int64(len(buf)), acceptantMax-n)
+		if sc := conv.script; sc != nil { // mode script : lecture bornée par l'échéance du prochain ⬇️ en attente
+			if d, ok := sc.echeance(); ok && d.Before(echeance) {
+				c.SetReadDeadline(d)
+			} else {
+				c.SetReadDeadline(echeance)
+			}
+		}
 		k, err := flux.Read(buf[:lim])
 		fin = err != nil
+		if sc := conv.script; sc != nil && k == 0 && fin {
+			if _, att := sc.echeance(); att && time.Now().Before(echeance) {
+				if ne, ok := err.(net.Error); ok && ne.Timeout() {
+					fin = false
+					r := sc.auDelai()
+					if len(r) > 0 {
+						m, e := c.Write(r)
+						conv.noter("envoye", r[:m])
+						if e != nil {
+							break
+						}
+					}
+					conv.prendreNotes(sc)
+					continue
+				}
+			}
+		}
 		// Complément du même message : lecture courte, délai bref, puis échéance d'origine rétablie.
 		for !fin && k > 0 && int64(k) < lim {
 			c.SetReadDeadline(time.Now().Add(coalesceDelai))
@@ -207,7 +237,15 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 			n += int64(k)
 			w.Write(buf[:k])
 			conv.noter("recu", buf[:k])
-			if r := reponseA(mode, buf[:k]); len(r) > 0 {
+			var r []byte
+			if sc := conv.script; sc != nil {
+				r = rejouerScript(sc, buf[:k], nrecu)
+				nrecu++
+				conv.prendreNotes(sc)
+			} else {
+				r = reponseA(mode, buf[:k])
+			}
+			if len(r) > 0 {
 				m, e := c.Write(r)
 				conv.noter("envoye", r[:m])
 				if e != nil {
@@ -217,4 +255,15 @@ func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode s
 		}
 	}
 	return n
+}
+
+// prendreNotes : verse dans l'échange les faits du rejeu « script » (une seule fois chacun).
+func (c *conversation) prendreNotes(sc *scenario) {
+	if len(sc.notes) == 0 {
+		return
+	}
+	c.mu.Lock()
+	c.e.Notes = append(c.e.Notes, sc.notes...)
+	c.mu.Unlock()
+	sc.notes = nil
 }
