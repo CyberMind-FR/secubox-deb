@@ -9,6 +9,25 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-10 — « Requêtes reçues » par site sur 24 h : « Le mur » ne reste plus vide (ref #4651)
+
+- Constat (10/12) : panneau « Le mur, en 24 h → Requêtes reçues » toujours « — » sur gk2 **et** gk1. Cause racine **prouvée**
+  (dossiers-vues.json de gk2 : chaque site `{"nom":"Requêtes reçues","n":null}`) : `dossiers.py:_chaine` codait `n=null` en dur
+  depuis #3963 (le moteur n'a pas de total par site). Pas une régression : lacune jamais comblée. Sans rapport avec `volume.jsonl`/#4083.
+- Correctif **secubox-waf-ng 1.76.38** (PR #4653, worktree) : `debit.echantillonner_sites`/`fenetre_sites` relèvent toutes les
+  5 min le compteur cumulé `by_vhost` de `visits-stats.json` (requêtes **servies** : ni 403, ni 421, ni leurre d'IP) dans
+  `/var/lib/secubox/waf/debit-sites.jsonl` (≈ 26 h) et fenêtrent les écarts sur 24 h (redémarrage géré comme #4179). `_chaine` :
+  reçues = servies fenêtrées + arrêtées + refusées + détournées (hors `by_vhost`) — disjoint, jamais de double compte, toujours
+  ≥ « Jugées hostiles », `null` tant que 24 h non couvertes (jamais inventé). Relu tel quel par le SOC (« Le mur » des situations).
+- Tests (TDD) : `test_recues_par_site_4651.py` (6) + `test_dossiers_3963.py` (2). avant-commit rc=1 : seul `waf-ng
+  test_page_attaquants_2354` rouge, **préexistant sur master** (noté WIP). 459 autres waf-ng verts.
+- **DÉPLOIEMENT : FAIT** — gk2 (1.76.38, service actif, ligne d'audit) et gk1 (1.76.38, service actif, audit). `debit-sites.jsonl`
+  écrit sur les deux (sbxwaf redémarré à l'install → compteur reparti de 0, cas géré). **VALIDATION : mécanisme prouvé** sur données
+  réelles gk2 (`fenetre_sites` sur la fenêtre couverte de 324 s → reçus > 0 : admin.gk6=355, admin.gk5=279, admin.gk1=169, zigbee=60,
+  git=33, bbs=68…). Le **panneau 24 h** reste « — » et se remplira après ≈ 24 h d'échantillonnage (fenêtre 24 h encore non couverte,
+  exactement comme le débit global #4179) : **à revérifier le 11/12** avant de clore #4651.
+
+
 ## 2026-12-10 — SBX DeviceLab lot 1 : paquet 0.1.2 publié, installé gk6, premier passage réel (ref #4637)
 
 - **secubox-devicelab 0.1.2-1~trixie1**, branche `feature/4637-devicelab-lot1` (non fusionnée, relecture finale en attente).

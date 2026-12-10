@@ -46,8 +46,9 @@ from fastapi.security import HTTPAuthorizationCredentials
 from secubox_core.auth import SESSION_COOKIE, _validate_token, est_admin_reel, require_jwt, require_lecture
 
 try:
-    from api import populations as _populations, tampon as _tampon, veille_lecture as _veille
+    from api import debit as _debit, populations as _populations, tampon as _tampon, veille_lecture as _veille
 except ImportError:  # standalone
+    import debit as _debit
     import populations as _populations
     import tampon as _tampon
     import veille_lecture as _veille
@@ -126,6 +127,7 @@ CHEMINS: Dict[str, Path] = {
     "journal": Path("/var/log/secubox/waf/waf-threats.log"),
     "etat": Path("/var/lib/secubox/waf/dossiers.json"),
     "vues": Path("/var/lib/secubox/waf/dossiers-vues.json"),     # #4257 : vues prêtes, en double tampon (0640 secubox-waf)
+    "debit_sites": _debit.JOURNAL_SITES,                         # #4651 : relevés by_vhost pour « Requêtes reçues » sur 24 h
     "routes": Path("/etc/secubox/waf/haproxy-routes.json"),
     "vie": Path("/var/cache/secubox/waf/nft-etat.json"),
     "populations": Path("/var/lib/secubox/waf/populations.json"),
@@ -669,7 +671,7 @@ def _nom(site: str) -> str:
 
 
 def _dossier(a: Agregateur, site: str, maintenant: float, rot: Dict[str, Any], pops: List[dict], degrade: bool,
-             servis_ok: bool) -> Dict[str, Any]:
+             servis_ok: bool, recues: Optional[int] = None) -> Dict[str, Any]:
     heures = _heures(maintenant)
     couches = {c: [None] * HEURES for c in COUCHES}
     cats: Dict[str, List[int]] = {}
@@ -734,7 +736,7 @@ def _dossier(a: Agregateur, site: str, maintenant: float, rot: Dict[str, Any], p
                           servis_ok),
         "couches": [{**_couche(site, c), "serie": couches[c]} for c in COUCHES[:HOSTILES]],
         "robots": {"serie": couches["robots"], "total": totaux["robots"]},
-        "chaine": _chaine(site, totaux, n_h, mes),
+        "chaine": _chaine(site, totaux, n_h, mes, recues),
         "categories": [{"cle": c, "nom": libelle_cat(c), "n": n, "arrete": n - v[3]} for c, n, v in tri_cats[:8]],
         "origine": {"unite": "requêtes", "lignes": [{"cle": c, "nom": CLASSES[c], "n": n} for c, n in
                                                     sorted(origines.items(), key=lambda x: (-x[1], x[0]))]},
@@ -782,11 +784,27 @@ def _phrase(site, n, tot, cats, hostiles, heures, mes, completes, attaque, recen
     return " ".join(p) + fin
 
 
-def _chaine(site, tot, n, mes) -> List[Dict[str, Any]]:
+def _recues(maintenant: float) -> Dict[str, int]:
+    """#4651 : requêtes servies (compteur by_vhost de sbxwaf) par vhost sur les 24 h, fenêtrées depuis les relevés ;
+    {} si les relevés ne couvrent pas la tranche. Jamais sur le chemin d'une requête ; lève sans faire échouer la passe."""
+    try:
+        return _debit.fenetre_sites(maintenant, HEURES * 3600, CHEMINS["debit_sites"])
+    except Exception:  # noqa: BLE001 — un relevé illisible laisse « Requêtes reçues » à null, jamais un nombre inventé
+        return {}
+
+
+def _chaine(site, tot, n, mes, recues: Optional[int] = None) -> List[Dict[str, Any]]:
     v = lambda x: x if mes else None  # noqa: E731
+    # #4651 : requêtes reçues sur 24 h = requêtes SERVIES (compteur by_vhost de sbxwaf, fenêtré) + celles jamais servies
+    # (arrêtées, refusées : 403 ; détournées : leurre d'IP) que ce compteur ne voit pas. Ensembles disjoints, donc jamais
+    # un double compte, et le total reste ≥ « jugées hostiles ». None tant qu'on n'a pas 24 h de relevés : jamais inventé.
+    if mes and recues is not None:
+        total = recues + (tot["arrete"] or 0) + (tot["refuse"] or 0) + (tot["detourne"] or 0)
+        defn = "Requêtes servies plus celles arrêtées, refusées ou détournées, sur 24 h (relevé du compteur de sbxwaf)."
+    else:
+        total, defn = None, "Reçues sur 24 h : pas encore de relevé pour ce site."
     return [
-        {"nom": "Requêtes reçues", "n": None, "cle": "recues",
-         "def": "Pas de total par site sur 24 h : le moteur ne garde que les 1 000 dernières visites."},
+        {"nom": "Requêtes reçues", "n": total, "cle": "recues", "def": defn},
         {"nom": "Jugées hostiles", "n": v(n), "cle": "hostiles", "def": "Requêtes reconnues par une règle, robots à part."},
         *[{**_couche(site, c), "n": v(tot[c])} for c in COUCHES[:HOSTILES]],
     ]
@@ -851,7 +869,9 @@ def construire(a: Agregateur, maintenant: float, lu: bool) -> Dict[str, Any]:
     degrade = retard or not lu
     vus = {s for h in heures for s in a.e["heures"].get(str(h), {})}
     vus |= {c["hote"] for c in rot["campagnes"] if c["hote"]}
-    dossiers = {s: _dossier(a, s, maintenant, rot, pops, degrade, servis is not None) for s in sorted(vus | {INCONNUS})}
+    recues = _recues(maintenant)   # #4651 : requêtes servies par vhost sur 24 h ; {} si pas encore de relevé couvrant
+    dossiers = {s: _dossier(a, s, maintenant, rot, pops, degrade, servis is not None, recues.get(s))
+                for s in sorted(vus | {INCONNUS})}
     cles = ("id", "nom", "titre", "sous_titre", "etat", "etiquettes", "urgence", "total", "serie", "tenu_pct", "totaux", "attaque")
     liste = sorted(dossiers.values(), key=lambda d: (-d["urgence"], -(d["total"] or 0), d["nom"]))
     calmes = sorted((servis or frozenset()) - set(dossiers))
@@ -1052,7 +1072,9 @@ def _un(site: str, admin: bool) -> Dict[str, Any]:
             raise HTTPException(404, detail={"motif": "site"})
         # un site calme partage la couverture du relevé entier
         a = Agregateur({**_neuf(), "couv": v["couv"]})
-        d = _dossier(a, site, float(v["commun"]["genere_le"]), {"mode": None, "etat": "absent", "campagnes": []}, [], v["degrade"], v["servis"])
+        t = float(v["commun"]["genere_le"])
+        d = _dossier(a, site, t, {"mode": None, "etat": "absent", "campagnes": []}, [], v["degrade"], v["servis"],
+                     _recues(t).get(site))
     return {**_avec_age(v["commun"]), **d}
 
 
