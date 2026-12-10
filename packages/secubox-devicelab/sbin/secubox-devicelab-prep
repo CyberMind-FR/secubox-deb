@@ -1,0 +1,84 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-devicelab-prep — préparation ROOT du réseau isolé de SBX DeviceLab (#4637).
+#   (sans argument)  = --reseau : table nft vérifiée puis chargée, pont br-devlab 10.102.0.1/24 sans IPv6, sysctls ARP.
+#                      Tout échec ⇒ pas de victime. Lancé par secubox-devicelab-prep.service à chaque démarrage et à
+#                      chaque redémarrage/rechargement de nftables.service.
+#   --suppression    retire la table et le pont (refusé si un clone tourne).
+#   --essai RACINE   mode test : le plan est écrit sous RACINE, AUCUN accès système (ni nft, ni ip, ni sysctl), sans root.
+# Idempotent : deux passes donnent le même arbre. Indépendant du réseau du banc.
+set -eu
+
+RACINE=""
+SUPPR=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --essai) [ $# -ge 2 ] || { echo "usage : $0 [--reseau|--suppression] [--essai RACINE]" >&2; exit 2; }
+             RACINE=${2%/}; shift 2 ;;
+    --suppression) SUPPR=1; shift ;;
+    --reseau) shift ;;
+    *) echo "usage : $0 [--reseau|--suppression] [--essai RACINE]" >&2; exit 2 ;;
+  esac
+done
+# Hors essai le PATH est figé ; en essai celui de l'appelant est gardé (les tests y posent de faux nft/ip qui échouent).
+[ -n "$RACINE" ] || PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+PONT=br-devlab
+ADRESSE=10.102.0.1/24
+TABLE="inet secubox_devicelab"
+PARTAGE=${PARTAGE:-/usr/share/secubox-devicelab}
+# Réglages du pont : l'hôte ne répond en ARP que pour l'adresse du puits (arp_ignore/announce), IPv6 coupé.
+SYSCTLS="net.ipv6.conf.$PONT.disable_ipv6=1 net.ipv4.conf.$PONT.arp_ignore=1 net.ipv4.conf.$PONT.arp_announce=2"
+
+if [ "$SUPPR" = 1 ]; then
+  if [ -z "$RACINE" ]; then
+    # Jamais lxc-ls en root : l'état des unités suffit.
+    if [ -n "$(systemctl list-units --plain --no-legend --state=active,activating,deactivating 'secubox-devicelab@*.service' 2>/dev/null)" ]; then
+      echo "un clone tourne : refus" >&2; exit 1
+    fi
+    # shellcheck disable=SC2086
+    nft delete table $TABLE 2>/dev/null || true
+    ip link del "$PONT" 2>/dev/null || true
+  fi
+  exit 0
+fi
+
+if [ -n "$RACINE" ]; then
+  ici=$(cd "$(dirname "$0")" && pwd)
+  NFT=$ici/../nft/secubox-devicelab.nft
+else
+  NFT=$PARTAGE/secubox-devicelab.nft
+fi
+# 1. Pare-feu d'abord : aucun clone sans ses drop.
+[ -r "$NFT" ] || { echo "table nft introuvable" >&2; exit 1; }
+
+if [ -z "$RACINE" ]; then
+  nft -c -f "$NFT"
+  nft -f "$NFT"
+  # 2. Pont sans IPv6 ; un pont préexistant ne porte aucun port (aucun clone en cours à ce stade).
+  ip link show "$PONT" >/dev/null 2>&1 || ip link add "$PONT" type bridge
+  if [ -n "$(ip -br link show master "$PONT" 2>/dev/null)" ]; then echo "$PONT porte déjà des ports : refus" >&2; exit 1; fi
+  # shellcheck disable=SC2086
+  sysctl -qw $SYSCTLS
+  ip addr replace "$ADRESSE" dev "$PONT"
+  ip link set "$PONT" up
+  # Répertoire d'état ROOT du ctl : jamais dans /run/secubox-devicelab, qui appartient à secubox-devicelab.
+  install -d -m 0700 -o root -g root /run/secubox-devicelabctl
+else
+  # Essai : le plan que le système recevrait, écrit sous RACINE, sans aucun appel système.
+  d=$RACINE/run/secubox-devicelab-prep
+  mkdir -p "$d"
+  {
+    echo "table=$TABLE"
+    echo "pont=$PONT"
+    echo "adresse=$ADRESSE"
+    for s in $SYSCTLS; do echo "$s"; done
+  } > "$d/plan.tmp"
+  mv -f "$d/plan.tmp" "$d/plan"
+  chmod 0644 "$d/plan"
+  mkdir -p "$RACINE/run/secubox-devicelabctl"
+  chmod 0700 "$RACINE/run/secubox-devicelabctl"
+fi

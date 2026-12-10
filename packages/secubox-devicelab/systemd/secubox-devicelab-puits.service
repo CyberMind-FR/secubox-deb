@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# SBX DeviceLab (#4637) : seconde instance du puits du banc (binaire /usr/sbin/sbx-banc-puits du paquet
+# secubox-sas-banc, jamais recopié), liée à 10.102.0.1 seulement, avec ses propres répertoires. Pose
+# /run/secubox-devicelab/puits-pret une fois les écouteurs liés et le retire à l'arrêt. Ports > 1024 : aucune capacité.
+[Unit]
+Description=SecuBox DeviceLab — instance du puits (binaire du banc)
+# jamais sans la table nft et br-devlab ; s'arrête si prep tombe (redémarrage de nftables…).
+Requires=secubox-devicelab-prep.service
+BindsTo=secubox-devicelab-prep.service
+After=secubox-devicelab-prep.service network-online.target
+Wants=network-online.target
+# Échec répété (pont absent…) : arrêt au bout de 5 essais en 10 min, au lieu d'une boucle de 5 s sans fin.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=secubox-devicelab
+Group=secubox-devicelab
+AppArmorProfile=secubox-devicelab-puits
+# br-devlab (posé par secubox-devicelab-prep.service) porte 10.102.0.1 avant que le puits ne lie.
+ExecStart=/usr/sbin/sbx-banc-puits -adresse 10.102.0.1 -etat /var/lib/secubox-devicelab -run /run/secubox-devicelab
+ExecStopPost=/bin/rm -f /run/secubox-devicelab/puits-pret
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=secubox-devicelab
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=secubox-devicelab
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Noyau (eBPF) : aucune sortie vers les plages privées, en plus de la garde logicielle. Exceptions : le banc
+# (écoute, réponses aux clones) et le résolveur local 127.0.0.1 (DNS unique vers la box).
+IPAddressDeny=localhost link-local multicast 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 240.0.0.0/4
+IPAddressAllow=10.102.0.0/24 127.0.0.1/32
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027
+# Charges écrites en flux sur disque, un relais à la fois par passage : la mémoire reste bornée.
+MemoryMax=192M
+Environment=GOMEMLIMIT=150MiB
+CPUQuota=25%
+NoExecPaths=/var/lib/secubox-devicelab /run/secubox-devicelab
+
+[Install]
+WantedBy=multi-user.target
