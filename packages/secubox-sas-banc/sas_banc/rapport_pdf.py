@@ -588,6 +588,28 @@ def _page_extraits(pdf, r: dict):
             _t(pdf, G + 3, y, L - 3, 3, ligne, 6.4, couleur=(60, 70, 86), mono=True)
             y += 3
         y += 1.2
+    if y > 230:
+        pdf.add_page()
+        y = 14
+    y = _h3(pdf, y + 2, "Conversations avec le C2")
+    y = _note(pdf, y, "Simulateur du puits (aucun contact réel) ou relais par Tor s'il est activé. « robot → » : "
+              "envoyé par l'échantillon ; « → robot » : réponse reçue. Adresses masquées hors puits.", 7.2)
+    convs = _liste(r, "c2_conversations")
+    if not convs:
+        y = _note(pdf, y, VIDE)
+    for i, c in enumerate(convs):
+        lignes = [str(x) for x in (c.get("lignes") or [])][:6]
+        if y + 4 + 3 * len(lignes) > 276:
+            _note(pdf, y, f"… {len(convs) - i} autre(s) conversation(s) dans rapport.json (clé c2_conversations).", 7)
+            break
+        mode = "relais Tor" if c.get("mode") == "relais_tor" else f"simulateur, réponse {c.get('reponse') or 'rien'}"
+        _t(pdf, G, y, L, 3.8, f"tcp/{c.get('port')} · {mode} · reçus {_nb(c.get('recus'))} o · renvoyés "
+           f"{_nb(c.get('envoyes'))} o · {_nb(c.get('duree_ms'))} ms", 7.4, "B", CYAN, mono=True)
+        y += 4
+        for ligne in lignes:
+            _t(pdf, G + 3, y, L - 3, 3, ligne, 6.4, couleur=(60, 70, 86), mono=True)
+            y += 3
+        y += 1.2
     _pied(pdf, "Extraits assainis ; contenus complets chiffrés dans l'archive", 4)
 
 

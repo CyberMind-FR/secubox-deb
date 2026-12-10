@@ -14,3 +14,7 @@
 # compte = "invite"      # compte de l'échantillon DANS le clone : "invite" (uid 1000, défaut) ou "racine" (root du
 #                        # clone, sans capacité, pour observer une persistance réservée à root : crontab, init.d…).
 #                        # L'isolement réseau ne change pas (puits, table nft de l'hôte). Valeur invalide : "invite".
+#
+# [c2]                   # simulateur de C2 du puits (#4634) : toute connexion TCP du clone vers une destination non
+# reponse = "rien"       # servie est acceptée et enregistrée (c2/*.echange.json). Réponse au robot : "rien" (défaut),
+#                        # "echo" (renvoie chaque message reçu) ou "ligne" (une ligne vide par message). Aucun contact réel.

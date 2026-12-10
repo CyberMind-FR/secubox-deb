@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+package puits
+
+import (
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// Simulateur de C2 (#4634, niveau 1) : toute connexion TCP du clone vers une destination non servie (acceptant 19999)
+// reçoit une réponse minimale configurable et la conversation est enregistrée, bornée, horodatée, dans les deux sens :
+// passages/<id>/c2/<n>-<ip>_<port>.echange.json, à côté du .bin (octets reçus, inchangé). Aucun contact réel.
+
+const (
+	FichierReglageC2 = "c2.json" // <Run>/c2.json, écrit par l'orchestrateur au début d'un passage ([c2] de sas-banc.toml)
+	FormatEchange    = "secubox-sas-banc/c2-echange/1"
+	SegmentsMax      = 64  // segments gardés par conversation (le reste est compté)
+	SegmentOctetsMax = 512 // octets gardés par segment
+	ReponseRien      = "rien"
+	ReponseEcho      = "echo"
+	ReponseLigne     = "ligne"
+)
+
+// ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
+type ReglageC2 struct {
+	Reponse string         `json:"reponse"`
+	Relais  *ReglageRelais `json:"relais,omitempty"`
+}
+
+// ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
+type ReglageRelais struct {
+	Actif     bool   `json:"actif"`
+	Socks     string `json:"socks"`      // adresse:port du SOCKS de Tor
+	DureeMax  int    `json:"duree_max"`  // secondes
+	OctetsMax int64  `json:"octets_max"` // par sens
+}
+
+func (p *Puits) reglageC2() ReglageC2 {
+	r := ReglageC2{Reponse: ReponseRien}
+	b, err := lireBorne(filepath.Join(p.Run, FichierReglageC2), 4096)
+	if err != nil {
+		return r
+	}
+	var lu ReglageC2
+	if json.Unmarshal(b, &lu) != nil {
+		return r
+	}
+	switch lu.Reponse {
+	case ReponseEcho, ReponseLigne:
+		r.Reponse = lu.Reponse
+	}
+	if lu.Relais != nil && lu.Relais.Actif {
+		r.Relais = lu.Relais
+	}
+	return r
+}
+
+// lireBorne : fichier régulier (jamais un lien) lu sur au plus n octets.
+func lireBorne(chemin string, n int64) ([]byte, error) {
+	f, err := os.OpenFile(chemin, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if st, err := f.Stat(); err != nil || !st.Mode().IsRegular() {
+		return nil, os.ErrInvalid
+	}
+	return io.ReadAll(io.LimitReader(f, n))
+}
+
+// Segment : un morceau de la conversation (sens « recu » = du clone, « envoye » = vers le clone).
+type Segment struct {
+	T       int64  `json:"t_ms"` // depuis le début de la connexion
+	Sens    string `json:"sens"`
+	Octets  int    `json:"octets"`
+	Donnees []byte `json:"donnees"` // au plus SegmentOctetsMax (base64 en JSON)
+}
+
+// Echange : fichier .echange.json d'une connexion.
+type Echange struct {
+	Format   string    `json:"format"`
+	Debut    string    `json:"debut"`
+	DureeMs  int64     `json:"duree_ms"`
+	Port     int       `json:"port"`
+	Mode     string    `json:"mode"` // simulateur | relais_tor
+	Reponse  string    `json:"reponse,omitempty"`
+	Recus    int64     `json:"recus"`
+	Envoyes  int64     `json:"envoyes"`
+	Segments []Segment `json:"segments"`
+	Omis     int       `json:"segments_omis,omitempty"`
+	Relais   string    `json:"relais,omitempty"` // issue du relais : ok | refus_<raison>
+}
+
+type conversation struct {
+	mu    sync.Mutex
+	debut time.Time
+	e     Echange
+}
+
+func nouvelleConversation(port int, mode, reponse string) *conversation {
+	d := time.Now()
+	return &conversation{debut: d, e: Echange{Format: FormatEchange, Debut: d.UTC().Format(time.RFC3339Nano), Port: port,
+		Mode: mode, Reponse: reponse, Segments: []Segment{}}}
+}
+
+func (c *conversation) noter(sens string, x []byte) {
+	if len(x) == 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if sens == "recu" {
+		c.e.Recus += int64(len(x))
+	} else {
+		c.e.Envoyes += int64(len(x))
+	}
+	if len(c.e.Segments) >= SegmentsMax {
+		c.e.Omis++
+		return
+	}
+	k := min(len(x), SegmentOctetsMax)
+	c.e.Segments = append(c.e.Segments, Segment{T: time.Since(c.debut).Milliseconds(), Sens: sens, Octets: len(x),
+		Donnees: append([]byte(nil), x[:k]...)})
+}
+
+// ecrire : c2/<base>.echange.json (création exclusive, jamais un lien suivi) ; nom relatif au passage, ou "".
+func (c *conversation) ecrire(dossierPassage, base string) string {
+	c.mu.Lock()
+	c.e.DureeMs = time.Since(c.debut).Milliseconds()
+	b, err := json.Marshal(c.e)
+	c.mu.Unlock()
+	if err != nil || base == "" {
+		return ""
+	}
+	nom := strings.TrimSuffix(base, ".bin") + ".echange.json"
+	f, err := os.OpenFile(filepath.Join(dossierPassage, nom), os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	if _, err := f.Write(b); err != nil {
+		return ""
+	}
+	return nom
+}
+
+// reponseA : octets renvoyés au clone pour un segment reçu, selon le mode.
+func reponseA(mode string, recu []byte) []byte {
+	switch mode {
+	case ReponseEcho:
+		return recu
+	case ReponseLigne:
+		return []byte("\n")
+	}
+	return nil
+}
+
+// coalesceDelai : octets arrivés à moins de 100 ms l'un de l'autre = un même message (un segment, une réponse) ; le
+// tri HTTP (trier) rend aussi les 4 premiers octets à part.
+const coalesceDelai = 100 * time.Millisecond
+
+// simuler : lit le flux du clone jusqu'à fin, délai (fixé par l'appelant sur c) ou acceptantMax ; répond selon le
+// mode ; tout passe par w (le .bin et la signature) et par la conversation. Rend le nombre d'octets reçus.
+func simuler(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, mode string) int64 {
+	buf := make([]byte, 4096)
+	var n int64
+	fin := false
+	echeance := time.Now().Add(acceptantDelai)
+	for !fin && n < acceptantMax {
+		lim := min(int64(len(buf)), acceptantMax-n)
+		k, err := flux.Read(buf[:lim])
+		fin = err != nil
+		// Complément du même message : lecture courte, délai bref, puis échéance d'origine rétablie.
+		for !fin && k > 0 && int64(k) < lim {
+			c.SetReadDeadline(time.Now().Add(coalesceDelai))
+			m, e := flux.Read(buf[k:lim])
+			c.SetReadDeadline(echeance)
+			k += m
+			if e != nil {
+				if ne, ok := e.(net.Error); !ok || !ne.Timeout() {
+					fin = true
+				}
+				break
+			}
+		}
+		if k > 0 {
+			n += int64(k)
+			w.Write(buf[:k])
+			conv.noter("recu", buf[:k])
+			if r := reponseA(mode, buf[:k]); len(r) > 0 {
+				m, e := c.Write(r)
+				conv.noter("envoye", r[:m])
+				if e != nil {
+					break
+				}
+			}
+		}
+	}
+	return n
+}

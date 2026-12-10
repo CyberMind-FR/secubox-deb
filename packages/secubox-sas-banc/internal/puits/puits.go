@@ -52,6 +52,8 @@ type Ligne struct {
 	Verdict string `json:"verdict"`           // relaye | catalogue | puits | refuse
 	Raison  string `json:"raison,omitempty"`  // refus (quota, amont_delai…) ou origine d'une remise du catalogue
 	Fichier string `json:"fichier,omitempty"` // échange d'un flux de commande enregistré (c2/…), relatif au passage
+	Envoyes int64  `json:"envoyes,omitempty"` // octets renvoyés au clone par le simulateur de C2 (#4634)
+	Echange string `json:"echange,omitempty"` // conversation horodatée (c2/….echange.json, #4634)
 }
 
 // Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.
@@ -219,6 +221,7 @@ func (p *Puits) JournaliserLigne(id string, l Ligne) {
 	e.lignes++
 	l.T, l.Dest, l.Raison, l.Fichier = time.Now().UTC().Format(time.RFC3339Nano), assainir(l.Dest), assainir(l.Raison),
 		assainir(l.Fichier)
+	l.Echange = assainir(l.Echange)
 	b, err := json.Marshal(l)
 	if err != nil {
 		return

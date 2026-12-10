@@ -1,3 +1,12 @@
+secubox-sas-banc (0.13.0-1~trixie1) trixie; urgency=medium
+
+  * Simulateur de C2 dans le puits (#4634, niveau 1) : réponse minimale réglable ([c2] reponse = rien | echo |
+    ligne, défaut rien), conversation enregistrée dans les deux sens, bornée et horodatée
+    (c2/<n>-<ip>_<port>.echange.json) ; extrait assaini dans rapport.json (c2_conversations), le PDF et l'API.
+    Aucun contact réel. AppArmor : lecture de /run/secubox-sas-banc/c2.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 15:00:00 +0100
+
 secubox-sas-banc (0.12.1-1~trixie1) trixie; urgency=medium
 
   * Trace hôte (#4631) : strace -o /dev/stderr, seul -o préfixe chaque ligne du pid (constaté sur gk6 : sans
