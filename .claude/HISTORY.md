@@ -51,6 +51,11 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 - LIMITE : pas de `textes.zip` AES ce rejeu — le `wget` du dropper a reçu 0 octet (le puits a rendu `amont_erreur`,
   il ne joint pas le vrai C2 en lot 1) et les autres écritures sont des marqueurs vides. Le chemin AES
   (rapport.textes_chiffres → sas_banc zipae) est en place et testé ; il n'archive que des fichiers texte non vides.
+- **Relecture d'ensemble : prête à fusionner** (0 critique, 0 important, 6 mineurs non bloquants : prerm ne démonte
+  pas la table/pont, famine possible du veilleur ~120 s sous verrou, preuve d'isolement ne couvre pas le DNAT/entrée).
+  Les 12 tâches du lot 1 sont faites et relues ; 307 tests du paquet au vert. Fusion de `feature/4637-devicelab-lot1`
+  en 0.1.6-1~trixie1. closes #4637. Lot 2 (#4650) : conception et plan approuvés, exécution en sous-agents, démarre
+  après cette fusion.
 
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 
