@@ -46,7 +46,7 @@ def test_routes_citees_et_seul_geste():
     p = _page()
     for r in ("'passages'", "'passages/en-cours'", "/analyse'", "/direct?strace=", ".zip'", "/flux.pcap'", "'passer'"):
         assert r in p, r
-    assert p.count("method:'POST'") == 1 and "'X-SBX-Geste'" in p
+    assert p.count("method:'POST'") == 2 and "'X-SBX-Geste'" in p  # passer + poster (relais, rejeu)
     assert "Authorization='Bearer '" in p
 
 

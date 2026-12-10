@@ -94,6 +94,12 @@
   .liens{display:flex;flex-wrap:wrap;gap:8px} .liens button{min-height:36px;font-size:.82rem}
   .conf{border:1px solid var(--orange);border-radius:10px;padding:10px;background:rgba(255,159,28,.08);display:grid;gap:8px}
   .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .dlg{display:grid;gap:6px} .dlg details{border:1px solid var(--trait);border-radius:10px;background:rgba(8,18,38,.55)}
+  .dlg summary{cursor:pointer;padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:.84rem}
+  .dlg summary .m{color:var(--faible);font-size:.76rem}
+  .dlg .lig{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:2px 8px;padding:3px 12px;font-size:.8rem;border-top:1px solid rgba(86,150,255,.1)}
+  .dlg .lig .t{color:var(--faible)} .dlg .lig .x{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8c4dd}
+  .dlg .lig.r .x{color:var(--orange)} .dlg .lig.c .x{color:#7ee2a8}
   .vide{color:var(--faible);font-style:italic;padding:6px 0}
   .note{color:var(--faible);font-size:.78rem;margin:0}
   /* couche analyste (0.8.0) : impact lisible d'un coup d'œil */
@@ -131,6 +137,7 @@
       <span id="heure" data-i18n-attr="title:banc.heure.titre" title="Heure de la dernière lecture">—</span>
       <button id="bRafraichir" type="button" data-i18n="banc.b.rafraichir">Rafraîchir</button>
       <button id="bPasser" class="prim" type="button" data-i18n="banc.b.passer" data-i18n-attr="title:banc.b.passer.titre" title="Demander un tour de file maintenant (administrateur)">Tour de file</button>
+      <button id="bRelais" type="button" aria-pressed="false" data-i18n="banc.b.relais" data-i18n-attr="title:banc.b.relais.titre" title="Régler le relais du simulateur de C2 vers le vrai C2, par Tor (administrateur)">Relais C2 (Tor)</button>
     </div>
   </div>
   <div class="bandeau demo" id="bDemo" hidden data-i18n="banc.bandeau.demo">Démonstration : données fictives (adresses de documentation), aucun geste envoyé.</div>
@@ -141,6 +148,23 @@
     <span data-i18n="banc.conf.passer">Demander un tour de file maintenant ? Le banc tire un élément de la file de la box d'analyse et le rejoue dans un clone jetable.</span>
     <div class="actions"><button class="prim" id="confOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
+  <div class="conf" id="confRejeu" hidden>
+    <span data-i18n="banc.rejeu.conf">Remettre cet échantillon en file de la box d'analyse ? Le prochain tour de file le rejouera dans un clone jetable ; rien n'est lancé maintenant.</span>
+    <div class="actions"><button class="prim" id="confRejeuOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRejeuNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
+  </div>
+  <section class="pan" id="relais" hidden>
+    <h3><span data-i18n="banc.r.titre">Relais vers le vrai C2, par Tor</span> <span class="pas p-gris" id="rEtat">—</span></h3>
+    <p class="note" data-i18n="banc.r.note">Désactivé par défaut. Actif, la première connexion du robot vers ce C2 est relayée par Tor, jamais en clair ; tout le reste reste au puits. L'adresse du C2 n'est jamais affichée en entier.</p>
+    <div class="mono" id="rDest"></div>
+    <div id="rTor"></div>
+    <div id="rSugg"></div>
+    <div class="note" id="rDernier"></div>
+    <div class="liens"><button class="prim" id="rActif" type="button">—</button><button id="rDesactiver" type="button" data-i18n="banc.r.b.desactiver">Désactiver le relais</button></div>
+    <div class="conf" id="confRelais" hidden>
+      <span id="confRelaisTxt"></span>
+      <div class="actions"><button class="prim" id="confRelaisOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRelaisNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
+    </div>
+  </section>
   <div class="tuiles" id="tuiles"></div>
 
   <div class="grille deux">
@@ -204,6 +228,11 @@
           <div class="pied" id="comport"></div>
         </section>
       </div>
+      <section class="pan" id="pDialogue">
+        <h3><span data-i18n="banc.p.dialogue">Dialogue avec le C2</span> <i id="dInfo"></i></h3>
+        <div class="dlg" id="dialogue"></div>
+        <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 · ⬇️ le C2 répond au robot. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
+      </section>
       <div class="grille paire">
         <section class="pan">
           <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
@@ -219,6 +248,7 @@
               <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
               <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
               <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
+              <button id="bRejouer" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
               <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
             </div>
           </div>
@@ -408,8 +438,27 @@
       if(F.length>8)fi.appendChild(document.createTextNode(T("banc.f.plus"," · et {n} autres",{n:nb(F.length-8)})));}
     var is=el('issue');is.textContent=ETAT.sel&&!ETAT.direct&&a.id?T("banc.issue","Durée {d} s · {e} · sortie {s} · strace {st}",{d:nb(a.duree),e:a.erreur?T("banc.issue.erreur","erreur {x}",{x:a.erreur}):a.echeance?T("banc.issue.echeance","arrêté à l'échéance"):T("banc.issue.code","code {c}",{c:a.code_sortie==null?'—':a.code_sortie}),s:octets(a.sortie&&a.sortie.octets),st:octets(a.strace&&a.strace.octets)}):'';
     el('dZip').disabled=!(a.zip)||DEMO;el('dPdf').disabled=!(a.pdf)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;
-    analyste();
+    dialogue();analyste();
   }
+
+  // ---------- dialogue avec le C2 (0.15.0, #4634) : lignes décodées « +0.139s robot → 918 o : … » ----------
+  var LIGNE=/^\+([0-9.]+)s (robot →|→ robot) ([0-9]+) o : ([\s\S]*)$/;
+  function dialogue(){
+    var a=ETAT.analyse||{},L=ETAT.direct&&ETAT.conv?ETAT.conv:(a.c2_conversations||[]),box=vide(el('dialogue'));
+    el('dInfo').textContent=ETAT.sel&&L.length?T("banc.dlg.info","{n} conversations",{n:nb(L.length)}):'';
+    if(!L.length){box.appendChild(h('div','vide',ETAT.sel?T("banc.dlg.vide","Aucun dialogue enregistré pour ce passage."):'—'));return;}
+    L.slice(0,50).forEach(function(c,i){
+      var d=h('details'),sm=h('summary');if(i<3)d.open=true;
+      add(sm,h('b','mono',(c.dest||'?')+':'+c.port),h('span','pas '+(c.mode==='relais_tor'?'p-rouge':'p-cyan'),c.mode==='relais_tor'?T("banc.dlg.mode.relais","relais Tor"):T("banc.dlg.mode.simulateur","simulateur")),
+        h('span','m',T("banc.dlg.mesures","{r} reçus du robot · {e} envoyés au robot · {s} s",{r:octets(c.recus),e:octets(c.envoyes),s:nb(Math.round((c.duree_ms||0)/100)/10)})));
+      d.appendChild(sm);
+      (c.lignes||[]).forEach(function(l){var m=LIGNE.exec(l),r=h('div','lig mono');
+        if(!m){r.appendChild(h('span'));r.appendChild(h('span'));r.appendChild(h('span','x',l));d.appendChild(r);return;}
+        var robot=m[2]==='robot →';r.className='lig mono '+(robot?'r':'c');
+        r.title=robot?T("banc.dlg.robot","robot → C2"):T("banc.dlg.c2","C2 → robot");
+        add(r,h('span','t','+'+m[1]+' s'),h('span',null,robot?'⬆️':'⬇️'),h('span','x',m[4].split(' ⏎ ').join('\n')+'  ['+octets(parseInt(m[3],10))+']'));d.appendChild(r);});
+      box.appendChild(d);});
+    if(L.length>50)box.appendChild(h('div','vide',T("banc.dlg.plus","et {n} autres dans le zip",{n:nb(L.length-50)})));}
 
   // ---------- couche analyste (0.8.0) : impact, exploits, équipements, ATT&CK, chronologie ----------
   var NS='http://www.w3.org/2000/svg';
@@ -481,15 +530,16 @@
   }
 
   // ---------- sélection, direct ----------
-  function remiseFlux(){ETAT.st={off:0,texte:'',taille:null};ETAT.so={off:0,texte:''};ETAT.c2=null;}
+  function remiseFlux(){ETAT.st={off:0,texte:'',taille:null};ETAT.so={off:0,texte:''};ETAT.c2=null;ETAT.conv=null;}
   function choisir(id){arreter();ETAT.sel=id;ETAT.etape=0;ETAT.analyse=null;remiseFlux();
-    ETAT.direct=!!(ETAT.enCours&&ETAT.enCours.id===id);liste();entete();
+    ETAT.direct=!!(ETAT.enCours&&ETAT.enCours.id===id);liste();entete();if(!el('relais').hidden)relaisLire();
     if(DEMO){ETAT.analyse=DEMO_ANALYSE[id]||null;if(ETAT.analyse){ETAT.st.texte=DEMO_STRACE;ETAT.st.off=ETAT.st.taille=DEMO_STRACE.length;}rendreLecteur();groupes();return;}
     lire('passages/'+id+'/analyse').then(function(a){if(ETAT.sel!==id)return;if(a&&!a.__statut)ETAT.analyse=a;groupes();rendreLecteur();
       return suite(id);});
     rendreLecteur();groupes();}
   function entete(){
     var p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0]||(ETAT.enCours&&ETAT.enCours.id===ETAT.sel?ETAT.enCours:null);
+    rejeuEtat(p);
     if(!p){el('lTitre').textContent=T("banc.l.choisir","Choisir un passage");el('lDetail').textContent='';el('pDirect').hidden=true;return;}
     el('lTitre').textContent=(ETAT.direct?T("banc.l.direct","Rejeu en direct — "):T("banc.l.rejeu","Rejeu — "))+titrePassage(p);
     el('lDetail').textContent=T("banc.l.detail","passage {id} · {type} · {arch} · LXC jetable, puits 10.101.0.1",{id:p.id,type:p.type==='session'?T("banc.type.session","session"):T("banc.type.echantillon","échantillon"),arch:p.decor||p.arch||'?'});
@@ -506,7 +556,7 @@
       ETAT.st.off=j.strace.suivant;ETAT.st.taille=j.strace.taille;ETAT.so.off=j.sortie.suivant;
       ETAT.st.texte+=j.strace.texte;if(ETAT.direct&&ETAT.st.texte.length>STRACE_DOM)ETAT.st.texte=ETAT.st.texte.slice(-STRACE_DOM);
       ETAT.so.texte=(ETAT.so.texte+j.sortie.texte).slice(-65536);
-      if(ETAT.direct)ETAT.c2={groupes:j.c2_groupes||[],total:j.c2_total};
+      if(ETAT.direct){ETAT.c2={groupes:j.c2_groupes||[],total:j.c2_total};ETAT.conv=j.c2_conversations||[];dialogue();}
       if(ETAT.direct&&j.fini&&!j.en_cours){ETAT.direct=false;ETAT.enCours=null;charger();choisir(id);return;}
       rendreLecteur();groupes();}).catch(function(){ETAT.attente=false;});}
   el('bSuite').addEventListener('click',function(){if(ETAT.sel)suite(ETAT.sel);});
@@ -542,6 +592,60 @@
       if(!r.ok){erreur(T("banc.passer.echec","Demande refusée ({s}).",{s:r.status}));return;}
       erreur('');el('pEtat').textContent=T("banc.passer.ok","Tour demandé");}).catch(function(){erreur(T("banc.d.injoignable","API du banc injoignable."));});});
 
+  // ---------- relais Tor du simulateur de C2 (0.15.0, #4634) : réglage par l'API, appliqué en root par le ctl ----------
+  // La page ne voit jamais l'adresse du C2 : l'API la masque et résout elle-même celle d'un passage (depuis_passage).
+  var RELAIS=null,DEMO_RELAIS={actif:false,valide:false,destination_masquee:null,demande_en_attente:false,dernier:null,
+    tor:{drop_in:false,ecoute:false,disponible:false},suggestion:{disponible:true,destination_masquee:'203.x.x.x:6667'}};
+  function poster(url,corps){var x=entetes();x['X-SBX-Geste']='1';x['Content-Type']='application/json';
+    return fetch(url,{method:'POST',headers:x,credentials:'same-origin',body:JSON.stringify(corps)});}
+  function suggere(){return !!(RELAIS&&RELAIS.suggestion&&RELAIS.suggestion.disponible&&ETAT.sel);}
+  function relaisRendre(){var r=RELAIS,e=el('rEtat');
+    if(!r){e.textContent='—';e.className='pas p-gris';el('rActif').disabled=true;el('rDesactiver').disabled=true;
+      el('rActif').textContent=T("banc.r.b.activer","Activer le relais");return;}
+    e.textContent=r.actif?T("banc.r.etat.actif","Relais ACTIF"):T("banc.r.etat.inactif","Relais inactif");e.className='pas '+(r.actif?'p-rouge':'p-vert');
+    el('rDest').textContent=r.destination_masquee?T("banc.r.dest","Destination : {d}",{d:r.destination_masquee}):T("banc.r.dest.aucune","Aucune destination réglée");
+    var t=r.tor||{};el('rTor').textContent=t.disponible?T("banc.r.tor.ok","Tor : SOCKS dédié à l'écoute"):t.drop_in?T("banc.r.tor.attente","Tor : drop-in posé, SOCKS dédié pas à l'écoute"):T("banc.r.tor.absent","Tor : drop-in absent (posé à l'activation)");
+    var sg=el('rSugg');sg.textContent='';
+    if(r.suggestion&&ETAT.sel)sg.textContent=r.suggestion.disponible?T("banc.r.suggestion","C2 détecté dans le passage choisi : {d}",{d:r.suggestion.destination_masquee}):T("banc.r.suggestion.aucune","Aucun C2 exploitable dans le passage choisi.");
+    var d=r.dernier;el('rDernier').textContent=r.demande_en_attente?T("banc.r.attente","Demande envoyée, application en cours…"):d?T("banc.r.dernier","Dernier réglage : {r} · {a} · {t}",{r:d.raison||'?',a:d.acteur||'?',t:d.t||'?'}):'';
+    el('rActif').textContent=suggere()?T("banc.r.b.activer_passage","Activer vers le C2 de ce passage"):T("banc.r.b.activer","Activer le relais");
+    el('rActif').disabled=DEMO||r.actif||!(suggere()||r.destination_masquee);el('rDesactiver').disabled=DEMO||!r.actif;hauteur();}
+  function relaisLire(){
+    if(DEMO){RELAIS=DEMO_RELAIS;relaisRendre();return Promise.resolve();}
+    var q=ETAT.sel&&/^[0-9]{14}-[0-9a-f]{8}$/.test(ETAT.sel)?'?passage='+ETAT.sel:'';
+    return lire('relais'+q).then(function(r){if(r&&!r.__statut)RELAIS=r;else if(r&&r.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:r.__statut}));relaisRendre();});}
+  function sonder(n){relaisLire().then(function(){
+    if(RELAIS&&RELAIS.demande_en_attente&&n<12){setTimeout(function(){sonder(n+1);},1500);return;}
+    if(RELAIS&&RELAIS.demande_en_attente)el('rDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
+    else if(RELAIS&&RELAIS.dernier){if(RELAIS.dernier.ok)el('pEtat').textContent=T("banc.r.ok","Réglage appliqué");else erreur(T("banc.r.refus","Réglage refusé : {r}",{r:RELAIS.dernier.raison||'?'}));}});}
+  var CORPS_RELAIS=null;
+  function relaisConfirmer(corps){CORPS_RELAIS=corps;el('confRelaisTxt').textContent=corps.actif?T("banc.r.conf.activer","Activer le relais ? Au prochain passage, la première connexion du robot vers ce C2 sera relayée par Tor, dans les deux sens : le vrai C2 verra les réponses du robot."):T("banc.r.conf.desactiver","Désactiver le relais ? Le puits servira de nouveau tous les flux.");
+    el('confRelais').hidden=false;el('confRelaisOui').focus();hauteur();}
+  el('bRelais').addEventListener('click',function(){var o=el('relais').hidden;el('relais').hidden=!o;el('bRelais').setAttribute('aria-pressed',String(o));if(o)relaisLire();hauteur();});
+  el('rActif').addEventListener('click',function(){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
+    relaisConfirmer(suggere()?{actif:true,depuis_passage:ETAT.sel}:{actif:true});});
+  el('rDesactiver').addEventListener('click',function(){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}relaisConfirmer({actif:false});});
+  el('confRelaisNon').addEventListener('click',function(){el('confRelais').hidden=true;CORPS_RELAIS=null;hauteur();});
+  el('confRelaisOui').addEventListener('click',function(){el('confRelais').hidden=true;var c=CORPS_RELAIS;CORPS_RELAIS=null;if(!c)return;
+    el('rDernier').textContent=T("banc.r.attente","Demande envoyée, application en cours…");
+    poster(API+'relais',c).then(function(r){
+      if(r.status===401||r.status===403){erreur(T("banc.d.refus","Réservé à l'administrateur."));return;}
+      if(!r.ok){erreur(T("banc.r.echec","Demande refusée ({s}).",{s:r.status}));return;}
+      erreur('');sonder(0);}).catch(function(){erreur(T("banc.d.injoignable","API du banc injoignable."));});});
+
+  // ---------- rejeu d'un passage : remise en file par la route EXISTANTE de la box d'analyse (rien n'est lancé ici) ----------
+  function rejeuEtat(p){var b=el('bRejouer');if(p===undefined)p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0];
+    b.disabled=DEMO||!(p&&p.type==='echantillon'&&/^[0-9a-f]{64}$/.test(p.sha256||''));}
+  el('bRejouer').addEventListener('click',function(){el('confRejeu').hidden=false;el('confRejeuOui').focus();hauteur();});
+  el('confRejeuNon').addEventListener('click',function(){el('confRejeu').hidden=true;hauteur();});
+  el('confRejeuOui').addEventListener('click',function(){el('confRejeu').hidden=true;
+    var p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0];if(!p||p.type!=='echantillon'||!/^[0-9a-f]{64}$/.test(p.sha256||''))return;
+    poster('/api/v1/sas-analyse/banc/mettre-en-file',{sha256:p.sha256}).then(function(r){
+      if(r.status===401||r.status===403){erreur(T("banc.d.refus","Réservé à l'administrateur."));return;}
+      if(!r.ok){erreur(T("banc.rejeu.indispo","File de la box d'analyse indisponible depuis cette page ({s}) : à faire depuis la box d'analyse.",{s:r.status}));return;}
+      return r.json().then(function(j){erreur('');el('pEtat').textContent=j&&j.etat==='deja_en_file'?T("banc.rejeu.deja","Déjà en file"):T("banc.rejeu.ok","Remis en file : le prochain tour de file le rejouera");});
+    }).catch(function(){erreur(T("banc.rejeu.indispo","File de la box d'analyse indisponible depuis cette page ({s}) : à faire depuis la box d'analyse.",{s:'?'}));});});
+
   // ---------- démonstration ----------
   var DEMO_STRACE='17 openat(AT_FDCWD,"/tmp/.rejeu/1.out",O_WRONLY|O_CREAT|O_TRUNC,0666) = 3\n17 dup2(3,1) = 1\n'+
     '17 openat(AT_FDCWD,"/tmp/.rejeu/2.out",O_WRONLY|O_CREAT|O_TRUNC,0666) = 3\n17 socket(AF_INET,SOCK_STREAM,IPPROTO_TCP) = 4\n17 connect(4,{sin_port=htons(80),sin_addr=<ip>}) = 0\n'+
@@ -550,6 +654,10 @@
     sortie:{octets:44,apercu:'[demon] bind <ip>:33445'},strace:{octets:1048576},
     c2_groupes:[{proto:'tcp',port:8080,signature:'GET /setup.cgi?next_file=netgear.cfg&todo=syscmd',flux:210,octets:52000,destinations:180},{proto:'tcp',port:49152,signature:'POST /soap.cgi?service=WANIPConn1',flux:205,octets:61000,destinations:170},{proto:'tcp',port:37215,signature:'POST /ctrlt/DeviceUpgrade_1',flux:190,octets:70000,destinations:160}],
     contacts_groupes:[{proto:'tcp',port:80,destinations:698,paquets:1400},{proto:'tcp',port:8080,destinations:573,paquets:1100},{proto:'tcp',port:49152,destinations:206,paquets:400},{proto:'tcp',port:37215,destinations:190,paquets:380},{proto:'tcp',port:5555,destinations:180,paquets:360}],
+    c2_conversations:[{dest:'<ip>',port:49152,mode:'simulateur',reponse:'rien',recus:918,envoyes:0,duree_ms:10994,segments:1,
+      lignes:['+0.139s robot → 918 o : POST /soap.cgi?service=WANIPConn1 HTTP/1.1 ⏎ Host: <ip>:49152 ⏎ Content-Length: 630 ⏎ …']},
+      {dest:'<ip>',port:8080,mode:'simulateur',reponse:'echo',recus:260,envoyes:260,duree_ms:2300,segments:2,
+      lignes:['+0.020s robot → 260 o : GET /setup.cgi?next_file=netgear.cfg&todo=syscmd HTTP/1.1','+0.021s → robot 260 o : (écho du simulateur)']}],
     fichiers:[{chemin:'/tmp/.ips',taille:0}],
     analyse:{format:'secubox-sas-banc/analyse/1',kb_version:'2026-12-08.1',score:100,kev_connu:false,flux_identifies:1700,part_inconnue:0.08,inconnues_total:2,
       inconnues:[{proto:'tcp',port:8443,signature:'GET /HNAP1/',flux:90}],
@@ -576,7 +684,7 @@
   // ---------- chargement ----------
   function charger(){
     if(DEMO)return;
-    alertes();
+    alertes();if(!el('relais').hidden)relaisLire();
     Promise.all([lire('passages'),lire('passages/en-cours')]).then(function(r){
       var L=r[0],E=r[1];el('heure').textContent=heure(Date.now());
       if(!L||L.__statut){ETAT.liste=null;tuiles();liste();if(L&&L.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:L.__statut}));return;}
@@ -603,7 +711,7 @@
     setInterval(function(){if(!document.hidden&&ETAT.direct)chrono();},1000);
     setInterval(function(){if(!document.hidden&&(ETAT.direct||ETAT.enCours))charger();},5000);
   });
-  window.addEventListener('sbx-langue',function(){alerteRendre();tuiles();liste();entete();rendreLecteur();groupes();});
+  window.addEventListener('sbx-langue',function(){dialogue();relaisRendre();rejeuEtat();alerteRendre();tuiles();liste();entete();rendreLecteur();groupes();});
 })();
 </script>
 </body>

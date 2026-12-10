@@ -13,6 +13,8 @@
 Page « Labo d'analyses » /sas-banc/ (0.7.0) :
   GET  /passages/en-cours           passage en cours (identifiant, début, durée, échéance, commandes prévues masquées)
   GET  /passages/{id}/analyse       groupes de contacts et de flux c2, fichiers, sortie, scénario du rejeu (masqués)
+  GET  /passages/{id}/analyse       porte aussi `c2_conversations` (0.15.0 : dialogue ligne par ligne avec le C2, borné, masqué) ;
+                                    /direct la porte pendant le passage (conversations déjà écrites par le puits)
   GET  /passages/{id}/direct        suite de strace.txt et sortie.txt depuis un décalage (64 Kio au plus par flux et par
                                     appel, lignes complètes seulement), groupes c2 du puits : lecture bornée par sondage,
                                     pas de flux SSE (aucune connexion longue à tenir à travers HAProxy, sbxwaf et nginx)
@@ -23,6 +25,15 @@ Page « Labo d'analyses » /sas-banc/ (0.7.0) :
   GET  /passages/{id}/rapport.pdf   rapport PDF du passage, 4 pages (require_jwt, comme le zip ; 0.10.0)
   GET  /alertes                     20 dernières alertes (rouge/ambre) des passages, une par empreinte (require_lecture,
                                     adresses masquées ; 0.10.0)
+Réglage du relais Tor du simulateur de C2 (0.15.0, #4634) :
+  GET  /relais[?passage=ID]  état de [c2.relais_tor] (require_lecture) : actif, destination MASQUÉE (« 203.x.x.x:6667 »),
+                             sous-système tor en lecture seule (SOCKS dédié à l'écoute, drop-in posé), demande en
+                             attente, dernier résultat du ctl ; avec ?passage= : destination suggérée par le C2 du
+                             rapport (masquée aussi)
+  POST /relais               {actif, destination?|depuis_passage?} (require_jwt, en-tête X-SBX-Geste: 1) : l'API
+                             N'ÉCRIT PAS la config (aucun droit sur /etc) ; elle dépose /run/secubox-sas-banc/demande-relais,
+                             l'unité .path lance en root `secubox-sas-bancctl relais-appliquer` (double tampon, audit).
+                             `depuis_passage` : la destination est lue ICI dans le rapport du passage, jamais envoyée à la page.
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
@@ -36,10 +47,12 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict
 
 from secubox_core.auth import require_jwt, require_lecture
 
-from sas_banc import alerte, analyste
+from sas_banc import alerte, analyste, reglage
+from sas_banc import conversations as cv
 from sas_banc.contacts import lire_c2_groupes
 
 app = FastAPI(title="secubox-sas-banc", docs_url=None, redoc_url=None, openapi_url=None)
@@ -47,6 +60,10 @@ app = FastAPI(title="secubox-sas-banc", docs_url=None, redoc_url=None, openapi_u
 PASSAGES = Path(os.environ.get("SBX_SAS_BANC_PASSAGES", "/var/lib/secubox-sas-banc/passages"))
 RUN = Path(os.environ.get("SBX_SAS_BANC_RUN", "/run/secubox-sas-banc"))
 ALERTES = Path(os.environ.get("SBX_SAS_BANC_ALERTES", "/var/lib/secubox-sas-banc/alertes.jsonl"))
+CONF = Path(os.environ.get("SBX_SAS_BANC_CONF", "/etc/secubox/sas-banc.toml"))
+RESULTAT_RELAIS = Path(os.environ.get("SBX_SAS_BANC_RESULTAT_RELAIS", "/run/secubox-sas-banc-reglage/resultat.json"))
+PROC_TCP = Path("/proc/net/tcp")
+TORRC_D = Path("/etc/tor/torrc.d")
 PDF_MAX = 16 << 20
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 ZIP_MAX = 96 << 20
@@ -225,6 +242,24 @@ def _groupes(liste, champs: tuple) -> list[dict]:
     return out
 
 
+CONV_MAX, CONV_LIGNES_MAX, CONV_LIGNE_LONG = 50, 40, 600
+
+
+def _conversations(liste) -> list[dict]:
+    """Dialogues du simulateur de C2 / du relais Tor (0.15.0, #4634) : chaque conversation bornée (50, 40 lignes de 600
+    caractères) et TOUTE chaîne repassée par masquer (défense en profondeur : le rapport les masque déjà)."""
+    out = []
+    for x in (liste if isinstance(liste, list) else [])[:CONV_MAX]:
+        if not isinstance(x, dict):
+            continue
+        e = {k: (masquer(v)[:128] if isinstance(v, str) else v) for k, v in x.items()
+             if k in ("fichier", "dest", "port", "mode", "reponse", "relais", "debut", "duree_ms", "recus", "envoyes",
+                      "segments") and (v is None or isinstance(v, (str, int, bool)))}
+        e["lignes"] = [masquer(v)[:CONV_LIGNE_LONG] for v in (x.get("lignes") or [])[:CONV_LIGNES_MAX] if isinstance(v, str)]
+        out.append(e)
+    return out
+
+
 def _scenario(d: Path) -> dict | None:
     sc = _json(d / "scenario.json", SCENARIO_MAX)
     if not isinstance(sc, dict) or not isinstance(sc.get("etapes"), list):
@@ -276,7 +311,7 @@ def analyse(ident: str):
         # #4631 : extrait de chaque fichier déposé, lignes cron, contexte de persistance (masqués en profondeur)
         "extraits": _masquer_tout([x for x in (r.get("extraits") or [])[:32] if isinstance(x, dict)]),
         # #4634 : conversations du simulateur de C2 / du relais Tor (extraits déjà assainis, masqués à nouveau)
-        "c2_conversations": _masquer_tout([x for x in (r.get("c2_conversations") or [])[:16] if isinstance(x, dict)]),
+        "c2_conversations": _conversations(r.get("c2_conversations")),
         "c2_reglage": r.get("c2_reglage") if isinstance(r.get("c2_reglage"), dict) else None,
         "cron": _masquer_tout([x for x in (r.get("cron") or [])[:16] if isinstance(x, dict)]),
         "persistance_contexte": _masquer_tout([x for x in (r.get("persistance_contexte") or [])[:16]
@@ -320,7 +355,9 @@ def direct(ident: str, strace: int = Query(0, ge=0, le=1 << 40), sortie: int = Q
     return {"id": ident, "en_cours": ident == _en_cours_id(), "fini": (d / "rapport.json").is_file(),
             "strace": _suite(d / "strace.txt", strace), "sortie": _suite(d / "sortie.txt", sortie),
             "c2_total": total, "c2_groupes": _groupes(groupes, ("proto", "port", "signature", "flux", "octets",
-                                                               "destinations", "premier", "dernier"))[:50]}
+                                                               "destinations", "premier", "dernier"))[:50],
+            # 0.15.0 : dialogues déjà écrits par le puits pendant le passage (lecture bornée, masquée)
+            "c2_conversations": _conversations(cv.lire(d) if ident == _en_cours_id() else [])}
 
 
 @app.get("/passages/{ident}/flux.pcap", dependencies=[Depends(require_jwt)])
@@ -436,6 +473,61 @@ def passer(request: Request, utilisateur=Depends(require_jwt)):
         with os.fdopen(fd, "w") as f:
             json.dump({"acteur": acteur}, f)
         os.replace(tmp, RUN / "demande-file")
+    except OSError:
+        raise HTTPException(503, "banc indisponible") from None
+    return {"etat": "demande"}
+
+
+# ---------------------------------------------------------------- relais Tor du simulateur de C2 (0.15.0, #4634)
+class ReglageRelais(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    actif: bool
+    destination: str | None = None
+    depuis_passage: str | None = None
+
+
+def _suggestion(ident: str) -> str | None:
+    """Destination C2 publique (« ip:port », en clair : usage serveur seulement) du rapport d'un passage."""
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    return reglage.suggerer(_json(PASSAGES / ident / "rapport.json", RAPPORT_MAX))
+
+
+@app.get("/relais", dependencies=[Depends(require_lecture)])
+def relais(passage: str | None = Query(None, max_length=64)):
+    e = reglage.lire(CONF)
+    dernier = _json(RESULTAT_RELAIS, 4096)
+    out = {"actif": e["actif"], "valide": e["valide"], "destination_masquee": e["destination_masquee"],
+           "socks_local": e["socks_local"], "duree_max": e["duree_max"], "octets_max": e["octets_max"],
+           "tor": reglage.tor_etat(PROC_TCP, TORRC_D), "demande_en_attente": (RUN / "demande-relais").exists(),
+           "dernier": {k: (dernier.get(k) if isinstance(dernier.get(k), (str, bool)) else None)
+                       for k in ("t", "ok", "raison", "acteur", "actif", "destination")} if isinstance(dernier, dict) else None}
+    if passage is not None:
+        dest = _suggestion(passage)
+        out["suggestion"] = {"disponible": dest is not None, "destination_masquee": reglage.masquer_destination(dest)}
+    return out
+
+
+@app.post("/relais")
+def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(require_jwt)):
+    if request.headers.get("x-sbx-geste") != "1":
+        raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
+    dest = None
+    if corps.actif:
+        if corps.destination:
+            dest = reglage.valider_destination(corps.destination)
+            if dest is None:
+                raise HTTPException(400, "destination invalide (ip:port publique)")
+        elif corps.depuis_passage:
+            dest = _suggestion(corps.depuis_passage)
+            if dest is None:
+                raise HTTPException(404, "aucun C2 exploitable dans ce passage")
+        elif not reglage.lire(CONF)["destination"]:
+            raise HTTPException(400, "destination requise")
+    sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
+    acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    try:
+        reglage.ecrire_demande(RUN, acteur, corps.actif, dest)
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}

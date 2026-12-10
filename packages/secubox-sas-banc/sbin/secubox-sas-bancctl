@@ -35,6 +35,12 @@
 #   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
 #   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
 #   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage|sas_banc_alerte)
+#   relais-appliquer           (root, HORS sudoers : lancé par secubox-sas-banc-relais.service, que l'unité .path déclenche
+#                              quand l'API dépose /run/secubox-sas-banc/demande-relais) applique en DOUBLE TAMPON le
+#                              réglage [c2.relais_tor] de /etc/secubox/sas-banc.toml (sas_banc/reglage.py : demande aux
+#                              motifs stricts, fantôme .nouveau validé, copie .avant, remplacement atomique, relecture),
+#                              pose si besoin le drop-in tor (SOCKS dédié 127.0.0.1:9058) puis recharge tor, journalise
+#                              banc_relais dans audit.log et dépose le résultat dans /run/secubox-sas-banc-reglage/ (#4634)
 #   cle-file                   (root, HORS sudoers) crée si besoin la clé Ed25519 du compte de service sas-banc
 #                              (/etc/secubox-comptes-service-prive/sas-banc/, 0600 root, lue par LoadCredential
 #                              seulement) et imprime sa clé PUBLIQUE, à autoriser sur la box d'analyse (#4574)
@@ -60,7 +66,7 @@ MODELE=sas-banc-modele
 LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer" >&2; exit 2; }
 id_ok()   { printf '%s' "$1" | grep -Eqx '[0-9]{14}-[0-9a-f]{8}'; }
 nom_ok()  { case "$1" in banc-*) id_ok "${1#banc-}" ;; *) return 1 ;; esac; }
 # Compte d'exécution : liste blanche stricte, « invite » par défaut (argument absent).
@@ -278,6 +284,13 @@ case "$verbe" in
     [ "$2" = - ] || id_ok "$2" || usage
     printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     journal "$1" "$2" "$3"
+    ;;
+  relais-appliquer)
+    [ $# -eq 0 ] || usage
+    if [ -z "$R" ] && [ "$(id -u)" -ne 0 ]; then echo "root requis" >&2; exit 1; fi
+    # Essai (tests) seulement : bibliothèque et racine de l'arbre d'essai ; jamais de variable d'environnement en production.
+    if [ -n "$R" ]; then LIB=${SBX_SAS_BANC_LIB:-$LIB}; set -- --racine "$R"; fi
+    cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.reglage import main; sys.exit(main(sys.argv[1:]))' "$@"
     ;;
   cle-file)
     [ $# -eq 0 ] || usage
