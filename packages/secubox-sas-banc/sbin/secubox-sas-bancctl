@@ -81,10 +81,24 @@ DANS_TMP='cd /tmp || exit 1; exec "$0" "$@"'
 # #4574, 0.9.0 : environnement de l'INVITÉ (pas du qemu de tête, qui garde -strace sur la sortie d'erreur) ; hérité
 # par ses execve, il fait tracer chaque qemu lancé par binfmt dans /tmp/.banc-strace-<pid> (toujours présent : tmpfs).
 TRACE_ENFANTS='-E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d'
+# #4631, 0.12.0 : trace HÔTE (strace -f côté hôte, hors du clone) de toute l'exécution. qemu-user ne suit pas un execve
+# d'un ELF de l'architecture de l'hôte (busybox relancé par /proc/self/exe, charge aarch64 sur gk6 : natifs, binfmt
+# n'intervient pas) et sa trace -strace part sur la sortie d'erreur de l'invité, qu'un démon ferme (close(0..1023)
+# après setsid) : la suite était perdue. strace hôte n'est pas touché par ces fermetures ; le seccomp du clone ne
+# refuse ptrace qu'À l'invité. Lignes horodatées (-ttt) pour les séparer de celles de qemu sur la même sortie.
+TRACE_HOTE=""
+TRACE_HOTE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 attacher() {
   n=$1; qui=$2; shift 2
-  if [ "$qui" = invite ]; then exec lxc-attach -P "$CL" -n "$n" --clear-env -u 1000 -g 1000 -- "$@"; fi
-  exec lxc-attach -P "$CL" -n "$n" --clear-env -- "$@"
+  if [ "$qui" = invite ]; then set -- lxc-attach -P "$CL" -n "$n" --clear-env -u 1000 -g 1000 -- "$@"
+  else set -- lxc-attach -P "$CL" -n "$n" --clear-env -- "$@"; fi
+  st=$(command -v strace 2>/dev/null || true)
+  # mode essai : seul un strace de l'arbre d'essai compte (jamais celui du poste de test)
+  case "$st" in "$R"/*) ;; *) [ -z "$R" ] || st="" ;; esac
+  if [ -n "$TRACE_HOTE" ] && [ -n "$st" ]; then
+    set -- "$st" -f -qq -ttt -s 200 -e signal=none -e "trace=$TRACE_HOTE_APPELS" -- "$@"
+  fi
+  exec "$@"
 }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
@@ -172,6 +186,7 @@ case "$verbe" in
       [ ${#arg} -le 32 ] || usage
     fi
     clone_ok "$1"
+    TRACE_HOTE=1
     # TRACE_ENFANTS non cité : quatre mots fixes, sans motif ni espace dans les valeurs.
     # shellcheck disable=SC2086
     case "$2" in

@@ -13,7 +13,7 @@ Rules-Requires-Root: no
 
 Package: secubox-sas-banc
 Architecture: any
-Depends: ${misc:Depends}, ${shlibs:Depends}, lxc, nftables, iproute2, busybox-static, qemu-user-static, apparmor, adduser, sudo, uidmap, bridge-utils | iproute2, tcpdump, python3 (>= 3.11), python3-cryptography, python3-fastapi, python3-uvicorn, python3-fpdf (>= 2.7), fonts-dejavu-core, openssl, util-linux, secubox-core (>= 1.8.61)
+Depends: ${misc:Depends}, ${shlibs:Depends}, lxc, nftables, iproute2, busybox-static, qemu-user-static, strace, apparmor, adduser, sudo, uidmap, bridge-utils | iproute2, tcpdump, python3 (>= 3.11), python3-cryptography, python3-fastapi, python3-uvicorn, python3-fpdf (>= 2.7), fonts-dejavu-core, openssl, util-linux, secubox-core (>= 1.8.61)
 Description: SecuBox banc simulateur — exécution d'échantillons capturés dans des LXC éphémères isolés
  Modèle LXC « sas-banc-modele » (rootfs busybox et émulateurs qemu-user statiques, lecture seule) et pont br-banc
  10.101.0.0/24 sans route vers Internet : nftables DEFAULT DROP, redirection de tout flux sortant vers le puits

@@ -10,6 +10,10 @@ QEMU_LOG_FILENAME=/tmp/.banc-strace-%d` à l'environnement de l'invité, donc ch
 trace dans /tmp/.banc-strace-<pid> (relevée avec le tmpfs). Une charge de l'architecture de l'HÔTE s'exécute
 nativement (ni qemu ni ptrace : `ptrace` est refusé par le seccomp du clone) : sa section dit `trace = "absente"`.
 
+Depuis 0.12.0 (#4631), une trace HÔTE (strace -f lancé par le ctl hors du clone, hote.txt) complète la vue : charges
+natives (busybox relancé par /proc/self/exe, ELF de l'architecture de l'hôte) et démons dont qemu perdait la trace en
+fermant leur sortie d'erreur. Format strace : `<pid> <secondes.micro> appel(args) = résultat`.
+
 Format qemu : `<pid> appel(args) = résultat` ; le résultat peut manquer (appel bloquant, sortie entrelacée).
 Rien n'est exécuté ; texte lu borné, listes bornées, chaînes assainies.
 """
@@ -112,7 +116,129 @@ def _fusion(sections: list[dict]) -> dict:
     return t
 
 
-def sections(strace: str, enfants: dict[str, bytes], empreintes: dict[str, str] | None = None) -> list[dict]:
+_HOTE = re.compile(r"^\s*(\d+)\s+\d{1,12}\.\d{6}\s+(.*)$")
+_REPRISE = re.compile(r"^\s*(\d+)\s+<\.\.\. ([a-z_0-9]+) resumed>(.*)$")
+_INACHEVE = "<unfinished ...>"
+HOTE_LIGNES_MAX = 200_000
+_EMULATEUR = re.compile(r"^/usr/(?:bin/qemu-[a-z0-9_]+-static|lib/banc/[a-z0-9_]+/sh)$")
+_ENVELOPPE = "cd /tmp || exit 1"
+
+
+def separer(texte: str) -> tuple[str, str]:
+    """Sépare la sortie d'erreur commune : lignes qemu -strace (« pid appel(… ») et lignes strace HÔTE (#4631,
+    « pid secondes.micro appel(… », horodatage retiré). Rend (qemu, hôte)."""
+    q, h = [], []
+    for ligne in texte.splitlines():
+        m = _HOTE.match(ligne)
+        if m:
+            h.append(f"{m.group(1)} {m.group(2)}")
+        else:
+            q.append(ligne)
+    return "\n".join(q), "\n".join(h)
+
+
+def images_hote(texte: str) -> list[dict]:
+    """Images exécutées vues par strace -f côté hôte (#4631) : chaque execve réussi ouvre une image, un fork en hérite.
+    Rend [{"chemin", "programme", "pids", "lignes", "role"}] ; role = lanceur (lxc-attach, enveloppe sh du ctl),
+    emulateur (qemu-user : l'échantillon vu de l'hôte, démons après setsid compris) ou natif (hors émulation)."""
+    images: list[dict] = [{"chemin": None, "programme": None, "pids": [], "lignes": [], "role": "lanceur"}]
+    image_de: dict[int, int] = {}
+    attente: dict[int, str] = {}
+    n = 0
+    for brute in texte.splitlines():
+        m = _REPRISE.match(brute)
+        if m:
+            pid = int(m.group(1))
+            if pid not in attente:
+                continue
+            ligne = attente.pop(pid) + m.group(3)
+        else:
+            m = _LIGNE.match(brute)
+            if not m:
+                continue
+            pid = int(m.group(1))
+            if brute.rstrip().endswith(_INACHEVE):
+                attente[pid] = brute.rstrip()[:-len(_INACHEVE)].rstrip()
+                if pid not in image_de:
+                    image_de[pid] = 0
+                continue
+            ligne = brute
+        m = _LIGNE.match(ligne)
+        if not m:
+            continue
+        appel, reste = m.group(2), m.group(3)
+        if pid not in image_de:
+            # enfant vu avant la reprise du clone() de son parent : rattaché au parent en attente d'un fork
+            parent = next((p for p, a in attente.items() if _LIGNE.match(a) and _LIGNE.match(a).group(2) in _FORK),
+                          None)
+            image_de[pid] = image_de.get(parent, 0) if parent is not None else 0
+        r = _RES.search(reste)
+        res = r.group(1) if r else None
+        if appel in ("execve", "execveat") and res == "0":
+            ch = [_propre(x) for x in _CHAINE.findall(reste)]
+            chemin = (ch[0] if ch and ch[0] else "/proc/self/exe") if appel == "execveat" else (ch[0] if ch else "?")
+            argv = ch[1:]
+            prog = posixpath.basename(argv[0]) if argv and argv[0] else posixpath.basename(chemin)
+            if posixpath.basename(chemin) == "lxc-attach" or _ENVELOPPE in reste:
+                role = "lanceur"
+            elif _EMULATEUR.match(chemin):
+                role = "emulateur"
+                # fichier exécuté par l'émulateur : premier argument qui n'est pas une option (après -E X=Y)
+                sautes = iter(argv[1:])
+                for a in sautes:
+                    if a in ("-E", "-U", "-L", "-D", "-d", "-cpu", "-R", "-s", "-B"):
+                        next(sautes, None)
+                    elif not a.startswith("-"):
+                        prog = a
+                        break
+            else:
+                role = "natif"
+            if len(images) < 4 * SECTIONS_MAX:
+                images.append({"chemin": chemin, "programme": _propre(prog), "pids": [], "lignes": [], "role": role})
+                image_de[pid] = len(images) - 1
+        elif appel in _FORK and res and res.isdigit() and int(res) > 0:
+            image_de.setdefault(int(res), image_de.get(pid, 0))  # enfant déjà vu (exec avant la reprise) : gardé
+        img = images[image_de.get(pid, 0)]
+        if pid not in img["pids"] and len(img["pids"]) < 4096:
+            img["pids"].append(pid)
+        if n < HOTE_LIGNES_MAX:
+            img["lignes"].append(f"{pid} {appel}({reste}")
+            n += 1
+    return images
+
+
+def sections_hote(texte: str, empreintes: dict[str, str] | None = None) -> list[dict]:
+    """Sections tirées de la trace hôte : une par (chemin, programme) natif — busybox relancé par /proc/self/exe
+    (« tr », « sleep »), charge de l'architecture de l'hôte — et une « emulateur » par fichier émulé (ce que qemu a
+    fait côté hôte, démons compris). Trace = « hote »."""
+    empreintes = empreintes or {}
+    groupes: dict[tuple, dict] = {}
+    for im in images_hote(texte):
+        if im["role"] == "lanceur":
+            continue
+        cle = (im["role"], im["chemin"], im["programme"])
+        g = groupes.setdefault(cle, {"im": im, "lignes": [], "pids": []})
+        g["lignes"] += im["lignes"]
+        g["pids"] += [p for p in im["pids"] if p not in g["pids"]]
+    out = []
+    for (role, chemin, prog), g in list(groupes.items())[:SECTIONS_MAX]:
+        par = resumer("\n".join(g["lignes"]))
+        for p in g["pids"]:
+            par.setdefault(p, _vide())
+        if role == "emulateur":
+            sec = _section("emulateur", chemin_absolu(prog or "?"), g["pids"][0] if g["pids"] else None, par, "hote")
+        else:
+            absolu = chemin_absolu(chemin or "?")
+            sec = _section("charge", absolu, g["pids"][0] if g["pids"] else None, par, "hote")
+            sec["sha256"] = empreintes.get(absolu)
+            sec["auto_suppression"] = any(chemin_absolu(x.split(" (")[0]) == absolu for x in sec["supprimes"])
+        sec["programme"] = prog
+        out.append(sec)
+    return out
+
+
+def sections(strace: str, enfants: dict[str, bytes], empreintes: dict[str, str] | None = None,
+             hote: str = "") -> list[dict]:
     """Sections par charge : l'échantillon (strace.txt), puis une par execve réussi vu dans une trace.
     enfants : {chemin /tmp/.banc-strace-<pid> : contenu} ; empreintes : {chemin absolu : sha256} des ELF relevés.
     `vivants` = pids tracés sans sortie observée (démons gardés jusqu'à l'échéance, tués par le banc)."""
@@ -122,6 +248,8 @@ def sections(strace: str, enfants: dict[str, bytes], empreintes: dict[str, str] 
         suffixe = nom[len(PREFIXE_TRACE):] if nom.startswith(PREFIXE_TRACE) else ""
         if suffixe.isdigit():
             par_pid[int(suffixe)] = b.decode("utf-8", "replace")
+    strace, h2 = separer(strace)
+    hote = "\n".join(x for x in (separer(hote)[1] if hote else "", h2) if x)
     racine = resumer(strace)
     out = [_section("echantillon", None, None, racine, "qemu")]
     vus = set()
@@ -147,6 +275,11 @@ def sections(strace: str, enfants: dict[str, bytes], empreintes: dict[str, str] 
         sec["sha256"] = empreintes.get(absolu)
         sec["auto_suppression"] = any(chemin_absolu(x.split(" (")[0]) == absolu for x in sec["supprimes"])
         out.append(sec)
+    if hote:
+        # #4631 : la trace hôte couvre ce que qemu ne voit pas ; les charges « absentes » y sont (même chemin).
+        sh = sections_hote(hote, empreintes)
+        couverts = {s["chemin"] for s in sh if s["genre"] == "charge"}
+        out = [s for s in out if not (s["trace"] == "absente" and s["chemin"] in couverts)] + sh
     return out
 
 

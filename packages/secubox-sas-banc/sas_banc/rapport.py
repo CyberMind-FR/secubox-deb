@@ -32,7 +32,7 @@ ZIP_CLAIR_MAX = 32 << 20       # contenu clair mis dans le zip ; au-delà, pièc
 _RE_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 _RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
 _RE_TRACE = re.compile(r"[0-9]{1,10}\.txt")
-_RE_RELANCE = re.compile(r"[0-9]{1,3}\.(?:txt|sortie)")
+_RE_RELANCE = re.compile(r"[0-9]{1,3}\.(?:txt|sortie|hote)")
 _RE_C2 = re.compile(r"[0-9]{1,6}-[0-9A-Za-z._-]{1,80}\.bin")
 _RE_CATALOGUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 _RE_SHA = re.compile(r"[0-9a-f]{64}")
@@ -258,7 +258,8 @@ def pieces(dossier: Path, complet: dict) -> list[tuple[str, Path]]:
     charges = (complet.get("banc") or {}).get("charges")
     if charges is None:
         charges = lire_charges(dossier / "charges", "")
-    out = [("strace.txt", dossier / "strace.txt"), ("flux.jsonl", dossier / "flux.jsonl"),
+    out = [("strace.txt", dossier / "strace.txt"), ("hote.txt", dossier / "hote.txt"),
+           ("flux.jsonl", dossier / "flux.jsonl"),
               ("flux.pcap", dossier / "flux.pcap"), ("textes.zip", dossier / "textes.zip")]
     # #4574, 0.9.0 : traces qemu par processus des charges lancées par binfmt (traces/<pid>.txt).
     out += [(f"traces/{n}", dossier / "traces" / n) for n in complet.get("traces_enfants") or []

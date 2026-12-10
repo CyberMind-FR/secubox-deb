@@ -147,7 +147,7 @@ def test_pdf_quatre_pages_sans_ip_hors_puits():
     assert set(IP.findall(texte)) <= {"10.101.0.1"}
     assert "2001:db8" not in texte and "203.0.113" not in texte and "198.51.100" not in texte
     assert "T1036.005" in texte and "network blackhole" in texte and "Score final" in texte
-    assert "/lib/systemd/systemd-journald" in texte and "1 / 4" in texte and "4 / 4" in texte
+    assert "/lib/systemd/systemd-journald" in texte and "1 / 5" in texte and "5 / 5" in texte
 
 
 @pytest.mark.skipif(not DEJAVU.is_file(), reason="polices DejaVu absentes")

@@ -138,7 +138,7 @@ def _executions(liste) -> list[dict]:
         if not isinstance(x, dict):
             continue
         e = {k: x.get(k) for k in ("genre", "pid", "trace", "sha256", "appels", "forks", "setsid", "pids", "vivants",
-                                   "auto_suppression", "gardee")}
+                                   "auto_suppression", "gardee", "programme")}
         e["chemin"] = masquer(x.get("chemin"))[:512] if x.get("chemin") else None
         for k in ("ouverts", "crees", "supprimes", "renommes", "connexions", "noms", "memfd", "execve"):
             e[k] = [masquer(v)[:256] for v in (x.get(k) or [])[:64] if isinstance(v, str)]
@@ -273,6 +273,11 @@ def analyse(ident: str):
         "persistance": _liste_masquee(r.get("persistance"), ("chemin", "taille", "sha256", "type")),
         "textes": _liste_masquee(r.get("textes"), ("zone", "chemin", "taille", "sha256", "entree"), 32),
         "executions": _executions(r.get("executions")),
+        # #4631 : extrait de chaque fichier déposé, lignes cron, contexte de persistance (masqués en profondeur)
+        "extraits": _masquer_tout([x for x in (r.get("extraits") or [])[:32] if isinstance(x, dict)]),
+        "cron": _masquer_tout([x for x in (r.get("cron") or [])[:16] if isinstance(x, dict)]),
+        "persistance_contexte": _masquer_tout([x for x in (r.get("persistance_contexte") or [])[:16]
+                                               if isinstance(x, dict)]),
         "zip": (d / f"passage-{ident}.zip").is_file(),
         "pdf": (d / "rapport.pdf").is_file(),
         "analyse": _analyse_de(r, d),

@@ -36,6 +36,7 @@ from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
 from . import analyste
 from . import apercu as ap
+from . import extraits as ex
 from . import rejeu as rj
 from . import traces as tr
 from . import zipae
@@ -154,16 +155,52 @@ def _drainer_borne(source, cible: Path, limite: int, etat: dict) -> None:
     etat["octets"] = ecrit
 
 
+_LIGNE_HOTE = re.compile(rb"^\s*\d+\s+\d{1,12}\.\d{6}\s")
+LIGNE_EN_COURS_MAX = 1 << 16
+
+
+def _drainer_trace(source, cible: Path, hote: Path, limite: int, etat: dict, etat_hote: dict) -> None:
+    """Sortie d'erreur commune (#4631) : lignes strace hôte horodatées vers hote.txt, le reste (qemu -strace) vers
+    strace.txt ; chacun borné à `limite`, la suite lue et jetée (l'invité n'est jamais bloqué)."""
+    ecrits = {"q": 0, "h": 0}
+    reste = b""
+    with open(cible, "wb") as fq, open(hote, "wb") as fh:
+        def ecrire(ligne: bytes) -> None:
+            k, f, e = ("h", fh, etat_hote) if _LIGNE_HOTE.match(ligne) else ("q", fq, etat)
+            if ecrits[k] < limite:
+                part = ligne[: limite - ecrits[k]]
+                f.write(part)
+                ecrits[k] += len(part)
+                if len(part) < len(ligne):
+                    e["tronque"] = True
+            else:
+                e["tronque"] = True
+        for bloc in iter(lambda: source.read(1 << 16), b""):
+            reste += bloc
+            *lignes, reste = reste.split(b"\n")
+            for ligne in lignes:
+                ecrire(ligne + b"\n")
+            if len(reste) > LIGNE_EN_COURS_MAX:
+                ecrire(reste)
+                reste = b""
+        if reste:
+            ecrire(reste)
+    etat["octets"], etat_hote["octets"] = ecrits["q"], ecrits["h"]
+
+
 def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = "invite", fichier: str = "x",
-              strace: Path | None = None, sortie: Path | None = None, arg: str | None = None) -> dict:
+              strace: Path | None = None, sortie: Path | None = None, arg: str | None = None,
+              hote: Path | None = None) -> dict:
     etat = {"octets": 0, "tronque": False}
+    etat_hote = {"octets": 0, "tronque": False}
     strace = strace or dossier / "strace.txt"
+    hote = hote or dossier / "hote.txt"
     sortie = sortie or dossier / "sortie.txt"
     kw = {"fichier": fichier} if fichier != "x" else {}
     if arg:
         kw["arg"] = arg
     p = clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
-    t = threading.Thread(target=_drainer_borne, args=(p.stderr, strace, MAX_STRACE, etat),
+    t = threading.Thread(target=_drainer_trace, args=(p.stderr, strace, hote, MAX_STRACE, etat, etat_hote),
                          daemon=True)
     t.start()
     # Sortie propre de la charge (stdout), d'ordinaire perdue : gardée pour être relue (#4574).
@@ -200,7 +237,7 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
         apercu = sortie.read_bytes()[:APERCU_SORTIE].decode("utf-8", "replace")
     except OSError:
         apercu = ""
-    return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat,
+    return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat, "trace_hote": etat_hote,
             "sortie": {**etat_sortie, "apercu": apercu}}
 
 
@@ -374,6 +411,13 @@ def _garder_traces(dossier: Path, traces: dict) -> list[str]:
     return noms
 
 
+def _lire_trace(p: Path) -> str:
+    try:
+        return p.read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
 def _executions(dossier: Path, traces: dict, elfs: dict) -> list[dict]:
     """Sections par charge exécutée (traces.sections) ; chaque ELF exécuté encore présent dans /tmp est gardé
     CHIFFRÉ comme une charge (charges/<sha256>.zip), jamais en clair."""
@@ -382,7 +426,7 @@ def _executions(dossier: Path, traces: dict, elfs: dict) -> list[dict]:
         strace = (dossier / "strace.txt").read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
     except OSError:
         strace = ""
-    secs = tr.sections(strace, traces, empreintes)
+    secs = tr.sections(strace, traces, empreintes, _lire_trace(dossier / "hote.txt"))
     for s in secs:
         sha = s.get("sha256")
         if s["genre"] == "charge" and sha and s["chemin"] in elfs:
@@ -461,14 +505,20 @@ def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: s
             if arg:
                 res["argument"] = arg
             r = _executer(clone, a, DUREE_RELANCE, dossier, compte, f, dossier / "relances" / f"{i}.txt",
-                          dossier / "relances" / f"{i}.sortie", arg=arg)
-            res.update({"code_sortie": r["code_sortie"], "echeance": r["echeance"], "strace": r["strace"]})
-            texte = (dossier / "relances" / f"{i}.txt").read_bytes()[:MAX_STRACE].decode("utf-8", "replace")
-            secs = tr.sections(texte, {}, {})
+                          dossier / "relances" / f"{i}.sortie", arg=arg, hote=dossier / "relances" / f"{i}.hote")
+            res.update({"code_sortie": r["code_sortie"], "echeance": r["echeance"], "strace": r["strace"],
+                        "trace_hote": r.get("trace_hote")})
+            texte = _lire_trace(dossier / "relances" / f"{i}.txt")
+            secs = tr.sections(texte, {}, {}, _lire_trace(dossier / "relances" / f"{i}.hote"))
             if secs:
                 s = secs[0]
                 s.update({"genre": "relance", "chemin": chemin, "sha256": sha})
                 res["section"] = s
+                # #4631 : la même copie vue de l'hôte (démons après setsid) et ses enfants natifs
+                for s2 in secs[1:]:
+                    if s2["genre"] == "emulateur":
+                        s2.update({"chemin": chemin, "sha256": sha})
+                res["sections_hote"] = [s2 for s2 in secs[1:] if s2.get("trace") == "hote"]
             z = dossier / "charges" / f"{sha}.zip"
             if not z.exists():
                 _ecrire_atomique_octets(z, zipae.ecrire([(sha, b)]))
@@ -538,7 +588,9 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                       if f["chemin"] not in avant]
             vus = {t["chemin"] for t in textes_tmp}
             textes_tmp += [t for t in t2 if t["chemin"] not in vus]
-            rapport["executions"] += [r["section"] for r in rapport["relances"] if r.get("section")]
+            for r in rapport["relances"]:
+                rapport["executions"] += ([r["section"]] if r.get("section") else []) + (r.pop("sections_hote", None)
+                                                                                         or [])
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False
@@ -581,6 +633,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                 _ecrire_atomique(dossier / "scenario.json", json.dumps(sc, ensure_ascii=False, indent=1) + "\n", 0o640)
         except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
             rapport["synthese_erreur"] = type(e).__name__
+        try:  # #4631 : extrait de chaque fichier déposé, contexte cron et persistance
+            _contextes(dossier, rapport, elfs)
+        except Exception as e:  # noqa: BLE001 — jamais bloquant
+            rapport["extraits_erreur"] = type(e).__name__
         try:  # couche analyste (#4574) : exploits reconnus, techniques ATT&CK prouvées, impact, chronologie
             rapport["analyse"] = analyste.analyser(rapport, dossier)
         except Exception as e:  # noqa: BLE001 — l'analyse ne doit jamais empêcher le rapport
@@ -656,6 +712,22 @@ def apercus(dossier: Path, rapport: dict, elfs: dict) -> list[dict]:
         if len(out) >= APERCUS_MAX:
             break
     return out
+
+
+def _contextes(dossier: Path, rapport: dict, elfs: dict) -> None:
+    """rapport["extraits"], ["cron"], ["persistance_contexte"] (#4631) : textes.zip déchiffré en mémoire seulement."""
+    clairs = _textes_clairs(dossier)
+    textes = {str(t.get("chemin")): clairs[t["entree"]] for t in rapport.get("textes") or []
+              if isinstance(t, dict) and t.get("entree") in clairs}
+    contenus = dict(textes)
+    contenus.update(elfs)
+    par_sha = {hashlib.sha256(b).hexdigest(): b for b in contenus.values()}
+    fichiers = [f for f in (rapport.get("persistance") or []) + (rapport.get("fichiers") or []) if isinstance(f, dict)]
+    deposes = {str(f.get("chemin")) for f in fichiers}
+    rapport["extraits"] = ex.extraits(fichiers, contenus, par_sha)
+    rapport["cron"] = ex.cron(textes, deposes)
+    rapport["persistance_contexte"] = ex.persistance([p for p in rapport.get("persistance") or [] if isinstance(p, dict)],
+                                                     fichiers, rapport["cron"], textes)
 
 
 def anti_analyse(dossier: Path, rapport: dict) -> dict | None:

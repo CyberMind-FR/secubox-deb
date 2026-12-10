@@ -58,6 +58,7 @@ TECHNIQUES = {
     "T1036.005": ("Masquerading: Match Legitimate Name or Location", "Évasion",
                   "copie déposée sous un nom ou un chemin du système"),
     "T1053.003": ("Scheduled Task/Job: Cron", "Persistance", "tâche cron"),
+    "T1543.002": ("Create or Modify System Process: Systemd Service", "Persistance", "unité systemd"),
     "T1037.004": ("Boot or Logon Initialization Scripts: RC Scripts", "Persistance", "script de démarrage"),
 }
 RE_TECHNIQUE = re.compile(r"T\d{4}(?:\.\d{3})?")
@@ -150,8 +151,8 @@ def _entier(v) -> int:
 _TELECHARGE = re.compile(r"\b(wget|tftp|ftpget|curl)\b")
 _STRACE_EXEC = re.compile(r'execve\("([^"]*)"')
 _STRACE_CHMOD = re.compile(r'\b(chmod|fchmodat|fchmod)\(')
-_STRACE_UNLINK = re.compile(r'\bunlink(?:at)?\((?:[^,]*,)?"([^"]+)"')
-_STRACE_CREE = re.compile(r'\bopen(?:at)?\((?:[^,]*,)?"([^"]+)",[^)]*O_CREAT')
+_STRACE_UNLINK = re.compile(r'\bunlink(?:at)?\((?:[^,]*,\s*)?"([^"]+)"')
+_STRACE_CREE = re.compile(r'\bopen(?:at)?\((?:[^,]*,\s*)?"([^"]+)",[^)]*O_CREAT')
 _STRACE_BIND = re.compile(r'\bbind\(.*?htons\((\d+)\)')
 _CACHE = re.compile(r"/(?:tmp|var|dev/shm|var/tmp|var/run)/(?:[^/\"]+/)*\.[^/\"./][^/\"]*$")
 _PERSISTANCE_CRON = re.compile(r"/(?:etc/crontab|etc/cron\.[a-z]+/|var/spool/cron)")
@@ -268,6 +269,16 @@ def analyser(r: dict, dossier: Path | None = None, kb: dict | None = None, kev: 
     preuves: dict[str, list[str]] = {}
     comportements: list[dict] = []
 
+    # #4631 : lignes cron déposées (contenu relevé) et contexte des fichiers persistants
+    for c in r.get("cron") or []:
+        if isinstance(c, dict):
+            _ajouter(preuves, "T1053.003", f"ligne cron dans {c.get('fichier')} : {c.get('ligne')} — {c.get('frequence')}"
+                     + ("" if c.get("installee") else " (déposée hors des répertoires cron : crontab à charger)"))
+    for p in r.get("persistance_contexte") or []:
+        if isinstance(p, dict) and p.get("technique") in TECHNIQUES:
+            _ajouter(preuves, p["technique"], f"{p.get('chemin')} : {p.get('nature')}"
+                     + (f" ; copies : {', '.join(p.get('copies') or [])}" if p.get("copies") else ""))
+
     # Exploits reconnus et signatures inconnues
     trouves: dict[str, dict] = {}
     inconnues: list[dict] = []
@@ -354,6 +365,9 @@ def analyser(r: dict, dossier: Path | None = None, kb: dict | None = None, kev: 
         _preuves_strace(_lire_texte(Path(dossier) / "strace.txt", STRACE_LU), preuves, comportements)
         for rel in sorted((Path(dossier) / "relances").glob("*.txt"))[:RELANCES_LUES]:  # 0.9.2 : copies déposées
             _preuves_strace(_lire_texte(rel, STRACE_LU), preuves, comportements)
+        # #4631 : traces hôte (charges natives, démons) ; comportements déjà comptés par la trace qemu
+        for h in [Path(dossier) / "hote.txt"] + sorted((Path(dossier) / "relances").glob("*.hote"))[:RELANCES_LUES]:
+            _preuves_strace(_lire_texte(h, STRACE_LU), preuves, [])
     for f in r.get("fichiers") or []:
         ch = str(f.get("chemin") or "") if isinstance(f, dict) else ""
         if _CACHE.search(ch) and not ch.startswith(_REJEU):
