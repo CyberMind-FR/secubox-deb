@@ -8,7 +8,9 @@
   GET  /health               {"status": "ok"}
   GET  /modeles              modèles de victimes (nom, emoji, type, arch, services) (require_lecture)
   GET  /passages             résumés des passages, sans adresse (require_lecture)
-  GET  /passages/{id}        rapport figé du passage, toute chaîne masquée (« <ip> ») (require_lecture)
+  GET  /passages/{id}        liste blanche du rapport figé : en-tête, niveaux, compteurs, scénario, persistance ;
+                             IP, URL et domaines masqués (require_lecture, lisible sans jeton depuis le LAN)
+  GET  /passages/{id}/complet  rapport figé entier, IP masquées, domaines/URL du C2 en clair (require_jwt)
   GET  /passages/{id}.zip    textes.zip du passage, AES « infected » (require_jwt)
   POST /passer               {modele, session} (require_jwt, en-tête X-SBX-Geste: 1) : l'API ne lance rien elle-même,
                              elle dépose /run/secubox-devicelab/demande-file ; le passage (et son audit) est l'affaire
@@ -23,6 +25,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 for _p in ("/usr/lib/secubox/sas-banc", "/usr/lib/secubox/devicelab"):  # R2
@@ -47,7 +50,6 @@ SESSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 RAPPORT_MAX = 8 << 20
 ZIP_MAX = 96 << 20
 LISTE_MAX = 500
-PROFONDEUR_MAX = 12
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:
@@ -69,19 +71,65 @@ def _rapport(ident: str) -> dict | None:
     return r if isinstance(r, dict) else None
 
 
-def _masquer_tout(x, prof: int = 0):
-    """Toute chaîne (valeurs ET clés) passe par masquer, même si le rapport figé l'a déjà fait (défense en profondeur)."""
-    if prof > PROFONDEUR_MAX:
+# URL et noms de domaine (C2 possibles) : jamais servis en lecture, même anonyme depuis le LAN (masquer() ne
+# traite que les adresses IP). Liste de TLD bornée : un nom de fichier (« libc.so », « bot.arm7 ») reste lisible.
+_URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.-]{1,15}://[^\s'\"<>]+")
+_DOMAINE = re.compile(r"(?<![A-Za-z0-9-])(?:[A-Za-z0-9-]{1,63}\.)+(?:com|net|org|info|biz|io|co|cc|me|tv|ru|su|cn|"
+                      r"xyz|top|tk|pw|club|online|site|onion|in|de|fr|uk|eu|nl|us|br|ir|kr|jp|vn|ws|link|live|"
+                      r"shop|cloud|ddns|duckdns|no-ip)(?![A-Za-z0-9-])", re.IGNORECASE)
+
+
+def _masque(v, n: int = 512):
+    """Chaîne servie en lecture : IP → « <ip> » (sas_banc.analyste.masquer), URL → « <url> », domaine → « <domaine> »."""
+    if v is None or isinstance(v, (bool, int, float)):
+        return v
+    return masquer(_DOMAINE.sub("<domaine>", _URL.sub("<url>", str(v))))[:n]
+
+
+def _masquer_ip(x, prof: int = 0):
+    """Lecture admin : toute chaîne (clés et valeurs) passe par masquer ; URL et domaines restent en clair."""
+    if prof > 12:
         return None
     if isinstance(x, str):
         return masquer(x)
     if isinstance(x, list):
-        return [_masquer_tout(v, prof + 1) for v in x[:2000]]
+        return [_masquer_ip(v, prof + 1) for v in x[:2000]]
     if isinstance(x, dict):
-        return {masquer(str(k)): _masquer_tout(v, prof + 1) for k, v in x.items()}
+        return {masquer(str(k)): _masquer_ip(v, prof + 1) for k, v in x.items()}
     return x
 
 
+def _choisir(d, cles: tuple) -> dict:
+    """Liste blanche : seules les clés nommées, scalaires masqués ; le reste n'est jamais servi."""
+    d = d if isinstance(d, dict) else {}
+    return {k: _masque(d.get(k)) for k in cles}
+
+
+def _scalaire(v):
+    return v if v is None or isinstance(v, (bool, int, float)) else None
+
+
+def _compteurs(c) -> dict | None:
+    if not isinstance(c, dict):
+        return None
+    return {n: _scalaire(c.get(n)) for n in ("L4", "L3", "L2", "L1", "L0")}
+
+
+def _scenario(s) -> dict | None:
+    if not isinstance(s, dict):
+        return None
+    etapes = []
+    for e in (s.get("etapes") or [])[:200]:
+        if isinstance(e, dict):
+            x = {k: _scalaire(e.get(k)) for k in ("n", "t_session", "jouee", "debut", "fin")}
+            x["commande"] = _masque(e.get("commande"))
+            x["sortie"] = _masque(e.get("sortie"), 4096)
+            etapes.append(x)
+    return {"etapes": etapes, "interrompu_a": _scalaire(s.get("interrompu_a")), "erreur": _masque(s.get("erreur"), 64)}
+
+
+ENTETE = ("modele", "version", "arch", "debut", "fin", "duree", "erreur", "clone_detruit", "octets_sortis",
+          "persistance_statut")
 @app.get("/health")
 async def health():
     return {"status": "ok"}
@@ -101,12 +149,10 @@ def _resume(ident: str) -> dict | None:
     r = _rapport(ident)
     if r is None:
         return None
-    out = {k: r.get(k) for k in ("id", "modele", "version", "arch", "debut", "fin", "erreur", "clone_detruit",
-                                 "compteurs", "octets_sortis")}
-    out["id"] = ident
-    out["persistance"] = len(r.get("persistance") or []) if isinstance(r.get("persistance"), list) else 0
+    out = {"id": ident, **_choisir(r, ENTETE), "compteurs": _compteurs(r.get("compteurs"))}
+    out["persistance"] = len(r["persistance"]) if isinstance(r.get("persistance"), list) else 0
     out["zip"] = (PASSAGES / ident / "textes.zip").is_file()
-    return _masquer_tout(out)
+    return out
 
 
 @app.get("/passages", dependencies=[Depends(require_lecture)])
@@ -137,9 +183,30 @@ def passage(ident: str):
     r = _rapport(ident)
     if r is None:
         raise HTTPException(404, "passage inconnu")
+    return {
+        "id": ident, **_choisir(r, ENTETE),
+        "niveaux": [_choisir(e, ("niveau", "emoji", "technique", "phase", "preuve"))
+                    for e in (r.get("niveaux") or [])[:200] if isinstance(e, dict)],
+        "compteurs": _compteurs(r.get("compteurs")),
+        "scenario": _scenario(r.get("scenario")),
+        "persistance": [_choisir(f, ("chemin", "taille", "sha256", "type", "survit", "persistance_prouvee"))
+                        for f in (r.get("persistance") or [])[:64] if isinstance(f, dict)],
+        "zip": (PASSAGES / ident / "textes.zip").is_file(),
+    }
+
+
+@app.get("/passages/{ident}/complet", dependencies=[Depends(require_jwt)])
+def passage_complet(ident: str):
+    """Rapport figé entier pour l'administrateur : adresses IP masquées, domaines et URL du C2 en clair (traces)."""
+    if not ID.fullmatch(ident):
+        raise HTTPException(400, "identifiant invalide")
+    r = _rapport(ident)
+    if r is None:
+        raise HTTPException(404, "passage inconnu")
+    r = _masquer_ip(r)
     r["id"] = ident
     r["zip"] = (PASSAGES / ident / "textes.zip").is_file()
-    return _masquer_tout(r)
+    return r
 
 
 class Demande(BaseModel):
@@ -162,12 +229,24 @@ def passer(corps: Demande, request: Request, utilisateur=Depends(require_jwt)):
         raise HTTPException(404, "modèle inconnu")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
-    tmp = RUN / f".demande-file.{os.getpid()}"
+    cible = RUN / "demande-file"
+    if os.path.lexists(cible):
+        raise HTTPException(409, "une demande est déjà en attente")
+    tmp = None
     try:
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+        fd, tmp = tempfile.mkstemp(prefix=".demande-file.", dir=RUN)  # 0600, O_EXCL : nom imprévisible
         with os.fdopen(fd, "w") as f:
             json.dump({"acteur": acteur, "modele": corps.modele, "session": corps.session}, f)
-        os.replace(tmp, RUN / "demande-file")
+        os.chmod(tmp, 0o640)
+        os.link(tmp, cible)  # échoue si une demande est apparue entre-temps : jamais d'écrasement
+    except FileExistsError:
+        raise HTTPException(409, "une demande est déjà en attente") from None
     except OSError:
         raise HTTPException(503, "devicelab indisponible") from None
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
     return {"etat": "demande"}

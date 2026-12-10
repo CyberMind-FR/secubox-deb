@@ -18,7 +18,7 @@ WorkingDirectory=/usr/lib/secubox/devicelab
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
 ExecStartPre=+/bin/rm -f /run/secubox/devicelab.sock
-ExecStartPre=+/usr/bin/install -d -o secubox-devicelab -g secubox-devicelab -m 0755 /run/secubox-devicelab
+ExecStartPre=+/usr/bin/install -d -o secubox-devicelab -g secubox-devicelab -m 0750 /run/secubox-devicelab
 ExecStart=/usr/bin/python3 -m uvicorn api.main:app --uds /run/secubox/devicelab.sock --workers 1 --log-level warning
 # uvicorn force la socket en 0o666 après le bind : le chmod 660 est INDISPENSABLE (#2026).
 ExecStartPost=/bin/sh -c 'for i in $(seq 1 1200); do [ -S /run/secubox/devicelab.sock ] && break; sleep 0.1; done; chmod 660 /run/secubox/devicelab.sock'
