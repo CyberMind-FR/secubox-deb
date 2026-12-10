@@ -59,6 +59,43 @@ def lire_compte(chemin: Path | None = None) -> str:
         return "invite"
     c = e.get("compte") if isinstance(e, dict) else None
     return c if c in COMPTES else "invite"
+# Simulateur de C2 du puits (#4634) : réponse minimale aux flux de commande ; relais par Tor (niveau 2) coupé par défaut.
+REPONSES_C2 = ("rien", "echo", "ligne")
+RELAIS_DUREE_MAX = 600
+RELAIS_OCTETS_MAX = 1 << 20
+_DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
+_SOCKS = re.compile(r"(127\.0\.0\.1|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}):([0-9]{1,5})")
+
+
+def lire_c2(chemin: Path | None = None) -> dict:
+    """[c2] de sas-banc.toml → réglage écrit dans <run>/c2.json pour le puits. Absent ou invalide : réponse « rien »,
+    relais coupé. Relais actif seulement si [c2.relais_tor] actif = true ET destination ip:port ET socks valides ;
+    jamais de repli en clair (le puits ne sort que par le SOCKS de Tor)."""
+    out: dict = {"reponse": "rien"}
+    try:
+        d = tomllib.loads(Path(chemin or CONF).read_text(encoding="utf-8")).get("c2")
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return out
+    if not isinstance(d, dict):
+        return out
+    if d.get("reponse") in REPONSES_C2:
+        out["reponse"] = d["reponse"]
+    t = d.get("relais_tor")
+    if isinstance(t, dict) and t.get("actif") is True:
+        dest, socks = str(t.get("destination") or ""), str(t.get("socks") or "127.0.0.1:9050")
+        md, ms = _DEST.fullmatch(dest), _SOCKS.fullmatch(socks)
+        if md and ms and 0 < int(md.group(2)) < 65536 and 0 < int(ms.group(2)) < 65536:
+            def borne(cle, defaut, maxi):
+                v = t.get(cle, defaut)
+                return v if isinstance(v, int) and not isinstance(v, bool) and 0 < v <= maxi else defaut
+            out["relais"] = {"actif": True, "destination": dest, "socks": socks,
+                             "duree_max": borne("duree_max", 120, RELAIS_DUREE_MAX),
+                             "octets_max": borne("octets_max", 256 << 10, RELAIS_OCTETS_MAX)}
+        else:
+            out["relais_refus"] = "reglage_invalide"
+    return out
+
+
 CTL = "/usr/sbin/secubox-sas-bancctl"
 MOTIF_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 MOTIF_NOM = re.compile(r"banc-[0-9]{14}-[0-9a-f]{8}")

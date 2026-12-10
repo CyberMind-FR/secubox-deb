@@ -275,6 +275,9 @@ def analyse(ident: str):
         "executions": _executions(r.get("executions")),
         # #4631 : extrait de chaque fichier déposé, lignes cron, contexte de persistance (masqués en profondeur)
         "extraits": _masquer_tout([x for x in (r.get("extraits") or [])[:32] if isinstance(x, dict)]),
+        # #4634 : conversations du simulateur de C2 / du relais Tor (extraits déjà assainis, masqués à nouveau)
+        "c2_conversations": _masquer_tout([x for x in (r.get("c2_conversations") or [])[:16] if isinstance(x, dict)]),
+        "c2_reglage": r.get("c2_reglage") if isinstance(r.get("c2_reglage"), dict) else None,
         "cron": _masquer_tout([x for x in (r.get("cron") or [])[:16] if isinstance(x, dict)]),
         "persistance_contexte": _masquer_tout([x for x in (r.get("persistance_contexte") or [])[:16]
                                                if isinstance(x, dict)]),

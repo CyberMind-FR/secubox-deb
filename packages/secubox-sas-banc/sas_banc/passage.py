@@ -30,12 +30,13 @@ import time
 from pathlib import Path
 
 from .arch import detecter_arch
-from .clone import Chemins, Clone, ErreurBanc, ctl, lire_compte, orphelins, verifier_compte
+from .clone import Chemins, Clone, ErreurBanc, ctl, lire_c2, lire_compte, orphelins, verifier_compte
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
 from . import analyste
 from . import apercu as ap
+from . import conversations as cv
 from . import extraits as ex
 from . import rejeu as rj
 from . import traces as tr
@@ -557,6 +558,11 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                                 zipae.ecrire([(rapport["sha256"], octets)]))
         rapport["catalogue"] = _deposer_catalogue(catalogue, dossier)
         _ecrire_depart(dossier, rapport, info)
+        # #4634 : réglage du simulateur de C2 (et du relais Tor, coupé par défaut) lu par le puits pour ce passage.
+        reglage_c2 = lire_c2()
+        rapport["c2_reglage"] = {"reponse": reglage_c2["reponse"], "relais_tor": bool(reglage_c2.get("relais")),
+                                 "relais_refus": reglage_c2.get("relais_refus")}
+        _ecrire_atomique(c.run / "c2.json", json.dumps(reglage_c2) + "\n")
         _ecrire_atomique(c.passage_courant, ident + "\n")
         clone.creer()
         # Revue finale #4574 : la preuve est refaite JUSTE AVANT le démarrage (table nft rechargée, pont ou puits tombés
@@ -615,10 +621,11 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             ctl("capture-fin", ident)
         clone.arreter()
         rapport["clone_detruit"] = clone.detruire()
-        try:
-            c.passage_courant.unlink()
-        except FileNotFoundError:
-            pass
+        for f in (c.passage_courant, c.run / "c2.json"):
+            try:
+                f.unlink()
+            except FileNotFoundError:
+                pass
         rapport["fin"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         try:
             flux = _lire_flux(dossier)
@@ -633,6 +640,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                 _ecrire_atomique(dossier / "scenario.json", json.dumps(sc, ensure_ascii=False, indent=1) + "\n", 0o640)
         except Exception as e:  # noqa: BLE001 — la synthèse ne doit jamais empêcher le rapport
             rapport["synthese_erreur"] = type(e).__name__
+        try:  # #4634 : conversations du simulateur de C2 (et du relais Tor), extraits assainis
+            rapport["c2_conversations"] = cv.lire(dossier)
+        except Exception as e:  # noqa: BLE001 — jamais bloquant
+            rapport["c2_conversations_erreur"] = type(e).__name__
         try:  # #4631 : extrait de chaque fichier déposé, contexte cron et persistance
             _contextes(dossier, rapport, elfs)
         except Exception as e:  # noqa: BLE001 — jamais bloquant

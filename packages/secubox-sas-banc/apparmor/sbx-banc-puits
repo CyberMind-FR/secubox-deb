@@ -18,6 +18,7 @@ profile sbx-banc-puits /usr/sbin/sbx-banc-puits {
   /usr/sbin/sbx-banc-puits mr,
   /run/secubox-sas-banc/ r,
   /run/secubox-sas-banc/passage r,
+  /run/secubox-sas-banc/c2.json r,
   /run/secubox-sas-banc/puits-pret rw,
   /run/secubox-sas-banc/.puits-pret.tmp rw,
   /var/lib/secubox-sas-banc/ r,

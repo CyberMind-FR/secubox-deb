@@ -114,17 +114,26 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 			sortie = io.MultiWriter(tete, &borneEcriture{w: f, n: C2OctetsMax})
 		}
 		debut := time.Now()
-		n, _ := io.Copy(sortie, io.LimitReader(flux, acceptantMax))
+		// #4634 : simulateur de C2 (réponse minimale du réglage du passage), conversation enregistrée dans les deux sens.
+		reg := p.reglageC2()
+		conv := nouvelleConversation(port, "simulateur", reg.Reponse)
+		n := simuler(c, flux, sortie, conv, reg.Reponse)
 		p.noterC2(id, "tcp", dest, port, n, tete.b)
+		echange := ""
 		if f != nil {
 			f.Close()
 			if n == 0 {
 				os.Remove(filepath.Join(p.dossier(id), nom))
+			} else {
+				echange = conv.ecrire(p.dossier(id), nom)
+			}
+			if n == 0 {
 				nom = ""
 			}
 		}
-		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Verdict: "puits",
-			Raison: "c2_" + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom})
+		p.JournaliserLigne(id, Ligne{Proto: "tcp", Dest: dest, Port: port, Octets: n, Envoyes: conv.e.Envoyes,
+			Verdict: "puits", Raison: "c2_" + strconv.Itoa(int(time.Since(debut).Seconds())) + "s", Fichier: nom,
+			Echange: echange})
 	})
 }
 

@@ -245,6 +245,13 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   ou `hex:` + 8 octets ; `flux`, `octets`, `destinations`, `exemples`, `premier`, `dernier`), `c2_total`. Le puits
   compte et regroupe CHAQUE flux de l'acceptant au-delà des 200 fichiers (`passages/<id>/c2_groupes.json`, 200 groupes
   au plus puis `(autres)`).
+- Simulateur de C2 (0.13.0, #4634) : chaque flux de l'acceptant reçoit une réponse minimale réglée par `[c2] reponse`
+  de `/etc/secubox/sas-banc.toml` (`rien` par défaut, `echo`, `ligne`), recopiée par l'orchestrateur dans
+  `/run/secubox-sas-banc/c2.json` le temps du passage. La conversation (64 segments de 512 octets au plus, horodatés
+  en ms, sens `recu` = du robot / `envoye` = vers le robot, totaux) est écrite dans `c2/<n>-<ip>_<port>.echange.json`
+  (format `secubox-sas-banc/c2-echange/1`, script rejouable) ; ligne de flux : `envoyes`, `echange`. Rapport :
+  `c2_reglage`, `c2_conversations` (16 au plus, 8 lignes assainies et masquées chacune), page PDF « Conversations avec
+  le C2 », API `/passages/{id}/analyse`. Aucun contact réel.
 - Rejeu d'une session : `uname` (fonction shell en tête du script) annonce la machine du décor de la session (table
   figée, mêmes valeurs que les décors du sas telnet), pas celle de l'hôte.
 - `sortie.txt` : sortie standard de la charge (1 Mio au plus), aperçu de 4 Kio dans `rapport.sortie`.
