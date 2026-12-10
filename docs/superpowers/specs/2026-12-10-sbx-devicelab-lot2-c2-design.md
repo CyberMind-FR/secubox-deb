@@ -20,7 +20,7 @@ Recadrage du propriétaire (10/12) : le but des cartographes d'appareils est de 
 dérouler** et de juger si la vulnérabilité devient une **infection pertinente et persistante** sur nos vrais
 appareils. Seul un dialogue C2 **complet** le montre. Le lot 2 a donc trois modes, en couches :
 
-1. **Capture vivante** (premier passage d'un modèle, geste du propriétaire) : la victime parle au **vrai C2 par
+1. **Capture vivante** (premier passage d'un modèle, geste d'un administrateur) : la victime parle au **vrai C2 par
    Tor** ; le dialogue de commande complet est enregistré ; le trafic d'attaque reste enfermé au puits ; persistance
    et pertinence de l'infection sont jugées ici. C'est ce mode qui débloque `ordre_attaque` et `octets_sortis`.
 2. **Rejeu simulé** (défaut ensuite) : le simulateur du banc rejoue le dialogue capturé, entièrement hors ligne dans
@@ -57,7 +57,7 @@ Lu le 2026-12-10 sur `origin/master` (`packages/secubox-sas-banc`) et sur la bra
 
 ## Objectifs
 
-1. **Capture vivante** : sur action explicite du propriétaire, **pour un passage**, auditée, seul le canal de commande
+1. **Capture vivante** : sur action explicite d'un administrateur authentifié, **pour un passage**, auditée, seul le canal de commande
    sort, par Tor ; tout autre trafic de la victime reste enfermé. Dialogue complet enregistré, effet de chaque ordre
    observé (balayage, propagation, attaque, téléchargement), persistance jugée à travers un redémarrage de la victime.
 2. **Scénario rejouable** : le dialogue capturé devient un scénario figé pour le simulateur.
@@ -82,7 +82,7 @@ Lu le 2026-12-10 sur `origin/master` (`packages/secubox-sas-banc`) et sur la bra
 
 - Un seul octet de la victime hors de `br-devlab` autrement que par le canal C2 relayé, plafonné, par Tor.
 - L'adresse de la maison vers un C2, même une fois, même en repli.
-- Un relais actif sans action du propriétaire **pour ce passage** (un réglage « toujours actif » est un échec).
+- Un relais actif sans geste d'un administrateur **pour ce passage** (un réglage « toujours actif » est un échec).
 - Une adresse d'attaquant dans un contenu public ou une lecture anonyme.
 - Un `ordre_attaque` ou un L0 affirmé sans trace (corrélation devinée, compteur non lu).
 - Un ordre forgé par nous et envoyé au vrai C2 ou à un bot hors du pont (le relais ne transporte que ce que la
@@ -151,10 +151,10 @@ prouvé, et elle met la séparation canal / attaque dans nftables, là où elle 
 Le format `secubox-sas-banc/c2-echange/1` est réutilisé tel quel ; le mode `script` ajoute au réglage
 `{"reponse":"script","script":"<chemin relatif sous l'état>"}`, lu borné, sans suivre de lien.
 
-### Flux — mode 1, capture vivante (premier passage, geste du propriétaire)
+### Flux — mode 1, capture vivante (premier passage, geste d'un administrateur)
 
-1. Le propriétaire clique « Capture vivante de ce modèle » : `POST /api/v1/devicelab/c2/capture {modele, session,
-   destination, confirmation}` (`require_jwt`, `X-SBX-Geste: 1`, administrateur réel, bouton « Relais C2 »). La destination doit être publique
+1. Un administrateur authentifié clique « Capture vivante de ce modèle » : `POST /api/v1/devicelab/c2/capture {modele, session,
+   destination, confirmation}` (`require_jwt`, `X-SBX-Geste: 1`, tout administrateur, bouton « Relais C2 »). La destination doit être publique
    (`valider_destination` du banc) et figurer parmi les C2 contactés par ce robot (rapport du banc ou passage lot 1).
 2. Le ctl écrit une **autorisation à usage unique** liée à l'identifiant du passage, expirant en 15 min si le passage
    ne démarre pas ; audit `devicelab_c2_capture_armee`. Aucun réglage persistant « actif ».
@@ -301,11 +301,13 @@ entrée).
 
 L'ordre traverse le canal ; la victime l'exécute dans le LXC ; ses paquets d'attaque n'ont aucune route : nft les
 redirige vers 19999, le puits les absorbe et les compte, **rien ne sort**. Le rapport écrit `ordre_attaque` (L4) et,
-compteurs lus à zéro hors canal, L0.
+compteurs lus à zéro hors canal, L0. **Seul le canal de commande sort (par Tor) ; aucun ordre d'attaque n'atteint
+jamais une cible externe réelle.**
 
-En observation (défaut du lot), le relais **n'est pas coupé** à l'ordre : on veut voir la suite du dialogue. Une
-coupure automatique à la détection d'un ordre est prévue en réglage `couper_sur_ordre` (faux par défaut), à passer
-en actif après validation sur gk6. Dans tous les cas, les bornes durée/octets coupent.
+Décision du propriétaire (10/12) : à un ordre d'attaque, **on continue d'observer** — le dialogue va à son terme pour
+un scénario complet et pour juger la persistance ; le relais n'est pas coupé par l'ordre. L'attaque reste au puits
+quoi qu'il arrive. Les bornes durée/octets/quota et l'échéance dure du lot 1 coupent toujours. Le réglage
+`couper_sur_ordre` reste présent (faux par défaut) pour un usage futur, mais n'est pas activé.
 
 ### Mesures
 
@@ -355,7 +357,7 @@ destinations masquées (`masquer_destination`), signatures nettoyées (`signatur
 | Relais laissé actif | autorisation à usage unique, expirante, consommée, désarmée dans le `finally` |
 | Abus de l'API | `require_jwt`, destination publique parmi les C2 de la victime, audit de chaque refus |
 | Compromission du puits par des octets hostiles | Go sans interprétation des données, AppArmor enforce, utilisateur dédié, `NoNewPrivileges`, bornes de lecture |
-| Effet sur des tiers : notre victime compte dans le botnet | durée ≤ 600 s, aucune attaque sortante ; question au propriétaire ci-dessous |
+| Effet sur des tiers : notre victime compte dans le botnet | durée ≤ 600 s, aucune attaque sortante ; fait assumé (décision du 10/12) |
 
 ## Tests
 
@@ -381,7 +383,7 @@ paquets installés par apt, versions notées.
 
 1. Évasion, sans robot : depuis une victime témoin, `ping`, TCP/UDP vers une adresse publique, IPv6, autre port vers
    une adresse « C2 » de test → tout au puits ou jeté, compteurs cohérents, `isolement.json` avant/après réussis.
-2. Capture vivante **sur geste du propriétaire**, un modèle, une session réelle du sas : audit d'armement et de
+2. Capture vivante **sur geste d'un administrateur**, un modèle, une session réelle du sas : audit d'armement et de
    consommation, dialogue complet enregistré, `ordre_attaque` (preuves citées), `octets_sortis = 0` lu,
    `octets_tor_c2` ≤ quota, aucune connexion de l'hôte vers l'adresse C2 (`conntrack -L` filtré, relevé côté WAN),
    persistance jugée après redémarrage, scénario produit, désarmement.
@@ -412,16 +414,17 @@ Rapporter chaque état prouvé séparément ; sans l'étape 2 : `VALIDATION CAPT
 - La forme de la sonde d'isolement (espace de noms jetable ou victime témoin).
 - Le nom exact des verbes du ctl et des événements d'audit, préfixés `devicelab_c2_`.
 
-## Questions au propriétaire (irréversibles seulement)
+## Décisions du propriétaire (arbitrées le 10/12)
 
-1. **Une capture vivante enregistre notre victime auprès du vrai botnet**, et cette victime **exécute** les ordres
-   (enfermés). Le fait ne se reprend pas. Confirmer qu'on l'accepte, et qui peut armer : le propriétaire seul, ou tout
-   administrateur réel.
-2. **À un ordre d'attaque reçu du vrai C2 : laisser le dialogue continuer (observation, proposé) ou couper aussitôt ?**
-   L'attaque reste au puits dans les deux cas ; la différence est ce que le C2 apprend de notre silence ou de notre
-   coupure, et la complétude du scénario.
-3. **Le catalogue de grammaire peut-il garder en clair les chaînes du C2** (adresses, domaines, clés, mots de passe
-   de bots), réservé aux administrateurs comme le rapport figé (arbitrage du 10/12) ? Proposé : oui en clair, 0640,
-   jamais dans une lecture anonyme ni un contenu public. Une fois exportées, ces chaînes ne se reprennent pas.
-4. **Conservation des scénarios** : ils contiennent en clair l'adresse du C2 et les ordres. Durée de garde (proposé :
-   tant que le modèle existe) ; la destruction est définitive.
+Les quatre points irréversibles ont été tranchés ; ils sont intégrés à la conception ci-dessus.
+
+1. **Armement de la capture vivante** : **tout administrateur authentifié** peut armer le relais C2 (`require_jwt` +
+   `X-SBX-Geste: 1`), pas le propriétaire seul. Inchangé par ailleurs : inactif par défaut, un passage à la fois,
+   chaque armement et chaque consommation audités. La capture enregistre bien notre victime auprès du vrai botnet et
+   la victime exécute les ordres (enfermés au puits) : fait assumé.
+2. **Ordre d'attaque reçu du vrai C2 pendant la capture** : **on continue d'observer**, le dialogue va à son terme
+   (scénario complet, jugement de persistance). Seul le canal de commande sort, par Tor ; aucun ordre d'attaque
+   n'atteint jamais une cible externe réelle — l'attaque reste au puits (voir « Si le vrai C2 ordonne une attaque »).
+3. **Catalogue de grammaire et scénarios en clair** : conservés en clair, réservés aux administrateurs, mode 0640,
+   conformément à l'arbitrage du 10/12 — jamais dans une lecture anonyme ni un contenu public. Confirmé.
+4. **Conservation des scénarios** : gardés tant que le modèle existe ; la destruction est définitive. Confirmé.
