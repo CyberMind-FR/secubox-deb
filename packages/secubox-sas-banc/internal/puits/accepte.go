@@ -166,6 +166,15 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 		ap, err = netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port))
 		relaie = err == nil && p.prendreRelaisTor(id, ap, reg.Relais)
 	}
+	// #4650 mode 3 : C2 émulé, seulement sur le canal d'un passage, jamais pendant un relais vers le vrai C2.
+	// Arrêtée avant l'écriture de l'échange : aucun segment ⬇️ ne lui échappe.
+	arreterEmule := func() {}
+	if canal && !relaie && id != HorsPassage {
+		fin := make(chan struct{})
+		fini := make(chan struct{})
+		go func() { defer close(fini); p.injecterEmule(c, conv, id, fin) }()
+		arreterEmule = func() { close(fin); <-fini }
+	}
 	if relaie {
 		var issue string
 		conv.e.Mode, conv.e.Reponse = "relais_tor", ""
@@ -182,6 +191,7 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	} else {
 		n = simuler(c, flux, sortie, conv, reg.Reponse)
 	}
+	arreterEmule()
 	p.noterC2(id, "tcp", dest, port, n, tete.b)
 	echange := ""
 	if txt != nil {

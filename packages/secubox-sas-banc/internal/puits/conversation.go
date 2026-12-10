@@ -97,7 +97,7 @@ type Segment struct {
 	Origine string `json:"origine,omitempty"`
 }
 
-// Origines d'un segment ⬇️. OrigineEmule est réservée à l'injection c2-emuler (aucun écrivain dans le puits à ce jour).
+// Origines d'un segment ⬇️. OrigineEmule : commande du C2 émulé (emule.go), seule écrivaine.
 const (
 	OrigineRelais = "relais"
 	OrigineScript = "script"

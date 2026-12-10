@@ -60,11 +60,13 @@ type Ligne struct {
 type Puits struct {
 	Adresse string // seule adresse d'écoute ; jamais non spécifiée
 	Ports   Ports
-	rangC2  rangC2                        // rang de la connexion C2 du passage (script.go), jamais copié
-	CanalC2 int                           // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
-	Log     func(format string, a ...any) // diagnostic (défaut : log.Printf)
-	Etat    string                        // /var/lib/secubox-sas-banc
-	Run     string                        // /run/secubox-sas-banc
+	rangC2  rangC2 // rang de la connexion C2 du passage (script.go), jamais copié
+	CanalC2 int    // port de l'écouteur de canal C2 (19998) ; 0 = désactivé (#4650)
+	// InjectionPas : période de relève de la requête du C2 émulé (emule.go) ; 0 = InjectionPasDefaut.
+	InjectionPas time.Duration
+	Log          func(format string, a ...any) // diagnostic (défaut : log.Printf)
+	Etat         string                        // /var/lib/secubox-sas-banc
+	Run          string                        // /run/secubox-sas-banc
 	// C2Autorise : répertoire des autorisations ROOT du relais C2 de DeviceLab (#4650, /run/secubox-devicelab-c2) ;
 	// posé, le relais exige c2-autorise-<passage courant>.json nommant la même destination. Vide (banc) : sans objet.
 	C2Autorise string
