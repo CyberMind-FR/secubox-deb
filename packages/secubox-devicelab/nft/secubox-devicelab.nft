@@ -10,14 +10,29 @@
 #   - redirection : jamais vers les ports de l'hôte mais vers des ports DÉDIÉS du puits, liés à 10.102.0.1 seulement :
 #     DNS 53 (udp+tcp) → 15353, 80 → 18080, 443 → 18443, 21/tcp → 12121, 69/udp → 16969, tout autre → 19999 ;
 #   - entree : depuis le pont, UNIQUEMENT ces 6 ports de 10.102.0.1 ; tout le reste est jeté et compté ;
-#   - la table ne touche aucune autre table (aucune purge globale des règles).
+#   - la table ne touche aucune autre table (aucune purge globale des règles) ;
+#   - lot 2 (#4650) : la seule paire `ip . port` du jeu c2_canal (une entrée au plus, VIDE livré, posée par le ctl root
+#     à l'armement) part au canal C2 du puits 10.102.0.1:19998, AVANT toute autre redirection ; tout autre port vers
+#     la même adresse part au puits ordinaire. La sortie de l'utilisateur secubox-devicelab vers le SOCKS Tor dédié
+#     127.0.0.1:9059 est comptée et bornée (quota = octets_max 1 Mio × 2 sens) ; toute autre sortie de cet
+#     utilisateur hors pont et boucle locale est jetée et comptée (déjà vrai par IPAddressDeny, re-dit pour compter).
 table inet secubox_devicelab { }
 delete table inet secubox_devicelab
 
 table inet secubox_devicelab {
+	# Mesures du passage (remises à zéro par prep et par le ctl à chaque passage).
+	counter devlab_forward_sortant { }
+	counter devlab_hors_pont { }
+	counter devlab_tor_c2 { }
+
+	set c2_canal {
+		type ipv4_addr . inet_service
+		size 1
+	}
+
 	chain forward {
 		type filter hook forward priority -200; policy drop;
-		iifname "br-devlab" counter drop
+		iifname "br-devlab" counter name "devlab_forward_sortant" drop
 		oifname "br-devlab" counter drop
 		accept
 	}
@@ -30,13 +45,17 @@ table inet secubox_devicelab {
 		# bas (pas d'évasion : la victime ne joint aucun service de l'hôte hors puits, et rien ne sort du pont).
 		iifname "br-devlab" ct state established,related accept
 		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 udp dport { 15353, 16969, 19999 } accept
-		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 tcp dport { 12121, 15353, 18080, 18443, 19999 } accept
+		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr 10.102.0.1 tcp dport { 12121, 15353, 18080, 18443, 19998, 19999 } accept
 		iifname "br-devlab" counter drop
 	}
 
 	chain sortie {
 		type filter hook output priority -200; policy accept;
 		oifname "br-devlab" ip daddr != 10.102.0.0/24 counter drop
+		# Canal C2 par Tor : compté, borné ; passé le quota, jeté (jamais de repli en clair).
+		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 counter name "devlab_tor_c2" quota over 2097152 bytes drop
+		meta skuid "secubox-devicelab" oifname { "lo", "br-devlab" } accept
+		meta skuid "secubox-devicelab" counter name "devlab_hors_pont" drop
 	}
 
 	# TFTP (#4574) : UDP ne rend pas sa destination d'origine après redirection ; l'adresse est copiée dans la marque
@@ -49,6 +68,8 @@ table inet secubox_devicelab {
 
 	chain redirection {
 		type nat hook prerouting priority -120; policy accept;
+		# Canal C2 EN TÊTE : un C2 sur 80/443/21/53 ne doit pas partir au puits ordinaire.
+		iifname "br-devlab" ip saddr 10.102.0.0/24 ip daddr . tcp dport @c2_canal dnat ip to 10.102.0.1:19998
 		iifname "br-devlab" ip saddr 10.102.0.0/24 udp dport 53 dnat ip to 10.102.0.1:15353
 		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 53 dnat ip to 10.102.0.1:15353
 		iifname "br-devlab" ip saddr 10.102.0.0/24 tcp dport 80 dnat ip to 10.102.0.1:18080

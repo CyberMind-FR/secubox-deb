@@ -26,6 +26,7 @@ override_dh_auto_install:
 	install -D -m 0755 sbin/secubox-devicelab-passer $(R)/usr/sbin/secubox-devicelab-passer
 	install -D -m 0755 sbin/secubox-devicelab-victime $(R)/usr/sbin/secubox-devicelab-victime
 	install -D -m 0644 nft/secubox-devicelab.nft $(R)/usr/share/secubox-devicelab/secubox-devicelab.nft
+	install -D -m 0644 tor/10-secubox-devicelab.conf $(R)/usr/share/secubox-devicelab/tor/10-secubox-devicelab.conf
 	install -D -m 0644 lxc/commun.conf $(R)/usr/share/secubox-devicelab/commun.conf
 	install -D -m 0644 lxc/modele.conf.in $(R)/usr/share/secubox-devicelab/modele.conf.in
 	install -D -m 0644 systemd/secubox-devicelab-api.service $(R)/lib/systemd/system/secubox-devicelab-api.service

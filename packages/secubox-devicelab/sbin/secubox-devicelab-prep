@@ -58,6 +58,12 @@ fi
 if [ -z "$RACINE" ]; then
   nft -c -f "$NFT"
   nft -f "$NFT"
+  # Lot 2 (#4650) : la table rechargée part d'un canal C2 vide et de compteurs nuls ; re-dit explicitement (aucun
+  # armement ne survit à un rechargement de nftables ; le ctl réarme par geste audité).
+  # shellcheck disable=SC2086
+  nft flush set $TABLE c2_canal
+  # shellcheck disable=SC2086
+  nft reset counters table $TABLE >/dev/null
   # 2. Pont sans IPv6 ; un pont préexistant ne porte aucun port (aucun clone en cours à ce stade).
   ip link show "$PONT" >/dev/null 2>&1 || ip link add "$PONT" type bridge
   if [ -n "$(ip -br link show master "$PONT" 2>/dev/null)" ]; then echo "$PONT porte déjà des ports : refus" >&2; exit 1; fi
@@ -76,6 +82,8 @@ else
     echo "pont=$PONT"
     echo "adresse=$ADRESSE"
     for s in $SYSCTLS; do echo "$s"; done
+    echo "jeu=c2_canal vide"
+    echo "compteurs=remis_a_zero"
   } > "$d/plan.tmp"
   mv -f "$d/plan.tmp" "$d/plan"
   chmod 0644 "$d/plan"

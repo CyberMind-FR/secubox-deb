@@ -123,3 +123,104 @@ def test_nft_entree_accepte_le_retour_de_la_connexion_attaquante():
     assert chain.index("ct state established,related accept") < chain.rindex("counter drop")
     # pas d'acceptation d'un état « new » généralisé depuis le pont vers l'hôte
     assert "ct state new accept" not in t
+
+
+# --- Lot 2 (#4650) : canal C2 séparé, compteurs nommés, quota de la sortie Tor 9059 ---------------------------------
+
+def _chaine(nom):
+    return NFT.read_text().split(f"chain {nom} {{", 1)[1].split("\n\t}", 1)[0]
+
+
+def _substitue(tmp_path):
+    """Le nom de l'utilisateur n'existe pas hors de la box : nft le résout au contrôle ; on le remplace par l'uid 0."""
+    f = tmp_path / "devicelab.nft"
+    f.write_text(NFT.read_text().replace('meta skuid "secubox-devicelab"', "meta skuid 0"))
+    return f
+
+
+def _nft_c(fichier):
+    """nft -c dans un espace de noms utilisateur+réseau vierge (aucun droit, aucun effet sur l'hôte)."""
+    if subprocess.run(["which", "nft"], capture_output=True).returncode != 0:
+        return None
+    r = subprocess.run(["unshare", "-rn", "nft", "-c", "-f", str(fichier)], capture_output=True, text=True)
+    if "Operation not permitted" in r.stderr and "unshare" in r.stderr:
+        return None
+    return r
+
+
+def test_nft_valide_et_jeu_c2_canal_vide_livre(tmp_path):
+    t = NFT.read_text()
+    bloc = re.search(r"set c2_canal \{(.*?)\}", t, re.S)
+    assert bloc, "jeu c2_canal absent"
+    assert "type ipv4_addr . inet_service" in bloc.group(1)
+    assert "size 1" in bloc.group(1)            # une entrée au plus
+    assert "elements" not in bloc.group(1)      # livré vide
+    r = _nft_c(_substitue(tmp_path))
+    if r is not None:
+        assert r.returncode == 0, r.stderr
+
+
+def test_regle_canal_avant_redirection_generique():
+    lignes = [l.strip() for l in _chaine("redirection").splitlines()]
+    canal = [i for i, l in enumerate(lignes) if "@c2_canal" in l]
+    assert len(canal) == 1
+    assert "dnat ip to 10.102.0.1:19998" in lignes[canal[0]]
+    assert 'iifname "br-devlab" ip saddr 10.102.0.0/24' in lignes[canal[0]]
+    assert "ip daddr . tcp dport @c2_canal" in lignes[canal[0]]
+    generique = lignes.index('iifname "br-devlab" ip saddr 10.102.0.0/24 meta l4proto tcp dnat ip to 10.102.0.1:19999')
+    assert canal[0] < generique
+    # et avant toute redirection par port (un C2 sur 80/443/21/53 ne part pas au puits ordinaire)
+    assert all("dnat" not in l for l in lignes[:canal[0]])
+    # 19998 accepté en entrée depuis le pont, en TCP seulement
+    entree = _chaine("entree")
+    assert "tcp dport { 12121, 15353, 18080, 18443, 19998, 19999 } accept" in entree
+    assert "19998" not in entree.split("udp dport", 1)[1].split("\n", 1)[0]
+
+
+def compteurs_du_fichier():
+    t = NFT.read_text()
+    declares = set(re.findall(r"^\s*counter (\w+) \{", t, re.M))
+    utilises = set(re.findall(r'counter name "(\w+)"', t))
+    assert utilises <= declares
+    return declares & utilises
+
+
+def test_compteurs_nommes_presents():
+    assert {"devlab_forward_sortant", "devlab_hors_pont", "devlab_tor_c2"} <= compteurs_du_fichier()
+    assert 'iifname "br-devlab" counter name "devlab_forward_sortant" drop' in _chaine("forward")
+
+
+def test_quota_sur_sortie_tor_9059():
+    sortie = [l.strip() for l in _chaine("sortie").splitlines() if l.strip() and not l.strip().startswith("#")]
+    tor = [i for i, l in enumerate(sortie) if "tcp dport 9059" in l]
+    assert len(tor) == 1
+    l = sortie[tor[0]]
+    assert l.startswith('meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059')
+    assert 'counter name "devlab_tor_c2"' in l
+    assert re.search(r"quota over 2097152 bytes drop$", l)  # octets_max (≤ 1 Mio par sens) × 2
+    # toute autre sortie de l'utilisateur hors pont et boucle locale : jetée et comptée, APRÈS la règle Tor
+    hors = [i for i, l in enumerate(sortie) if 'counter name "devlab_hors_pont" drop' in l]
+    assert len(hors) == 1 and hors[0] > tor[0]
+    assert sortie[hors[0]].startswith('meta skuid "secubox-devicelab"')
+
+
+def test_drop_in_tor_9059():
+    c = (PKG / "tor" / "10-secubox-devicelab.conf").read_text()
+    assert c.startswith("# SPDX-License-Identifier: LicenseRef-CMSD-1.0")
+    actif = [l for l in c.splitlines() if l.strip() and not l.startswith("#")]
+    assert actif == ["SocksPort 127.0.0.1:9059 IsolateDestAddr"]
+
+
+def test_prep_vide_le_canal_et_remet_les_compteurs():
+    t = PREP.read_text()
+    charge = t.index('nft -f "$NFT"')
+    assert t.index('nft -c -f "$NFT"') < charge
+    assert t.index("nft flush set $TABLE c2_canal") > charge
+    assert t.index("nft reset counters table $TABLE") > charge
+
+
+def test_prep_essai_plan_c2(tmp_path):
+    r = _essai(tmp_path)
+    assert r.returncode == 0, r.stderr
+    plan = (tmp_path / "run/secubox-devicelab-prep/plan").read_text()
+    assert "jeu=c2_canal vide" in plan and "compteurs=remis_a_zero" in plan
