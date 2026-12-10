@@ -17,8 +17,6 @@
 #     127.0.0.1:9059 est comptée et bornée (quota nommé 2 Mio sur les seuls octets SORTANTS vers 9059, remis à
 #     zéro par prep et à chaque armement ; l'entrant est borné par sens par octets_max du puits) ; TOUTE autre sortie de cet utilisateur, boucle locale comprise (Tor 9050/9058 du banc, DNS
 #     local, services de l'hôte), est jetée et comptée ; seul le pont reste ouvert (réponses aux clones, sondes).
-#   - #4655 : exception = relais des charges du puits, comme le banc (DNS local, IPv4 publique, ports 21/80/443/8080,
-#     ≥ 1024 et udp/69), compté dans devlab_relais_charges ; le C2 lui-même ne sort jamais que par Tor 9059.
 table inet secubox_devicelab { }
 delete table inet secubox_devicelab
 
@@ -27,7 +25,6 @@ table inet secubox_devicelab {
 	counter devlab_forward_sortant { }
 	counter devlab_hors_pont { }
 	counter devlab_tor_c2 { }
-	counter devlab_relais_charges { }
 	quota devlab_quota_tor { over 2097152 bytes }
 
 	set c2_canal {
@@ -61,13 +58,6 @@ table inet secubox_devicelab {
 		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 counter name "devlab_tor_c2" quota name "devlab_quota_tor" drop
 		meta skuid "secubox-devicelab" ip daddr 127.0.0.1 tcp dport 9059 accept
 		meta skuid "secubox-devicelab" oifname "br-devlab" accept
-		# Relais des charges (#4655), comme le banc : le puits (mêmes gardes : GET seul, 5 charges, 20 Mo, 1 Mo/s,
-		# adresses publiques revérifiées au connect, 10 résolutions) va chercher le binaire demandé par le chargeur.
-		# Résolution par le DNS local, puis IPv4 publique seulement, ports du relais du puits (PortAmontAdmis).
-		meta skuid "secubox-devicelab" ip daddr 127.0.0.0/8 meta l4proto { tcp, udp } th dport 53 accept
-		meta skuid "secubox-devicelab" ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } counter name "devlab_hors_pont" drop
-		meta skuid "secubox-devicelab" tcp dport { 21, 80, 443, 8080, 1024-65535 } counter name "devlab_relais_charges" accept
-		meta skuid "secubox-devicelab" udp dport 69 counter name "devlab_relais_charges" accept
 		meta skuid "secubox-devicelab" counter name "devlab_hors_pont" drop
 	}
 

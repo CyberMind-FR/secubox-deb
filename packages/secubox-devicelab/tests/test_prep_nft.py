@@ -4,7 +4,6 @@
 # See LICENCE-CMSD-1.0.md for terms.
 
 import os
-import ipaddress
 import re
 import subprocess
 from pathlib import Path
@@ -206,8 +205,8 @@ def test_quota_sur_sortie_tor_9059():
     assert "quota over" not in NFT.read_text()
     # toute autre sortie de l'utilisateur hors pont et boucle locale : jetée et comptée, APRÈS la règle Tor
     hors = [i for i, l in enumerate(sortie) if 'counter name "devlab_hors_pont" drop' in l]
-    assert len(hors) == 2 and min(hors) > tor[0]  # adresses non publiques (#4655), puis tout le reste
-    assert all(sortie[i].startswith('meta skuid "secubox-devicelab"') for i in hors)
+    assert len(hors) == 1 and hors[0] > tor[0]
+    assert sortie[hors[0]].startswith('meta skuid "secubox-devicelab"')
 
 
 def test_drop_in_tor_9059():
@@ -237,28 +236,13 @@ def _sortie_utilisateur():
             if l.strip().startswith('meta skuid "secubox-devicelab"')]
 
 
-def _ports(expr):
-    """Ensemble de ports nft (`53`, `{ 21, 80, 1024-65535 }`) → prédicat."""
-    morceaux = [x.strip() for x in expr.strip("{} ").split(",")]
-    def ok(port):
-        for x in morceaux:
-            a, _, b = x.partition("-")
-            if int(a) <= port <= int(b or a):
-                return True
-        return False
-    return ok
-
-
-def _verdict_utilisateur(daddr, dport, oif, proto="tcp"):
-    """Évalue (à la main, dans l'ordre) les règles skuid de la chaîne sortie pour un paquet de l'utilisateur."""
-    ip = ipaddress.IPv4Address(daddr)
+def _verdict_utilisateur(daddr, dport, oif):
+    """Évalue (à la main, dans l'ordre) les règles skuid de la chaîne sortie pour un paquet TCP de l'utilisateur."""
     for l in _sortie_utilisateur():
         m = l[len('meta skuid "secubox-devicelab" '):]
-        d = re.search(r"ip daddr (\{[^}]*\}|\S+)", m)
-        if d and not any(ip in ipaddress.IPv4Network(x.strip()) for x in d.group(1).strip("{} ").split(",")):
+        if "ip daddr 127.0.0.1" in m and daddr != "127.0.0.1":
             continue
-        p = re.search(r"(tcp|udp|th) dport (\{[^}]*\}|\S+)", m)
-        if p and (p.group(1) not in (proto, "th") or not _ports(p.group(2))(dport)):
+        if "tcp dport 9059" in m and dport != 9059:
             continue
         o = re.search(r'oifname "([\w-]+)"', m)
         if o and o.group(1) != oif:
@@ -271,28 +255,14 @@ def _verdict_utilisateur(daddr, dport, oif, proto="tcp"):
     return "accept", "politique"
 
 
-def test_boucle_locale_fermee_sauf_tor_9059_et_dns():
-    for port in (9058, 9050, 8085, 22):
+def test_boucle_locale_fermee_sauf_tor_9059():
+    for port in (9058, 9050, 53, 8085, 22):
         v, regle = _verdict_utilisateur("127.0.0.1", port, "lo")
         assert v == "drop" and "devlab_hors_pont" in regle, port
     assert _verdict_utilisateur("127.0.0.1", 9059, "lo")[0] == "accept"
-    assert _verdict_utilisateur("127.0.0.1", 53, "lo")[0] == "accept"  # résolution du relais des charges (#4655)
-    assert _verdict_utilisateur("127.0.0.1", 53, "lo", "udp")[0] == "accept"
     assert _verdict_utilisateur("10.102.0.5", 23, "br-devlab")[0] == "accept"
-
-
-def test_relais_des_charges_public_seulement_4655():
-    for port in (80, 443, 8080, 21, 52039):
-        v, regle = _verdict_utilisateur("119.187.230.195", port, "eth2")
-        assert v == "accept" and "devlab_relais_charges" in regle, port
-    assert "devlab_relais_charges" in _verdict_utilisateur("1.2.3.4", 69, "eth2", "udp")[1]
-    for port in (22, 25, 53, 445):  # bas ports hors relais : jetés et comptés
-        v, regle = _verdict_utilisateur("1.2.3.4", port, "eth2")
-        assert v == "drop" and "devlab_hors_pont" in regle, port
-    for ip in ("192.168.1.1", "10.10.0.8", "172.16.0.1", "100.64.0.1", "169.254.1.1", "224.0.0.1", "127.0.0.2"):
-        v, regle = _verdict_utilisateur(ip, 443, "eth2")
-        assert v == "drop" and "devlab_hors_pont" in regle, ip
-    assert re.search(r"^\s*counter devlab_relais_charges \{\s*\}", NFT.read_text(), re.M)
+    v, regle = _verdict_utilisateur("1.2.3.4", 443, "eth2")
+    assert v == "drop" and "devlab_hors_pont" in regle
 
 
 def test_prep_remet_le_quota_tor():

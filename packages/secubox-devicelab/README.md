@@ -116,14 +116,16 @@ en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), e
 (ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
 `br-devlab` que si DeviceLab tourne sur la même box que le sas.
 
-## Relais des charges (#4655)
+## Charges servies par le catalogue (#4655)
 
-Comme le banc sas, le puits DeviceLab relaie le téléchargement du binaire demandé par le chargeur (GET HTTP/HTTPS,
-RETR FTP, RRQ TFTP), avec les mêmes gardes du puits : 5 charges, 20 Mo, 1 Mo/s, 10 résolutions, adresses publiques
-revérifiées au connect. nft n'ouvre à l'utilisateur `secubox-devicelab` que le DNS local (53), les IPv4 publiques
-sur 21/80/443/8080, ≥ 1024 et udp/69 (compteur `devlab_relais_charges`) ; adresses non publiques et autres ports :
-`devlab_hors_pont`. Serveur de distribution tombé : le puits sert `passages/<id>/catalogue/<nom>` s'il existe.
-Risque résiduel accepté (comme le banc) : la requête sort par l'IP de la box et porte un chemin choisi par le malware.
+DeviceLab ne télécharge JAMAIS une charge sur Internet : un chargeur qui se propage (Mozi, gk6 10/12) envoyait par
+ce relais ses requêtes d'exploitation vers des tiers réels (retiré en 0.5.6 ; 4 tentatives, aucune connexion
+établie, aucune donnée envoyée). Avant le clone, le verbe root `catalogue-tirer ID HOTE PORT NOM` copie dans
+`passages/<id>/catalogue/` la charge que le banc sas a DÉJÀ relayée depuis ce même hôte, port et nom, de la même
+taille (audit `devicelab_catalogue` + sha256) ; le puits la sert à la place du serveur de distribution. Toute
+autre sortie de `secubox-devicelab` reste jetée (`devlab_hors_pont`). La session telnet est tenue pendant
+l'observation (60 s), et `execution_charge` dit si la charge s'est exécutée : `executee` (processus sous
+l'interpréteur qemu ou au nom de la charge, vus de l'hôte par `processus NOM`), `non_vue` ou `non_evaluee`.
 
 ## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
 
