@@ -269,6 +269,41 @@ except (OSError, ValueError, IndexError):
 print(json.dumps({"processus": res, "ecoute_tcp": sorted(ecoute)[:64]}))
 PY
     ;;
+  seconde-executer)
+    # Seconde charge (#4655) : tirée du clone lui-même (passages/ID/secondes/SHA), remise dans SON /tmp sous le nom
+    # annoncé puis lancée détachée, comme le ver l'aurait fait (wget …/Mozi.m ; ./Mozi.m). Lue par descripteur
+    # (jamais un lien), sha256 revérifié sur ces octets, 20 Mo au plus. Audité. Aucun réseau ouvert.
+    [ $# -eq 4 ] && nom_ok "$1" && id_ok "$2" && [ "$1" = "devlab-$2" ] && sha_ok "$3" && charge_ok "$4" || usage
+    clone_ok "$1"
+    [ -d "$PASSAGES/$2/secondes" ] && [ ! -L "$PASSAGES/$2/secondes" ] && [ ! -L "$PASSAGES/$2" ] || refus "$2" seconde_absente
+    journal devicelab_seconde "$2" "$3"
+    exec python3 -I - "$PASSAGES/$2/secondes/$3" "$3" "$CL" "$1" "$4" <<'PY'
+import hashlib, os, stat, subprocess, sys, tempfile
+src, sha, cl, nom, fichier = sys.argv[1:6]
+fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
+st = os.fstat(fd)
+if not stat.S_ISREG(st.st_mode) or st.st_size > 20 << 20:
+    sys.exit(1)
+b = os.read(fd, (20 << 20) + 1)
+while len(b) < st.st_size:
+    morceau = os.read(fd, st.st_size - len(b))
+    if not morceau:
+        break
+    b += morceau
+if hashlib.sha256(b).hexdigest() != sha:
+    sys.exit(1)
+with tempfile.TemporaryFile() as t:
+    t.write(b)
+    t.seek(0)
+    a = ["lxc-attach", "-P", cl, "-n", nom, "--clear-env", "--", "/bin/busybox", "sh", "-c"]
+    r = subprocess.run(a + ['cat > "/tmp/$1" && chmod 755 "/tmp/$1"', "sh", fichier], stdin=t, timeout=30)
+if r.returncode != 0:
+    sys.exit(1)
+r = subprocess.run(a + ['cd /tmp && ./"$1" </dev/null >/dev/null 2>&1 &', "sh", fichier],
+                   stdin=subprocess.DEVNULL, timeout=30)
+sys.exit(r.returncode)
+PY
+    ;;
   relever)
     [ $# -eq 1 ] && nom_ok "$1" || usage
     clone_ok "$1"

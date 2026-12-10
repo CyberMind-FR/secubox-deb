@@ -216,6 +216,9 @@ def test_seconde_charge_tiree_du_clone_seulement(tmp_path, monkeypatch):
 
     class C:
         adresse = "127.0.0.1"
+        nom = "devlab-x"
+    appels = []
+    monkeypatch.setattr(passage, "ctl", lambda *a, **k: appels.append(a) or __import__("subprocess").CompletedProcess(a, 0, "", ""))
     (tmp_path / "c2").mkdir()
     (tmp_path / "c2" / "1").write_bytes(b"wget http://192.168.1.1:8088/Mozi.m")  # gabarit : port faux
     rap = {"catalogue": [{"nom": "i", "sha256": hashlib.sha256(CHARGE).hexdigest()}]}
@@ -224,3 +227,32 @@ def test_seconde_charge_tiree_du_clone_seulement(tmp_path, monkeypatch):
     srv.shutdown()
     assert [(x["port"], x["statut"]) for x in rap["secondes_charges"]] == [(8088, "echec"), (port, "tiree")]
     assert rap["secondes_charges"][-1]["identique_a_la_charge"] is True
+    sha = hashlib.sha256(CHARGE).hexdigest()
+    assert appels == [("seconde-executer", "devlab-x", tmp_path.name, sha, "Mozi.m")]  # exécutée, même identique
+    assert rap["secondes_charges"][-1]["lancee"] is True and rap["execution_seconde"]["statut"] == "non_vue"
+
+
+def test_nom_lance_sous_qemu():
+    q = {"exe": "/usr/bin/qemu-mips", "cmdline": "/usr/libexec/qemu-binfmt/mips-binfmt-P ./Mozi.m ./Mozi.m"}
+    assert passage._nom_lance(q) == "Mozi.m"
+    assert passage._nom_lance({"exe": "/bin/busybox", "cmdline": "./i"}) == "i"
+
+
+def test_seconde_evaluee_a_part(monkeypatch):
+    import time
+    monkeypatch.setattr(passage, "RELEVE_PROCESSUS", 0.01)
+    procs = [{"pid": 7, "exe": "/usr/bin/qemu-mips", "cmdline": "/usr/libexec/qemu-binfmt/mips-binfmt-P ./i ./i"},
+             {"pid": 9, "exe": "/usr/bin/qemu-mips", "cmdline": "/usr/libexec/qemu-binfmt/mips-binfmt-P ./Mozi.m ./Mozi.m"}]
+    r = {"catalogue": [{"nom": "i"}], "execution_seconde": {"nom": "Mozi.m", "sha256": "0" * 64, "statut": "non_vue", "preuves": []}}
+    monkeypatch.setattr(passage, "ctl", _faux_ctl([json.dumps({"processus": procs, "ecoute_tcp": []})]))
+    passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
+    assert [p["pid"] for p in r["execution_charge"]["preuves"]] == [7]
+    assert r["execution_seconde"]["statut"] == "executee" and [p["pid"] for p in r["execution_seconde"]["preuves"]] == [9]
+
+
+def test_ctl_seconde_executer_refuse(tmp_path):
+    env = {"SECUBOX_DEVICELAB_ESSAI": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    sha = "0" * 64
+    for args in [("devlab-" + ID, "20261210201518-98f4f990", sha, "Mozi.m"),  # NOM et ID différents
+                 ("devlab-" + ID, ID, "xyz", "Mozi.m"), ("devlab-" + ID, ID, sha, "../x"), ("devlab-" + ID, ID, sha)]:
+        assert subprocess.run([str(CTL), "seconde-executer", *args], capture_output=True, env=env).returncode == 2, args

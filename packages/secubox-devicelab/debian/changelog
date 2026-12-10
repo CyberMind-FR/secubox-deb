@@ -1,3 +1,12 @@
+secubox-devicelab (0.5.9-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge exécutée et évaluée (#4655) : verbe root seconde-executer NOM ID SHA FICHIER (lecture par
+    descripteur, sha256 revérifié, remise dans /tmp du clone sous le nom annoncé, lancée détachée, auditée
+    devicelab_seconde) ; rapport execution_seconde (executee | non_vue), distincte de execution_charge.
+    Observation après le rejeu portée à 150 s (réserve de 120 s pour le redémarrage, vie du clone 300 s).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:08:43 +0100
+
 secubox-devicelab (0.5.8-1~trixie1) trixie; urgency=medium
 
   * Seconde charge : le port annoncé est un gabarit (Mozi annonce 192.168.1.1:8088, écoute sur un port

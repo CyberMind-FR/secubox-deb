@@ -51,7 +51,7 @@ ATTENTE_SERVICES = 60.0   # s, bornée aussi par la vie restante du clone
 SONDE_DELAI = 1.0         # s par tentative de connexion
 VEILLE_PAS = 0.2          # s entre deux contrôles de l'échéance
 MAX_STRACE = 16 << 20
-OBSERVATION_APRES_REJEU = 60.0  # s (#4655) : la charge servie s'exécute et contacte, avant le redémarrage
+OBSERVATION_APRES_REJEU = 150.0  # s (#4655) : la charge servie s'exécute et contacte, avant le redémarrage
 RESERVE_REDEMARRAGE = 120.0     # s de vie gardés pour le redémarrage et son observation
 OBSERVATION_REDEMARRAGE = 10.0  # s de trace hôte après le redémarrage (services relancés, persistance exécutée)
 # Capture vivante (#4650, mode 1) : SOCKS de Tor DÉDIÉ au relais C2 (seul port de boucle locale ouvert au puits par nft).
@@ -634,6 +634,16 @@ RELEVE_PROCESSUS = 5.0  # s entre deux relevés des processus du clone pendant l
 PREUVES_MAX = 5
 
 
+def _nom_lance(proc: dict) -> str:
+    """Nom du fichier lancé : sous l'interpréteur qemu (binfmt « P »), 2e mot de la ligne de commande."""
+    cmd = proc.get("cmdline") if isinstance(proc.get("cmdline"), str) else ""
+    exe = proc.get("exe") if isinstance(proc.get("exe"), str) else ""
+    mots = cmd.split(" ")
+    if os.path.basename(exe).startswith("qemu-") and len(mots) > 1:
+        return os.path.basename(mots[1])
+    return os.path.basename(mots[0]) if mots else ""
+
+
 def _charge_vue(proc: dict, noms: set[str]) -> bool:
     """Processus de la charge : interpréteur qemu (binfmt : binaire d'une autre architecture, même renommé ou
     effacé) ou nom de la charge exécuté (premier mot de la ligne de commande)."""
@@ -735,6 +745,11 @@ def _suivre_annonces(rapport: dict, clone, dossier: Path, ecoute: list[int] | No
         r["identique_a_la_charge"] = r["sha256"] in shas if r["sha256"] else None
         secs.append(r)
         if r["statut"] == "tiree":
+            # Exécutée comme le ver l'aurait fait (./Mozi.m dans /tmp du clone), même identique : évaluée à part.
+            x = ctl("seconde-executer", clone.nom, dossier.name, r["sha256"], nom, delai=60)
+            r["lancee"] = x.returncode == 0
+            if r["lancee"]:
+                rapport["execution_seconde"] = {"nom": nom, "sha256": r["sha256"], "statut": "non_vue", "preuves": []}
             return
 
 
@@ -758,10 +773,18 @@ def _evaluer_execution(rapport: dict, clone, veille, fin: float, dossier: Path |
         if isinstance(procs, list):
             ev["releves"] += 1
             for x in procs:
-                if isinstance(x, dict) and _charge_vue(x, noms) and len(ev["preuves"]) < PREUVES_MAX \
+                seconde = rapport.get("execution_seconde") or {}
+                if isinstance(x, dict) and _charge_vue(x, noms) and _nom_lance(x) != seconde.get("nom") \
+                        and len(ev["preuves"]) < PREUVES_MAX \
                         and x.get("pid") not in {p["pid"] for p in ev["preuves"]}:
                     ev["preuves"].append({k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")})
             ev["statut"] = "executee" if ev["preuves"] else "non_vue"
+            es = rapport.get("execution_seconde")
+            if isinstance(es, dict):
+                for x in procs:
+                    if isinstance(x, dict) and _nom_lance(x) == es["nom"] and len(es["preuves"]) < PREUVES_MAX and x.get("pid") not in {q["pid"] for q in es["preuves"]}:
+                        es["preuves"].append({k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")})
+                es["statut"] = "executee" if es["preuves"] else "non_vue"
         if dossier is not None and ev["statut"] == "executee":
             _suivre_annonces(rapport, clone, dossier, ecoute)
         reste = fin - time.monotonic()
