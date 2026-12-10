@@ -42,7 +42,8 @@ from . import rejeu as rj
 from . import traces as tr
 from . import zipae
 
-DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 120, 90
+# #4657 : 240 s au plus (240 + relances + seconde charge tiennent dans la vie du clone, RuntimeMaxSec=600).
+DUREE_MIN, DUREE_MAX, DUREE_DEFAUT = 60, 240, 90
 MAX_ECHANTILLON = 32 << 20
 MAX_STRACE = 16 << 20
 MAX_SORTIE = 1 << 20
@@ -210,9 +211,11 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
                           daemon=True)
     ts.start()
     echeance = False
+    fin_processus = None
     debut = time.monotonic()
     try:
         code = p.wait(timeout=duree * ECHELLE)
+        fin_processus = (time.monotonic() - debut) / max(ECHELLE, 1e-6)
         # Un bot se détache (fork puis sortie du parent) : ses démons vivent encore dans le clone. Les laisser agir
         # jusqu'à l'échéance au lieu de tout tuer à la sortie du premier processus (#4574, Mozi tué à 6 s sur 90).
         reste = duree * ECHELLE - (time.monotonic() - debut)
@@ -239,7 +242,8 @@ def _executer(clone: Clone, arch: str, duree: int, dossier: Path, compte: str = 
     except OSError:
         apercu = ""
     return {"echeance": echeance, "code_sortie": None if echeance else code, "strace": etat, "trace_hote": etat_hote,
-            "sortie": {**etat_sortie, "apercu": apercu}}
+            "sortie": {**etat_sortie, "apercu": apercu},
+            "fin_processus_s": None if fin_processus is None else round(fin_processus, 1)}
 
 
 def _tuer_invite(clone: Clone, compte: str = "invite") -> None:
@@ -529,6 +533,263 @@ def _relancer(clone: Clone, dossier: Path, elfs: dict, deja: set[str], compte: s
     return out
 
 
+# --- Seconde charge (#4657) -------------------------------------------------------------------------------------------
+# Un ver annonce son propre serveur dans ses exploits de propagation (Mozi : « wget http://%s:%d/Mozi.m », adresse
+# gabarit 192.168.1.1:8088, serveur réel sur un port TCP ALÉATOIRE du clone). La seconde charge est demandée DANS le
+# clone, à sa propre adresse (verbe `tirer`, jamais l'adresse annoncée), pendant que la charge vit ; puis, après la
+# fenêtre de la charge et les relances, déposée (/tmp/banc/s1) et exécutée comme elle, sous qemu -strace, et ÉVALUÉE.
+DUREE_SECONDE = 90
+VIE_CLONE = 600       # = RuntimeMaxSec de secubox-sas-banc@.service
+RESERVE_VIE = 45      # relevés, capture et arrêt après la seconde charge
+SECONDE_FENETRE_MIN = 15
+RELEVE_PROCESSUS = 5.0
+PREUVES_MAX = 5
+SECONDE_MAX = 20 << 20
+SECONDES_MAX = 3
+TIRAGES_MAX = 4 * SECONDES_MAX
+PORTS_ECOUTE_MAX = 4
+LECTURE_C2_MAX = 4 << 20
+DELAI_TIRAGE = 30
+FICHIER_SECONDE = "s1"
+_URL_ANNONCEE = re.compile(rb"https?://[A-Za-z0-9.-]{1,253}:([0-9]{1,5})/([A-Za-z0-9][A-Za-z0-9._-]{0,63})")
+# Options de qemu-user suivies d'une valeur (ligne de commande « qemu-ARCH-static -strace -E K=V … FICHIER ARG »).
+_QEMU_OPT_VALEUR = frozenset({"-E", "-U", "-L", "-s", "-cpu", "-B", "-R", "-d", "-D", "-p", "-g", "-0", "-seed",
+                              "-trace", "-plugin"})
+_APPEL_QEMU = re.compile(r"^\d+ [a-z_0-9]+\(", re.M)
+
+
+def _nom_lance(proc: dict) -> str:
+    """Nom du fichier lancé. Sous qemu (le ctl lance qemu-ARCH-static explicitement, binfmt pour les enfants
+    étrangers) : premier mot qui n'est ni une option ni sa valeur ; sinon premier mot de la ligne de commande."""
+    cmd = proc.get("cmdline") if isinstance(proc.get("cmdline"), str) else ""
+    exe = proc.get("exe") if isinstance(proc.get("exe"), str) else ""
+    mots = [m for m in cmd.split(" ") if m]
+    if os.path.basename(exe).startswith("qemu-"):
+        i = 1
+        while i < len(mots):
+            if mots[i] in _QEMU_OPT_VALEUR:
+                i += 2
+            elif mots[i].startswith("-"):
+                i += 1
+            else:
+                return os.path.basename(mots[i])
+        return ""
+    return os.path.basename(mots[0]) if mots else ""
+
+
+def _charge_vue(proc: dict) -> bool:
+    """Processus d'une charge : seul l'émulateur qemu en est (l'init du clone est busybox natif) ; une charge
+    étrangère lancée par binfmt tourne aussi sous qemu, même renommée ou effacée."""
+    exe = proc.get("exe") if isinstance(proc.get("exe"), str) else ""
+    return os.path.basename(exe).startswith("qemu-")
+
+
+def _preuve(x: dict) -> dict:
+    return {k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")}
+
+
+def _annonces(dossier: Path) -> list[tuple[int, str]]:
+    """(port, nom) annoncés dans ce que le puits a reçu de la victime (c2/*, flux.jsonl), lus sans suivre de lien,
+    4 Mo au plus ; %20 décodé ; SECONDES_MAX au plus, du plus vu au moins vu."""
+    compte: dict[tuple[int, str], int] = {}
+    lu = 0
+    try:
+        c2 = sorted(p for p in (dossier / "c2").iterdir() if p.name.endswith(".bin"))[:2000]
+    except OSError:
+        c2 = []
+    for f in c2 + [dossier / "flux.jsonl"]:
+        if lu >= LECTURE_C2_MAX:
+            break
+        b = _lire_borne(f, min(1 << 20, LECTURE_C2_MAX - lu))
+        if not b:
+            continue
+        lu += len(b)
+        for port, nom in _URL_ANNONCEE.findall(b.replace(b"%20", b" ")):
+            k = (int(port), nom.decode())
+            if 1 <= k[0] <= 65535 and ".." not in k[1]:
+                compte[k] = compte.get(k, 0) + 1
+    return [k for k, _ in sorted(compte.items(), key=lambda x: (-x[1], x[0]))][:SECONDES_MAX]
+
+
+def _tirer_seconde(clone: Clone, port: int, nom: str) -> tuple[dict, bytes | None]:
+    """GET http://<clone>:port/nom DANS le clone (verbe `tirer`) ; corps lu borné (20 Mo), 30 s au plus."""
+    res: dict = {"port": port, "nom": nom, "statut": "echec", "taille": None, "sha256": None}
+    try:
+        p = clone.tirer(port, nom, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except (ErreurBanc, OSError):
+        return res, None
+    minuteur = threading.Timer(DELAI_TIRAGE, _clore, args=(p, 5))
+    minuteur.start()
+    try:
+        corps = p.stdout.read(SECONDE_MAX + 1)
+        trop = len(corps) > SECONDE_MAX
+    except (OSError, ValueError):
+        corps, trop = b"", False
+    finally:
+        minuteur.cancel()
+    if trop:
+        _clore(p)
+        res["statut"] = "trop_grande"
+        return res, None
+    try:
+        rc = p.wait(timeout=DELAI_TIRAGE)
+    except subprocess.TimeoutExpired:
+        _clore(p)
+        rc = None
+    if rc != 0 or not corps:
+        res["statut"] = "refus_ou_vide"
+        return res, None
+    res.update(statut="tiree", taille=len(corps), sha256=hashlib.sha256(corps).hexdigest())
+    return res, corps
+
+
+def _suivre_annonces(rapport: dict, clone: Clone, dossier: Path, ecoute: list[int], secondes: dict) -> None:
+    """Le port annoncé est souvent un gabarit : chaque nom annoncé est aussi demandé sur les ports TCP que le clone a
+    ouverts (le modèle n'en ouvre aucun), toujours à l'adresse du clone. S'arrête à la première seconde charge tirée ;
+    octets gardés en mémoire (secondes[sha]) et CHIFFRÉS dans charges/<sha>.zip, jamais en clair sur disque."""
+    secs = rapport.setdefault("secondes_charges", [])
+    if any(x["statut"] == "tiree" for x in secs) or len(secs) >= TIRAGES_MAX:
+        return
+    annonces = _annonces(dossier)
+    if not annonces:
+        return
+    vus = {(x["port"], x["nom"]) for x in secs}
+    ports = [p for p in ecoute][:PORTS_ECOUTE_MAX]
+    for port, nom in annonces + [(p, n) for p in ports for _, n in annonces]:
+        if (port, nom) in vus or len(secs) >= TIRAGES_MAX:
+            continue
+        vus.add((port, nom))
+        r, b = _tirer_seconde(clone, port, nom)
+        r["annonce"] = (port, nom) in annonces
+        if b is not None:
+            r["identique_a_la_charge"] = r["sha256"] == rapport.get("sha256")
+            z = dossier / "charges" / f"{r['sha256']}.zip"
+            if not z.exists():
+                _ecrire_atomique_octets(z, zipae.ecrire([(r["sha256"], b)]))
+            secondes[r["sha256"]] = b
+        secs.append(r)
+        if b is not None:
+            return
+
+
+class _Observateur(threading.Thread):
+    """Relevés des processus du clone toutes les RELEVE_PROCESSUS s (×ECHELLE) jusqu'à arret ; `rappel(procs, ports)`
+    pour chaque relevé lisible. Jamais d'exception hors du fil."""
+
+    def __init__(self, clone: Clone, rappel):
+        super().__init__(daemon=True)
+        self.clone, self.rappel = clone, rappel
+        self.arret = threading.Event()
+        self.releves = 0
+        self.erreur: str | None = None
+
+    def run(self) -> None:
+        while not self.arret.is_set():
+            try:
+                procs, ports = self.clone.processus()
+                if procs is not None:
+                    self.releves += 1
+                    self.rappel(procs, ports)
+            except Exception as e:  # noqa: BLE001 — l'observation ne fait jamais échouer le passage
+                self.erreur = type(e).__name__
+            self.arret.wait(RELEVE_PROCESSUS * ECHELLE)
+
+    def finir(self) -> None:
+        self.arret.set()
+        self.join(30)
+
+
+def _observer_charge(rapport: dict, clone: Clone, dossier: Path, secondes: dict) -> _Observateur:
+    """Évaluation EXPLICITE de l'exécution de la charge pendant sa fenêtre : execution_charge = executee (preuves :
+    processus qemu du clone) | non_vue (relevés faits, aucun) | non_evaluee (aucun relevé lisible). Charge vue :
+    suivi des annonces de seconde charge (tirage pendant qu'elle vit, son serveur meurt avec elle)."""
+    ev: dict = {"statut": "non_evaluee", "releves": 0, "preuves": []}
+    rapport["execution_charge"] = ev
+
+    def rappel(procs: list[dict], ports: list[int]) -> None:
+        ev["releves"] += 1
+        pids = {p["pid"] for p in ev["preuves"]}
+        for x in procs:
+            if _charge_vue(x) and len(ev["preuves"]) < PREUVES_MAX and x.get("pid") not in pids:
+                ev["preuves"].append(_preuve(x))
+                pids.add(x.get("pid"))
+        ev["statut"] = "executee" if ev["preuves"] else "non_vue"
+        if ev["preuves"]:
+            ev["ports_ecoute"] = sorted(set(ev.get("ports_ecoute", [])) | set(ports))[:16]
+            _suivre_annonces(rapport, clone, dossier, ports, secondes)
+
+    o = _Observateur(clone, rappel)
+    o.start()
+    return o
+
+
+def _statut_seconde(es: dict) -> str:
+    """executee (processus vu) | non_executable (126/127, arch inconnue) | executee_sortie (sortie avant tout relevé,
+    appels système tracés : elle a tourné puis quitté, ex. instance unique) | non_vue."""
+    if es["preuves"]:
+        return "executee"
+    if es.get("raison") == "arch_inconnue" or es.get("code_sortie") in (126, 127):
+        return "non_executable"
+    if es.get("code_sortie") is not None and es.get("appels_traces"):
+        return "executee_sortie"
+    return "non_vue"
+
+
+def _executer_seconde(clone: Clone, dossier: Path, rapport: dict, secondes: dict, compte: str,
+                      debut_clone: float) -> None:
+    """Seconde charge tirée : déposée en /tmp/banc/s1 puis exécutée comme la charge (qemu -strace, même compte),
+    même identique à elle, pendant DUREE_SECONDE s (bornée par la vie restante du clone) ; évaluée par relevés."""
+    tiree = next((x for x in rapport.get("secondes_charges") or [] if x.get("statut") == "tiree"), None)
+    if tiree is None or tiree["sha256"] not in secondes:
+        return
+    b = secondes[tiree["sha256"]]
+    es: dict = {"nom": tiree["nom"], "port": tiree["port"], "sha256": tiree["sha256"], "taille": len(b),
+                "identique_a_la_charge": tiree.get("identique_a_la_charge"), "fichier": FICHIER_SECONDE,
+                "statut": "non_vue", "releves": 0, "preuves": [], "code_sortie": None, "echeance": None}
+    rapport["execution_seconde"] = es
+    a = arch_elf(b)
+    fenetre = min(DUREE_SECONDE, int(VIE_CLONE - RESERVE_VIE - (time.monotonic() - debut_clone) / max(ECHELLE, 1e-6)))
+    if a is None:  # jamais lancée : ni qemu pour elle, ni script
+        es["raison"] = "arch_inconnue"
+        es["statut"] = _statut_seconde(es)
+        return
+    if fenetre < SECONDE_FENETRE_MIN:
+        es["statut"], es["raison"] = "non_evaluee", "vie_du_clone"
+        return
+    es.update(arch=a, duree=fenetre)
+    d = dossier / "seconde"
+    d.mkdir(mode=0o750, exist_ok=True)
+
+    def rappel(procs: list[dict], _ports: list[int]) -> None:
+        es["releves"] += 1
+        pids = {p["pid"] for p in es["preuves"]}
+        for x in procs:
+            if _charge_vue(x) and _nom_lance(x) == FICHIER_SECONDE and len(es["preuves"]) < PREUVES_MAX \
+                    and x.get("pid") not in pids:
+                es["preuves"].append(_preuve(x))
+                pids.add(x.get("pid"))
+
+    try:
+        _copier(clone, b, FICHIER_SECONDE)
+        o = _Observateur(clone, rappel)
+        o.start()
+        try:
+            r = _executer(clone, a, fenetre, dossier, compte, FICHIER_SECONDE, d / "strace.txt", d / "sortie.txt",
+                          hote=d / "hote.txt")
+        finally:
+            o.finir()
+        es.update(code_sortie=r["code_sortie"], echeance=r["echeance"], strace=r["strace"],
+                  trace_hote=r.get("trace_hote"), fin_processus_s=r.get("fin_processus_s"))
+        es["appels_traces"] = len(_APPEL_QEMU.findall(_lire_trace(d / "strace.txt")))
+        secs = tr.sections(_lire_trace(d / "strace.txt"), {}, {}, _lire_trace(d / "hote.txt"))
+        if secs:
+            secs[0].update({"genre": "seconde", "chemin": f"/tmp/banc/{FICHIER_SECONDE}", "sha256": tiree["sha256"]})
+            es["section"] = secs[0]
+    except ErreurBanc as e:
+        es["erreur"] = e.raison
+    es["statut"] = _statut_seconde(es)
+
+
 def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalogue: Path | None = None,
                        info: dict | None = None, compte: str = "invite") -> Path:
     ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
@@ -540,7 +801,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
                      "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "persistance": [], "textes": [],
-                     "executions": [], "traces_enfants": [], "relances": []}
+                     "executions": [], "traces_enfants": [], "relances": [], "execution_charge": None,
+                     "secondes_charges": [], "execution_seconde": None}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
                             "logins": int(info.get("logins") or 0),
@@ -550,6 +812,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
     capture = False
     sorties: dict = {}
     elfs: dict = {}
+    secondes: dict = {}
     repere = (time.time(), _uptime())
     try:
         # 0.10.0 : l'échantillon (ou le script de la session) gardé CHIFFRÉ dans le passage, pour l'archive complète.
@@ -570,12 +833,18 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("banc_refus", ident, "preuve_isolement")
             raise ErreurBanc("preuve_isolement")
+        debut_clone = time.monotonic()  # vie du clone (RuntimeMaxSec) comptée dès son démarrage
         clone.demarrer()
         _copier(clone, octets)
         capture = ctl("capture-debut", ident, clone.veth()).returncode == 0
         rapport["pcap"] = capture
         repere = (time.time(), _uptime())
-        rapport.update(_executer(clone, arch, duree, dossier, compte))
+        # #4657 : exécution de la charge évaluée par relevés pendant sa fenêtre ; seconde charge annoncée tirée du clone.
+        obs = _observer_charge(rapport, clone, dossier, secondes)
+        try:
+            rapport.update(_executer(clone, arch, duree, dossier, compte))
+        finally:
+            obs.finir()
         textes_tmp: list = []
         traces: dict = {}
         # clone vivant : le tmpfs disparaît à l'arrêt
@@ -597,6 +866,19 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             for r in rapport["relances"]:
                 rapport["executions"] += ([r["section"]] if r.get("section") else []) + (r.pop("sections_hote", None)
                                                                                          or [])
+        # #4657 : seconde charge tirée pendant la fenêtre, exécutée APRÈS (la charge est tuée : son verrou d'instance
+        # unique aussi), même compte, même capture ; nouveaux fichiers du tmpfs relevés ensuite.
+        _executer_seconde(clone, dossier, rapport, secondes, compte, debut_clone)
+        es = rapport.get("execution_seconde")
+        if isinstance(es, dict) and es.get("arch"):
+            if es.get("section"):
+                rapport["executions"].append(es["section"])
+            avant = {f["chemin"] for f in tmpfs}
+            t3: list = []
+            tmpfs += [f for f in _relever_tmpfs(clone, sorties, compte, textes=t3, elfs={}, traces={})
+                      if f["chemin"] not in avant]
+            vus = {t["chemin"] for t in textes_tmp}
+            textes_tmp += [t for t in t3 if t["chemin"] not in vus]
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False

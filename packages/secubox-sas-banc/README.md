@@ -112,7 +112,7 @@ go test ./...` (faux résolveur et serveurs httptest, aucun accès Internet). Ra
 `/var/lib/secubox-sas-banc/passages/<id>/rapport.json`. Codes : 0 passage complet, 1 erreur/refus, 2 durée hors
 bornes, 3 `arch_inconnue`.
 
-1. Durée 60-120 s. Échantillon lu en octets seulement (≤ 32 Mo), jamais exécuté ni ouvert autrement sur l'hôte ;
+1. Durée 60-240 s (240 depuis 0.18.0, #4657 ; 90 par défaut). Échantillon lu en octets seulement (≤ 32 Mo), jamais exécuté ni ouvert autrement sur l'hôte ;
    arch par en-tête ELF (`arm`, `aarch64`, `mips`, `mipsel`, `i386`, `x86_64`) ou `#!` (`sh`). Inconnue : refus
    `arch_inconnue` audité, aucun clone.
 2. Verrou `/run/secubox-sas-banc/passage.verrou` : un seul passage. Sous verrou, nettoyage des restes d'un passage
@@ -139,9 +139,33 @@ bornes, 3 `arch_inconnue`.
    **aucun outil LXC** : root ne lit jamais la config d'un clone, `lxc.hook.destroy`/`rootfs.path` piégés restent
    sans effet ; suppression par descripteurs sans suivre aucun lien, refus si le clone est un lien, a un autre
    propriétaire que secubox-sas-banc ou contient un montage), `rapport.json`, audit `banc_passage`.
-9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=300` sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
+9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=600` (300 avant 0.18.0) sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
    nettoyage ; au démarrage suivant, `bancctl captures-orphelines` (seuls les pid notés, et seulement un tcpdump
    écrivant `passages/<id>/flux.pcap`), clones orphelins, temporaires du puits.
+
+### Seconde charge annoncée (0.18.0, #4657)
+
+Un ver annonce son propre serveur dans ses exploits de propagation (Mozi : `wget http://%s:%d/Mozi.m`, adresse
+gabarit `192.168.1.1:8088`, serveur réel sur un port TCP **aléatoire** du clone). Le banc la tire, l'exécute et
+l'évalue :
+
+- Pendant la fenêtre de la charge, relevé toutes les 5 s par `bancctl processus banc-*` (lecture seule : processus
+  du même espace de pid que l'init du clone, vus de l'hôte, et ports TCP en écoute lus dans `/proc/<init>/net/tcp`).
+  `execution_charge` = `executee` (preuves : processus `qemu-*` du clone) | `non_vue` | `non_evaluee` (aucun relevé).
+- Charge vue : annonces `http(s)://hôte:port/nom` lues dans `c2/*.bin` et `flux.jsonl` (sans suivre de lien, 4 Mo,
+  `%20` décodé, 3 noms au plus) ; chaque nom est demandé au port annoncé puis aux ports ouverts par le clone (4 au
+  plus), 12 tirages au plus, jusqu'à la première réussite. `bancctl tirer banc-* PORT NOM` : `busybox wget` de
+  l'invité **dans le clone**, vers **sa propre adresse 10.101.0.2** (jamais l'hôte annoncé), 15 s ; trafic local au
+  clone, aucune règle nft ouverte ; audité `banc_seconde`. Corps borné à 20 Mo, gardé **chiffré**
+  (`charges/<sha256>.zip`), jamais en clair. Liste `secondes_charges` (port, nom, statut, sha256, `annonce`,
+  `identique_a_la_charge`).
+- Après la fenêtre de la charge (tuée, son verrou d'instance unique aussi) et les relances : déposée en
+  `/tmp/banc/s1` (`deposer banc-* s1`) et exécutée comme elle (`executer banc-* ARCH COMPTE s1`, qemu -strace, même
+  compte), **même identique** à la charge, pendant 90 s bornés par la vie du clone (600 s, réserve 45 s ; sinon
+  `non_evaluee`/`vie_du_clone`). Traces `seconde/strace.txt|hote.txt|sortie.txt`, section `seconde` dans
+  `executions`, tmpfs relevé de nouveau. `execution_seconde.statut` = `executee` (processus `…/tmp/banc/s1` vu) |
+  `executee_sortie` (sortie avant tout relevé, appels système tracés) | `non_executable` (126/127, ou architecture
+  ELF inconnue : jamais lancée) | `non_vue` | `non_evaluee`.
 
 Couche haute bornée : le modèle n'a aucun répertoire inscriptible par autrui (prep retire `go-w` puis vérifie ;
 seul le tmpfs `/tmp` de 64 Mo l'est) ; son parcours s'arrête à 100 000 entrées, 256 Mo hachés ou 30 s, et le rapport
@@ -150,7 +174,7 @@ le signale (`couche_haute_tronquee`).
 Garde `secubox-sas-banc-verifie` (Python) : ouverture unique `O_NOFOLLOW`, fichier régulier ≤ 16 Kio, et l'audit ne
 porte jamais le contenu d'une ligne refusée (numéro de ligne, clé si elle a la forme `lxc.*`, sinon « cle illisible »).
 
-Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `creer|etat|veth|deposer|tuer|relever|couche-haute banc-*`,
+Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `creer|etat|veth|deposer|tuer|relever|processus|couche-haute banc-*`, `tirer banc-* PORT NOM`,
 `executer banc-* ARCH` (commande qemu construite par le ctl), `demarrer|arreter|detruire banc-*`,
 `capture-debut ID veth*`, `capture-fin ID`, `captures-orphelines`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
 strict ; `env_reset`.

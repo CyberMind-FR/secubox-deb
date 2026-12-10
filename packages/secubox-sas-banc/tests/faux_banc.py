@@ -55,11 +55,45 @@ if verbe == "veth":
     print("vethab12cd")
     sys.exit(0)
 if verbe == "deposer":
-    (t / "banc").mkdir(parents=True)
-    (t / "banc/x").write_bytes(sys.stdin.buffer.read())
+    (t / "banc").mkdir(parents=True, exist_ok=True)
+    (t / "banc" / (v[1] if len(v) > 1 else "x")).write_bytes(sys.stdin.buffer.read())
     sys.exit(0)
+# #4657 : processus du clone (qemu de la charge en cours, noté par executer, effacé par tuer) et seconde charge
+# servie par le « ver » sur son port aléatoire (FAUX_SECONDE = fichier, FAUX_PORT = port, défaut 41234).
+if verbe == "processus":
+    if not os.environ.get("FAUX_PROCESSUS"):
+        sys.exit(1)
+    vivant = D / "vivant"
+    procs = []
+    if vivant.exists():
+        f = vivant.read_text()
+        procs.append({"pid": 4242, "exe": "/usr/bin/qemu-mips-static", "comm": "qemu-mips-stati",
+                      "cmdline": f"/usr/bin/qemu-mips-static -strace -E QEMU_STRACE=1 -E QEMU_LOG_FILENAME=/tmp/.banc-strace-%d /tmp/banc/{f}"})
+    procs.append({"pid": 1, "exe": "/bin/busybox", "comm": "busybox", "cmdline": "/bin/busybox sleep 3600"})
+    print(json.dumps({"processus": procs, "ecoute_tcp": [int(os.environ.get("FAUX_PORT", "41234"))] if vivant.exists() else []}))
+    sys.exit(0)
+if verbe == "tirer":
+    with open(D / "tirages.jsonl", "a") as f:
+        f.write(json.dumps(v) + "\n")
+    src = os.environ.get("FAUX_SECONDE")
+    if src and (D / "vivant").exists() and v[1] == os.environ.get("FAUX_PORT", "41234"):
+        sys.stdout.buffer.write(Path(src).read_bytes())
+        sys.exit(0)
+    sys.exit(1)
 if verbe == "executer":
     mode = os.environ.get("FAUX_QEMU", "")
+    fich = v[3] if len(v) > 3 else "x"
+    if os.environ.get("FAUX_PROCESSUS") and not (fich == "s1" and (os.environ.get("FAUX_SECONDE_SORT") or os.environ.get("FAUX_SECONDE_RC"))):
+        (D / "vivant").write_text(fich)
+    if fich == "s1" and os.environ.get("FAUX_SECONDE_RC"):
+        sys.stderr.buffer.write(b"qemu: could not open\n")
+        sys.exit(int(os.environ["FAUX_SECONDE_RC"]))
+    ann = os.environ.get("FAUX_ANNONCE")
+    if ann and fich == "x":
+        pid = (racine / "run/secubox-sas-banc/passage").read_text().strip()
+        c2 = racine / "var/lib/secubox-sas-banc/passages" / pid / "c2"
+        c2.mkdir(parents=True, exist_ok=True)
+        (c2 / "001-10.0.0.9_80.bin").write_bytes(ann.encode())
     (t / "drop.bin").write_bytes(b"charge-deposee")
     sys.stdout.buffer.write(b"bot en ligne\n")
     sys.stdout.flush()
@@ -96,6 +130,9 @@ if verbe == "executer":
     sys.stderr.flush()
     if mode == "boucle":
         time.sleep(60)
+    sys.exit(0)
+if verbe == "tuer":
+    (D / "vivant").unlink(missing_ok=True)
     sys.exit(0)
 if verbe == "relever":
     b = io.BytesIO()

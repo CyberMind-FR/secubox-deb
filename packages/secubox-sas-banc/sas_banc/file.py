@@ -186,7 +186,7 @@ def _refuses(c: Chemins) -> dict:
 
 
 CHAINE_LUES_MAX = 12  # sessions candidates lues au plus pour former une chaîne (#4617)
-DUREE_CHAINE = 120   # = DUREE_MAX du passage
+DUREE_CHAINE = 120   # durée d'une chaîne (≤ DUREE_MAX = 240 du passage depuis #4657, inchangée)
 ABSENT_S = 1800      # élément en file que la box d'analyse ne sert pas (404) : écarté 30 min, la file avance
 ESSAIS_ABSENTS = 5   # éléments absents sautés au plus par tour
 
