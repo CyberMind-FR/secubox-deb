@@ -630,6 +630,48 @@ def _duree_observation(rapport: dict, clone) -> float:
     return max(0.0, min(OBSERVATION_APRES_REJEU, clone.restant() - RESERVE_REDEMARRAGE))
 
 
+RELEVE_PROCESSUS = 5.0  # s entre deux relevés des processus du clone pendant l'observation de la charge
+PREUVES_MAX = 5
+
+
+def _charge_vue(proc: dict, noms: set[str]) -> bool:
+    """Processus de la charge : interpréteur qemu (binfmt : binaire d'une autre architecture, même renommé ou
+    effacé) ou nom de la charge exécuté (premier mot de la ligne de commande)."""
+    exe = proc.get("exe") if isinstance(proc.get("exe"), str) else ""
+    cmd = proc.get("cmdline") if isinstance(proc.get("cmdline"), str) else ""
+    if os.path.basename(exe).startswith("qemu-"):
+        return True
+    premier = cmd.split(" ", 1)[0]
+    return bool(premier) and os.path.basename(premier) in noms
+
+
+def _evaluer_execution(rapport: dict, clone, veille, fin: float) -> None:
+    """Évaluation EXPLICITE de l'exécution de la charge servie (#4655) jusqu'à `fin` (monotonic) : relevés des
+    processus du clone vus de l'hôte (verbe root `processus`). Statut : executee (preuves) | non_vue (relevés faits,
+    aucun processus de la charge) | non_evaluee (aucun relevé lisible)."""
+    noms = {c["nom"] for c in rapport.get("catalogue") or [] if isinstance(c, dict) and isinstance(c.get("nom"), str)}
+    ev = {"statut": "non_evaluee", "releves": 0, "preuves": []}
+    rapport["execution_charge"] = ev
+    while True:
+        veille.verifier()
+        r = ctl("processus", clone.nom, delai=20)
+        try:
+            procs = json.loads(r.stdout) if r.returncode == 0 else None
+        except ValueError:
+            procs = None
+        if isinstance(procs, list):
+            ev["releves"] += 1
+            for x in procs:
+                if isinstance(x, dict) and _charge_vue(x, noms) and len(ev["preuves"]) < PREUVES_MAX \
+                        and x.get("pid") not in {p["pid"] for p in ev["preuves"]}:
+                    ev["preuves"].append({k: x.get(k) for k in ("pid", "exe", "cmdline", "comm")})
+            ev["statut"] = "executee" if ev["preuves"] else "non_vue"
+        reste = fin - time.monotonic()
+        if reste <= 0:
+            return
+        time.sleep(min(RELEVE_PROCESSUS, reste))
+
+
 def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: int, session: Path,
                        ident: str | None = None, c2_dest: str | None = None, empreinte: str | None = None,
                        rejeu: dict | None = None, emule: dict | None = None) -> Path:
@@ -692,8 +734,13 @@ def _passer_verrouille(c: Chemins, modele: modeles.Modele, info: dict, duree: in
         if tenir:
             rapport["observation_charge"] = round(tenir)
         rapport["scenario"] = rejeu_reseau.rejouer((clone.adresse, port), info,
-                                                   max(1, min(duree, int(clone.restant()))), repere, tenir=tenir)
+                                                   max(1, min(duree, int(clone.restant()))), repere,
+                                                   **({"tenir": tenir} if tenir else {}))
         veille.verifier()
+        if tenir:  # la victime peut fermer la session (charge qui tue telnetd) : l'observation continue
+            tenue = rapport["scenario"].get("tenue") if isinstance(rapport["scenario"], dict) else 0
+            reste = max(0.0, tenir - (tenue if isinstance(tenue, (int, float)) else 0))
+            _evaluer_execution(rapport, clone, veille, time.monotonic() + min(reste, max(0.0, clone.restant() - RESERVE_REDEMARRAGE)))
         if emule:  # victime « enregistrée » (rejeu du scénario) : nous jouons le C2, une commande par geste
             _phase_emulee(c, ident, clone, veille, emule, rapport)
         if capture:  # close AVANT l'arrêt : le veth disparaît avec le clone

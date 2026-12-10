@@ -151,8 +151,11 @@ def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float,
             e["debut"], e["fin"] = _horodater(debut, repere), _horodater(_uptime(), repere)
             e["sortie"], e["strace_lignes"] = separer_strace(brut.decode("utf-8", "replace"))
         derniere = next((e for e in reversed(etapes) if e["jouee"]), None)
+        tenue = 0.0
         if tenir > 0 and derniere is not None:
-            suite = _tenir(s, min(limite, time.monotonic() + tenir))
+            t0 = time.monotonic()
+            suite = _tenir(s, min(limite, t0 + tenir))
+            tenue = time.monotonic() - t0
             if suite:
                 sortie, n = separer_strace(suite.decode("utf-8", "replace"))
                 derniere["sortie"] = (derniere["sortie"] + sortie)[:SORTIE_MAX]
@@ -160,4 +163,4 @@ def rejouer(cible: tuple[str, int], info: dict, duree: int, repere: tuple[float,
                 derniere["fin"] = _horodater(_uptime(), repere)
     return {"format": "secubox-sas-banc/scenario/1", "session": info.get("session"), "decor": info.get("decor"),
             "debut_session": info.get("debut"), "etapes": etapes,
-            "interrompu_a": next((e["n"] for e in etapes if not e["jouee"]), None)}
+            "interrompu_a": next((e["n"] for e in etapes if not e["jouee"]), None), "tenue": round(tenue, 1)}

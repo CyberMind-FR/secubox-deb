@@ -1,3 +1,13 @@
+secubox-devicelab (0.5.5-1~trixie1) trixie; urgency=medium
+
+  * Exécution de la charge évaluée explicitement (#4655) : verbe root en lecture seule « processus NOM »
+    (processus du clone vus de l'hôte, exe résolu par le noyau) ; pendant l'observation, relevé toutes les
+    5 s ; rapport execution_charge = executee (preuves : interpréteur qemu ou nom de la charge) | non_vue |
+    non_evaluee. L'observation continue même si la victime ferme la session telnet.
+  * 0.5.4 : doublures de test de rejouer sans « tenir » (lot 1 inchangé).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:36:43 +0100
+
 secubox-devicelab (0.5.4-1~trixie1) trixie; urgency=medium
 
   * Session telnet tenue après la dernière commande (#4655) : la fermeture tuait le shell, donc wget, avant

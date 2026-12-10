@@ -88,7 +88,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|processus NOM|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -225,6 +225,40 @@ case "$verbe" in
     pid=$(lxc-info -P "$CL" -n "$1" -p -H)
     case "$pid" in ''|*[!0-9]*) echo "init du clone introuvable" >&2; exit 1 ;; esac
     exec strace -f -qq -ttt -o /dev/stderr -s 200 -e signal=none -e "trace=$TRACE_APPELS" -p "$pid"
+    ;;
+  processus)
+    # Lecture seule (#4655) : processus du clone (même espace de pid que son init), vus de l'hôte. `exe` est
+    # résolu par le noyau : une charge d'une autre architecture tourne sous l'interpréteur qemu (binfmt), même
+    # renommée ou effacée. JSON, 256 processus au plus, cmdline bornée.
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    pid=$(lxc-info -P "$CL" -n "$1" -p -H)
+    case "$pid" in ''|*[!0-9]*) echo "init du clone introuvable" >&2; exit 1 ;; esac
+    exec python3 -I - "$R/proc" "$pid" <<'PY'
+import json, os, sys
+proc, init = sys.argv[1], sys.argv[2]
+try:
+    ns = os.readlink(f"{proc}/{init}/ns/pid")
+except OSError:
+    sys.exit(1)
+res = []
+for p in sorted((x for x in os.listdir(proc) if x.isdigit()), key=int):
+    try:
+        if os.readlink(f"{proc}/{p}/ns/pid") != ns:
+            continue
+        exe = os.readlink(f"{proc}/{p}/exe")
+    except OSError:
+        continue
+    try:
+        cmd = open(f"{proc}/{p}/cmdline", "rb").read(512).replace(b"\0", b" ").decode("utf-8", "replace").strip()
+        comm = open(f"{proc}/{p}/comm", "rb").read(64).decode("utf-8", "replace").strip()
+    except OSError:
+        cmd, comm = "", ""
+    res.append({"pid": int(p), "exe": exe[:256], "cmdline": cmd[:256], "comm": comm})
+    if len(res) >= 256:
+        break
+print(json.dumps(res))
+PY
     ;;
   relever)
     [ $# -eq 1 ] && nom_ok "$1" || usage

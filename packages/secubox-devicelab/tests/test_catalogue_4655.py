@@ -129,3 +129,52 @@ def test_rejeu_tient_la_session_apres_la_derniere_commande():
         th.join(10)
         srv.close()
         assert ("charge executee" in r["etapes"][0]["sortie"]) is attendu, tenir
+
+
+def test_charge_vue_par_qemu_ou_par_nom():
+    assert passage._charge_vue({"exe": "/usr/bin/qemu-mips", "cmdline": "dvrHelper"}, {"i"})  # renommée : qemu
+    assert passage._charge_vue({"exe": "/tmp/i (deleted)", "cmdline": "./i"}, {"i"})
+    assert not passage._charge_vue({"exe": "/bin/busybox", "cmdline": "sh"}, {"i"})
+    assert not passage._charge_vue({"exe": "/bin/busybox", "cmdline": "wget http://h/i"}, {"i"})
+
+
+class _Veille:
+    def verifier(self):
+        pass
+
+
+class _CloneNom:
+    nom = "devlab-20261210201518-98f4f999"
+
+
+def _faux_ctl(sorties):
+    import subprocess as sp
+
+    def ctl(verbe, *args, delai=60):
+        assert verbe == "processus" and args == (_CloneNom.nom,)
+        s = sorties.pop(0) if sorties else "[]"
+        return sp.CompletedProcess([], 0 if s is not None else 1, s or "", "")
+    return ctl
+
+
+def test_evaluation_executee_non_vue_non_evaluee(monkeypatch):
+    import time
+    monkeypatch.setattr(passage, "RELEVE_PROCESSUS", 0.01)
+    r = {"catalogue": [{"nom": "i"}]}
+    monkeypatch.setattr(passage, "ctl", _faux_ctl(['[{"pid": 7, "exe": "/usr/bin/qemu-mips", "cmdline": "./i", "comm": "i"}]']))
+    passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
+    assert r["execution_charge"]["statut"] == "executee" and r["execution_charge"]["preuves"][0]["pid"] == 7
+    r = {"catalogue": [{"nom": "i"}]}
+    monkeypatch.setattr(passage, "ctl", _faux_ctl(['[{"pid": 1, "exe": "/bin/busybox", "cmdline": "init"}]']))
+    passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
+    assert r["execution_charge"] == {"statut": "non_vue", "releves": 1, "preuves": []}
+    r = {"catalogue": [{"nom": "i"}]}
+    monkeypatch.setattr(passage, "ctl", _faux_ctl([None]))
+    passage._evaluer_execution(r, _CloneNom(), _Veille(), time.monotonic())
+    assert r["execution_charge"]["statut"] == "non_evaluee"
+
+
+def test_ctl_processus_refuse_un_nom_invalide(tmp_path):
+    env = {"SECUBOX_DEVICELAB_ESSAI": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    for nom in ("x", "devlab-../1", "devlab-20261210201518-98f4f99"):
+        assert subprocess.run([str(CTL), "processus", nom], capture_output=True, env=env).returncode == 2
