@@ -1215,6 +1215,10 @@ async def _warm_loop():
                 await asyncio.to_thread(_debit.echantillonner, Path(VISITS_STATS))
             except Exception:  # noqa: BLE001 — un relevé manqué laisse un écart, jamais une valeur inventée
                 pass
+            try:
+                await asyncio.to_thread(_debit.echantillonner_sites, Path(VISITS_STATS))   # #4651 : by_vhost sur 24 h
+            except Exception:  # noqa: BLE001 — idem : un relevé manqué laisse « Requêtes reçues » à null
+                pass
             dernier_debit = time.time()
         try:
             await asyncio.to_thread(_refresh_warm_caches)

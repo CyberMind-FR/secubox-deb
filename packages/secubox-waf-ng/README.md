@@ -721,7 +721,11 @@ Page `/waf/sites.html` (onglet « Sites », premier de `/waf/` ; `/waf/#sites:<n
 - **Coût** : tâche de fond, une passe par minute, seulement les octets neufs (curseur de `veille_lecture`, rotation et troncature suivies) ;
   premier départ borné à 24 Mio. Plafonds : 300 sites, 24 motifs par site et par heure, 40 000 cellules. État
   `/var/lib/secubox/waf/dossiers.json`, écrit toutes les 5 min par remplacement atomique (0640).
-- **Pas mesurable** : requêtes reçues par site sur 24 h (`visits-stats.json` ne porte que les 1 000 dernières visites) : « — ».
+- **Requêtes reçues par site sur 24 h** (#4651) : la tâche de fond relève toutes les 5 min le compteur cumulé `by_vhost` de `visits-stats.json` (requêtes
+  SERVIES : ni 403 arrêté/refusé, ni 421, ni leurre d'IP détourné) dans `/var/lib/secubox/waf/debit-sites.jsonl` (gardé ≈ 26 h) et en fenêtre les écarts sur
+  24 h glissantes (un compteur qui recule = sbxwaf redémarré, l'écart vaut la nouvelle valeur). `recues` = servies fenêtrées + arrêtées + refusées + détournées
+  (jamais servies, hors `by_vhost`) : ensembles disjoints, jamais de double compte, toujours ≥ `hostiles`. `null` (« — ») tant que les relevés ne couvrent pas
+  24 h pour le site : jamais inventé.
 - « Sous attaque » : 30 requêtes hostiles ou plus depuis le début de l'heure précédente (60 à 120 min, durée écrite), et trois fois le rythme des
   heures complètes (six au moins) à durée égale ; `null` si ces heures sont mal couvertes ou la lecture en retard. Heures de Paris.
 
