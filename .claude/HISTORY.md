@@ -37,6 +37,20 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   Décision laissée au relecteur : soit `lxc.cap.keep = net_bind_service` (sûr, réversible) + un modèle/firmware qui
   sert telnet, soit une session visant un service réel de la caméra (ssh/http) et la cible du rejeu adaptée.
   Rien fabriqué : pas de rejeu lancé contre une cible absente.
+- **0.1.4 → 0.1.6** (validation du rejeu réel) : (1) `lxc.cap.keep = net_bind_service` (seule capacité) — sans elle
+  les services IoT ne lient aucun port < 1024 ; (2) modèle `iot-telnet-busybox` + outil `secubox-devicelab-victime` :
+  rootfs busybox-static (Debian GPL, licence claire), `telnetd -l /bin/sh` sur 23 (shell direct : le rejeu ne rejoue
+  que l'après-login, aucun identifiant) ; OpenIPC gardé ; (3) nft `entree` : accepte le retour conntrack d'un flux
+  initié par l'hôte (le SYN-ACK de la victime partait dans le vide, handshake bloqué en SYN_RECV). Publié, installé gk6.
+- **REJEU RÉEL RÉUSSI** (passage 20261210120555-f27d96b1, session la plus récente arm analysée par sas-banc :
+  20261210T100617Z-…, décor arm6, dropper Mirai) : telnet lié (services_lies et après redémarrage = True), 11/11
+  commandes jouées (CLI-escape → BusyBox v1.37 shell → sondes de répertoires → `/bin/busybox wget`), niveau cohérent
+  L1 T1105 (Ingress Tool Transfer), persistance évaluée après redémarrage (rien de persistant), clone détruit, rapport
+  0640. ISOLEMENT : forward 0/0, `sortie` a jeté 9 paquets de la victime vers le hors-pont, AUCUN conntrack vers le
+  C2 (119.187.230.195) — rien n'a quitté br-devlab. Page `/devicelab/` 200.
+- LIMITE : pas de `textes.zip` AES ce rejeu — le `wget` du dropper a reçu 0 octet (le puits a rendu `amont_erreur`,
+  il ne joint pas le vrai C2 en lot 1) et les autres écritures sont des marqueurs vides. Le chemin AES
+  (rapport.textes_chiffres → sas_banc zipae) est en place et testé ; il n'archive que des fichiers texte non vides.
 
 ## 2026-12-09 — Banc gk6 : rejeu fidèle des chargeurs, rejeu chaîné, rapport PDF par passage (ref #4574, #4617)
 
