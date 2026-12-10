@@ -1,3 +1,12 @@
+secubox-devicelab (0.5.7-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge (#4655) : quand la charge s'exécute, les URL qu'elle annonce dans ses exploits
+    (Mozi : wget http://%s:%d/Mozi.m) sont suivies vers le CLONE seulement (adresse annoncée ignorée,
+    pont br-devlab, GET, 20 Mo, 10 s, 3 au plus) ; rapport secondes_charges (sha256, identique_a_la_charge),
+    copies dans passages/<id>/secondes/.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:50:50 +0100
+
 secubox-devicelab (0.5.6-1~trixie1) trixie; urgency=medium
 
   * SÉCURITÉ (#4655) : relais direct des charges RETIRÉ (ouvert en 0.5.1). Sur gk6, Mozi exécuté dans le clone

@@ -125,7 +125,8 @@ ce relais ses requêtes d'exploitation vers des tiers réels (retiré en 0.5.6 ;
 taille (audit `devicelab_catalogue` + sha256) ; le puits la sert à la place du serveur de distribution. Toute
 autre sortie de `secubox-devicelab` reste jetée (`devlab_hors_pont`). La session telnet est tenue pendant
 l'observation (60 s), et `execution_charge` dit si la charge s'est exécutée : `executee` (processus sous
-l'interpréteur qemu ou au nom de la charge, vus de l'hôte par `processus NOM`), `non_vue` ou `non_evaluee`.
+l'interpréteur qemu ou au nom de la charge, vus de l'hôte par `processus NOM`), `non_vue` ou `non_evaluee`. Une charge exécutée qui annonce son propre serveur dans ses exploits (Mozi :
+`wget http://%s:%d/Mozi.m`) est suivie vers le clone SEULEMENT (adresse annoncée ignorée) : `secondes_charges`.
 
 ## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
 
