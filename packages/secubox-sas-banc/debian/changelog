@@ -1,3 +1,10 @@
+secubox-sas-banc (0.12.1-1~trixie1) trixie; urgency=medium
+
+  * Trace hôte (#4631) : strace -o /dev/stderr, seul -o préfixe chaque ligne du pid (constaté sur gk6 : sans
+    -o, « [pid N] » et rien pour le premier processus, lignes non reconnues).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 12:30:00 +0100
+
 secubox-sas-banc (0.12.0-1~trixie1) trixie; urgency=medium
 
   * Charges tracées en entier (#4631) : le ctl lance l'exécution sous strace -f côté HÔTE (hors du clone,
