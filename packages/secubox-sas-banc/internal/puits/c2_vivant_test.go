@@ -92,7 +92,7 @@ func TestVivantIothuntTorIndisponibleCoupe(t *testing.T) {
 		}
 		deposerCatalogue(t, b, "p-viv2", "install", []byte("catalogue inerte")) // jamais servi à la place du relais
 		os.WriteFile(filepath.Join(b.p.Run, FichierReglageC2),
-			[]byte(`{"reponse":"rien","iothunt_servir":true,"relais":{"actif":true,"socks":"127.0.0.1:9058"},"vivant":["8.8.4.4:8081"]}`), 0o644)
+			[]byte(`{"reponse":"rien","relais":{"actif":true,"socks":"127.0.0.1:9058"},"vivant":["8.8.4.4:8081"]}`), 0o644)
 	})
 	if _, _, err := requeteIothuntErr(t, b, "GET", "/agent/install?token=X"); err == nil {
 		t.Fatal("Tor indisponible : la connexion doit être coupée, pas de réponse")

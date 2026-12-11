@@ -112,8 +112,8 @@ def ecrire_c2(c: Chemins, data: dict) -> None:
             f.write(texte)
             f.flush()
             os.fsync(f.fileno())
-        if not c.essai:
-            os.chown(fantome, 0, _gid_banc())
+            if not c.essai:
+                os.fchown(f.fileno(), 0, _gid_banc())  # sur le fd, pas de fenêtre TOCTOU
         os.replace(fantome, c.c2)
     finally:
         fantome.unlink(missing_ok=True)

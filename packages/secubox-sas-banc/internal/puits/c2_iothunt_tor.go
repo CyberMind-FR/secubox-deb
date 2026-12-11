@@ -69,7 +69,7 @@ func (p *Puits) relayerIothuntVivant(w http.ResponseWriter, r *http.Request, id 
 		DialContext:            func(context.Context, string, string) (net.Conn, error) { return amont, nil },
 		DisableKeepAlives:      true,
 		DisableCompression:     true,
-		TLSClientConfig:        &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, //nolint:gosec // C2 autosigné
+		TLSClientConfig:        &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}, //nolint:gosec // C2 auto-signé, Tor-only, aucun secret émis — exception listée RULES-CODE.md § Exceptions (#4663)
 		TLSNextProto:           map[string]func(string, *tls.Conn) http.RoundTripper{},
 		ResponseHeaderTimeout:  20 * time.Second,
 		MaxResponseHeaderBytes: 32 << 10,
