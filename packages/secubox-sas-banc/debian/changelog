@@ -1,3 +1,13 @@
+secubox-sas-banc (0.23.0-1~trixie1) trixie; urgency=medium
+
+  * Relais Tor PAR PASSAGE vers les C2 de chaque échantillon (ref #4671) : [c2.relais_tor] mode = "passage" | "fixe"
+    (absent = "fixe", rétrocompatible). En mode passage, la liste autorisée de chaque passage = les C2 déjà
+    identifiés par le puits (c2_groupes TCP) dans les passages antérieurs du MÊME sha256, 4 au plus, IPv4 publiques
+    seulement (valider_destination), figée dans c2.json AVANT le démarrage du clone ; rien n'est autorisé en cours
+    de passage. Aucun C2 connu : pas de relais (simulateur, relais_refus = aucun_c2). Toujours Tor seul (SOCKS
+    127.0.0.1:9058), commandes du C2 relevées jamais exécutées. Audit banc_relais_passage par passage relayé,
+    destinations masquées. API : POST /relais {actif, mode: "passage"} sans destination ; GET /relais expose mode.
+    Puits : ReglageRelais.mode/destinations (RelaisPassageMax = 4), liste vivant ajoutée sans l'écraser.
 secubox-sas-banc (0.22.1-1~trixie1) trixie; urgency=medium
 
   * Page Vivarium réordonnée en Aurora classique (#4667, retour du propriétaire) : en-tête standard (titre, état,

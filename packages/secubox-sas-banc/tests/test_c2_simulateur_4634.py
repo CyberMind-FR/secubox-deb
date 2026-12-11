@@ -37,7 +37,7 @@ def test_relais_tor_actif_seulement_explicite(tmp_path):
     assert "relais" not in lire_c2(_toml(tmp_path, "[c2.relais_tor]\nactif = false\ndestination = \"1.2.3.4:9111\"\n"))
     r = lire_c2(_toml(tmp_path, "[c2.relais_tor]\nactif = true\ndestination = \"1.2.3.4:9111\"\n"
                                 "duree_max = 99999\noctets_max = 1000\n"))
-    assert r["relais"] == {"actif": True, "destination": "1.2.3.4:9111", "socks": "127.0.0.1:9058",
+    assert r["relais"] == {"actif": True, "mode": "fixe", "destination": "1.2.3.4:9111", "socks": "127.0.0.1:9058",
                            "duree_max": 120, "octets_max": 1000}
     # Destination ou SOCKS invalides (SOCKS public : ce serait une sortie en clair) : refus, jamais de relais.
     for t in ("destination = \"exemple.com:1\"", "destination = \"1.2.3.4:9111\"\nsocks = \"8.8.8.8:9050\"",

@@ -22,6 +22,8 @@
 #
 # [c2.relais_tor]        # relais vers le VRAI C2, PAR TOR SEULEMENT (#4634, niveau 2) — désactivé par défaut.
 # actif = false          # true : la connexion du robot vers `destination` est relayée dans les deux sens par le SOCKS
+# mode = "fixe"          # "fixe" (défaut) : `destination` ; "passage" (#4671) : C2 déjà identifiés pour l'échantillon
+#                        # (4 au plus, IPv4 publiques), aucun connu = pas de relais.
 # destination = "a.b.c.d:port"  # de Tor et enregistrée (script rejouable) ; une seule connexion par passage ; tout
 # socks = "127.0.0.1:9058"      # autre flux reste au puits. SOCKS en boucle locale seulement (copier d'abord
 # duree_max = 120        # /usr/share/secubox-sas-banc/tor-sas-banc.conf dans /etc/tor/torrc.d/ et recharger tor).

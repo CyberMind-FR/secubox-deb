@@ -30,7 +30,8 @@ import time
 from pathlib import Path
 
 from .arch import detecter_arch
-from .clone import Chemins, Clone, ErreurBanc, ctl, lire_c2, lire_compte, orphelins, verifier_compte
+from .clone import (RELAIS_PASSAGE_MAX, Chemins, Clone, ErreurBanc, ctl, lire_c2, lire_compte, orphelins,
+                    verifier_compte)
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
@@ -40,6 +41,7 @@ from . import analyste
 from . import apercu as ap
 from . import conversations as cv
 from . import extraits as ex
+from . import reglage as rg
 from . import rejeu as rj
 from . import traces as tr
 from . import zipae
@@ -435,6 +437,25 @@ def ecrire_autorise(dossier: Path, commandes: list[str] | None) -> list[dict]:
     _ecrire_atomique(dossier / FICHIER_AUTORISE,
                      json.dumps({"format": FORMAT_AUTORISE, "urls": urls}, ensure_ascii=False) + "\n", 0o640)
     return urls
+
+
+def _relais_par_passage(c: Chemins, ident: str, rapport: dict, reglage_c2: dict) -> None:
+    """#4671, mode « passage » du relais Tor : la liste autorisée de CE passage = les C2 que le puits a déjà identifiés
+    pour CET échantillon (même sha256, passages antérieurs), RELAIS_PASSAGE_MAX au plus, IPv4 publiques seulement.
+    Connue AVANT le démarrage du clone et figée dans c2.json : rien n'est autorisé en cours de passage (une destination
+    contactée par l'échantillon peut être une victime de balayage). Aucun C2 connu : relais retiré, le simulateur répond.
+    Une ligne d'audit par passage relayé (destinations masquées)."""
+    r = reglage_c2.get("relais")
+    if not r or r.get("mode") != "passage":
+        return
+    liste = rg.c2_de_l_echantillon(c.passages, rapport["sha256"], RELAIS_PASSAGE_MAX, exclure=ident)
+    rapport["relais_passage"] = [rg.masquer_destination(d) for d in liste]
+    if not liste:
+        reglage_c2.pop("relais", None)
+        reglage_c2["relais_refus"] = "aucun_c2"
+        return
+    r["destinations"] = liste
+    audit("banc_relais_passage", ident, ",".join(rapport["relais_passage"]))
 
 
 def _ecrire_atomique_octets(chemin: Path, b: bytes, mode: int = 0o640) -> None:
@@ -981,6 +1002,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         _ecrire_depart(dossier, rapport, info)
         # #4634 : réglage du simulateur de C2 (et du relais Tor, coupé par défaut) lu par le puits pour ce passage.
         reglage_c2 = lire_c2()
+        _relais_par_passage(c, ident, rapport, reglage_c2)
         rapport["c2_reglage"] = {"reponse": reglage_c2["reponse"], "relais_tor": bool(reglage_c2.get("relais")),
                                  "adaptateurs": reglage_c2.get("adaptateurs", True),
                                  "relais_refus": reglage_c2.get("relais_refus")}

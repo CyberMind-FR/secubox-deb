@@ -320,6 +320,14 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   relais-appliquer` (`sas_banc/reglage.py` : double tampon `.nouveau` → validation → `.avant` → remplacement atomique →
   relecture, audit `banc_relais`, résultat dans `/run/secubox-sas-banc-reglage/resultat.json`). Le drop-in tor n'est posé
   (et tor rechargé) qu'à une activation. Désactivé par défaut. Modèle `sas-banc.toml` : voir `[c2.relais_tor]`.
+- **Relais par passage (0.23.0, #4671)** : `[c2.relais_tor] mode = "passage"` (absent : `"fixe"`, destination unique,
+  comportement antérieur). Chaque passage relaie, par Tor seulement, vers les C2 **déjà identifiés par le puits pour
+  le même échantillon** (`c2_groupes` TCP des passages antérieurs de même sha256, 200 passages récents relus au plus) :
+  4 destinations au plus, IPv4 publiques seulement, figées dans `c2.json` **avant** le démarrage du clone (aucune
+  autorisation en cours de passage : une adresse contactée peut être une victime de balayage). Aucun C2 connu (premier
+  passage d'un échantillon) : pas de relais, le simulateur répond (`c2_reglage.relais_refus = "aucun_c2"`). Rapport :
+  `relais_passage` (masqué) ; audit `banc_relais_passage` (destinations masquées). API : `POST /relais {actif, mode:
+  "passage"}` sans destination ; `GET /relais` expose `mode`.
 - Bouton « Rejouer ce passage » : `POST /api/v1/sas-analyse/banc/mettre-en-file {sha256}` (route existante de la box
   d'analyse, échantillons seulement) ; le prochain tour de file le rejoue. Depuis une box sans `sas-analyse` (gk6), la
   page indique que la mise en file se fait depuis la box d'analyse.

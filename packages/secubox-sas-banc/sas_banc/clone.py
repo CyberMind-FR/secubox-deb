@@ -64,6 +64,8 @@ def lire_compte(chemin: Path | None = None) -> str:
 REPONSES_C2 = ("rien", "echo", "ligne")
 RELAIS_DUREE_MAX = 600
 RELAIS_OCTETS_MAX = 1 << 20
+MODES_RELAIS = ("fixe", "passage")  # #4671
+RELAIS_PASSAGE_MAX = 4  # #4671 : destinations au plus par passage (= RelaisPassageMax du puits)
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
 _SOCKS = re.compile(r"(127\.0\.0\.1):([0-9]{1,5})")  # boucle locale seulement (IPAddressDeny du puits)
 SOCKS_DEFAUT = "127.0.0.1:9058"  # SocksPort dédié du banc (/usr/share/secubox-sas-banc/tor-sas-banc.conf)
@@ -71,7 +73,8 @@ SOCKS_DEFAUT = "127.0.0.1:9058"  # SocksPort dédié du banc (/usr/share/secubox
 
 def lire_c2(chemin: Path | None = None) -> dict:
     """[c2] de sas-banc.toml → réglage écrit dans <run>/c2.json pour le puits. Absent ou invalide : réponse « rien »,
-    relais coupé. Relais actif seulement si [c2.relais_tor] actif = true ET destination ip:port ET socks valides ;
+    relais coupé. Relais actif seulement si [c2.relais_tor] actif = true ET (destination ip:port, ou mode = "passage")
+    ET socks valides ;
     jamais de repli en clair (le puits ne sort que par le SOCKS de Tor)."""
     out: dict = {"reponse": "rien"}
     try:
@@ -86,13 +89,18 @@ def lire_c2(chemin: Path | None = None) -> dict:
         out["adaptateurs"] = d["adaptateurs"]
     t = d.get("relais_tor")
     if isinstance(t, dict) and t.get("actif") is True:
+        # #4671 : mode « passage » = destinations propres à chaque passage (C2 déjà identifiés pour cet échantillon,
+        # remplies par l'orchestrateur) ; « fixe » (défaut, rétrocompatible) = la destination unique réglée.
+        mode = t.get("mode", "fixe")
         dest, socks = str(t.get("destination") or ""), str(t.get("socks") or SOCKS_DEFAUT)
         md, ms = _DEST.fullmatch(dest), _SOCKS.fullmatch(socks)
-        if md and ms and 0 < int(md.group(2)) < 65536 and 0 < int(ms.group(2)) < 65536:
+        dest_ok = mode == "passage" or (md and 0 < int(md.group(2)) < 65536)
+        if mode in MODES_RELAIS and dest_ok and ms and 0 < int(ms.group(2)) < 65536:
             def borne(cle, defaut, maxi):
                 v = t.get(cle, defaut)
                 return v if isinstance(v, int) and not isinstance(v, bool) and 0 < v <= maxi else defaut
-            out["relais"] = {"actif": True, "destination": dest, "socks": socks,
+            out["relais"] = {"actif": True, "mode": mode, "destination": dest if mode == "fixe" else "",
+                             "socks": socks,
                              "duree_max": borne("duree_max", 120, RELAIS_DUREE_MAX),
                              "octets_max": borne("octets_max", 256 << 10, RELAIS_OCTETS_MAX)}
         else:

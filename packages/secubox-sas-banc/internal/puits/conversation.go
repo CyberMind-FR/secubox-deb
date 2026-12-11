@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -34,6 +35,11 @@ const (
 	// VivantMax : taille de la liste blanche de C2 du mode vivant (#4663). Borne dure : un passage n'arme qu'une
 	// poignée de C2 identifiés, jamais une liste ouverte.
 	VivantMax = 8
+	// RelaisPassageMax : C2 au plus dans la liste du relais Tor PAR PASSAGE (#4671, mode « passage » ; = RELAIS_PASSAGE_MAX
+	// de l'orchestrateur). Au-delà, les entrées sont ignorées.
+	RelaisPassageMax = 4
+	// ModeRelaisPassage : [c2.relais_tor] mode = "passage" ; tout autre mode = relais fixe (destination unique).
+	ModeRelaisPassage = "passage"
 )
 
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
@@ -65,6 +71,11 @@ type ReglageRelais struct {
 	// Connexions : connexions relayées au plus pour ce passage (#4650) : 1 par défaut ; 2 seulement quand l'orchestrateur
 	// de DeviceLab autorise LA reconnexion d'après redémarrage (c2.json réécrit après le redémarrage). Hors bornes : 1.
 	Connexions int `json:"connexions,omitempty"`
+	// Mode (#4671) : "passage" = les destinations sont les C2 déjà identifiés pour l'échantillon de CE passage (Liste,
+	// écrite par l'orchestrateur AVANT le démarrage du clone, figée) et `Destination` est ignorée ; sinon relais fixe.
+	Mode string `json:"mode,omitempty"`
+	// Liste : C2 du passage (mode "passage"), revalidés ici (IPv4 publique, RelaisPassageMax au plus).
+	Liste []string `json:"destinations,omitempty"`
 	// Destinations : liste blanche de C2 du mode vivant (#4663), remplie par reglageC2 depuis le champ `vivant` ; le
 	// relais Tor part aussi vers ces DEST (bornes conservées, relaisMax). Jamais lue directement du JSON du relais.
 	Destinations []string `json:"-"`
@@ -87,32 +98,48 @@ func (p *Puits) reglageC2() ReglageC2 {
 		r.Reponse, r.Script = lu.Reponse, lu.Script
 	}
 	if lu.Relais != nil && lu.Relais.Actif {
-		r.Relais = lu.Relais
+		if lu.Relais.Mode == ModeRelaisPassage {
+			// Mode passage : jamais de destination fixe ; liste vide après validation = aucun relais (simulateur).
+			lu.Relais.Destination = ""
+			if l := destinationsBornees(lu.Relais.Liste, RelaisPassageMax); l != nil {
+				lu.Relais.Destinations = l
+				r.Relais = lu.Relais
+			}
+		} else {
+			r.Relais = lu.Relais
+		}
 	}
 	r.CanalTenu = lu.CanalTenu
 	r.Adaptateurs = lu.Adaptateurs
-	r.Vivant = destinationsVivant(lu.Vivant)
+	r.Vivant = destinationsBornees(lu.Vivant, VivantMax)
 	r.V4 = lu.V4
 	// Mode vivant : la liste blanche étend les destinations du relais Tor (le relais doit être actif pour le socks).
 	if r.Relais != nil && len(r.Vivant) > 0 {
-		r.Relais.Destinations = r.Vivant
+		for _, v := range r.Vivant {
+			if !slices.Contains(r.Relais.Destinations, v) {
+				r.Relais.Destinations = append(r.Relais.Destinations, v)
+			}
+		}
 	}
 	return r
 }
 
-// destinationsVivant : la liste blanche de C2 du mode vivant, bornée et validée (ip:port IPv4 publique, VivantMax au
-// plus) ; une entrée invalide est écartée, jamais tronquée. Rend nil si la liste est vide après validation.
-func destinationsVivant(l []string) []string {
+// destinationsBornees : liste blanche de C2 (mode vivant, ou relais par passage #4671), bornée et validée (ip:port
+// IPv4 publique, maxi au plus, sans doublon) ; une entrée invalide est écartée, jamais tronquée. Rend nil si la liste
+// est vide après validation.
+func destinationsBornees(l []string, maxi int) []string {
 	out := make([]string, 0, len(l))
 	for _, s := range l {
-		if len(out) >= VivantMax {
+		if len(out) >= maxi {
 			break
 		}
 		ap, err := netip.ParseAddrPort(s)
 		if err != nil || !ap.Addr().Is4() || !Permise(ap.Addr()) {
 			continue
 		}
-		out = append(out, ap.String())
+		if !slices.Contains(out, ap.String()) {
+			out = append(out, ap.String())
+		}
 	}
 	if len(out) == 0 {
 		return nil

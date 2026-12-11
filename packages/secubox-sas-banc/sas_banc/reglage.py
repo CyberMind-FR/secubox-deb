@@ -32,7 +32,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from .clone import lire_c2
+from .clone import MODES_RELAIS, RELAIS_PASSAGE_MAX, lire_c2
 
 DEMANDE_MAX = 4096
 CONF_MAX = 256 * 1024
@@ -40,7 +40,10 @@ ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
 _ENTETE = re.compile(r"^\s*\[c2\.relais_tor\]\s*(#.*)?$")
 _AUTRE_ENTETE = re.compile(r"^\s*\[")
-_CLE = {"actif": re.compile(r"^\s*actif\s*="), "destination": re.compile(r"^\s*destination\s*=")}
+_CLE = {"actif": re.compile(r"^\s*actif\s*="), "destination": re.compile(r"^\s*destination\s*="),
+        "mode": re.compile(r"^\s*mode\s*=")}
+RAPPORT_MAX = 8 << 20
+PASSAGES_SCRUTES = 200  # #4671 : passages récents relus au plus pour retrouver les C2 d'un échantillon
 SOCKS_PORT = 9058
 DROP_IN = "80-secubox-sas-banc.conf"
 
@@ -73,8 +76,8 @@ def masquer_destination(s) -> str | None:
 
 def lire(conf: Path) -> dict:
     """État du réglage, sans la destination en clair. Fichier absent ou invalide : relais inactif."""
-    out = {"actif": False, "destination": None, "destination_masquee": None, "valide": False, "socks_local": True,
-           "duree_max": None, "octets_max": None}
+    out = {"actif": False, "mode": "fixe", "destination": None, "destination_masquee": None, "valide": False,
+           "socks_local": True, "duree_max": None, "octets_max": None}
     try:
         t = tomllib.loads(Path(conf).read_text(encoding="utf-8")).get("c2", {}).get("relais_tor")
     except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError, AttributeError):
@@ -83,6 +86,7 @@ def lire(conf: Path) -> dict:
         return out
     dest = t.get("destination") if isinstance(t.get("destination"), str) else None
     out["actif"] = t.get("actif") is True
+    out["mode"] = t["mode"] if t.get("mode") in MODES_RELAIS else ("fixe" if "mode" not in t else None)
     out["destination"] = valider_destination(dest)
     out["destination_masquee"] = masquer_destination(out["destination"])
     r = lire_c2(conf).get("relais")
@@ -109,21 +113,74 @@ def tor_etat(proc_tcp: Path, torrc_d: Path) -> dict:
     return {"drop_in": drop, "ecoute": ecoute, "disponible": ecoute}
 
 
-def suggerer(rapport: dict | None) -> str | None:
-    """Destination C2 « ip:port » TCP la plus active du rapport d'un passage (non masquée : usage serveur seulement)."""
+def c2_du_rapport(rapport: dict | None, n: int = 1) -> list[str]:
+    """Destinations C2 « ip:port » TCP publiques d'un rapport, du groupe le plus actif au moins actif, uniques, `n` au
+    plus (non masquées : usage serveur seulement). Les groupes viennent du puits (c2_groupes, flux de commande classés
+    C2), jamais d'un simple contact : un balayage ou une cible d'attaque n'y figure pas."""
     if not isinstance(rapport, dict):
-        return None
+        return []
     groupes = [g for g in (rapport.get("c2_groupes") or []) if isinstance(g, dict) and g.get("proto") == "tcp"]
     groupes.sort(key=lambda g: -(g.get("flux") if isinstance(g.get("flux"), int) else 0))
+    out: list[str] = []
     for g in groupes:
         for ex in g.get("exemples") or []:
-            if not isinstance(ex, str):
+            if not isinstance(ex, str) or len(out) >= n:
                 continue
-            cand = ex if ":" in ex else f"{ex}:{g.get('port')}"
-            v = valider_destination(cand)
-            if v:
-                return v
-    return None
+            v = valider_destination(ex if ":" in ex else f"{ex}:{g.get('port')}")
+            if v and v not in out:
+                out.append(v)
+    return out
+
+
+def suggerer(rapport: dict | None) -> str | None:
+    """Destination C2 « ip:port » TCP la plus active du rapport d'un passage (non masquée : usage serveur seulement)."""
+    l = c2_du_rapport(rapport, 1)
+    return l[0] if l else None
+
+
+def _rapport_borne(p: Path) -> dict | None:
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            return None
+        b = f.read(RAPPORT_MAX + 1)
+    try:
+        d = json.loads(b) if len(b) <= RAPPORT_MAX else None
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) else None
+
+
+_SHA = re.compile(r"[0-9a-f]{64}")
+_ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+
+
+def c2_de_l_echantillon(passages: Path, sha256: str, n: int = RELAIS_PASSAGE_MAX, exclure: str | None = None) -> list[str]:
+    """Mode « passage » (#4671) : C2 déjà identifiés par le puits pour CET échantillon (même sha256) dans ses passages
+    antérieurs, du plus récent au plus ancien ; `n` au plus (borne dure RELAIS_PASSAGE_MAX), IPv4 publiques seulement
+    (valider_destination). Liste vide : aucun relais pour ce passage (le simulateur répond, comme sans relais)."""
+    n = max(0, min(int(n), RELAIS_PASSAGE_MAX))
+    if not _SHA.fullmatch(str(sha256 or "")) or n == 0:
+        return []
+    try:
+        noms = sorted((e.name for e in os.scandir(passages) if _ID.fullmatch(e.name) and e.name != exclure
+                       and e.is_dir(follow_symlinks=False)), reverse=True)[:PASSAGES_SCRUTES]
+    except OSError:
+        return []
+    out: list[str] = []
+    for nom in noms:
+        r = _rapport_borne(Path(passages) / nom / "rapport.json")
+        if not r or r.get("sha256") != sha256:
+            continue
+        for d in c2_du_rapport(r, n):
+            if d not in out and len(out) < n:
+                out.append(d)
+        if len(out) >= n:
+            break
+    return out
 
 
 # ---------------------------------------------------------------- demande (API → ctl root)
@@ -133,8 +190,11 @@ def demande_valide(corps: bytes) -> dict:
         d = json.loads(corps)
     except ValueError:
         raise Refus("demande_invalide") from None
-    if not isinstance(d, dict) or set(d) - {"acteur", "actif", "destination"} or not isinstance(d.get("actif"), bool):
+    if not isinstance(d, dict) or set(d) - {"acteur", "actif", "destination", "mode"} or not isinstance(d.get("actif"), bool):
         raise Refus("demande_invalide")
+    mode = d.get("mode")
+    if mode is not None and mode not in MODES_RELAIS:
+        raise Refus("mode_invalide")
     acteur = d.get("acteur")
     if not isinstance(acteur, str) or not ACTEUR.fullmatch(acteur):
         raise Refus("acteur_invalide")
@@ -143,15 +203,18 @@ def demande_valide(corps: bytes) -> dict:
         dest = valider_destination(dest)
         if dest is None:
             raise Refus("destination_invalide")
-    return {"acteur": acteur, "actif": d["actif"], "destination": dest}
+    return {"acteur": acteur, "actif": d["actif"], "destination": dest, "mode": mode}
 
 
-def ecrire_demande(run: Path, acteur: str, actif: bool, destination: str | None) -> None:
+def ecrire_demande(run: Path, acteur: str, actif: bool, destination: str | None, mode: str | None = None) -> None:
     """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne."""
     tmp = Path(run) / f".demande-relais.{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
     with os.fdopen(fd, "w") as f:
-        json.dump({"acteur": acteur, "actif": actif, "destination": destination}, f)
+        d = {"acteur": acteur, "actif": actif, "destination": destination}
+        if mode is not None:
+            d["mode"] = mode
+        json.dump(d, f)
     os.replace(tmp, Path(run) / "demande-relais")
 
 
@@ -161,13 +224,16 @@ def _ligne(cle: str, valeur) -> str:
     return f"{cle} = {json.dumps(valeur)}"  # booléen -> true/false, chaîne -> "…" (déjà validée)
 
 
-def modifier_texte(texte: str, actif: bool, destination: str | None) -> str:
-    """Remplace `actif` (et `destination` si fournie) dans [c2.relais_tor] sans toucher au reste ; section ajoutée si absente."""
+def modifier_texte(texte: str, actif: bool, destination: str | None, mode: str | None = None) -> str:
+    """Remplace `actif` (et `destination`, `mode` si fournis) dans [c2.relais_tor] sans toucher au reste ; section
+    ajoutée si absente."""
     lignes = texte.split("\n")
     debut = next((i for i, ln in enumerate(lignes) if _ENTETE.match(ln)), None)
     voulu = {"actif": _ligne("actif", actif)}
     if destination is not None:
         voulu["destination"] = _ligne("destination", destination)
+    if mode is not None:
+        voulu["mode"] = _ligne("mode", mode)
     if debut is None:
         suite = ["", "[c2.relais_tor]"] + list(voulu.values()) + [""]
         base = texte if texte.endswith("\n") or not texte else texte + "\n"
@@ -226,19 +292,19 @@ def _lire_demande(c: Chemins) -> dict:
         return demande_valide(f.read(DEMANDE_MAX + 1))
 
 
-def _journal(c: Chemins, acteur: str, raison: str, dest) -> None:
+def _journal(c: Chemins, acteur: str, raison: str, dest, mode: str | None = None) -> None:
     c.audit.parent.mkdir(parents=True, exist_ok=True)
     ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": "banc_relais", "passage": "-",
-                        "raison": raison, "acteur": acteur, "destination": masquer_destination(dest)},
-                       ensure_ascii=False)
+                        "raison": raison, "acteur": acteur, "destination": masquer_destination(dest),
+                        **({"mode": mode} if mode else {})}, ensure_ascii=False)
     fd = os.open(c.audit, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o640)
     with os.fdopen(fd, "a") as f:
         f.write(ligne + "\n")
 
 
-def _resultat(c: Chemins, ok: bool, raison: str, acteur: str, actif: bool, dest) -> dict:
+def _resultat(c: Chemins, ok: bool, raison: str, acteur: str, actif: bool, dest, mode: str | None = None) -> dict:
     r = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": ok, "raison": raison, "acteur": acteur,
-         "actif": actif, "destination": masquer_destination(dest)}
+         "actif": actif, "destination": masquer_destination(dest), "mode": mode}
     c.reglage.mkdir(parents=True, exist_ok=True)
     if not c.essai:
         os.chown(c.reglage, 0, _gid_banc())
@@ -287,7 +353,7 @@ def _recharger_tor() -> bool:
         return False
 
 
-def _ecrire_conf(c: Chemins, actif: bool, destination: str | None) -> None:
+def _ecrire_conf(c: Chemins, actif: bool, destination: str | None, mode: str | None = None) -> None:
     """Double tampon : fantôme → validation → copie de repli → remplacement atomique → relecture (sinon retour arrière)."""
     try:
         st = os.lstat(c.conf)
@@ -296,7 +362,7 @@ def _ecrire_conf(c: Chemins, actif: bool, destination: str | None) -> None:
         texte = c.conf.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         raise Refus("conf_illisible") from None
-    nouveau = modifier_texte(texte, actif, destination)
+    nouveau = modifier_texte(texte, actif, destination, mode)
     fantome = c.conf.with_name(c.conf.name + ".nouveau")
     avant = c.conf.with_name(c.conf.name + ".avant")
     fantome.unlink(missing_ok=True)
@@ -314,7 +380,8 @@ def _ecrire_conf(c: Chemins, actif: bool, destination: str | None) -> None:
         except tomllib.TOMLDecodeError:
             raise Refus("toml_invalide") from None
         lu = lire(fantome)
-        if lu["actif"] != actif or (actif and (not lu["valide"] or (destination and lu["destination"] != destination))):
+        if lu["actif"] != actif or (actif and (not lu["valide"] or (destination and lu["destination"] != destination)
+                                               or (mode and lu["mode"] != mode))):
             raise Refus("validation_echec")
         shutil.copy2(c.conf, avant)
         os.replace(fantome, c.conf)
@@ -330,23 +397,28 @@ def appliquer(c: Chemins, recharger=None) -> dict:
     """Traite la demande déposée : jamais d'exception hors Refus, demande retirée dans tous les cas."""
     # Arbre d'essai : jamais de vrai `systemctl reload tor` (le test injecte ce qu'il veut vérifier).
     recharger = recharger or ((lambda: True) if c.essai else _recharger_tor)
-    acteur, actif, dest = "inconnu", False, None
+    acteur, actif, dest, mode = "inconnu", False, None, None
     try:
         try:
             d = _lire_demande(c)
-            acteur, actif, dest = d["acteur"], d["actif"], d["destination"]
+            acteur, actif, dest, mode = d["acteur"], d["actif"], d["destination"], d["mode"]
             if actif:
-                dest = dest or lire(c.conf)["destination"]
-                if not dest:
-                    raise Refus("destination_requise")
+                actuel = lire(c.conf)
+                # #4671 : une destination fournie sans mode = relais fixe (rétrocompatible) ; mode absent : celui réglé.
+                mode = mode or ("fixe" if dest else (actuel["mode"] or "fixe"))
+                if mode == "fixe":
+                    dest = dest or actuel["destination"]
+                    if not dest:
+                        raise Refus("destination_requise")
                 _installer_dropin(c, recharger)
-            _ecrire_conf(c, actif, dest if actif else None)
+            _ecrire_conf(c, actif, dest if actif else None, mode if actif else None)
         except Refus as e:
             raison = str(e.args[0]) if e.args else "refus"
             _journal(c, acteur, "refus_" + raison, dest)
             return _resultat(c, False, raison, acteur, actif, dest)
-        _journal(c, acteur, "active" if actif else "desactive", dest if actif else None)
-        return _resultat(c, True, "active" if actif else "desactive", acteur, actif, dest if actif else None)
+        m = mode if actif else None
+        _journal(c, acteur, "active" if actif else "desactive", dest if actif else None, m)
+        return _resultat(c, True, "active" if actif else "desactive", acteur, actif, dest if actif else None, m)
     finally:
         c.demande.unlink(missing_ok=True)
 
