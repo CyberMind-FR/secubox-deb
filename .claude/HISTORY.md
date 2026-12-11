@@ -9,6 +9,24 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — SBX Vivarium : permanence proposer→armer, orchestration (ref #4663)
+
+- sas-banc 0.21.0 (PR #4665 fusionnée en squash → `135cfcadf`), **permanence OFF par défaut**. Nouveau module
+  `permanence.py` : `proposer()` — un C2 **vivant** (échange établi : `paquets > syn` ET `octets > 0`) émet une
+  PROPOSITION (`propositions.jsonl`, bornée, une par empreinte), jamais d'armement automatique ; pensionnaire
+  **UNIQUE** (`<run>/pensionnaire.json`, quota, double tampon O_EXCL + fchown fd + verrou flock, audit). Orchestration
+  `passage.py` : émission de la proposition en fin de rapport + relais des demandes du puits confiné
+  (`<run>/alertes-garde/*.json`) → audit root `sas_banc_alerte`, puis consommation (échecs tracés, pas de `except pass`).
+  Gestes ctl `permanence-armer|retirer` (+ sudoers étroit, miroir des verbes c2-vivant).
+- Relecture sécurité (subagent) : **aucun bloquant** ; 2 « à corriger » (except silencieux) et le verrou d'`armer`
+  appliqués. 328 pytest verts (12 nouveaux), ruff propre, ctl testé en mode essai. CI sas-banc amd64+arm64 OK (mêmes
+  5 échecs préexistants hors diff : core/health/sas-analyse/soc/system).
+- DÉPLOIEMENT gk6 (0.20.0 → **0.21.0**, confold) : puits actif, pas de `pensionnaire.json` ni `propositions.jsonl` →
+  permanence OFF. Audité.
+- RESTE (documenté, sans driver réel) : survie effective du clone en pensionnaire (keepalive/cgroup — à valider gk6
+  avec un vrai C2 à retenir) ; geste `c2-iothunt-servir` (attend une capture iothunt réelle) ; notification garde
+  (courriel/SMS) + entrée Hall à partir des demandes relayées. VALIDATION permanence sur gk6 : NON TESTÉE.
+
 ## 2026-12-11 — SBX Vivarium : C2 vivant par Tor, DHT privée, signalement (ref #4663)
 
 - sas-banc 0.20.0 (PR #4664 fusionnée en squash → `1ecc46f81`) : passage du lab au **vivarium**, **tout OFF par défaut**
