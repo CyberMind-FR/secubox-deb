@@ -135,8 +135,11 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 		}
 		portDefaut := map[string]int{"http": 80, "https": 443}[schema]
 		portOrig, portAmont := portDefaut, p.PortsAmont[schema]
+		var origAP netip.AddrPort
+		var origOk bool
 		if c, ok := r.Context().Value(cleConn{}).(net.Conn); ok {
 			if ap, err := p.OrigDst(c); err == nil && !p.estLePuits(ap) {
+				origAP, origOk = ap, true
 				portOrig = int(ap.Port())
 				if portOrig != portDefaut && PortAmontAdmis(portOrig) {
 					portAmont = portOrig // ex. 8080 : la charge est demandée au bon port
@@ -156,6 +159,11 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			p.Journaliser(id, schema, r.Method+" "+dest, portOrig, n, "puits")
 			w.Header().Set("Content-Type", "text/plain")
 			io.WriteString(w, "OK\n")
+			return
+		}
+		// SBX Vivarium V1b (#4663) : /agent/install et /agent/agent.sh servis du catalogue (armé) ou relayés par Tor
+		// (vivant) ; jamais par défaut. Faux => flux normal (404 hors catalogue, comme #4661).
+		if p.servirIothunt(w, r, id, schema, dest, portOrig, origAP, origOk) {
 			return
 		}
 		if id == HorsPassage || hote == "" {

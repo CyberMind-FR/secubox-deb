@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,9 @@ const (
 	ReponseRien      = "rien"
 	ReponseEcho      = "echo"
 	ReponseLigne     = "ligne"
+	// VivantMax : taille de la liste blanche de C2 du mode vivant (#4663). Borne dure : un passage n'arme qu'une
+	// poignée de C2 identifiés, jamais une liste ouverte.
+	VivantMax = 8
 )
 
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
@@ -42,6 +46,13 @@ type ReglageC2 struct {
 	CanalTenu bool `json:"canal_tenu,omitempty"`
 	// Adaptateurs : SBX C2 Catcher (#4661) ; absent = actifs, false = coupés pour le passage.
 	Adaptateurs *bool `json:"adaptateurs,omitempty"`
+	// SBX Vivarium (#4663) — tout OFF par défaut (absent = inerte, comportement #4661 inchangé).
+	// Vivant (V-vivant) : liste blanche de C2 relayés PAR TOR pour ce passage (geste c2-vivant-armer). Le relais
+	// vers un DEST de la liste accepte les query strings (protocole du C2) ; un DEST hors liste reste au puits.
+	Vivant []string `json:"vivant,omitempty"`
+	// V4 : répondre (borné) aux find_node/get_peers de la DHT Mozi en NE désignant QUE 10.101.0.0/24 ; absent =
+	// observation seule (#4661 inchangé).
+	V4 bool `json:"v4,omitempty"`
 }
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
@@ -54,6 +65,9 @@ type ReglageRelais struct {
 	// Connexions : connexions relayées au plus pour ce passage (#4650) : 1 par défaut ; 2 seulement quand l'orchestrateur
 	// de DeviceLab autorise LA reconnexion d'après redémarrage (c2.json réécrit après le redémarrage). Hors bornes : 1.
 	Connexions int `json:"connexions,omitempty"`
+	// Destinations : liste blanche de C2 du mode vivant (#4663), remplie par reglageC2 depuis le champ `vivant` ; le
+	// relais Tor part aussi vers ces DEST (bornes conservées, relaisMax). Jamais lue directement du JSON du relais.
+	Destinations []string `json:"-"`
 }
 
 func (p *Puits) reglageC2() ReglageC2 {
@@ -77,7 +91,33 @@ func (p *Puits) reglageC2() ReglageC2 {
 	}
 	r.CanalTenu = lu.CanalTenu
 	r.Adaptateurs = lu.Adaptateurs
+	r.Vivant = destinationsVivant(lu.Vivant)
+	r.V4 = lu.V4
+	// Mode vivant : la liste blanche étend les destinations du relais Tor (le relais doit être actif pour le socks).
+	if r.Relais != nil && len(r.Vivant) > 0 {
+		r.Relais.Destinations = r.Vivant
+	}
 	return r
+}
+
+// destinationsVivant : la liste blanche de C2 du mode vivant, bornée et validée (ip:port IPv4 publique, VivantMax au
+// plus) ; une entrée invalide est écartée, jamais tronquée. Rend nil si la liste est vide après validation.
+func destinationsVivant(l []string) []string {
+	out := make([]string, 0, len(l))
+	for _, s := range l {
+		if len(out) >= VivantMax {
+			break
+		}
+		ap, err := netip.ParseAddrPort(s)
+		if err != nil || !ap.Addr().Is4() || !Permise(ap.Addr()) {
+			continue
+		}
+		out = append(out, ap.String())
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // lireBorne : fichier régulier (jamais un lien) lu sur au plus n octets.

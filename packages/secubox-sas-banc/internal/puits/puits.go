@@ -120,7 +120,8 @@ type etatPassage struct {
 	lignes      int
 	c2          int           // échanges de flux de commande enregistrés (c2/)
 	c2g         *groupesC2    // tous les flux de commande, regroupés (sans plafond de comptage)
-	relaisTor   int           // connexions relayées par Tor déjà prises pour ce passage (#4634 ; plafond : connexionsMax)
+	relaisTor   int           // connexions relayées par Tor déjà prises pour ce passage (#4634 ; plafond : relaisMax)
+	modules     int           // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
 	seul        chan struct{} // un relais à la fois
 	debit       *debit
 	jmu         sync.Mutex
