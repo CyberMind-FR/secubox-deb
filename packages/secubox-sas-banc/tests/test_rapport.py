@@ -128,3 +128,13 @@ def test_resume_totaux_reels_et_attaques(tmp_path):
     # Ancien rapport (sans totaux) : longueur des listes, pas de clé attaques.
     (tmp_path / "rapport.json").write_text(json.dumps({"contacts": [{}] * 3, "c2": [{}]}))
     assert rp.resume(tmp_path) == {"contacts": 3, "c2": 1, "catalogue": 0, "sortie_octets": 0}
+
+
+def test_flux_emule_c2_catcher_compte_comme_puits(tmp_path):
+    """#4661 : une ligne « emule » (adaptateur iothunt) reste dans banc_rapport comme « puits » : vocabulaire inchangé,
+    rien n'a été relayé ; les champs propres à l'adaptateur ne passent pas dans l'événement."""
+    f = tmp_path / "flux.jsonl"
+    f.write_text(json.dumps({"proto": "http", "dest": "203.0.113.7/agent/poll", "port": 80, "octets": 0,
+                             "verdict": "emule", "raison": "c2_iothunt_poll", "agent_id": "00ff"}) + "\n")
+    assert rapport.lire_flux(f) == [{"proto": "http", "dest": "203.0.113.7/agent/poll", "port": 80, "octets": 0,
+                                     "verdict": "puits"}]

@@ -40,6 +40,8 @@ type ReglageC2 struct {
 	// CanalTenu (#4650, mode 3) : connexion du canal tenue CanalTenuMax et injection émulée relevée (emule.go),
 	// seulement avec une autorisation root du passage courant.
 	CanalTenu bool `json:"canal_tenu,omitempty"`
+	// Adaptateurs : SBX C2 Catcher (#4661) ; absent = actifs, false = coupés pour le passage.
+	Adaptateurs *bool `json:"adaptateurs,omitempty"`
 }
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
@@ -74,6 +76,7 @@ func (p *Puits) reglageC2() ReglageC2 {
 		r.Relais = lu.Relais
 	}
 	r.CanalTenu = lu.CanalTenu
+	r.Adaptateurs = lu.Adaptateurs
 	return r
 }
 

@@ -49,11 +49,21 @@ type Ligne struct {
 	Dest    string `json:"dest"`
 	Port    int    `json:"port"`
 	Octets  int64  `json:"octets"`
-	Verdict string `json:"verdict"`           // relaye | catalogue | puits | refuse
+	Verdict string `json:"verdict"`           // relaye | catalogue | puits | refuse | emule (#4661)
 	Raison  string `json:"raison,omitempty"`  // refus (quota, amont_delai…) ou origine d'une remise du catalogue
 	Fichier string `json:"fichier,omitempty"` // échange d'un flux de commande enregistré (c2/…), relatif au passage
 	Envoyes int64  `json:"envoyes,omitempty"` // octets renvoyés au clone par le simulateur de C2 (#4634)
 	Echange string `json:"echange,omitempty"` // conversation horodatée (c2/….echange.json, #4634)
+	// SBX C2 Catcher (#4661) : champs validés par l'adaptateur (hex, [a-z0-9_], entiers bornés) ; jeton = empreinte.
+	Agent    string `json:"agent_id,omitempty"`  // iothunt
+	Arch     string `json:"arch,omitempty"`      // iothunt
+	Ver      string `json:"ver,omitempty"`       // iothunt
+	Task     string `json:"task,omitempty"`      // iothunt (identifiant de tâche rapporté, jamais renvoyé)
+	Rc       *int   `json:"rc,omitempty"`        // iothunt
+	Jeton    string `json:"jeton,omitempty"`     // iothunt : 12 hex de SHA-256 du jeton
+	Krpc     string `json:"krpc,omitempty"`      // DHT (Mozi) : q_<méthode> | r | e
+	Noeud    string `json:"node_id,omitempty"`   // DHT : identifiant de nœud (40 hex)
+	InfoHash string `json:"info_hash,omitempty"` // DHT : get_peers / announce_peer (40 hex)
 }
 
 // Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.
@@ -239,6 +249,9 @@ func (p *Puits) JournaliserLigne(id string, l Ligne) {
 	l.T, l.Dest, l.Raison, l.Fichier = time.Now().UTC().Format(time.RFC3339Nano), assainir(l.Dest), assainir(l.Raison),
 		assainir(l.Fichier)
 	l.Echange = assainir(l.Echange)
+	l.Agent, l.Arch, l.Ver, l.Task, l.Jeton = assainir(l.Agent), assainir(l.Arch), assainir(l.Ver), assainir(l.Task),
+		assainir(l.Jeton)
+	l.Krpc, l.Noeud, l.InfoHash = assainir(l.Krpc), assainir(l.Noeud), assainir(l.InfoHash)
 	b, err := json.Marshal(l)
 	if err != nil {
 		return

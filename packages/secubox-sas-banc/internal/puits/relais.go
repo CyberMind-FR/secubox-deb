@@ -149,6 +149,9 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 		dest := hote + r.URL.RequestURI()
 		// Tout ce qui n'est pas un GET sans corps va au puits : jamais relayé (pas d'exfiltration).
 		if r.Method != http.MethodGet || r.ContentLength != 0 || len(r.TransferEncoding) > 0 {
+			if p.emulerIothunt(w, r, id, schema, dest, portOrig) { // #4661 : jamais relayé non plus
+				return
+			}
 			n, _ := io.Copy(io.Discard, io.LimitReader(r.Body, 1<<20))
 			p.Journaliser(id, schema, r.Method+" "+dest, portOrig, n, "puits")
 			w.Header().Set("Content-Type", "text/plain")
@@ -177,6 +180,9 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 		// #4657 : seuls les téléchargements nommés par la session sont relayés ; le reste reste au puits.
 		requete := r.URL.RawQuery != "" || r.URL.ForceQuery
 		if requete || !p.relaisAutorise(id, schema, hote, portOrig, r.URL.Path) {
+			if p.emulerIothunt(w, r, id, schema, dest, portOrig) { // #4661 : réponse inerte au lieu du 404
+				return
+			}
 			if c := p.chargeCatalogue(id, r.URL.Path); c != nil {
 				c.fermer()
 				remettre(RaisonHorsSession)
