@@ -329,6 +329,27 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   passage d'un échantillon) : pas de relais, le simulateur répond (`c2_reglage.relais_refus = "aucun_c2"`). Rapport :
   `relais_passage` (masqué) ; audit `banc_relais_passage` (destinations masquées). API : `POST /relais {actif, mode:
   "passage"}` sans destination ; `GET /relais` expose `mode`.
+- **Relais transparent (0.25.0, #4675)** : `[c2.relais_tor] mode = "transparent"` — **pass-through pur** vers le **vrai
+  C2**, dès le **1er passage**, sans C2 connu d'avance (« comme le collecteur de charge : enregistrer ET transférer »).
+  Dès que le robot établit une connexion vers une destination **publique**, le puits ouvre Tor vers **cette** destination
+  (SOCKS 127.0.0.1, jamais en clair, jamais notre IP) et relaie **les deux sens de bout en bout**, sans lecture
+  préalable, **sans jamais jouer le serveur ni fabriquer de réponse** : le hello d'un C2 *server-first* revient
+  naturellement. Le puits n'est au milieu que pour **tout enregistrer** (`.echange.json`, deux sens, mode `relais_tor`,
+  rejeu). **Multi-C2** : un échantillon peut contacter plusieurs postes de commande ; chacun est relayé dans son
+  **propre circuit Tor isolé** (isolation de flux Tor : un couple nom/mot de passe SOCKS distinct par C2) et enregistré
+  à part. **Deux plafonds durs** par passage : **8 C2 distincts** (`TransparentC2Max`) et **32 tentatives Tor**
+  (`TransparentTentativesMax`, borne l'amplification même sous balayage). **Garde anti-balayage** : une destination
+  n'est retenue/auditée que si elle tient un vrai **dialogue bidirectionnel** ; un contact de scan n'est jamais retenu,
+  et au-delà du budget de C2 une destination nouvelle est **contenue sans atteindre Tor**. Tor ne joint pas la
+  destination (C2 mort, port fermé, Tor absent) : **repli de connectivité seulement**, en mode `rien` — le puits
+  lit/enregistre mais **ne répond jamais** à la place du C2 (aucune émulation). Durée et octets par sens bornés.
+  Transparent est le seul mode relayé **aussi** sur l'acceptant 19999 (le seul écouteur câblé sur le banc) ; `fixe` et
+  `passage` restent canal seulement, sans isolation (#4650). `relayerTor` est découplé du contexte « un passage » pour
+  resservir au clone résident (#4677). Rapport : `relais_transparent` (masqué) ; audit `banc_relais_transparent`
+  (destination masquée) par **C2 distinct** réellement relayé. Autorisation root transparente (`c2-autorise-<id>.json`
+  mode `"transparent"`, sans destination) honorée quand `C2Autorise` est posé (DeviceLab). API : `POST /relais {actif,
+  mode: "transparent"}` sans destination ; `GET /relais` expose `mode`. **OFF par défaut** : démarre en observation,
+  l'activation est un geste délibéré (avertissement i18n).
 - Bouton « Rejouer ce passage » : `POST /api/v1/sas-analyse/banc/mettre-en-file {sha256}` (route existante de la box
   d'analyse, échantillons seulement) ; le prochain tour de file le rejoue. Depuis une box sans `sas-analyse` (gk6), la
   page indique que la mise en file se fait depuis la box d'analyse.

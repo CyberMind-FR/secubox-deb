@@ -502,7 +502,8 @@ class ReglageRelais(BaseModel):
     actif: bool
     destination: str | None = None
     depuis_passage: str | None = None
-    mode: str | None = Field(None, pattern=r"^(fixe|passage)$")  # #4671 : « passage » = C2 propres à chaque échantillon
+    # #4671 : « passage » = C2 propres à chaque échantillon ; #4675 : « transparent » = C2 établi par le robot (1er passage)
+    mode: str | None = Field(None, pattern=r"^(fixe|passage|transparent)$")
 
 
 def _suggestion(ident: str) -> str | None:
@@ -532,9 +533,10 @@ def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(re
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     dest = None
-    if corps.actif and corps.mode == "passage":
+    if corps.actif and corps.mode in ("passage", "transparent"):
+        # #4671 passage / #4675 transparent : aucune destination (C2 de l'échantillon, resp. C2 établi par le robot).
         if corps.destination or corps.depuis_passage:
-            raise HTTPException(400, "mode passage : aucune destination (C2 de chaque échantillon)")
+            raise HTTPException(400, "ce mode ne prend aucune destination (choisie par l'échantillon)")
     elif corps.actif:
         if corps.destination:
             dest = reglage.valider_destination(corps.destination)
@@ -546,7 +548,7 @@ def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(re
                 raise HTTPException(404, "aucun C2 exploitable dans ce passage")
         else:
             actuel = reglage.lire(CONF)
-            if not actuel["destination"] and not (corps.mode is None and actuel["mode"] == "passage"):
+            if not actuel["destination"] and not (corps.mode is None and actuel["mode"] in ("passage", "transparent")):
                 raise HTTPException(400, "destination requise")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]

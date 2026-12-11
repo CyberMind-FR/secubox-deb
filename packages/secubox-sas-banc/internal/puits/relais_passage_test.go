@@ -37,7 +37,7 @@ func TestRelaisPassageVersUnC2DeLaListe(t *testing.T) {
 
 func TestRelaisPassageDestinationFixeIgnoree(t *testing.T) {
 	var appels atomic.Int64
-	tor := func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+	tor := func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 		appels.Add(1)
 		return nil, errors.New("x")
 	}

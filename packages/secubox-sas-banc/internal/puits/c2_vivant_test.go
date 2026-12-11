@@ -37,7 +37,7 @@ func TestVivantIothuntRelaisTorEtModule(t *testing.T) {
 	var torAppels atomic.Int64
 	b := nouveauBancAvec(t, "p-viv", func(b *banc) {
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return cible, nil }
-		b.p.ComposerTor = func(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error) {
+		b.p.ComposerTor = func(ctx context.Context, socks string, dest netip.AddrPort, _ string) (net.Conn, error) {
 			torAppels.Add(1)
 			if dest != cible || socks != "127.0.0.1:9058" {
 				t.Errorf("relais Tor vers %v par %q (attendu %v / 127.0.0.1:9058)", dest, socks, cible)
@@ -87,7 +87,7 @@ func TestVivantIothuntTorIndisponibleCoupe(t *testing.T) {
 	cible := netip.MustParseAddrPort("8.8.4.4:8081")
 	b := nouveauBancAvec(t, "p-viv2", func(b *banc) {
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return cible, nil }
-		b.p.ComposerTor = func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+		b.p.ComposerTor = func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 			return nil, ErrPasTor
 		}
 		deposerCatalogue(t, b, "p-viv2", "install", []byte("catalogue inerte")) // jamais servi à la place du relais
@@ -111,7 +111,7 @@ func TestVivantDestinationHorsListe(t *testing.T) {
 	var torAppels atomic.Int64
 	b := nouveauBancAvec(t, "p-viv3", func(b *banc) {
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return netip.MustParseAddrPort("1.2.3.4:8081"), nil }
-		b.p.ComposerTor = func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+		b.p.ComposerTor = func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 			torAppels.Add(1)
 			return nil, ErrPasTor
 		}

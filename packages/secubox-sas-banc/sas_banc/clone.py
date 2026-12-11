@@ -64,7 +64,7 @@ def lire_compte(chemin: Path | None = None) -> str:
 REPONSES_C2 = ("rien", "echo", "ligne")
 RELAIS_DUREE_MAX = 600
 RELAIS_OCTETS_MAX = 1 << 20
-MODES_RELAIS = ("fixe", "passage")  # #4671
+MODES_RELAIS = ("fixe", "passage", "transparent")  # #4671 ; #4675 : transparent = C2 établi par le robot, 1er passage
 RELAIS_PASSAGE_MAX = 4  # #4671 : destinations au plus par passage (= RelaisPassageMax du puits)
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
 _SOCKS = re.compile(r"(127\.0\.0\.1):([0-9]{1,5})")  # boucle locale seulement (IPAddressDeny du puits)
@@ -90,11 +90,12 @@ def lire_c2(chemin: Path | None = None) -> dict:
     t = d.get("relais_tor")
     if isinstance(t, dict) and t.get("actif") is True:
         # #4671 : mode « passage » = destinations propres à chaque passage (C2 déjà identifiés pour cet échantillon,
-        # remplies par l'orchestrateur) ; « fixe » (défaut, rétrocompatible) = la destination unique réglée.
+        # remplies par l'orchestrateur) ; #4675 : « transparent » = aucune destination d'avance, la cible est celle que
+        # le robot établit réellement (décidée par le puits) ; « fixe » (défaut, rétrocompatible) = destination unique.
         mode = t.get("mode", "fixe")
         dest, socks = str(t.get("destination") or ""), str(t.get("socks") or SOCKS_DEFAUT)
         md, ms = _DEST.fullmatch(dest), _SOCKS.fullmatch(socks)
-        dest_ok = mode == "passage" or (md and 0 < int(md.group(2)) < 65536)
+        dest_ok = mode in ("passage", "transparent") or (md and 0 < int(md.group(2)) < 65536)
         if mode in MODES_RELAIS and dest_ok and ms and 0 < int(ms.group(2)) < 65536:
             def borne(cle, defaut, maxi):
                 v = t.get(cle, defaut)

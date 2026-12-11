@@ -31,7 +31,7 @@ func portLibre(t *testing.T) int {
 	return ln.Addr().(*net.TCPAddr).Port
 }
 
-func bancCanal(t *testing.T, id, reglage string, tor func(context.Context, string, netip.AddrPort) (net.Conn, error)) *banc {
+func bancCanal(t *testing.T, id, reglage string, tor func(context.Context, string, netip.AddrPort, string) (net.Conn, error)) *banc {
 	return nouveauBancAvec(t, id, func(b *banc) {
 		b.p.CanalC2 = portLibre(t)
 		b.p.Garde = boucleLocaleAdmise
@@ -110,7 +110,7 @@ func TestCanalDetecteHandshakeTLS(t *testing.T) {
 
 func TestRelaisSeulementSurCanalC2(t *testing.T) {
 	var appels atomic.Int64
-	tor := func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+	tor := func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 		appels.Add(1)
 		return nil, errors.New("x")
 	}

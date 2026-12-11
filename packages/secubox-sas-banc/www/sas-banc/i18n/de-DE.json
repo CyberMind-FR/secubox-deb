@@ -297,6 +297,8 @@
  "banc.plier.reduire": "Einklappen",
  "banc.r.b.activer_mode": "Relais pro Durchlauf aktivieren",
  "banc.r.b.fixe": "Auf den C2 dieses Durchlaufs festlegen",
+ "banc.r.b.transparent": "Transparentes Relais (ab dem ersten Kontakt)",
  "banc.r.fixe.aucun": "Kein C2 für diesen Durchlauf erkannt.",
- "banc.r.conf.passage": "Relais pro Durchlauf aktivieren? Jeder Durchlauf wird über Tor nur zu den für seine Probe bereits bekannten C2 weitergeleitet (höchstens 4); ohne bekannten C2 antwortet der Simulator. Der echte C2 sieht die Antworten des Bots."
+ "banc.r.conf.passage": "Relais pro Durchlauf aktivieren? Jeder Durchlauf wird über Tor nur zu den für seine Probe bereits bekannten C2 weitergeleitet (höchstens 4); ohne bekannten C2 antwortet der Simulator. Der echte C2 sieht die Antworten des Bots.",
+ "banc.r.conf.transparent": "Transparentes Relais aktivieren? Schon beim ersten Durchlauf wird die Verbindung weitergeleitet, die der Bot TATSÄCHLICH aufbaut — das Ziel wählt die Probe, nicht Sie — und verlässt das System über Tor (nie im Klartext, nie unsere IP). Ein C2 pro Durchlauf, und nur wenn der Bot Daten sendet (ein Scan geht nie hinaus). Startet im Beobachtungsmodus: eine bewusste Handlung."
 }

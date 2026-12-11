@@ -42,7 +42,8 @@
 #   capture-fin ID             arrêt de cette capture (pid relu, tcpdump écrivant passages/ID/flux.pcap seulement)
 #   captures-orphelines        arrêt des captures dont le pid est encore noté (orchestrateur tué)
 #   audit EVENEMENT ID RAISON  ligne append-only dans /var/log/secubox/audit.log (banc_refus|banc_passage|sas_banc_alerte|
-#                              banc_relais_passage : RAISON = destinations masquées a.x.x.x:port[,…], #4671)
+#                              banc_relais_passage : RAISON = destinations masquées a.x.x.x:port[,…], #4671 ;
+#                              banc_relais_transparent : RAISON = UNE destination masquée a.x.x.x:port, #4675)
 #   relais-appliquer           (root, HORS sudoers : lancé par secubox-sas-banc-relais.service, que l'unité .path déclenche
 #                              quand l'API dépose /run/secubox-sas-banc/demande-relais) applique en DOUBLE TAMPON le
 #                              réglage [c2.relais_tor] de /etc/secubox/sas-banc.toml (sas_banc/reglage.py : demande aux
@@ -364,12 +365,17 @@ PY
     ;;
   audit)
     [ $# -eq 3 ] || usage
-    case "$1" in banc_refus|banc_passage|sas_banc_alerte|banc_relais_passage) ;; *) usage ;; esac
+    case "$1" in banc_refus|banc_passage|sas_banc_alerte|banc_relais_passage|banc_relais_transparent) ;; *) usage ;; esac
     [ "$2" = - ] || id_ok "$2" || usage
     if [ "$1" = banc_relais_passage ]; then
       # #4671 : destinations du relais Tor par passage, MASQUÉES (premier octet et port), 4 au plus.
       id_ok "$2" || usage
       une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}(,[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}){0,3}' || usage
+    elif [ "$1" = banc_relais_transparent ]; then
+      # #4675 : UN C2 relayé transparemment, MASQUÉ (premier octet et port). Multi-C2 : une ligne d'audit PAR C2 distinct
+      # (un appel par destination), donc le motif reste une seule destination masquée, strict et borné (jamais de liste *).
+      id_ok "$2" || usage
+      une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}' || usage
     else
       une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
     fi

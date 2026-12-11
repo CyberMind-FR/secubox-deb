@@ -88,8 +88,10 @@ type Puits struct {
 	// Composer / ComposerUDP : seules sorties réseau du puits (adresse déjà vérifiée, revérifiée au connect).
 	Composer    func(ctx context.Context, ip netip.Addr, port int) (net.Conn, error)
 	ComposerUDP func() (net.PacketConn, error)
-	// ComposerTor : seule sortie du relais C2 (#4634), par le SOCKS local de Tor ; remplacée par les tests.
-	ComposerTor func(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error)
+	// ComposerTor : seule sortie du relais C2 (#4634), par le SOCKS local de Tor ; remplacée par les tests. isolation
+	// (#4675) : jeton SOCKS d'isolation de flux Tor (vide = sans authentification, comportement historique des modes
+	// fixe/passage ; non vide = un couple nom/mot de passe → un circuit Tor dédié par C2, mode transparent).
+	ComposerTor func(ctx context.Context, socks string, dest netip.AddrPort, isolation string) (net.Conn, error)
 	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
 	OrigDst func(net.Conn) (netip.AddrPort, error)
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
@@ -118,15 +120,19 @@ type etatPassage struct {
 	charges     int
 	resolutions int
 	lignes      int
-	c2          int                  // échanges de flux de commande enregistrés (c2/)
-	c2g         *groupesC2           // tous les flux de commande, regroupés (sans plafond de comptage)
-	relaisTor   int                  // connexions relayées par Tor déjà prises pour ce passage (#4634 ; plafond : relaisMax)
-	modules     int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
-	alertes     map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
-	nAlertes    int                  // alertes écrites (#4663 ; plafond : AlertesMax)
-	seul        chan struct{}        // un relais à la fois
-	debit       *debit
-	jmu         sync.Mutex
+	c2          int        // échanges de flux de commande enregistrés (c2/)
+	c2g         *groupesC2 // tous les flux de commande, regroupés (sans plafond de comptage)
+	relaisTor   int        // connexions relayées par Tor déjà prises pour ce passage (#4634 ; plafond : relaisMax)
+	// Mode transparent (#4675) : C2 DISTINCTS réellement relayés (dialogue bidi), par destination — jamais un compteur
+	// global indifférencié (plafond TransparentC2Max) ; et tentatives Tor, balayage compris (plafond TransparentTentativesMax).
+	relaisC2         map[netip.AddrPort]bool
+	relaisTentatives int
+	modules          int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
+	alertes          map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
+	nAlertes         int                  // alertes écrites (#4663 ; plafond : AlertesMax)
+	seul             chan struct{}        // un relais à la fois
+	debit            *debit
+	jmu              sync.Mutex
 }
 
 var (

@@ -297,6 +297,8 @@
  "banc.plier.reduire": "Riduci",
  "banc.r.b.activer_mode": "Attivare il relè per passaggio",
  "banc.r.b.fixe": "Fissa sul C2 di questo passaggio",
+ "banc.r.b.transparent": "Relè trasparente (dal primo contatto)",
  "banc.r.fixe.aucun": "Nessun C2 rilevato per questo passaggio.",
- "banc.r.conf.passage": "Attivare il relè per passaggio? Ogni passaggio sarà inoltrato via Tor solo verso i C2 già noti per il suo campione (4 al massimo); senza C2 noto risponde il simulatore. Il vero C2 vedrà le risposte del bot."
+ "banc.r.conf.passage": "Attivare il relè per passaggio? Ogni passaggio sarà inoltrato via Tor solo verso i C2 già noti per il suo campione (4 al massimo); senza C2 noto risponde il simulatore. Il vero C2 vedrà le risposte del bot.",
+ "banc.r.conf.transparent": "Attivare il relè trasparente? Fin dal primo passaggio sarà inoltrata la connessione che il bot stabilisce DAVVERO — la destinazione la sceglie il campione, non tu — e uscirà via Tor (mai in chiaro, mai il nostro IP). Un solo C2 per passaggio, e solo se il bot invia dati (una scansione non esce mai). Parte in osservazione: è un gesto deliberato."
 }

@@ -458,6 +458,24 @@ def _relais_par_passage(c: Chemins, ident: str, rapport: dict, reglage_c2: dict)
     audit("banc_relais_passage", ident, ",".join(rapport["relais_passage"]))
 
 
+def _audit_relais_transparent(ident: str, flux: list[dict]) -> list[str]:
+    """#4675, mode « transparent » : une ligne d'audit par C2 RÉELLEMENT relayé (le puits a journalisé verdict
+    « relaye », raison « c2_tor_transparent… » : connexion établie, deux sens relayés par Tor), destination MASQUÉE.
+    AUCUN audit pour une tentative non établie (balayage, Tor refusé) : elle n'a jamais atteint Tor. Rend la liste
+    masquée pour le rapport. La destination n'est connue qu'APRÈS le passage (choisie par le robot)."""
+    vus: list[str] = []
+    for ligne in flux:
+        if not isinstance(ligne, dict) or ligne.get("verdict") != "relaye":
+            continue
+        if not str(ligne.get("raison") or "").startswith("c2_tor_transparent"):
+            continue
+        d = rg.masquer_destination(f"{ligne.get('dest')}:{ligne.get('port')}")
+        if d and d not in vus:
+            vus.append(d)
+            audit("banc_relais_transparent", ident, d)
+    return vus
+
+
 def _ecrire_atomique_octets(chemin: Path, b: bytes, mode: int = 0o640) -> None:
     tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
@@ -1102,6 +1120,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["c2_groupes"], total = lire_c2_groupes(dossier)
             rapport["c2_total"] = max(total or 0, len(rapport["c2"]))
             rapport["agents_c2"] = ag.agreger(flux)  # #4661 : chronologie par agent (iothunt, DHT)
+            rapport["relais_transparent"] = _audit_relais_transparent(ident, flux)  # #4675 : C2 relayés, masqués, audités
             if info is not None:
                 sc = rj.scenario(info, sorties, flux, repere)
                 rapport["rejeu"]["interrompu_a"] = sc["interrompu_a"]
