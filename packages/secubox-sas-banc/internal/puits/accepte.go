@@ -235,17 +235,19 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 	for {
 		var n int
 		var err error
+		var src *net.UDPAddr
+		var srcAddr net.Addr
 		dest := "inconnu"
 		if uc != nil {
 			var on int
-			n, on, _, _, err = uc.ReadMsgUDP(buf, oob)
+			n, on, _, src, err = uc.ReadMsgUDP(buf, oob)
 			if err == nil {
 				if a, ok := p.OrigUDP(oob[:on]); ok {
 					dest = a.String()
 				}
 			}
 		} else {
-			n, _, err = pc.ReadFrom(buf)
+			n, srcAddr, err = pc.ReadFrom(buf)
 		}
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
@@ -254,9 +256,32 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 			continue
 		}
 		l := Ligne{Proto: "udp", Dest: dest, Octets: int64(n), Verdict: "puits"}
-		if k, ok := decoderKRPC(buf[:n]); ok && p.adaptateursActifs() {
-			l.Krpc, l.Noeud, l.InfoHash, l.Raison = k.Type, k.Noeud, k.InfoHash, "dht_"+k.Type
+		if k, ok := decoderKRPC(buf[:n]); ok {
+			reg := p.reglageC2()
+			if reg.Adaptateurs == nil || *reg.Adaptateurs {
+				l.Krpc, l.Noeud, l.InfoHash, l.Raison = k.Type, k.Noeud, k.InfoHash, "dht_"+k.Type
+				// V4 (#4663) : armé, le puits RÉPOND en ne désignant QUE le pont (10.101.0.0/24), au seul émetteur
+				// (sur le pont) ; jamais une sortie réelle, jamais un pair public. Sinon : observation seule.
+				if reg.V4 {
+					if rep := reponseKRPC(k); rep != nil && p.repondreUDP(pc, uc, src, srcAddr, rep) {
+						l.Raison = "dht_" + k.Type + "_pont"
+					}
+				}
+			}
 		}
 		p.JournaliserLigne(p.Passage(), l)
 	}
+}
+
+// repondreUDP : renvoie la réponse V4 au seul émetteur, sur la socket d'écoute (jamais Composer : reste sur le pont).
+func (p *Puits) repondreUDP(pc net.PacketConn, uc *net.UDPConn, src *net.UDPAddr, srcAddr net.Addr, rep []byte) bool {
+	switch {
+	case uc != nil && src != nil:
+		_, err := uc.WriteToUDP(rep, src)
+		return err == nil
+	case srcAddr != nil:
+		_, err := pc.WriteTo(rep, srcAddr)
+		return err == nil
+	}
+	return false
 }

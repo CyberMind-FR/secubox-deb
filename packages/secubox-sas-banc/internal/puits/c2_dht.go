@@ -27,6 +27,7 @@ type KRPC struct {
 	Type     string // q_<méthode connue> | q_autre | r | e
 	Noeud    string
 	InfoHash string
+	t        string // transaction id (octets bruts), rejoué tel quel dans une réponse V4 (#4663) ; jamais journalisé
 }
 
 type bdec struct {
@@ -137,6 +138,7 @@ func decoderKRPC(b []byte) (KRPC, bool) {
 	}
 	m := v.(map[string]any)
 	var k KRPC
+	k.t, _ = m["t"].(string)
 	switch y, _ := m["y"].(string); y {
 	case "q":
 		q, _ := m["q"].(string)
