@@ -96,7 +96,7 @@
   <div class="tete">
     <b data-i18n="captures.titre">Sas telnet — interception des robots</b>
     <small data-i18n="captures.sous_titre">Pseudo-telnet réactif · aucun binaire exécuté · toute sortie consignée puis simulée</small>
-    <span class="droite"><a href="../sas-banc/" target="_top" id="vivarium"><span aria-hidden="true">🧪</span> <span data-i18n="captures.vivarium">Vivarium (banc gk6)</span></a><span id="maj">—</span></span>
+    <span class="droite"><a href="../sas-banc/" target="_top" id="vivarium" hidden><span aria-hidden="true">🧪</span> <span data-i18n="captures.vivarium">Vivarium (banc gk6)</span></a><span id="maj">—</span></span>
   </div>
   <p class="bandeau err" id="session" hidden data-i18n="captures.session">Session d'administrateur requise pour lire les sessions capturées.</p>
   <p class="bandeau err" id="erreur" hidden></p>
@@ -622,5 +622,6 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   chargerAnalyse();setInterval(function(){if(!document.hidden)chargerAnalyse();},120000);
 })();
 </script>
+<script>(function(){var a=document.getElementById('vivarium');if(!a)return;fetch('../sas-banc/',{method:'HEAD',credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)a.hidden=false;}).catch(function(){});})();</script>
 </body>
 </html>
