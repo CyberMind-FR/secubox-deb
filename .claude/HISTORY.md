@@ -9,6 +9,23 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — SBX Vivarium : C2 vivant par Tor, DHT privée, signalement (ref #4663)
+
+- sas-banc 0.20.0 (PR #4664 fusionnée en squash → `1ecc46f81`) : passage du lab au **vivarium**, **tout OFF par défaut**
+  (réglage absent = inerte, fail-closed). V1b (sert l'install/agent iothunt depuis le catalogue pour que l'agent s'installe) ;
+  V-vivant (relais du canal C2 **par Tor uniquement** vers une liste blanche par passage, jamais notre IP, jamais en clair ;
+  modules poussés seulement hachés+stockés `c2/modules/<sha>.bin`, **jamais exécutés**) ; signalement dormant→activation
+  (`alertes.jsonl` + secubox-garde + audit, borné 60 s/256) ; V4 (réponses DHT bornées pointant seulement vers 10.101.0.0/24) ;
+  gestes d'armement `c2.json` (c2-vivant-armer/desarmer, c2-v4-armer/desarmer) — propose→arme.
+- Relecture sécurité PR #4664 : **aucun bloquant**, 5 invariants tenus et épinglés par tests. Corrections appliquées :
+  exception TLS du relais C2 tracée dans `RULES-CODE.md` (serveur d'un robot, Tor-only, aucun secret ; tests cités), `fchown`
+  sur le fd (pas de fenêtre TOCTOU), fixture nettoyée. `go test -race` + pytest verts ; CI sas-banc amd64+arm64 OK (échecs
+  health/sas-analyse/core/soc/system préexistants, hors diff).
+- DÉPLOIEMENT gk6 (0.19.0 → **0.20.0**, confold) : puits actif, **pas de `c2.json`** → C2 vivant / permanence / V4 OFF. Audité.
+- RESTE : Permanence (cgroup pensionnaire, `propositions.jsonl` + Hall, permanence-armer/retirer) et l'orchestration dans
+  passage.py (dépôt catalogue du geste c2-iothunt-servir, `<run>/alertes-garde/` → garde/Hall/audit) — documentés, non livrés.
+- VALIDATION vivarium sur gk6 : NON TESTÉE (prochain passage iothunt via V1b).
+
 ## 2026-12-11 — SBX C2 Catcher : adaptateurs du puits (iothunt inerte, Mozi DHT observé) (ref #4661)
 
 - sas-banc 0.19.0 (PR #4662, relecture sécurité sans réserve — 5 invariants tenus, 0 à corriger) : V1 adaptateur HTTP iothunt
