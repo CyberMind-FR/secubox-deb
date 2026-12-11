@@ -46,12 +46,16 @@ Suite de #4661 (C2 Catcher adaptateurs). Trois volets. **Tous OFF par défaut**,
   CPU/mémoire/disque (cgroup du LXC), **un seul pensionnaire à la fois** (quota à élargir plus tard). `permanence-retirer ID`.
 - Arrêt automatique si une borne est franchie ; audité. Disque : passages déjà sur SSD (gk6).
 
-> **État de livraison (0.20.0, #4663).** Livrés et testés : V1b (catalogue + aiguillage HTTP acceptant), V-vivant
+> **État de livraison (0.21.0, #4663).** Livrés et testés : V1b (catalogue + aiguillage HTTP acceptant), V-vivant
 > (relais C2 par Tor + capture modules), V4 (réponse DHT privée bornée), Signalement (alertes.jsonl + demande garde +
-> audit, débit borné), et les gestes d'armement `c2.json` (vivant/v4). **Reste à faire** (livré documenté, orchestration
-> cgroup/LXC non testable en CI unitaire) : cette section Permanence (cgroup dédié, un seul pensionnaire,
-> `propositions.jsonl` + Hall, gestes `permanence-armer|retirer`) ; et la glu orchestrateur — dépôt catalogue du geste
-> `c2-iothunt-servir`, relais `<run>/alertes-garde/` → secubox-garde / audit / Hall dans `passage.py`.
+> audit, débit borné), gestes d'armement `c2.json` (vivant/v4) ; **permanence (0.21.0)** : `proposer()` (C2 vivant =
+> paquets > syn ET octets > 0 → `propositions.jsonl` bornée, une par empreinte), pensionnaire UNIQUE
+> (`<run>/pensionnaire.json`, quota, double tampon, audit), gestes ctl `permanence-armer|retirer`, et la glu
+> `passage.py` : émission de la proposition en fin de rapport + relais `<run>/alertes-garde/` → audit (`sas_banc_alerte`),
+> puis consommation. **Reste à faire** (documenté, sans driver réel ni testable en CI unitaire) : la SURVIE effective du
+> clone en pensionnaire (keepalive au-delà de `DUREE_MAX`, bornes cgroup du LXC — à valider sur gk6 avec un vrai C2
+> vivant à retenir) ; le geste `c2-iothunt-servir` (dépôt catalogue, attend une capture iothunt réelle) ; la
+> notification garde (courriel/SMS) et l'entrée Hall à partir des demandes relayées.
 
 ## V4 — DHT privée (Mozi)
 

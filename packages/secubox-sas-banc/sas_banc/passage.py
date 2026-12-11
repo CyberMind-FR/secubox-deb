@@ -34,6 +34,7 @@ from .clone import Chemins, Clone, ErreurBanc, ctl, lire_c2, lire_compte, orphel
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
+from . import permanence as pm
 from . import agents as ag
 from . import analyste
 from . import apercu as ap
@@ -64,6 +65,43 @@ def verifier_duree(duree: int) -> int:
 def audit(evenement: str, ident: str, raison: str) -> None:
     """Audit root append-only par le ctl ; un échec d'audit n'arrête pas le nettoyage."""
     ctl("audit", evenement, ident or "-", raison, delai=15)
+
+
+_TYPE_SIGNAL = re.compile(r"[a-z_]{1,40}")
+
+
+def _relayer_alertes_garde(c: Chemins) -> None:
+    """SBX Vivarium (#4663) : relaie les demandes déposées par le puits confiné dans <run>/alertes-garde/ (une par
+    activation : tâche reçue, module poussé, pair annoncé) vers l'audit root (`sas_banc_alerte`), puis CONSOMME chaque
+    fichier. Le puits (uid secubox-sas-banc) n'écrit pas audit.log ; l'orchestrateur le fait par le ctl. Jamais bloquant.
+    La notification garde (courriel/SMS) et l'entrée Hall restent à câbler ; l'audit et alertes.jsonl suffisent au labo."""
+    d = c.run / "alertes-garde"
+    try:
+        fichiers = sorted(p for p in d.iterdir() if p.name.endswith(".json"))
+    except OSError:
+        return
+    for f in fichiers[:pm.LIGNES_MAX]:
+        passage, typ = "-", None
+        try:
+            fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            with os.fdopen(fd, "rb") as h:
+                data = json.loads(h.read(64 * 1024))
+            if isinstance(data, dict):
+                p = str(data.get("passage") or "-")
+                t = str(data.get("type") or "")
+                passage = p if pm.ID.fullmatch(p) else "-"
+                typ = t if _TYPE_SIGNAL.fullmatch(t) else None
+        except (OSError, ValueError):
+            typ = None
+        if typ is not None:
+            try:
+                audit("sas_banc_alerte", passage, "vivarium_" + typ)
+            except Exception:  # noqa: BLE001 — un échec de relais ne doit jamais bloquer
+                pass
+        try:
+            f.unlink()
+        except OSError:
+            pass
 
 
 def nettoyer(c: Chemins) -> list[str]:
@@ -1064,6 +1102,14 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         if _rapport_pdf(dossier, rapport):
             _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
+        try:  # SBX Vivarium (#4663) : un C2 vivant (échange établi) → PROPOSITION de permanence (jamais automatique)
+            pm.proposer(c.run / "propositions.jsonl", rapport)
+        except Exception as e:  # noqa: BLE001 — la proposition ne doit jamais empêcher le rapport
+            rapport["proposition_erreur"] = type(e).__name__
+        try:  # SBX Vivarium (#4663) : relaie les signalements déposés par le puits confiné → audit, puis les consomme
+            _relayer_alertes_garde(c)
+        except Exception:  # noqa: BLE001 — jamais bloquant
+            pass
         audit("banc_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
     return dossier
 

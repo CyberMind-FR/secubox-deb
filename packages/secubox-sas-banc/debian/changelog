@@ -1,3 +1,16 @@
+secubox-sas-banc (0.21.0-1~trixie1) trixie; urgency=medium
+
+  * SBX Vivarium permanence (#4663) : modèle proposer -> armer. Un C2 VIVANT (échange établi, pas un SYN mort :
+    paquets > syn ET octets > 0) dans un passage émet une PROPOSITION (propositions.jsonl, bornée, une par
+    empreinte) ; jamais d'armement automatique. Pensionnaire UNIQUE par <run>/pensionnaire.json (quota un seul,
+    double tampon, marque la proposition, audit) ; gestes ctl permanence-armer/retirer (+ sudoers).
+  * Orchestration passage.py : relais des demandes du puits confiné (<run>/alertes-garde/*.json) vers l'audit
+    (sas_banc_alerte), puis consommation ; émission de la proposition en fin de rapport. Jamais bloquant.
+  * Reste documenté (sans driver réel) : survie effective du clone en pensionnaire (keepalive cgroup), geste
+    c2-iothunt-servir (dépôt catalogue), notification garde (courriel/SMS) et entrée Hall.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 11 Dec 2026 19:30:00 +0100
+
 secubox-sas-banc (0.20.0-1~trixie1) trixie; urgency=medium
 
   * SBX Vivarium (#4663) : garder le robot vivant dans son clone, tout OFF par défaut (absent réglage =
