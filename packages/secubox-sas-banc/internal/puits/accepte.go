@@ -20,8 +20,9 @@ import (
 	"time"
 )
 
-// Acceptant (port 19999) : tout flux TCP/UDP qui n'est ni DNS ni téléchargement. Accepté, compté, journalisé ;
-// JAMAIS relayé : aucun chemin de ce fichier n'appelle composer/ComposerUDP.
+// Acceptant (port 19999) : tout flux TCP/UDP qui n'est ni DNS ni téléchargement. Accepté, compté, journalisé ; JAMAIS
+// de sortie DIRECTE : aucun chemin de ce fichier n'appelle composer/ComposerUDP. Seul le relais TRANSPARENT armé
+// (#4675) sort depuis ici, et uniquement par Tor (ComposerTor, SOCKS 127.0.0.1) ; voir traiterC2.
 
 const (
 	acceptantMax = 1 << 20
@@ -123,8 +124,9 @@ func (p *Puits) servirAutreTCP(ln net.Listener) {
 	})
 }
 
-// traiterC2 : corps commun des écouteurs 19999 (acceptant) et 19998 (canal C2, canal.go). Le RELAIS par Tor n'existe
-// QUE sur le canal (canal=true) : le 19999 ne le prend jamais, même réglé (#4650).
+// traiterC2 : corps commun des écouteurs 19999 (acceptant) et 19998 (canal C2, canal.go). Sur le 19999, le relais Tor
+// n'existe QUE pour le mode TRANSPARENT armé (r.Actif && Mode == transparent) ; les modes fixe et passage restent
+// canal-only (canal=true). Frontière #4650 assouplie au seul transparent armé — voir l'exception RULES-CODE §10 #4675.
 func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, canal bool) {
 	c.SetDeadline(time.Now().Add(acceptantDelai))
 	id := p.Passage()
