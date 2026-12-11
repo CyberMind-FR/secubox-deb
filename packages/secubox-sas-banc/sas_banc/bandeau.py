@@ -32,7 +32,7 @@ ou de gravité calculé, aucune corrélation inter-passages, aucune métrique ag
 fera des alertes (indicateurs, reports) est une décision ULTÉRIEURE, hors de ce lot.
 
 ÉTAT (brut, factuel — jamais une note ni un pourcentage) : vivant/éteint (un C2 actif a-t-il été capté ?),
-nombre de C2 actifs (échange établi : paquets > syn ET octets reçus > 0, cf. `permanence.c2_vivant`), nombre
+nombre de C2 distincts classés par le puits (liste `c2` du rapport, jamais la masse des `contacts`), nombre
 d'échanges C2 décodés avec octets échangés (établi oui/non), fraîcheur du dernier passage (âge brut en secondes,
 non noté). Aucune agrégation, aucune pondération.
 """
@@ -46,7 +46,7 @@ import stat
 from datetime import datetime
 from pathlib import Path
 
-from . import analyste, conversations, permanence
+from . import analyste, conversations
 
 ECHANGES_MAX = 20            # au plus 20 échanges décodés dans le bandeau
 FICHIER_MAX = 1 << 20        # taille d'un echange.json lu (1 Mio), comme le puits en écrit
@@ -79,6 +79,19 @@ def _lire_octets(p: Path, maxi: int) -> bytes | None:
             return None
         b = f.read(maxi + 1)
     return None if len(b) > maxi else b
+
+
+def _prefixe(p: Path, n: int) -> bytes | None:
+    """Les n premiers octets d'un fichier ORDINAIRE, sans suivre de lien (le .bin d'un échange peut être gros :
+    seul son début, qui porte la requête et la commande injectée, est lu)."""
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            return None
+        return f.read(n)
 
 
 def _json(p: Path, maxi: int):
@@ -141,11 +154,13 @@ def _commandes(texte: str) -> list[str]:
     return out[:CMD_MAX]
 
 
-def _echange(nom: str, e: dict, kb: dict) -> dict | None:
+def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | None:
     m = _NOM.fullmatch(nom)
     if not m or not isinstance(e, dict) or e.get("format") != conversations.FORMAT:
         return None
-    texte = _texte_recu(e)
+    # Le .bin (flux émis par l'échantillon, complet) prime : les segments de l'echange.json ne gardent qu'un EXTRAIT
+    # (512 octets) qui coupe souvent la commande injectée (NewInternalClient). Repli sur les segments sans .bin.
+    texte = brut.decode("utf-8", "replace")[:TEXTE_MAX] if brut else _texte_recu(e)
     mreq = _REQ.search(texte)
     requete = analyste.masquer(mreq.group(0)) if mreq else None
     port = int(m.group(2))
@@ -179,7 +194,7 @@ def _lire_echanges_bruts(dossier: Path, kb: dict) -> list[tuple]:
             e = json.loads(b)
         except ValueError:
             continue
-        x = _echange(n, e, kb)
+        x = _echange(n, e, kb, _prefixe(Path(dossier) / "c2" / n.replace(".echange.json", ".bin"), TEXTE_MAX))
         if x:
             m = _NOM.fullmatch(n)
             out.append(((m.group(1), int(m.group(2))), x))
@@ -316,7 +331,9 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
     r = _json(Path(dossier) / "rapport.json", RAPPORT_MAX)
     if not isinstance(r, dict):
         return base
-    vivants = permanence.c2_vivant(r)
+    # C2 distincts = destinations que le PUITS a classées C2 (liste `c2` du rapport), pas la masse des contacts
+    # balayés (`contacts`, qui comptait 500 « C2 » sur un passage Mozi) ; la clé brute reste en mémoire.
+    c2_distincts = len({(c.get("dest"), c.get("port")) for c in (r.get("c2") or [])[:4096] if isinstance(c, dict)})
     groupes, charges_hors = groupes_c2(Path(dossier), kb, r.get("secondes_charges"))
     echs = [e for g in groupes for e in g["echanges"]]   # à plat : alertes et décompte d'établis
     etablis = sum(1 for x in echs if x["recus"] > 0 or x["envoyes"] > 0)
@@ -325,8 +342,8 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
     inst = _instant(horo)
     age = (maintenant - inst) if (maintenant is not None and inst is not None) else None
     base.update(present=True, horodatage=horo, arch=analyste.masquer(r.get("arch") or "")[:32] or None,
-                famille=_famille(r), c2_actifs=len(vivants), echanges_etablis=etablis, echanges_total=len(echs),
-                etat=etat(len(vivants), etablis, age), c2=groupes, charges_non_rattachees=charges_hors,
+                famille=_famille(r), c2_actifs=c2_distincts, echanges_etablis=etablis, echanges_total=len(echs),
+                etat=etat(c2_distincts, etablis, age), c2=groupes, charges_non_rattachees=charges_hors,
                 alertes=_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None),
                 # Réservé à l'étape 2 (#4677, clone résident) : évolution du pensionnaire dans le temps. NON implémenté
                 # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
