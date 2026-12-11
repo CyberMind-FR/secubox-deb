@@ -21,6 +21,8 @@ Cmnd_Alias SBX_BANC_CTL = /usr/sbin/secubox-sas-bancctl preuve, \
   /usr/sbin/secubox-sas-bancctl c2-vivant-armer * *, \
   /usr/sbin/secubox-sas-bancctl c2-vivant-desarmer *, \
   /usr/sbin/secubox-sas-bancctl v4-armer *, \
-  /usr/sbin/secubox-sas-bancctl v4-desarmer *
+  /usr/sbin/secubox-sas-bancctl v4-desarmer *, \
+  /usr/sbin/secubox-sas-bancctl permanence-armer *, \
+  /usr/sbin/secubox-sas-bancctl permanence-retirer *
 Defaults!SBX_BANC_CTL env_reset, !setenv
 secubox-sas-banc ALL=(root) NOPASSWD: SBX_BANC_CTL
