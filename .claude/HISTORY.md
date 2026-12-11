@@ -9,6 +9,22 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — SBX C2 Catcher : adaptateurs du puits (iothunt inerte, Mozi DHT observé) (ref #4661)
+
+- sas-banc 0.19.0 (PR #4662, relecture sécurité sans réserve — 5 invariants tenus, 0 à corriger) : V1 adaptateur HTTP iothunt
+  (checkin → « OK 60 », poll/result → vide, jamais de #TASK, jeton en empreinte, result ≤ 64 Kio) ; V2 destination d'origine UDP
+  par marque nft (chaîne marque_tftp → marque_udp : tout l'UDP du pont sauf 53, AUCUNE sortie ajoutée) + décodeur bencode/KRPC
+  borné (fuzz 2,5 M exéc., 0 panic), DHT observée sans réponse ; V3 agrégat `agents_c2` dans rapport.json + panneau vue labo (i18n).
+  Interrupteur `[c2] adaptateurs` (actif par défaut, fail-safe).
+- DÉPLOIEMENT gk6 : conffile sas-banc.toml en dérive légitime (analyse→gk2, exécution racine) → gardé (confold, audité).
+- VALIDATION gk6 (passage Mozi `20261211083325-08433763`) : i + Mozi.m exécutés ; DHT q_ping décodés, node_id capturés, nœuds
+  d'amorçage réels gardés au puits (0 relayé) ; 16 lignes UDP à destination résolue ; `agents_c2` présent (2 agents DHT).
+- Vivarium (arbitrages 11/12, issue #4661) : après V1-V3 → mode C2 réel VIVANT (contrôle + modules récupérés par Tor, jamais
+  exécuté, attaques coupées au puits), dormant, SIGNALEMENT à l'activation ; le puits PROPOSE une mise en écoute quand il voit
+  un C2 vivant, l'admin arme une permanence (pensionnaire). Suite : V4 DHT privée, V5 permanence, V6 signatures.
+- Limites : port UDP d'origine perdu (0) ; iothunt HTTP non exercé en vrai (pas d'échantillon shell au banc) ; DeviceLab garde sa
+  table nft (dest UDP « inconnu » hors TFTP) ; disque gk6 à 97 %.
+
 ## 2026-12-11 — audit.log inscriptible après rotation : ReadWritePaths sur le répertoire, 12 unités (ref #4659)
 
 - Constat (11/12) : banc gk6 en 503 sur `/banc/rapport`. `secubox-sas-analyse-api` ouvrait `audit.log` en EROFS :
