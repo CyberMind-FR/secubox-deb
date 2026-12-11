@@ -18,7 +18,12 @@ SuccessExitStatus=1
 Environment=PYTHONDONTWRITEBYTECODE=1
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/etc/secubox /etc/tor/torrc.d /run/secubox-sas-banc /run/secubox-sas-banc-reglage /var/log/secubox
+# Dossier du résultat créé par systemd (sinon /run est en lecture seule sous ProtectSystem=strict et le namespace
+# échoue en 226/NAMESPACE : relais jamais appliqué, #4663) ; gardé après la fin du oneshot pour que l'API le relise.
+RuntimeDirectory=secubox-sas-banc-reglage
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ReadWritePaths=/etc/secubox /etc/tor/torrc.d /run/secubox-sas-banc /var/log/secubox
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

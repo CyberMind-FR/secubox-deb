@@ -43,6 +43,9 @@ if [ "$1" = "configure" ]; then
       systemctl enable --now secubox-sas-banc-file.timer secubox-sas-banc-file.path >/dev/null 2>&1 || true
       # #4634 : réglage du relais Tor par l'API (demande déposée, appliquée en root par le ctl) ; n'active rien de lui-même.
       systemctl enable --now secubox-sas-banc-relais.path >/dev/null 2>&1 || true
+      # #4663 : une unité .path tombée en start-limit-hit (dossier du résultat absent) ne se relance pas seule.
+      systemctl reset-failed secubox-sas-banc-relais.path secubox-sas-banc-relais.service >/dev/null 2>&1 || true
+      systemctl restart secubox-sas-banc-relais.path >/dev/null 2>&1 || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
     fi
 fi
