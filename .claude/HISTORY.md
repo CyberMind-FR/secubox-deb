@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — Vivarium : armer/retirer le pensionnaire depuis la page (ref #4674)
+
+- `POST /pensionnaire {action,id}` (require_jwt + X-SBX-Geste) dépose `/run/secubox-sas-banc/demande-pensionnaire` ; unité
+  `secubox-sas-banc-pensionnaire.path` → service root durci → `secubox-sas-bancctl permanence-appliquer` (verbe hors sudoers,
+  l'id ne transite que par le fichier JSON validé, jamais par un shell). Quota d'un seul pensionnaire sous flock, audit `banc_passage`
+  avec l'acteur réel. Boutons « Armer » / « Retirer » sur la page, confirmation avant envoi ; commandes root à copier supprimées.
+- Relu par `relecteur-securite` : aucun constat bloquant. Corrigés : ligne d'exception § 10 dans RULES-CODE.md pour le service root,
+  `RestrictSUIDSGID` + `SystemCallArchitectures=native` ajoutés à l'unité. PR #4676, sas-banc 0.24.0, 374 tests au vert.
+- Déployé sur gk6 (`--force-confold`), services actifs, aucun refus AppArmor. Chaîne `.path` validée en runtime : armer puis retirer
+  d'une proposition réelle (résultat écrit, audit avec acteur) — gk6 laissé sans pensionnaire.
+- Reste : #4675 relais transparent complet dès le 1er passage (comme le collecteur de charge).
+
 ## 2026-12-11 — Vivarium : page Aurora classique et relais Tor par passage (ref #4667, ref #4671)
 
 - Page `/sas-banc/` réordonnée (PR #4672) : tuiles en tête, chaîne + matrice ATT&CK, Passages | Famille, Échanges C2 | Victime,
