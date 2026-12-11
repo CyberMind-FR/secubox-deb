@@ -288,5 +288,12 @@
  "banc.vv.retirer": "Release (root, on the bench):",
  "banc.vv.titre": "Vivarium",
  "banc.vv.vide": "No proposal: no live C2 seen by the sink.",
- "banc.vv.voir": "View run"
+ "banc.vv.voir": "View run",
+ "banc.n.titre": "Alerts of the displayed run, by level; badges: critical alerts, disposable LXC clone, bytes sent out by the Tor relay, relay state",
+ "banc.pli.lecteur": "Run player and replay",
+ "banc.pli.analyse": "Run analysis",
+ "banc.pli.ports": "Payload attacks, contacts by port and files",
+ "banc.pli.relais.b": "Show the relay settings",
+ "banc.plier.tout": "Show all ({n})",
+ "banc.plier.reduire": "Collapse"
 }

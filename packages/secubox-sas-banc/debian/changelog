@@ -1,3 +1,13 @@
+secubox-sas-banc (0.22.1-1~trixie1) trixie; urgency=medium
+
+  * Page Vivarium réordonnée en Aurora classique (#4667, retour du propriétaire) : en-tête standard (titre, état,
+    heure, Rafraîchir, Tour de file), une seule rangée de tuiles (activité 24 h + alertes par niveau et pastilles),
+    chaîne d'attaque et matrice ATT&CK pleine largeur, Passages | Famille, Échanges C2 | Victime, alertes détaillées
+    en dessous ; lecteur, analyse, ports, agents, Vivarium et relais Tor repliés dans des <details>. Listes bornées à
+    5-8 lignes avec « Voir tout (N) » / « Réduire ». Données, routes et gestes inchangés (ref #4667).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.22.0-1~trixie1) trixie; urgency=medium
 
   * Vue Labo refondue en « Vivarium en direct » (#4667, maquette « SBX DeviceLab ») : en-tête au titre du passage

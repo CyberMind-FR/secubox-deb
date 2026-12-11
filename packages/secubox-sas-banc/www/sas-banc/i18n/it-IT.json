@@ -288,5 +288,12 @@
  "banc.vv.retirer": "Rilasciare (root, sul banco):",
  "banc.vv.titre": "Vivarium",
  "banc.vv.vide": "Nessuna proposta: nessun C2 vivo visto dal pozzo.",
- "banc.vv.voir": "Vedi il passaggio"
+ "banc.vv.voir": "Vedi il passaggio",
+ "banc.n.titre": "Allarmi del passaggio mostrato, per livello; badge: allarmi critici, clone LXC usa e getta, byte usciti dal relay Tor, stato del relay",
+ "banc.pli.lecteur": "Lettore e replay del passaggio",
+ "banc.pli.analyse": "Analisi del passaggio",
+ "banc.pli.ports": "Attacchi del payload, contatti per porta e file",
+ "banc.pli.relais.b": "Mostra l'impostazione del relay",
+ "banc.plier.tout": "Vedi tutto ({n})",
+ "banc.plier.reduire": "Riduci"
 }
