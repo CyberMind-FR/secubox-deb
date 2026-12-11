@@ -9,6 +9,26 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — Relais C2 réparé, vue Vivarium en direct, Captures du WAF refondue (ref #4663, #4666, #4667)
+
+- **Relais vers le vrai C2 par Tor jamais appliqué** (sas-banc 0.21.1, PR #4668) : `secubox-sas-banc-relais.service`
+  échouait en 226/NAMESPACE (ReadWritePaths vers `/run/secubox-sas-banc-reglage` absent, /run en lecture seule sous
+  ProtectSystem=strict) ; le bouton de la page déposait la demande sans effet. Correctif RuntimeDirectory + reset-failed
+  de l'unité .path au postinst, test de non-régression. gk6 : demande en attente appliquée à l'installation
+  (`active`, destination masquée `176.x.x.x:5555`, audité banc_relais), Tor SOCKS 127.0.0.1:9058 en écoute.
+- **Vue Vivarium en direct** (sas-banc 0.22.0, PR #4669, closes rien : ref #4667) : refonte de `/sas-banc/` façon maquette
+  DeviceLab (alertes par niveau, chaîne d'attaque, matrice ATT&CK, échanges C2, dans la victime, panneau Vivarium
+  propositions + pensionnaire avec commandes à copier, rien exécuté depuis la page, passages, relais conservé). Routes
+  lecture seule `GET /propositions` et `/pensionnaire` (require_lecture, O_NOFOLLOW, bornées, adresses masquées) + AppArmor.
+  DÉPLOYÉ gk6 : page 200 (« SecuBox — Vivarium en direct »), routes gardées (401 sans session), aucun refus AppArmor.
+  VALIDATION visuelle : NON FAITE (jamais vue dans un navigateur).
+- **Captures du WAF refondue** (waf-ng 1.76.40, PR #4670, ref #4666) : 13 panneaux → bandeau 24 h + mini-histogrammes,
+  tableau unique par campagne/famille, détail au clic, rapports compacts, « Défenses proposées » et « Commandes du sas »
+  repliées ; mêmes API. Lien Vivarium affiché seulement si `/sas-banc/` est servi sur la box (absent sur gk2).
+  DÉPLOYÉ gk2 : `admin.gk2.secubox.in/waf/captures.html` 200. Rendu vu seulement sous Chromium avec API simulées.
+  Limite : tuile « bans » = campagnes protégées (aucune API de bans 24 h).
+- Incident : API GraphQL GitHub en 502/504 ; fusions faites par l'API REST.
+
 ## 2026-12-11 — SBX Vivarium : permanence proposer→armer, orchestration (ref #4663)
 
 - sas-banc 0.21.0 (PR #4665 fusionnée en squash → `135cfcadf`), **permanence OFF par défaut**. Nouveau module
