@@ -40,8 +40,11 @@ def test_cles_dans_les_catalogues():
 
 
 def test_liste_masque_les_sources():
-    liste = PAGE[PAGE.index("function liste()"):PAGE.index("function ligne(")]
+    """#4666 : la liste des sessions du tiroir masque l'adresse ; ailleurs, la source ne sert qu'au décompte."""
+    liste = PAGE[PAGE.index("function sessionsDe("):PAGE.index("function ligne(")]
     assert "masque(s.src)" in liste and liste.count("s.src") == 1
+    autres = PAGE.replace("masque(s.src)", "").replace("uniq[x.src]", "").replace("[x.src]=1", "").replace("!x.src", "")
+    assert "s.src" not in autres and "x.src" not in autres
 
 
 def test_confirmation_dans_les_deux_sens():
@@ -56,24 +59,26 @@ def test_reperes_emoji_accessibles_4459():
     h = PAGE if "PAGE" in globals() else open(next(p for p in __import__("glob").glob(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "composants/waf/www/waf/captures.html")))).read()
     assert "s.setAttribute('aria-hidden','true')" in h and "s.title=titre||T(" in h
     assert "document.createTextNode(' '+texte)" in h  # le libellé suit toujours l'emoji
-    for e in ("🔎", "🚚", "🧪", "👻", "✅", "⛔", "⏳", "❌", "🦠", "🐛", "🕸️", "❓", "🧠", "📦", "🧬", "🎯", "🏢", "🔑", "🛡️", "🚀", "👁️"):
+    for e in ("🔎", "🚚", "🧪", "👻", "✅", "⛔", "⏳", "❌", "🦠", "🐛", "🕸️", "❓", "🧠", "📦", "🧬", "🎯", "🏢", "🔑", "🛡️", "🚀", "👁️", "💤"):
         assert e in h, e
     assert 'id="legende"' in h and 'id="decors"' in h
     statiques = re.findall(r'<span aria-hidden="true">[^<]+</span> <span data-i18n=', h)
     assert len(statiques) >= 4
 
 
-def test_groupes_par_signature_et_rejeu_4473():
-    for f in ("function grouper(", "function teteGroupe(", "function corpsGroupe(", "function filtres(", "function histo(",
-              "function decodeEcho(", "function resumeRegles(", "PAGE_MAX=100", "captures.grp.sans_script", "captures.grp.boucle",
+def test_rejeu_et_regroupement_4473_4666():
+    for f in ("function groupes(", "function ligneGroupe(", "function detail(", "function filtres(", "function histo(",
+              "function decodeEcho(", "function resumeRegles(", "PAGE_MAX=50", "captures.grp.sans_camp",
               "@media (max-width:600px)", "sessions?limite=2000", "navigator.clipboard.writeText(ETAT.script)"):
         assert f in PAGE, f
     # l'échantillon d'echo n'est jamais interprété : texte seulement, binaire rendu en points
     dec = PAGE[PAGE.index("function decodeEcho("):PAGE.index("function normaliser(")]
     assert "textContent" not in dec and "'·'" in dec
     # rapport SOC téléchargé avec le jeton, empreinte validée
-    soc = PAGE[PAGE.index("function rapportSoc("):PAGE.index("function chargerAnalyse(")]
-    assert "if(!/^[0-9a-f]{64}$/.test(sha||''))return;" in soc and "Authorization" in soc
+    soc = PAGE[PAGE.index("function rapportSoc("):PAGE.index("function bouton(")]
+    assert "if(!/^[0-9a-f]{64}$/.test(sha||''))return;" in soc and "blobTelecharger(API_ANA+'rapport/'+sha" in soc
+    bt = PAGE[PAGE.index("function blobTelecharger("):PAGE.index("// Repères")]
+    assert "headers:entetes()" in bt and "h.Authorization='Bearer '+t" in PAGE
 
 
 def test_analyse_du_banc_4574():
@@ -91,18 +96,69 @@ def test_analyse_du_banc_4574():
 def test_rapports_pdf_4574():
     """Fiches du jour et de la semaine, archives, bouton « Rapport PDF » des seuls acteurs qui ont assez de matière."""
     assert 'id="rapports"' in PAGE and "aget('rapports')" in PAGE and "rapportsTab(r[3])" in PAGE
-    assert "boutonPdf(sha)" in PAGE and "boutonPdf(c.id)" in PAGE
+    assert "boutonPdf(sha)" in PAGE and "boutonPdf(x.id)" in PAGE   # #4666 : PDF d acteur dans le détail de la campagne
     bp = PAGE[PAGE.index("function boutonPdf("):PAGE.index("function boutonFiche(")]
     assert "/^([0-9a-f]{64}|[0-9a-f]{16})$/.test(cle)" in bp and "!RAP.eligibles[cle]" in bp
     fp = PAGE[PAGE.index("function fichePdf("):PAGE.index("function boutonPdf(")]
     assert "periode!=='jour'&&periode!=='semaine'" in fp and "/^\\d{4}-\\d{2}-\\d{2}$/.test(d)" in fp
     tel = PAGE[PAGE.index("function pdfTelecharger("):PAGE.index("function fichePdf(")]
-    assert "r.status===202" in tel and "essai<8" in tel and "Authorization" in tel and "innerHTML" not in tel
+    assert "r.status===202" in tel and "essai<8" in tel and "headers:entetes()" in tel and "innerHTML" not in tel
     cles = ("captures.p.rapports", "captures.rap.note", "captures.rap.prepa", "captures.rap.long", "captures.rap.absent",
-            "captures.rap.acteur", "captures.rap.acteur_t", "captures.rap.jour", "captures.rap.semaine",
+            "captures.rap.acteur", "captures.rap.acteur_t", "captures.rap.jour", "captures.rap.semaine", "captures.rap.archives",
             "captures.rap.acteurs", "captures.rap.archives_jour", "captures.rap.archives_semaine", "captures.rap.aucune")
     for lg in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
         cat = json.loads((WWW / "i18n" / f"{lg}.json").read_text(encoding="utf-8"))
         for k in cles:
             assert k in cat and cat[k].strip(), (k, lg)
         assert cat["captures.rap.acteurs"].count("{n}") == 1 and cat["captures.rap.absent"].count("{s}") == 1
+
+
+def _section(debut, fin):
+    return PAGE[PAGE.index(debut):PAGE.index(fin)]
+
+
+def test_structure_synthese_agregee_4666():
+    """#4666 : bandeau 24 h, UN tableau agrégé par campagne, détail au clic, rapports en bande, défenses repliées."""
+    html = PAGE.split("<script")[0]
+    # 1. bandeau de six chiffres, avec mini-séries là où la série existe
+    for t in ("tSess", "tSrc", "tEch", "tFam", "tBan", "tBanc"):
+        assert f'id="{t}"' in html, t
+    for h in ("hSess", "hSrc", "hEch", "hBanc"):
+        assert f'id="{h}" aria-hidden="true"' in html, h
+    assert 'id="maitrise"' in html
+    # 2. un seul tableau agrégé, filtres en une ligne au-dessus, trié par activité récente
+    assert html.count("<table") == 5 and 'id="agreg"' in html and 'id="filtres"' in html
+    assert html.index('id="chiffres"') < html.index('id="agreg"') < html.index('id="rapports"') < html.index('id="defenses"')
+    assert "q.derniere" in _section("function groupes(", "var VUE=")
+    # 3. détail au clic : le rejeu n'est lu qu'au clic (aucun appel sessions/<id> au chargement)
+    lg = _section("function ligneGroupe(", "function rafraichir(")
+    assert "addEventListener('click',basculer)" in lg and "rejeu(ETAT.sel)" in lg and "'Enter'" in lg
+    ch = _section("function charger(){", "function chargerAnalyse(")
+    assert "ETAT.ouvert" in ch and "rejeu(ETAT.sel)" in ch
+    assert "jget('sessions/'" in _section("function rejeu(", "// ── 5.")
+    # 4./5./6. rapports en bande, défenses et commandes repliées (pas d'attribut open)
+    assert '<details class="pan" id="defenses">' in html and '<details class="pan" id="sasCmd">' in html
+    defs = html[html.index('id="defenses"'):html.index('id="sasCmd"')]
+    for i in ('id="sigs"', 'id="indic"', 'id="decors"', 'data-i18n="captures.observation"'):
+        assert i in defs, i
+    cmd = html[html.index('id="sasCmd"'):]
+    for i in ('id="swCollecte"', 'id="swRedir"', 'id="swBanzai"', 'id="modules"', 'id="ech"'):
+        assert i in cmd, i
+    # 7. lien relatif vers le Vivarium
+    assert 'href="../sas-banc/"' in html and 'data-i18n="captures.vivarium"' in html
+    # chiffres : jamais inventés, « inconnu » quand la mesure manque
+    assert _section("function chiffres(", "// Ligne de maîtrise").count("INCONNU()") >= 6
+
+
+def test_completude_i18n_4666():
+    """Toutes les clés captures.* de la page dans les cinq catalogues, mêmes variables ; aucune clé orpheline."""
+    fr = dict(re.findall(r'T\("(captures\.[^"]+)","((?:[^"\\]|\\.)*)"', PAGE))
+    fr.update(dict(re.findall(r'data-i18n="(captures\.[^"]+)">([^<]*)<', PAGE)))
+    dyn = set(re.findall(r"'(captures\.(?:rep|suivi|res)\.[a-z_]+)'", PAGE))
+    for lg in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
+        cat = json.loads((WWW / "i18n" / f"{lg}.json").read_text(encoding="utf-8"))
+        for k, v in fr.items():
+            assert k in cat and cat[k].strip(), (lg, k)
+            assert set(re.findall(r"\{\w+\}", v)) == set(re.findall(r"\{\w+\}", cat[k])), (lg, k)
+        orphelines = {k for k in cat if k.startswith("captures.")} - set(fr) - dyn - {"captures.sw.banzai", "captures.sw.redir", "captures.sw.collecte", "captures.res.collecte", "captures.res.attente"}  # clés bâties ("captures.res."+re)
+        assert not orphelines, (lg, sorted(orphelines))

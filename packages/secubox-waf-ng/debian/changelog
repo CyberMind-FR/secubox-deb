@@ -1,3 +1,17 @@
+secubox-waf-ng (1.76.40-1~trixie1) trixie; urgency=medium
+
+  * feat(waf) : captures du sas refondue en synthèse agrégée (ref #4666). Bandeau de six chiffres 24 h (sessions,
+    adresses distinctes, échantillons, familles, campagnes au ban, passages du banc) avec mini-séries horaires,
+    ligne de maîtrise (isolement prouvé, sorties réelles, mode, redirection) ; un seul tableau par campagne
+    (ou par famille pour les sessions sans campagne), trié par activité récente, filtres en une ligne ; détail au
+    clic (sessions masquées, rejeu lu à la demande, script, sorties tentées, échantillons et leurs actions) ;
+    rapports PDF en bande ; signatures, indicateurs et décors regroupés dans « Défenses proposées » replié ;
+    commandes du sas et collecte repliées ; lien vers le Vivarium (banc gk6). Mêmes API, aucune route nouvelle.
+    Non repris : compte des bans posés sur 24 h (l'API ne le fournit pas : la tuile montre les campagnes à
+    l'état « protégée »), colonnes marqueurs, /24 et chargeurs des signatures, origines détaillées par échantillon.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 11:47:50 +0100
+
 secubox-waf-ng (1.76.39-1~trixie1) trixie; urgency=medium
 
   * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).

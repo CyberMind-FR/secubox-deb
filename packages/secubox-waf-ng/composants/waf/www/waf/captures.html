@@ -5,13 +5,17 @@
   Source-Disclosed License — All rights reserved except as expressly granted.
   See LICENCE-CMSD-1.0.md for terms.
 
-  SecuBox — « SBXWAF », Captures du sas telnet (#4399, épopée #4393, maquette approuvée le 2026-12-06).
-  DONNÉES RÉELLES UNIQUEMENT, LECTURE SEULE : GET /api/v1/sas-telnet/{status,arriere-plans} (require_lecture) et
-  GET /api/v1/sas-telnet/{sessions,sessions/<id>,campagnes,indicateurs,signatures} (require_jwt). AUCUN geste ici : la redirection
-  du port 23 se règle par `secubox-sas-telnetctl` (administrateur, audité), jamais depuis cette page.
+  SecuBox — « SBXWAF », Captures du sas telnet (#4399), refondue en synthèse agrégée (#4666).
+  Une question d'abord : « qu'est-ce qui m'attaque et est-ce maîtrisé ? »
+    1. bandeau de chiffres 24 h (mesures de l'API, mini-séries horaires quand la série existe) et ligne de maîtrise ;
+    2. UN tableau agrégé par campagne (ou par famille pour les sessions sans campagne), trié par activité récente ;
+    3. détail au clic : sessions, rejeu, script reconstitué, sorties tentées, échantillons — le rejeu n'est lu qu'au clic ;
+    4. bande des rapports PDF ; 5. « Défenses proposées » (signatures, indicateurs, décors) repliée : observation ;
+    6. commandes du sas et collecte des charges repliées, à leur place.
+  Mêmes API qu'avant, aucune route nouvelle : /api/v1/sas-telnet/ et /api/v1/sas-analyse/. L'agrégation se fait ici.
   TOUT texte venu d'une session (compte, mot de passe, commande, réponse simulée, URL) est choisi par un robot :
-  posé en textContent, jamais en HTML. Adresses masquées dans la liste ; en clair dans le seul rejeu (session d'administrateur).
-  Une mesure absente s'affiche « — », jamais 0.
+  posé en textContent, jamais en HTML. Adresses masquées partout ; en clair dans le seul rejeu (session d'administrateur).
+  Une mesure absente s'affiche « inconnu » ou « — », jamais 0.
 -->
 <html lang="fr">
 <meta charset="utf-8">
@@ -27,108 +31,130 @@
   .cadre{container-type:inline-size;padding:14px;display:flex;flex-direction:column;gap:12px}
   .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
   .tete b{font-size:1.3rem;font-weight:800} .tete small{color:var(--doux);font-size:.85rem}
-  .tete .droite{margin-left:auto;color:var(--doux);font-size:.85rem}
-  .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
+  .tete .droite{margin-left:auto;color:var(--doux);font-size:.85rem;display:flex;gap:12px;align-items:center}
+  a{color:var(--cyan)}
+  .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12);margin:0}
   .bandeau.err{border-color:var(--corail);background:rgba(255,138,101,.12)}
-  .tuiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-  .tuile{border:1px solid var(--trait2);border-radius:14px;padding:11px 14px;background:rgba(12,24,48,.7);min-width:0}
-  .tuile .l{color:var(--doux);font-size:.85rem} .tuile .v{font-size:1.5rem;font-weight:800;line-height:1.15} .tuile .s{color:var(--doux);font-size:.85rem}
+  .tuiles{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
+  @container (max-width:1100px){.tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container (max-width:560px){.tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .tuile{border:1px solid var(--trait2);border-radius:14px;padding:10px 13px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:2px;align-content:start}
+  .tuile .l{color:var(--doux);font-size:.85rem} .tuile .v{font-size:1.5rem;font-weight:800;line-height:1.15} .tuile .s{color:var(--doux);font-size:.85rem;overflow-wrap:anywhere}
   .tuile.calme{border-color:rgba(102,187,106,.4);background:rgba(12,40,24,.5)} .tuile.calme .v{color:var(--vert)}
   .tuile.chaud{border-color:rgba(255,138,101,.45);background:rgba(48,20,12,.5)} .tuile.chaud .v{color:var(--corail)}
-  .grille{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
-  @container (max-width:760px){.grille{grid-template-columns:minmax(0,1fr)}}
-  .pan{border:1px solid var(--trait2);border-radius:14px;padding:13px 15px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
-  .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
+  .tuile.banzai{border-color:rgba(255,167,38,.7);background:rgba(60,34,6,.6)} .tuile.banzai .v{color:var(--ambre)}
+  .histo{display:flex;align-items:flex-end;gap:1px;height:22px;margin-top:3px} .histo i{flex:1;background:var(--cyan);opacity:.55;border-radius:1px}
+  .histo i.z{opacity:.15} .histo i.pic,.histo i.der{opacity:1}
+  .maitrise{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.85rem}
+  .puce{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:3px 10px;border:1px solid var(--trait2);background:rgba(12,24,48,.7)}
+  .puce.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .puce.ko{border-color:rgba(255,138,101,.6);color:var(--corail)} .puce.bz{border-color:rgba(255,167,38,.7);color:var(--ambre)}
+  .pan{border:1px solid var(--trait2);border-radius:14px;padding:12px 14px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
+  .pan h2,details.pan>summary{margin:0;font-size:.98rem;font-weight:700;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap}
+  .pan h2 i,details.pan>summary i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
+  details.pan>summary{cursor:pointer;list-style:none;min-height:28px} details.pan>summary::-webkit-details-marker{display:none}
+  details.pan>summary::before{content:"▸";color:var(--doux)} details.pan[open]>summary::before{content:"▾"}
+  h3{margin:4px 0 0;font-size:.9rem;color:var(--doux);font-weight:600}
   button{font:inherit;color:var(--texte);min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--trait2);background:transparent;cursor:pointer;font-size:.85rem;text-align:left}
-  .rapports{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .rapports .grp-r{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%} .rapports small{color:var(--doux)}
   button:hover{border-color:var(--cyan)} button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(41,182,246,.14)}
   :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
   .note,.vide{color:var(--doux);font-size:.85rem;margin:0}
-  .liste{display:grid;gap:6px;max-height:520px;overflow:auto}
-  .liste button{display:grid;gap:2px;width:100%} .liste small{color:var(--doux)}
-  .term{background:#020611;border:1px solid var(--trait2);border-radius:10px;padding:10px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.82rem;max-height:420px;overflow:auto}
-  .term div{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px} .term span{white-space:pre-wrap;overflow-wrap:anywhere}
-  .term .t{color:var(--doux)} .term .c{color:#5eead4} .term .r{color:var(--doux)} .term .p{color:var(--ambre)} .term .f{color:var(--corail)} .term .o{color:var(--vert)}
+  .filtres{display:flex;flex-wrap:wrap;gap:6px} .filtres select,.filtres input[type=search]{font:inherit;font-size:.85rem;color:var(--texte);background:#0b1730;border:1px solid var(--trait2);border-radius:8px;min-height:40px;padding:4px 8px}
+  .filtres input[type=search]{flex:1 1 14em} .filtres .case{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--doux)}
   table{width:100%;border-collapse:collapse;font-size:.85rem} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(86,150,255,.18);vertical-align:top}
   th{color:var(--doux);font-weight:600} td{overflow-wrap:anywhere}
-  ol{margin:0;padding-left:1.4em;font-size:.88rem} .pastille{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.78rem;border:1px solid var(--trait2)}
-  .inter{margin-top:6px;min-width:5.5em;text-align:center} .inter[aria-checked="true"]{border-color:var(--vert);background:rgba(102,187,106,.18);color:var(--vert)}
-  .tuile.banzai{border-color:rgba(255,167,38,.7);background:rgba(60,34,6,.6)} .tuile.banzai .v{color:var(--ambre)}
+  #agreg tbody tr.ligne{cursor:pointer} #agreg tbody tr.ligne:hover td{background:rgba(41,182,246,.06)} #agreg tr.ligne[aria-expanded="true"] td{background:rgba(41,182,246,.12)}
+  #agreg td .histo{height:16px;min-width:5em}
+  tr.detail>td{background:rgba(2,6,17,.55);padding:10px}
+  .tiroir{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+  @container (max-width:760px){.tiroir{grid-template-columns:minmax(0,1fr)}}
+  .bloc{display:grid;gap:6px;align-content:start;min-width:0}
+  .liste{display:grid;gap:4px;max-height:420px;overflow:auto}
+  .liste button.sess{display:grid;grid-template-columns:4.8em 7em minmax(0,1fr) 6em 1.6em;gap:4px;align-items:center;font-size:.85rem;padding:4px 8px;min-height:40px;width:100%}
+  .term{background:#020611;border:1px solid var(--trait2);border-radius:10px;padding:10px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85rem;max-height:420px;overflow:auto}
+  .term div{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px} .term span{white-space:pre-wrap;overflow-wrap:anywhere}
+  .term .t{color:var(--doux)} .term .c{color:var(--cyan)} .term .r{color:#8b97ab} .term .p{color:var(--ambre)} .term .f{color:var(--corail)} .term .o{color:var(--vert)}
+  ol{margin:0;padding-left:1.4em;font-size:.85rem}
+  .pastille{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.85rem;border:1px solid var(--trait2)}
+  .pastille.ssh{color:var(--doux);margin-left:4px} .pastille.site{display:block;width:max-content;padding:0 5px} .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
+  .inter{min-width:5.5em;text-align:center} .inter[aria-checked="true"]{border-color:var(--vert);background:rgba(102,187,106,.18);color:var(--vert)}
   tr.essai td{opacity:.55}
   .em{font-style:normal} .legende{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:4px 12px;font-size:.85rem}
-  .pastille.ssh{color:var(--doux);margin-left:4px} .pastille.site{display:block;width:max-content;padding:0 5px;font-size:.7rem} .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
-  .term .c{color:var(--cyan)} .term .r{color:#8b97ab}
-  .filtres{display:flex;flex-wrap:wrap;gap:6px} .filtres select,.filtres input[type=search]{font:inherit;font-size:.85rem;color:var(--texte);background:#0b1730;border:1px solid var(--trait2);border-radius:8px;min-height:36px;padding:4px 8px}
-  .filtres input[type=search]{flex:1 1 14em} .filtres .case{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--doux)}
-  .groupe{display:grid;gap:4px;border:1px solid rgba(86,150,255,.22);border-radius:10px;padding:4px}
-  .liste button.grp{display:grid;gap:2px} .grp .l1{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline} .grp .n{margin-left:auto;color:var(--doux)}
-  .histo{display:flex;align-items:flex-end;gap:1px;height:18px;margin-top:2px} .histo i{flex:1;background:var(--cyan);opacity:.75;border-radius:1px} .histo i.z{opacity:.2}
-  .liste button.sess{display:grid;grid-template-columns:3.5em 7em 9em 6em 6em 7em 4em 1.6em minmax(0,1fr);gap:4px;align-items:center;font-size:.8rem;padding:4px 8px;min-height:32px}
-  .type ol{font-size:.8rem} .pages{display:flex;gap:8px;align-items:center;justify-content:center}
-  @media (max-width:600px){.cadre{padding:8px}.grille{grid-template-columns:minmax(0,1fr)}.liste{max-height:none}
-    .liste button.sess{grid-template-columns:3.5em minmax(0,1fr) 1.6em;}.liste button.sess>:nth-child(3),.liste button.sess>:nth-child(5),.liste button.sess>:nth-child(7){display:none}
-    .term div{grid-template-columns:3.6em minmax(0,1fr)} table{font-size:.78rem} .tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .rapports{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .rapports small{color:var(--doux);font-size:.85rem}
+  .rapports details{width:100%} .rapports details>summary{cursor:pointer;color:var(--doux);font-size:.85rem;min-height:28px}
+  .grp-r{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .pages{display:flex;gap:8px;align-items:center;justify-content:center}
+  .tuiles.cmd{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media (max-width:600px){.cadre{padding:8px}.liste{max-height:none}
+    .liste button.sess{grid-template-columns:4.8em minmax(0,1fr) 1.6em}.liste button.sess>:nth-child(2),.liste button.sess>:nth-child(4){display:none}
+    .term div{grid-template-columns:3.6em minmax(0,1fr)} #agreg .opt{display:none}}
 </style>
 <body>
 <div class="cadre" id="cadre">
   <div class="tete">
     <b data-i18n="captures.titre">Sas telnet — interception des robots</b>
     <small data-i18n="captures.sous_titre">Pseudo-telnet réactif · aucun binaire exécuté · toute sortie consignée puis simulée</small>
-    <span class="droite" id="maj">—</span>
+    <span class="droite"><a href="../sas-banc/" target="_top" id="vivarium" hidden><span aria-hidden="true">🧪</span> <span data-i18n="captures.vivarium">Vivarium (banc gk6)</span></a><span id="maj">—</span></span>
   </div>
-  <div class="bandeau err" id="session" hidden data-i18n="captures.session">Session d'administrateur requise pour lire les sessions capturées.</div>
-  <div class="bandeau err" id="erreur" hidden></div>
+  <p class="bandeau err" id="session" hidden data-i18n="captures.session">Session d'administrateur requise pour lire les sessions capturées.</p>
+  <p class="bandeau err" id="erreur" hidden></p>
 
-  <div class="tuiles">
-    <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button></div>
-    <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div><button type="button" class="inter" id="swRedir" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.redir" aria-label="Redirection du port 23">—</button></div>
-    <div class="tuile" id="tPreuve"><div class="l"><span aria-hidden="true">🛡️</span> <span data-i18n="captures.t.preuve">Isolement prouvé</span></div><div class="v" id="vPreuve">—</div><div class="s" id="sPreuve">—</div></div>
-    <div class="tuile" id="tSorties"><div class="l" data-i18n="captures.t.sorties">Sorties réelles</div><div class="v" id="vSorties">—</div><div class="s" id="sSorties">—</div></div>
-    <div class="tuile"><div class="l" data-i18n="captures.t.sessions">Sessions 24 h</div><div class="v" id="vSessions">—</div><div class="s" id="sSessions">—</div></div>
+  <!-- 1. Bandeau de chiffres 24 h : chaque chiffre vient d'une mesure de l'API ; absent = « inconnu ». -->
+  <div class="tuiles" id="chiffres">
+    <div class="tuile" id="tSess"><div class="l" data-i18n="captures.c.sessions">Sessions 24 h</div><div class="v" id="vSess">—</div><div class="s" id="sSess">—</div><div class="histo" id="hSess" aria-hidden="true"></div></div>
+    <div class="tuile" id="tSrc"><div class="l" data-i18n="captures.c.adresses">Adresses distinctes 24 h</div><div class="v" id="vSrc">—</div><div class="s" id="sSrc">—</div><div class="histo" id="hSrc" aria-hidden="true"></div></div>
+    <div class="tuile" id="tEch"><div class="l"><span aria-hidden="true">📦</span> <span data-i18n="captures.c.echantillons">Échantillons 24 h</span></div><div class="v" id="vEch">—</div><div class="s" id="sEch">—</div><div class="histo" id="hEch" aria-hidden="true"></div></div>
+    <div class="tuile" id="tFam"><div class="l"><span aria-hidden="true">🦠</span> <span data-i18n="captures.c.familles">Familles 24 h</span></div><div class="v" id="vFam">—</div><div class="s" id="sFam">—</div></div>
+    <div class="tuile" id="tBan"><div class="l"><span aria-hidden="true">🛡️</span> <span data-i18n="captures.c.bans">Campagnes au ban</span></div><div class="v" id="vBan">—</div><div class="s" id="sBan">—</div></div>
+    <div class="tuile" id="tBanc"><div class="l"><span aria-hidden="true">🧪</span> <span data-i18n="captures.c.banc">Passages du banc 24 h</span></div><div class="v" id="vBanc">—</div><div class="s" id="sBanc">—</div><div class="histo" id="hBanc" aria-hidden="true"></div></div>
   </div>
+  <div class="maitrise" id="maitrise" aria-live="polite"><span class="puce">—</span></div>
 
-  <h2 class="modules-t"><span aria-hidden="true">🧰</span> <span data-i18n="captures.modules.titre">Modules du leurre</span></h2>
-  <div class="tuiles" id="modules"><div class="tuile"><div class="s">—</div></div></div>
+  <!-- 2. Un seul tableau agrégé ; 3. détail au clic (ligne dépliée sous la ligne choisie). -->
+  <section class="pan" id="synthese"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.synthese">Ce qui attaque, par campagne</span> <i id="nGroupes"></i></h2>
+    <div class="filtres" id="filtres"></div>
+    <table id="agreg"><thead><tr><th data-i18n="captures.col.etat">État</th><th data-i18n="captures.col.campagne">Campagne</th><th data-i18n="captures.col.sessions">Sessions</th>
+      <th data-i18n="captures.col.derniere">Dernière vue</th><th data-i18n="captures.col.echantillons">Échantillons</th><th class="opt" data-i18n="captures.col.verdict">Verdict</th>
+      <th class="opt" data-i18n="captures.col.banc">Banc</th><th class="opt">KEV</th></tr></thead><tbody id="lignes"><tr><td colspan="8" class="vide">…</td></tr></tbody></table>
+    <div class="pages" id="pages"></div>
+  </section>
 
-  <div class="grille">
-    <section class="pan"><h2><span data-i18n="captures.p.sessions">Sessions</span> <i id="nSessions"></i></h2><div class="filtres" id="filtres"></div><div class="liste" id="liste"></div></section>
-    <section class="pan"><h2><span data-i18n="captures.p.rejeu">Rejeu</span> <i id="rejeuTitre"></i></h2><p class="note" id="rejeuInfo"></p><p class="note" id="resume"></p><button type="button" id="copier" hidden data-i18n="captures.rejeu.copier">Copier le script</button><div class="term" id="term"><p class="vide" data-i18n="captures.rejeu.choisir">Choisir une session</p></div></section>
-  </div>
-  <div class="grille">
-    <section class="pan"><h2 data-i18n="captures.p.script">Script d'infection reconstitué</h2><ol id="script"></ol><p class="note" id="famille"></p></section>
-    <section class="pan"><h2 data-i18n="captures.p.sorties">Sorties tentées — consignées et simulées</h2>
-      <table><thead><tr><th data-i18n="captures.col.outil">Outil</th><th data-i18n="captures.col.cible">Cible</th><th data-i18n="captures.col.reponse">Réponse du sas</th></tr></thead><tbody id="ioc"></tbody></table></section>
-  </div>
-  <div class="grille">
-    <section class="pan"><h2 data-i18n="captures.p.arriere">Arrière-plan</h2><div id="arriere"></div>
-      <p class="note" data-i18n="captures.arriere.note">Réel et hybride : LXC jetable avec son décor, verrouillés hors POC — décision du propriétaire.</p></section>
-    <section class="pan"><h2><span data-i18n="captures.p.indicateurs">Indicateurs proposés</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
-      <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table></section>
-  </div>
-  <section class="pan"><h2><span aria-hidden="true">📦</span> <span data-i18n="captures.p.echantillons">Échantillons</span> <i id="collecteEtat"></i> <button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></h2>
+  <!-- 4. Rapports PDF : bande compacte. -->
+  <section class="pan" id="rapPan"><h2><span aria-hidden="true">📄</span> <span data-i18n="captures.p.rapports">Rapports</span> <i data-i18n="captures.rap.note">PDF sans adresse IP ; chaque chiffre vient d'une mesure</i></h2>
+    <div class="rapports" id="rapports"></div></section>
+
+  <!-- 5. Défenses proposées : repliées, rien n'est appliqué. -->
+  <details class="pan" id="defenses"><summary><span aria-hidden="true">🛡️</span> <span data-i18n="captures.p.defenses">Défenses proposées</span> <i id="defResume"></i> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></summary>
+    <h3><span aria-hidden="true">🧬</span> <span data-i18n="captures.p.signatures">Signatures</span></h3>
+    <p class="note" data-i18n="captures.sig.note">Empreinte de la forme du script (adresses, chemins, octets échappés et noms aléatoires masqués ; identifiants hors empreinte). Une famille n'est affichée que si un marqueur connu la justifie.</p>
+    <table><thead><tr><th data-i18n="captures.col.empreinte">Empreinte</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th class="opt"><span aria-hidden="true">🏢</span> <span data-i18n="captures.col.as">AS</span></th><th class="opt" data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="sigs"></tbody></table>
+    <h3 data-i18n="captures.p.indicateurs">Indicateurs proposés</h3>
+    <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table>
+    <h3><span aria-hidden="true">🧠</span> <span data-i18n="captures.p.decors">Décors servis</span></h3>
+    <table><thead><tr><th data-i18n="captures.col.decor">Décor</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.acceptees">Acceptées</th><th data-i18n="captures.col.echantillons">Échantillons</th></tr></thead><tbody id="decors"></tbody></table>
+  </details>
+
+  <!-- 6. Commandes du sas et collecte des charges : à leur place, repliées. -->
+  <details class="pan" id="sasCmd"><summary><span aria-hidden="true">⚙️</span> <span data-i18n="captures.p.commandes">Commandes du sas et collecte</span> <i id="cmdResume"></i></summary>
+    <div class="tuiles cmd">
+      <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button></div>
+      <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div><button type="button" class="inter" id="swRedir" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.redir" aria-label="Redirection du port 23">—</button></div>
+      <div class="tuile" id="tCollecte"><div class="l"><span aria-hidden="true">📦</span> <span data-i18n="captures.t.collecte">Collecte des charges</span></div><div class="v" id="vCollecte">—</div><div class="s" id="collecteEtat">—</div><button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></div>
+    </div>
+    <h3><span aria-hidden="true">🧰</span> <span data-i18n="captures.modules.titre">Modules du leurre</span></h3>
+    <div class="tuiles cmd" id="modules"><div class="tuile"><div class="s">—</div></div></div>
+    <p class="note" id="arriere"></p>
+    <h3><span aria-hidden="true">📦</span> <span data-i18n="captures.p.echantillons">Échantillons</span> <i id="nEch"></i></h3>
     <p class="bandeau err" id="echEchec" hidden></p>
     <p class="note" data-i18n="captures.ech.avertissement">Fichier malveillant, zip chiffré AES-256 (mot de passe « infected ») : ne jamais l'ouvrir hors d'un poste d'analyse.</p>
-    <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.origine">Origine</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table></section>
-  <section class="pan" id="rapPan"><h2><span aria-hidden="true">📄</span> <span data-i18n="captures.p.rapports">Rapports</span></h2>
-    <p class="note" data-i18n="captures.rap.note">Fiches PDF du jour et de la semaine (rangées chaque soir à 23:55 : 30 jours, 12 semaines) et rapport détaillé par acteur quand le banc a assez de matière. Chaque chiffre vient d'une mesure, chaque CVE et technique est référencée ; aucune adresse IP.</p>
-    <div class="rapports" id="rapports"></div></section>
-  <section class="pan" id="anaPan"><h2><span aria-hidden="true">🔬</span> <span data-i18n="captures.p.analyse">Analyse des échantillons</span> <i id="anaEtat"></i></h2>
-    <p class="note" data-i18n="captures.ana.note">Analyse locale d'abord (ClamAV, YARA, en-tête ELF), en mémoire, jamais exécutée ; réputation par empreinte seulement : le fichier ne sort jamais sans partage explicite.</p>
     <p class="note" id="anaServices"></p>
-    <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.ana.col.elf">ELF</th><th>ClamAV</th><th>YARA</th><th>VirusTotal</th><th>MalwareBazaar</th><th>URLhaus</th><th data-i18n="captures.ana.col.partage">Partage</th></tr></thead><tbody id="ana"></tbody></table></section>
-  <section class="pan"><h2><span aria-hidden="true">🧬</span> <span data-i18n="captures.p.signatures">Signatures</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
-    <p class="note" data-i18n="captures.sig.note">Empreinte de la forme du script (adresses, chemins, octets échappés et noms aléatoires masqués ; identifiants hors empreinte). Une famille n'est affichée que si un marqueur connu la justifie.</p>
-    <table><thead><tr><th data-i18n="captures.col.empreinte">Empreinte</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.marqueurs">Marqueurs</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.reseaux">/24</th><th><span aria-hidden="true">🏢</span> <span data-i18n="captures.col.as">AS</span></th><th data-i18n="captures.col.chargeurs">Chargeurs</th><th data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="sigs"></tbody></table></section>
-  <div class="grille">
-    <section class="pan"><h2><span aria-hidden="true">🧠</span> <span data-i18n="captures.p.decors">Décors servis</span> <i data-i18n="captures.decors.s">ce qui « rapporte »</i></h2>
-      <table><thead><tr><th data-i18n="captures.col.decor">Décor</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.acceptees">Acceptées</th><th><span aria-hidden="true">📦</span> <span data-i18n="captures.col.echantillons">Échantillons</span></th></tr></thead><tbody id="decors"></tbody></table></section>
-    <section class="pan"><h2 data-i18n="captures.p.legende">Légende</h2><ul class="legende" id="legende"></ul></section>
-  </div>
-  <section class="pan"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.campagnes">Campagnes</span></h2><div id="campagnes"></div></section>
-  <section class="pan"><h2><span aria-hidden="true">🗂️</span> <span data-i18n="captures.p.suivi">Suivi des campagnes et chaîne de preuve</span></h2>
-    <p class="note" data-i18n="captures.suivi.note">🔎 observée · 🧪 analysée · ✅ confirmée · 🛡️ protégée (ban total) · 💤 dormante (30 j) · 📦 archivée (90 j). Chaque EVID relie session, sortie, fichier et analyse ; une chaîne incomplète n'est jamais réparée.</p>
-    <table><thead><tr><th data-i18n="captures.col.etat">État</th><th data-i18n="captures.col.campagne">Campagne</th><th data-i18n="captures.col.famille">Famille (justification)</th><th data-i18n="captures.col.sessions">Sessions</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.echantillons">Échantillons</th><th>EVID</th><th data-i18n="captures.col.periode">Période</th></tr></thead><tbody id="suivi"></tbody></table></section>
+    <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th class="opt" data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table>
+    <div class="actions" id="chargeurs"></div>
+  </details>
+
+  <details class="pan"><summary data-i18n="captures.p.legende">Légende</summary><ul class="legende" id="legende"></ul></details>
 </div>
 
 <script src="/shared/i18n.js"></script>
@@ -138,39 +164,101 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
 (async function(){
   'use strict';
   await window.sbxI18n?.charger("waf");
-  var API='/api/v1/sas-telnet/',ETAT={sel:null,sessions:[],campagnes:[]};
+  var API='/api/v1/sas-telnet/',API_ANA='/api/v1/sas-analyse/';
+  var ETAT={status:null,sessions:[],campagnes:[],echantillons:null,sigs:{},sel:null,vu:null,ouvert:null,detail:null,script:''};
+  var ANA={etat:null,resultats:{},suivi:null};
+  var H=3600000;
   function el(i){return document.getElementById(i);}
   function cree(tag,cls,texte){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=String(texte);return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
   function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
   function date(t){if(!t)return '—';var d=new Date(t);if(isNaN(d))return '—';return d.toLocaleDateString(LOCALE(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function heure(t){var d=new Date(t);return isNaN(d)?'—':d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
   function masque(ip){var m=/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(ip||'');if(m)return m[1]+'.'+m[2]+'.•.•';return (ip||'').indexOf(':')>=0?ip.split(':').slice(0,2).join(':')+':…':'•••';}
+  var INCONNU=function(){return T("captures.ana.inconnu","inconnu");};
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
-  function jget(chemin){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
-    return fetch(API+chemin,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
+  function entetes(){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;return h;}
+  function jget(chemin){return fetch(API+chemin,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
       if(r.status===401||r.status===403){el('session').hidden=false;return null;}return r.ok?r.json():null;}).catch(function(){return null;});}
+  function aget(chemin){return fetch(API_ANA+chemin,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'captures'},location.origin);}catch(e){}}}
   function erreur(msg){var e=el('erreur');e.textContent=msg||'';e.hidden=!msg;hauteur();}
+  function blobTelecharger(url,nom,absent){fetch(url,{headers:entetes(),credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
+      if(!b){if(absent)erreur(absent);return;}var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();a.remove();})
+      .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
+
   // Repères (#4459) : l'emoji s'ajoute au libellé, jamais à sa place ; aria-hidden, infobulle traduite.
   var REP={scanner:['🔎','captures.rep.scanner','scanner'],loader:['🚚','captures.rep.loader','chargeur'],test:['🧪','captures.rep.test','test (hôte)'],vide:['👻','captures.rep.vide','session vide'],
     collecte:['✅','captures.rep.collecte','collecté'],refuse:['⛔','captures.rep.refuse','refusé'],attente:['⏳','captures.rep.attente','en attente'],echec:['❌','captures.rep.echec','échec'],
     Mirai:['🦠','captures.rep.mirai','Mirai'],Gafgyt:['🐛','captures.rep.gafgyt','Gafgyt'],Mozi:['🕸️','captures.rep.mozi','Mozi'],inconnue:['❓','captures.rep.inconnue','famille inconnue'],
     arch:['🧠','captures.rep.arch','architecture (décor ou échantillon)'],echantillons:['📦','captures.rep.echantillons','échantillons'],signatures:['🧬','captures.rep.signatures','signatures'],
-    campagnes:['🎯','captures.rep.campagnes','campagnes'],pays:['🌍','captures.rep.pays','pays'],as:['🏢','captures.rep.as','systèmes autonomes (AS)'],identifiants:['🔑','captures.rep.identifiants','identifiants'],
+    campagnes:['🎯','captures.rep.campagnes','campagnes'],as:['🏢','captures.rep.as','systèmes autonomes (AS)'],identifiants:['🔑','captures.rep.identifiants','identifiants'],
     isolement:['🛡️','captures.rep.isolement','isolement prouvé'],banzai:['🚀','captures.rep.banzai','banzaï'],observation:['👁️','captures.rep.observation','observation']};
   function em(k,titre){var r=REP[k]||REP.inconnue,s=cree('span','em',r[0]);s.setAttribute('aria-hidden','true');s.title=titre||T(r[1],r[2]);return s;}
   function avec(k,texte,titre){var r=REP[k]||REP.inconnue,w=cree('span');w.title=titre||T(r[1],r[2]);add(w,em(k,titre),document.createTextNode(' '+texte));return w;}
   function cleFamille(f){var t=Array.isArray(f)?f.join(' '):String(f||'');for(var k of ['Mirai','Gafgyt','Mozi'])if(t.indexOf(k)>=0)return k;return 'inconnue';}
   function role(s){if(s.test)return 'test';if(s.rattachement)return 'loader';if(!s.commandes)return 'vide';return 'scanner';}
-  function legende(){var ul=vide(el('legende'));Object.keys(REP).forEach(function(k){add(ul,add(cree('li'),em(k),document.createTextNode(' '+T(REP[k][1],REP[k][2]))));});}
-  function decorsTab(d){var tb=vide(el('decors')),l=(d&&d.decors)||[];
-    l.forEach(function(x){add(tb,add(cree('tr'),add(cree('td','mono'),avec('arch',x.decor)),cree('td',null,nb(x.sessions)),cree('td',null,nb(x.acceptees)),cree('td',null,nb(x.echantillons))));});
-    if(!l.length){var c=cree('td','vide',T("captures.decors.aucun","Aucune session réelle."));c.colSpan=4;add(tb,add(cree('tr'),c));}}
-  function familleTxt(f){return f&&f.length?T("captures.ressemble","ressemble à {f}",{f:f.join(', ')}):T("captures.inconnue","famille inconnue");}
+  function legende(){var ul=vide(el('legende'));Object.keys(REP).forEach(function(k){add(ul,add(cree('li'),em(k),document.createTextNode(' '+T(REP[k][1],REP[k][2]))));});
+    Object.keys(ETATS_CAMP).forEach(function(k){var e=ETATS_CAMP[k],s=cree('span','em',e[0]);s.setAttribute('aria-hidden','true');add(ul,add(cree('li'),s,document.createTextNode(' '+T(e[1],e[2]))));});}
+  var ETATS_CAMP={observee:['🔎','captures.suivi.observee','observée'],analysee:['🧪','captures.suivi.analysee','analysée'],confirmee:['✅','captures.suivi.confirmee','confirmée'],
+    protegee:['🛡️','captures.suivi.protegee','protégée'],dormante:['💤','captures.suivi.dormante','dormante'],archivee:['📦','captures.suivi.archivee','archivée']};
   var MODES={arret:T("captures.mode.arret","Arrêt"),observation:T("captures.mode.observation","Observation"),actif:T("captures.mode.actif","Actif"),banzai:T("captures.mode.banzai","Banzaï")};
 
-  function inter(id,on,prouve){var b=el(id);b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
+  // ── Mini-séries : 24 barres d'une heure finissant maintenant ; barre courante et pic accentués, pic en infobulle. ──
+  function serie24(ts){var c=new Array(24).fill(0),n=Date.now();ts.forEach(function(t){var a=Math.floor((n-t)/H);if(a>=0&&a<24)c[23-a]++;});return c;}
+  function histo(box,c){vide(box);var m=Math.max.apply(null,c.concat([0])),ip=c.indexOf(m);
+    box.title=m?T("captures.c.pic","pic {n} / h",{n:nb(m)}):'';
+    c.forEach(function(v,i){var x=cree('i');x.style.height=(v?Math.max(12,Math.round(v/m*100)):6)+'%';x.className=!v?'z':(i===ip?'pic':i===23?'der':'');add(box,x);});}
+  function histoSpan(ts){var h=cree('span','histo');h.setAttribute('aria-hidden','true');ts=ts.filter(function(x){return !isNaN(x);});if(!ts.length)return h;
+    var a=Math.min.apply(null,ts),b=Math.max.apply(null,ts),n=16,c=new Array(n).fill(0);
+    ts.forEach(function(t){c[b>a?Math.min(n-1,Math.floor((t-a)/(b-a)*n)):n-1]++;});
+    var m=Math.max.apply(null,c);c.forEach(function(v){var x=cree('i');x.style.height=(v?Math.max(12,Math.round(v/m*100)):6)+'%';if(!v)x.className='z';add(h,x);});return h;}
+  function dans24(t){var d=Date.parse(t);return !isNaN(d)&&Date.now()-d<=24*H?d:NaN;}
+
+  // ── 1. Bandeau de chiffres ──
+  function chiffres(){var s=ETAT.status,ss=ETAT.sessions.filter(function(x){return !x.test;}),lu=!!ETAT.sessionsLues;
+    var t24=ss.map(function(x){return dans24(x.debut);}).filter(function(x){return !isNaN(x);});
+    el('vSess').textContent=s?nb(s.sessions_24h):INCONNU();
+    el('sSess').textContent=s?T("captures.sessions.s","{a} connexions acceptées · {c} campagnes",{a:nb(s.connexions_acceptees_24h),c:nb(s.campagnes)}):'—';
+    if(lu)histo(el('hSess'),serie24(t24));else vide(el('hSess'));
+    // Adresses distinctes : comptées sur les sessions lues (2000 au plus), jamais affichées.
+    if(lu){var uniq={},parH=new Array(24).fill(0).map(function(){return {};});
+      ss.forEach(function(x){var d=dans24(x.debut);if(isNaN(d)||!x.src)return;uniq[x.src]=1;parH[23-Math.floor((Date.now()-d)/H)][x.src]=1;});
+      el('vSrc').textContent=nb(Object.keys(uniq).length);el('sSrc').textContent=T("captures.c.adresses.s","sur {n} sessions lues",{n:nb(t24.length)});
+      histo(el('hSrc'),parH.map(function(o){return Object.keys(o).length;}));}
+    else{el('vSrc').textContent=INCONNU();el('sSrc').textContent='—';vide(el('hSrc'));}
+    var e=ETAT.echantillons;
+    if(e){var reels=(e.echantillons||[]).filter(function(x){return !x.test;}),te=reels.map(function(x){return dans24(x.derniere);}).filter(function(x){return !isNaN(x);});
+      el('vEch').textContent=nb(te.length);el('sEch').textContent=T("captures.c.echantillons.s","{t} réel(s) au total",{t:nb(e.reels)});histo(el('hEch'),serie24(te));}
+    else{el('vEch').textContent=INCONNU();el('sEch').textContent='—';vide(el('hEch'));}
+    var f=s&&s.familles_24h;
+    if(f){var k=Object.keys(f).sort(function(a,b){return f[b]-f[a];});el('vFam').textContent=nb(k.length);
+      el('sFam').textContent=k.slice(0,4).map(function(x){return x+' '+nb(f[x]);}).join(' · ')||T("captures.c.familles.aucune","aucune famille reconnue");
+      el('tFam').className='tuile'+(k.length?' chaud':'');}
+    else{el('vFam').textContent=INCONNU();el('sFam').textContent='—';}
+    // Bans : l'API ne fournit pas de compte de bans sur 24 h ; on montre les campagnes à l'état « protégée » (ban total posé).
+    var sv=ANA.suivi;
+    if(sv){var l=sv.campagnes||[],p=l.filter(function(c){return c.etat==='protegee';}).length;el('vBan').textContent=nb(p);
+      el('sBan').textContent=T("captures.c.bans.s","sur {n} campagnes suivies · bans 24 h non mesurés ici",{n:nb(l.length)});el('tBan').className='tuile'+(p?' calme':'');}
+    else{el('vBan').textContent=INCONNU();el('sBan').textContent='—';}
+    if(ANA.lu){var tb=[],file=0;Object.keys(ANA.resultats).forEach(function(k){var b=ANA.resultats[k].banc;if(!b)return;if(b.etat==='en_file')file++;var d=dans24(b.t);if(!isNaN(d))tb.push(d);});
+      el('vBanc').textContent=nb(tb.length);el('sBanc').textContent=T("captures.c.banc.s","{n} échantillon(s) en file",{n:nb(file)});histo(el('hBanc'),serie24(tb));}
+    else{el('vBanc').textContent=INCONNU();el('sBanc').textContent='—';vide(el('hBanc'));}
+  }
+  // Ligne de maîtrise : isolement prouvé, sorties réelles, mode, redirection — la réponse à « est-ce maîtrisé ? ».
+  function maitrise(){var box=vide(el('maitrise')),s=ETAT.status;
+    if(!s){add(box,cree('span','puce ko',T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?).")));return;}
+    var p=s.preuve_isolement,ok=!!(p&&p.prouve&&p.fuites===0);
+    add(box,add(cree('span','puce '+(ok?'ok':'ko')),em('isolement'),document.createTextNode(' '+(p&&typeof p.essais==='number'?T("captures.preuve.v","{b} / {n} sondes bloquées",{b:nb(p.essais-(p.fuites||0)),n:nb(p.essais)})+' · '+(p.prouve?T("captures.preuve.ok","prouvé"):T("captures.preuve.ko","NON prouvé")):T("captures.preuve.absente","aucune preuve : redirection refusée")))));
+    var sr=s.sorties_reelles;
+    add(box,cree('span','puce '+(sr===0?'ok':sr>0?'ko':''),T("captures.t.sorties","Sorties réelles")+' : '+nb(sr)+' · '+T("captures.sorties.s","paquets bloqués par nft : {n}",{n:nb(s.sorties_bloquees)})));
+    add(box,add(cree('span','puce'+(s.mode==='banzai'?' bz':'')),em(s.mode==='banzai'?'banzai':'observation'),document.createTextNode(' '+T("captures.t.mode","Mode")+' : '+(MODES[s.mode]||s.mode||'—'))));
+    add(box,cree('span','puce',T("captures.t.redir","Redirection port 23 (WAN)")+' : '+(s.redirection_active?T("captures.redir.active","Active"):s.redirection_demandee?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive"))));
+    el('maj').textContent=T("captures.maj","relevé {d}",{d:date(s.maj)});}
+
+  // ── Commandes du sas (repliées) ──
+  function inter(b,on,prouve){b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
     b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
   function geste(route,actif,question){
     // Confirmation dans les deux sens (décision du propriétaire du 06/12) : activer comme couper.
@@ -184,128 +272,225 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
   function statut(s){
     if(!s){erreur(T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?)."));return;}
-    vide(el('vMode'));add(el('vMode'),avec(s.mode==='banzai'?'banzai':'observation',MODES[s.mode]||s.mode||'—'));
-    var bz=s.mode==='banzai';el('tMode').className='tuile'+(bz?' banzai':'');
+    var bz=s.mode==='banzai',prouve=!!(s.preuve_isolement&&s.preuve_isolement.prouve&&s.preuve_isolement.fuites===0);ETAT.prouve=prouve;
+    vide(el('vMode'));add(el('vMode'),avec(bz?'banzai':'observation',MODES[s.mode]||s.mode||'—'));el('tMode').className='tuile'+(bz?' banzai':'');
     el('sMode').textContent=bz?T("captures.banzai.s","ports {p} · identifiants courants acceptés · pas de ban de fin de session",{p:(s.ports||[]).join(', ')||'—'}):T("captures.t.mode.s","ban à la fin de session");
     var ra=s.redirection_active,rd=s.redirection_demandee;
     el('vRedir').textContent=ra?T("captures.redir.active","Active"):rd?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive");
-    var prouve=!!(s.preuve_isolement&&s.preuve_isolement.prouve&&s.preuve_isolement.fuites===0);ETAT.prouve=prouve;
     el('sRedir').textContent=prouve?T("captures.redir.s2","interrupteur ci-dessous ; chaque changement est audité"):T("captures.redir.refus","activation impossible : isolement non prouvé");
-    inter('swRedir',rd,prouve);inter('swBanzai',s.mode==='banzai',prouve);inter('swCollecte',!!(s.collecte&&s.collecte.demandee),prouve);
     el('tRedir').className='tuile'+(rd&&!ra?' chaud':'');
-    var p=s.preuve_isolement;
-    if(p&&typeof p.essais==='number'){var bloques=p.essais-(p.fuites||0);
-      el('vPreuve').textContent=T("captures.preuve.v","{b} / {n} sondes bloquées",{b:nb(bloques),n:nb(p.essais)});
-      vide(el('sPreuve'));if(p.prouve)add(el('sPreuve'),em('isolement'),document.createTextNode(' '));el('sPreuve').appendChild(document.createTextNode((p.prouve?T("captures.preuve.ok","prouvé"):T("captures.preuve.ko","NON prouvé"))+' · '+date(p.t)));
-      el('tPreuve').className='tuile '+(p.prouve?'calme':'chaud');}
-    else{el('vPreuve').textContent='—';el('sPreuve').textContent=T("captures.preuve.absente","aucune preuve : redirection refusée");el('tPreuve').className='tuile chaud';}
-    el('vSorties').textContent=nb(s.sorties_reelles);
-    el('tSorties').className='tuile '+(s.sorties_reelles===0?'calme':s.sorties_reelles>0?'chaud':'');
-    el('sSorties').textContent=T("captures.sorties.s","paquets bloqués par nft : {n}",{n:nb(s.sorties_bloquees)});
-    el('vSessions').textContent=nb(s.sessions_24h);
-    el('sSessions').textContent=T("captures.sessions.s","{a} connexions acceptées · {c} campagnes",{a:nb(s.connexions_acceptees_24h),c:nb(s.campagnes)});
-    el('maj').textContent=T("captures.maj","relevé {d}",{d:date(s.maj)});
-    erreur(s.erreur?T("captures.err.hote","Sas : {e}",{e:s.erreur}):'');
-  }
+    inter(el('swRedir'),rd,prouve);inter(el('swBanzai'),bz,prouve);inter(el('swCollecte'),!!(s.collecte&&s.collecte.demandee),prouve);
+    var c=s.collecte;el('vCollecte').textContent=c?(c.active?T("captures.redir.active","Active"):T("captures.redir.inactive","Inactive")):INCONNU();
+    el('collecteEtat').textContent=c?(c.active?T("captures.collecte.active","collecte active · sondes {b}/{n} bloquées",{b:nb(c.sondes_bloquees),n:nb(c.sondes)}):T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison||'—'})):'—';
+    el('cmdResume').textContent=(MODES[s.mode]||s.mode||'—')+' · '+T("captures.t.collecte","Collecte des charges")+' : '+el('vCollecte').textContent;
+    erreur(s.erreur?T("captures.err.hote","Sas : {e}",{e:s.erreur}):'');}
+  function arriere(d){var l=(d&&d.arriere_plans)||[];
+    el('arriere').textContent=l.length?T("captures.p.arriere","Arrière-plan")+' : '+l.map(function(a){return ({simule:T("captures.ap.simule","Simulé (BusyBox émulé)"),reel:T("captures.ap.reel","Réel (LXC jetable)"),hybride:T("captures.ap.hybride","Hybride")}[a.id]||a.id)+' '+(a.actif?T("captures.ap.actif","actif"):T("captures.ap.verrouille","verrouillé"));}).join(' · '):'';}
+  // Catalogue des modules du leurre (#4525) : rendu générique, un interrupteur par module.
+  function modulesTab(d){var box=vide(el('modules')),l=(d&&d.modules)||[];
+    l.forEach(function(m){var t=cree('div','tuile'+(m.demande&&!m.active?' chaud':m.active?' calme':''));
+      add(t,cree('div','l',m.libelle+' · '+T("captures.modules.port","port {p}",{p:(m.ports||[]).join(', ')})));
+      add(t,cree('div','v',m.active?T("captures.redir.active","Active"):m.demande?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive")));
+      add(t,cree('div','s',m.sonde_ok?T("captures.modules.sonde","sonde du sas : OK"):T("captures.modules.sonde.ko","sonde du sas : en échec")));
+      var b=cree('button','inter');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label',m.libelle);add(t,b);inter(b,m.demande,ETAT.prouve);
+      b.addEventListener('click',function(){var actif=b.getAttribute('aria-checked')!=='true';
+        var q=actif?T("captures.modules.conf.on","Activer le module {m} ?",{m:m.libelle})+(m.avertissement?'\n\n'+m.avertissement:''):T("captures.modules.conf.off","Couper le module {m} ?",{m:m.libelle});
+        geste('module/'+m.nom,actif,q);});
+      add(box,t);});
+    if(!l.length)add(box,add(cree('div','tuile'),cree('div','s',T("captures.modules.aucun","Catalogue des modules indisponible."))));}
 
-  var reseauMasque=function(){return '•••';};
-  // ── Sessions regroupées par signature (#4473) : une ligne par script, dépliage = script type et sessions ──
-  var VUE={page:0,ouvert:{},f:{role:'',famille:'',decor:'',dl:false,periode:'',q:''},total:0,sigs:{}};
-  var PAGE_MAX=100;
-  function fmtDuree(x){if(typeof x!=='number'||isNaN(x))return '—';x=Math.max(0,Math.round(x));return x<60?x+' s':x<3600?Math.round(x/60)+' min':(x/3600).toFixed(1)+' h';}
-  function dureeSess(s){var a=Date.parse(s.debut),b=Date.parse(s.fin);return isNaN(a)||isNaN(b)?'—':fmtDuree((b-a)/1000);}
-  function resultat(s){if((s.echantillons||[]).length)return 'collecte';if((s.ioc||[]).length)return 'attente';return null;}
-  function identifiantsDe(s){return (s.essais||[]).filter(function(e){return e.accepte;}).map(function(e){return (e.utilisateur||'')+'/'+(e.mot_de_passe||'');});}
-  function heure(t){var d=new Date(t);return isNaN(d)?'—':d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
-  function garde(s){var f=VUE.f,ro=role(s);
-    if(f.role&&ro!==f.role)return false;
-    if(f.famille&&cleFamille(s.famille)!==f.famille)return false;
-    if(f.decor&&(s.decor||'')!==f.decor)return false;
-    if(f.dl&&!(s.ioc||[]).length)return false;
-    if(f.periode){var d=Date.parse(s.debut);if(isNaN(d)||Date.now()-d>Number(f.periode)*3600000)return false;}
-    if(f.q){var q=f.q.toLowerCase(),txt=[s.id,s.signature,s.decor,(s.famille||[]).join(' '),identifiantsDe(s).join(' '),s.as_nom,s.pays,s.asn].join(' ').toLowerCase();if(txt.indexOf(q)<0)return false;}
-    return true;}
-  function histo(ss){var ts=ss.map(function(s){return Date.parse(s.debut);}).filter(function(x){return !isNaN(x);});
-    var h=cree('span','histo');h.setAttribute('aria-hidden','true');if(!ts.length)return h;
-    var a=Math.min.apply(null,ts),b=Math.max.apply(null,ts),n=24,c=new Array(n).fill(0),m=0;
-    ts.forEach(function(t){var i=b>a?Math.min(n-1,Math.floor((t-a)/(b-a)*n)):n-1;c[i]++;});
-    c.forEach(function(v){m=Math.max(m,v);});
-    c.forEach(function(v){var x=cree('i');x.style.height=(v?Math.max(12,Math.round(v/m*100)):4)+'%';if(!v)x.className='z';add(h,x);});return h;}
-  function grouper(ss){var g={},ordre=[];ss.forEach(function(s){var k=s.signature||'';if(!g[k]){g[k]=[];ordre.push(k);}g[k].push(s);});
-    ordre.sort(function(x,y){if(!x)return 1;if(!y)return -1;return g[y].length-g[x].length;});
-    return ordre.map(function(k){return {cle:k,sessions:g[k]};});}
-  // #4489 : site d'origine (box qui a capté), nom court de la box : identifiant, jamais traduit.
+  // ── Liens externes par empreinte (#4460) : aucun appel réseau depuis la page, sha256 validé avant construction. ──
+  function lienExterne(href,texte){var a=cree('a',null,texte);a.href=href;a.target='_blank';a.rel='noopener noreferrer';
+    a.title=T("captures.ana.lien_t","recherche par empreinte, le fichier n'est pas envoyé");return a;}
+  function liensEmpreinte(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return null;var d=cree('span');
+    add(d,document.createTextNode(' '),lienExterne('https://www.virustotal.com/gui/file/'+sha,'VirusTotal'),document.createTextNode(' · '),lienExterne('https://bazaar.abuse.ch/sample/'+sha+'/','MalwareBazaar'));return d;}
+  function lienUrlhaus(url){if(typeof url!=='string'||!/^https?:\/\//.test(url)||url.length>2048)return null;
+    var s=cree('small');add(s,document.createTextNode(' · '),lienExterne('https://urlhaus.abuse.ch/browse.php?search='+encodeURIComponent(url),'URLhaus'));return s;}
   function siteDe(x){if(typeof x!=='string'||!/^[a-z0-9][a-z0-9-]{0,31}$/.test(x))return null;var p=cree('small','pastille site','📍 '+x);p.title=T("captures.site","capté sur le site {s}",{s:x});return p;}
-  // #4509 : protocole de la session (telnet par défaut, sans pastille) ; « SSH » = faux SSH du sas.
   function protoDe(p){if(p!=='ssh')return null;var b=cree('small','pastille ssh','SSH');b.title=T("captures.proto.ssh","session du faux SSH (port 22, simulé)");return b;}
-  function ligneSession(s){var b=cree('button','sess');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
-    var ro=role(s),re=resultat(s),id=identifiantsDe(s);
-    add(b,add(cree('span','mono',heure(s.debut)),siteDe(s.site),protoDe(s.protocole)),
-      cree('span','mono',(s.pays?s.pays+' · ':'')+reseauMasque(s)),
-      cree('span',null,s.asn?'AS'+s.asn+(s.as_nom?' '+s.as_nom:''):'—'),
-      s.decor?avec('arch',s.decor):cree('span',null,'—'),
-      avec('identifiants',nb((s.essais||[]).length)+(id.length?' ('+id[0]+')':'')),
-      cree('span',null,T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)})),
-      cree('span',null,dureeSess(s)),
-      em(ro),
-      re?avec(re,T('captures.res.'+re,re==='collecte'?'collecté':'sortie tentée')):cree('span',null,'—'));
-    b.addEventListener('click',function(){ETAT.sel=ETAT.vu=s.id;liste();rejeu(s.id);});return b;}
-  function teteGroupe(gr){var ss=gr.sessions,sig=VUE.sigs[gr.cle]||{},ouvert=!!VUE.ouvert[gr.cle];
-    var b=cree('button','grp');b.type='button';b.setAttribute('aria-expanded',String(ouvert));
-    var srcs={},r24={},as={},dec={},ids={},sc=0,lo=0,t1=null,t2=null;
-    ss.forEach(function(s){srcs[s.src]=1;r24[reseauMasque(s)]=1;if(s.asn)as[s.asn]=1;if(s.decor)dec[s.decor]=1;identifiantsDe(s).forEach(function(x){ids[x]=1;});
-      if(role(s)==='loader')lo++;else if(role(s)==='scanner')sc++;if(!t1||s.debut<t1)t1=s.debut;if(!t2||s.debut>t2)t2=s.debut;});
-    var ns=Object.keys(srcs).length,li=Object.keys(ids),fam=sig.famille&&sig.famille!=='inconnue'?sig.famille:cleFamille((ss[0]||{}).famille);
-    var titre=gr.cle?add(cree('b','mono'),em('signatures'),document.createTextNode(' '+gr.cle.slice(0,12))):add(cree('b'),em('vide'),document.createTextNode(' '+T("captures.grp.sans_script","sans script")));
-    add(b,add(cree('span','l1'),titre,
-        cree('span',null,' '+(fam&&fam!=='inconnue'?fam:T("captures.inconnue","famille inconnue"))+((sig.justification||[]).length?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(sig.justification.length)}):'')),
-        cree('span','n',T("captures.grp.sessions","{n} sessions",{n:nb(ss.length)}))),
-      add(cree('small'),
-        cree('span',null,ns===1&&ss.length>1?'🔁 '+T("captures.grp.boucle","1 source · {n} sessions",{n:nb(ss.length)}):T("captures.grp.sources","{s} sources · {r} réseaux · {a} AS",{s:nb(ns),r:nb(Object.keys(r24).length),a:nb(Object.keys(as).length)})),
-        cree('span',null,' · ')),
-      add(cree('small'),em('identifiants'),document.createTextNode(' '+(li.slice(0,3).join(', ')||'—')+(li.length>3?' +'+(li.length-3):'')),
-        document.createTextNode(' · '),em('arch'),document.createTextNode(' '+(Object.keys(dec).join(', ')||'—'))),
-      add(cree('small'),document.createTextNode(date(t1)+' → '+date(t2)+' · '),em('scanner'),document.createTextNode(' '+nb(sc)+' '),em('loader'),document.createTextNode(' '+nb(lo)+' ')),
-      histo(ss));
-    b.addEventListener('click',function(){VUE.ouvert[gr.cle]=!VUE.ouvert[gr.cle];liste();});return b;}
-  function corpsGroupe(gr,box){var sig=VUE.sigs[gr.cle]||{},forme=sig.forme||[];
-    if(gr.cle&&forme.length){var ol=cree('ol','forme');forme.slice(0,40).forEach(function(x){add(ol,cree('li','mono',x));});
-      add(box,add(cree('div','type'),cree('small',null,T("captures.grp.script_type","Script type (une fois) :")),ol));
-      var ecarts=gr.sessions.filter(function(s){return typeof s.commandes==='number'&&s.commandes!==forme.length;}).length;
-      add(box,cree('small','note',T("captures.grp.ecarts","Écarts : {n} session(s) au nombre de commandes différent du script type ({m}).",{n:nb(ecarts),m:nb(forme.length)})));}
-    var n=VUE.ouvert[gr.cle+'#n']||PAGE_MAX;
-    gr.sessions.slice(0,n).forEach(function(s){add(box,ligneSession(s));});
-    if(gr.sessions.length>n){var p=cree('button',null,T("captures.grp.suite","{n} session(s) de plus",{n:nb(gr.sessions.length-n)}));p.type='button';
-      p.addEventListener('click',function(){VUE.ouvert[gr.cle+'#n']=n+PAGE_MAX;liste();});add(box,p);}}
+
+  // ── Échantillons : téléchargement, partage, rapport SOC ──
+  function telecharger(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return;
+    if(!confirm(T("captures.ech.confirmer","Fichier malveillant, zip chiffré (mot de passe « infected »). Télécharger ?")))return;
+    blobTelecharger(API+'echantillons/'+sha+'.zip',sha+'.zip');}
+  function partager(sha){
+    if(!confirm(T("captures.ana.partage.conf1","Envoyer cet échantillon à MalwareBazaar ? Il deviendra PUBLIC et ne pourra pas être retiré.")))return;
+    var c=prompt(T("captures.ana.partage.conf2","Seconde confirmation : recopier les 12 premiers caractères de l'empreinte ({s}…).",{s:sha.slice(0,12)}));
+    if(c===null)return;
+    var h={'Accept':'application/json','Content-Type':'application/json','X-SBX-Geste':'1'},t=jeton();if(t)h.Authorization='Bearer '+t;
+    fetch(API_ANA+'partage',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({sha256:sha,confirmation:String(c).trim()})}).then(function(r){
+      return r.json().catch(function(){return {};}).then(function(j){erreur(r.ok?'':T("captures.sw.refuse","Refusé : {m}",{m:(j&&j.detail)||r.status}));chargerAnalyse();});})
+      .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
+  // Rapport SOC (#4468) : Markdown sans adresse IP, téléchargé avec le jeton, jamais affiché en HTML.
+  function rapportSoc(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return;
+    blobTelecharger(API_ANA+'rapport/'+sha,'rapport-soc-'+sha.slice(0,12)+'.md',T("captures.ana.rapport_absent","Rapport SOC absent (prochain passage d'analyse)."));}
+  function bouton(texte,fn,titre){var b=cree('button',null,texte);b.type='button';if(titre)b.title=titre;b.addEventListener('click',fn);return b;}
+  function echantillonsTab(d){var tb=vide(el('ech')),l=(d&&d.echantillons)||[];
+    el('nEch').textContent=d?T("captures.ech.reels","{n} réel(s), essais exclus",{n:nb(d.reels)}):'';
+    l.slice(0,100).forEach(function(e){if(!/^[0-9a-f]{64}$/.test(e.sha256||''))return;
+      var sha=add(cree('td','mono'),avec('collecte',e.sha256.slice(0,16)+'…'),liensEmpreinte(e.sha256));if(e.test)add(sha,cree('span','pastille ver',T("captures.ech.test","test")));
+      (e.sites||[e.site]).forEach(function(x){add(sha,siteDe(x));});
+      add(tb,add(cree('tr',e.test?'essai':null),sha,cree('td',null,e.type||'—'),cree('td','opt',nb(e.taille)),cree('td',null,date(e.derniere)+' · '+nb(e.nombre)),
+        add(cree('td'),bouton(T("captures.ech.zip","zip chiffré"),function(){telecharger(e.sha256);}))));});
+    if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=5;add(tb,add(cree('tr'),x));}
+    var de=d&&d.dernier_echec,pe=vide(el('echEchec')),c=ETAT.status&&ETAT.status.collecte;
+    if(de){add(pe,avec(/^refus/.test(de.resultat||'')?'refuse':'echec',T("captures.ech.echec","Dernier échec ({t}) : {r} — {u}",{t:date(de.t),r:de.resultat,u:de.url}),de.resultat));}
+    pe.hidden=!de;if(c&&c.raison&&!c.active){pe.textContent=T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison});pe.hidden=false;}}
+  var ETATS_ANA=function(e){return {non_configure:T("captures.ana.non_configure","non configuré"),non_installe:T("captures.ana.non_installe","non installé"),
+    base_absente:T("captures.ana.base_absente","bases absentes"),sans_regles:T("captures.ana.sans_regles","sans règles"),erreur:T("captures.ana.erreur","erreur"),
+    quota:T("captures.ana.quota","quota atteint"),cle_refusee:T("captures.ana.cle_refusee","clé refusée"),propre:T("captures.ana.propre","rien détecté"),
+    aucune:T("captures.ana.aucune","aucune règle"),inconnu:T("captures.ana.inconnu_service","inconnu du service"),illisible:T("captures.ana.illisible","zip illisible"),
+    pret:T("captures.ana.pret","prêt"),configure:T("captures.ana.configure","configuré")}[e]||INCONNU();};
+  function services(){var e=ANA.etat,sv=(e&&e.services)||{};
+    el('anaServices').textContent=T("captures.p.analyse","Analyse des échantillons")+' — '+['clamav','yara','virustotal','malwarebazaar','urlhaus'].map(function(k){return {clamav:'ClamAV',yara:'YARA',virustotal:'VirusTotal',malwarebazaar:'MalwareBazaar',urlhaus:'URLhaus'}[k]+' : '+(sv[k]?ETATS_ANA(sv[k]):INCONNU());}).join(' · ')
+      +(e&&typeof e.vt_jour==='number'?' · '+T("captures.ana.quota_vt","VirusTotal aujourd'hui : {n}/{m}",{n:nb(e.vt_jour),m:nb(e.vt_par_jour)}):'')
+      +' · '+(e&&e.partage_echantillons?T("captures.ana.partage.on","partage des échantillons ACTIVÉ"):T("captures.ana.partage.off","partage des échantillons désactivé"));}
+  // Fiche compacte d'un échantillon dans le détail d'une campagne : verdicts locaux et réputation, actions.
+  function ficheEchantillon(sha){var r=ANA.resultats[sha]||{},lo=r.local||{},rep=r.reputation||{},e=ANA.etat;
+    var li=cree('li');add(li,add(cree('span','mono'),avec('collecte',sha.slice(0,16)+'…')),liensEmpreinte(sha));
+    var x=lo.elf||{},elf=x.elf?[x.arch||INCONNU(),(x.bits?x.bits+' bits':''),(x.upx?'UPX':''),(x.statique===true?T("captures.ana.statique","statique"):'')].filter(Boolean).join(' · '):(lo.file&&lo.file.description)||(lo.etat?ETATS_ANA(lo.etat):INCONNU());
+    var cl=lo.clamav||{},ya=lo.yara||{},vt=rep.virustotal||{};
+    var v=['ELF : '+elf,'ClamAV : '+(cl.etat==='detecte'?(cl.signature||T("captures.ana.detecte","détecté")):ETATS_ANA(cl.etat)),
+      'YARA : '+(ya.etat==='detecte'?(ya.regles||[]).map(function(m){return m.regle+(m.famille?' ('+m.famille+')':'');}).join(', '):ETATS_ANA(ya.etat)),
+      'VirusTotal : '+(vt.etat==='connu'?(typeof vt.detections==='number'?nb(vt.detections):'?')+' / '+(typeof vt.total==='number'?nb(vt.total):'?'):ETATS_ANA(vt.etat))];
+    add(li,cree('div','note',v.join(' · ')));
+    var fa=r.famille;if(fa)add(li,add(cree('div'),em(cleFamille(fa.nom)),document.createTextNode(' '+T("captures.ana.famille","{f} · {s} · {n} indice(s) technique(s), {e} source(s) externe(s)",{f:fa.nom||'—',s:fa.statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer"),n:nb((fa.indices_techniques||[]).length),e:nb((fa.sources_externes||[]).length)}))));
+    add(li,bancTxt(r.banc));
+    var pb=bouton(T("captures.ana.partager","Partager (public)"),function(){partager(sha);});pb.disabled=!(e&&e.partage_echantillons);
+    pb.title=pb.disabled?T("captures.ana.partage.off_t","désactivé : partage_echantillons = false dans /etc/secubox/sas-analyse.toml"):'';
+    add(li,add(cree('div','actions'),bouton(T("captures.ech.zip","zip chiffré"),function(){telecharger(sha);}),bouton(T("captures.ana.rapport","Rapport SOC (Markdown)"),function(){rapportSoc(sha);}),boutonPdf(sha),pb,
+      r.partage?cree('small',null,T("captures.ana.partage.etat","{e} · {d}",{e:r.partage.etat==='envoye'?T("captures.ana.envoye","envoyé"):ETATS_ANA(r.partage.etat),d:date(r.partage.t)})):null));
+    return li;}
+
+  // ── Banc simulateur (#4574) : décomptes seuls ; couche analyste, liens bâtis ici depuis des identifiants revalidés. ──
+  function bancTxt(b){if(!b)return null;if(b.etat==='en_file')return cree('div',null,'🧪 '+T("captures.banc.en_file","banc : en file"));
+    var n=typeof b.passages==='number'?b.passages:1,iss=b.issue||Object.keys(b.issues||{}).join(', ')||'?';
+    var d=cree('div',null,'🧪 '+T("captures.banc.resume","banc : {n} passage(s), issue {i}, {c} contact(s), {k} flux C2, {g} charge(s) du catalogue",
+      {n:nb(n),i:iss,c:nb(b.contacts||0),k:nb(b.c2||0),g:nb(b.catalogue||0)})+(typeof b.etapes==='number'?' · '+T("captures.banc.etapes","{e} étape(s) rejouée(s), {o} octet(s) de sortie",{e:nb(b.etapes),o:nb(b.sortie_octets||0)}):''));
+    var at=attaquesTxt(b.attaques);if(at)d.appendChild(at);var an=analyseTxt(b.analyse);if(an)d.appendChild(an);return d;}
+  function analyseTxt(a){if(!a||typeof a.verdict!=='string')return null;var d=cree('div');
+    var sc=typeof a.score==='number'?a.score:0,ic=sc>=70?'🔴':sc>=40?'🟠':'🟢';
+    d.appendChild(cree('div',null,'🔬 '+a.verdict+' · '+ic+' '+T("captures.banc.score","agressivité {s}/100",{s:sc})+(typeof a.kev==='number'&&a.kev?' · ⚠️ '+T("captures.banc.kev","{n} CVE au catalogue KEV",{n:nb(a.kev)}):'')));
+    var cats=a.categories&&typeof a.categories==='object'?Object.keys(a.categories):[];
+    if(cats.length)d.appendChild(cree('div',null,'🎯 '+T("captures.banc.cibles","équipements visés")+' : '+cats.map(function(k){return k+' ×'+nb(a.categories[k]);}).join(' · ')));
+    var l=cree('div');(a.cves||[]).forEach(function(c){if(!/^CVE-\d{4}-\d{4,7}$/.test(c))return;var x=cree('a',null,'🧾 '+c);x.href='https://nvd.nist.gov/vuln/detail/'+c;x.target='_blank';x.rel='noopener noreferrer';x.style.marginRight='8px';l.appendChild(x);});
+    (a.techniques||[]).forEach(function(t){if(!/^T\d{4}(\.\d{3})?$/.test(t))return;var x=cree('a',null,'🎯 '+t);x.href='https://attack.mitre.org/techniques/'+t.replace('.','/')+'/';x.target='_blank';x.rel='noopener noreferrer';x.style.marginRight='8px';l.appendChild(x);});
+    if(l.firstChild)d.appendChild(l);return d;}
+  function attaquesTxt(a){if(!Array.isArray(a)||!a.length)return null;
+    return cree('div',null,'💥 '+T("captures.banc.attaques","attaques de la charge")+' : '+a.map(function(x){return x.proto+'/'+x.port+' '+x.signature+' ×'+nb(x.flux);}).join(' · '));}
+
+  // ── Regroupements (#4481, #4519) : zip multi-architectures et dossier JSON, téléchargés avec le jeton. ──
+  function boutonArchi(r){if(!r||!(r.archis>1)||!/^(campagne|chargeur)-[0-9a-f]{16}$/.test(r.nom||''))return null;
+    return bouton(T("captures.suivi.toutes_archi","📦 toutes les archi ({n})",{n:nb(r.archis)}),function(){blobTelecharger(API_ANA+'regroupements/'+r.nom+'.zip',r.nom+'.zip',T("captures.suivi.archi_absent","Regroupement absent (prochain passage d'analyse)."));},
+      T("captures.suivi.toutes_archi_t","Zip chiffré AES (mot de passe « infected ») : une variante par architecture et MANIFESTE.json"));}
+  function boutonDossier(r){if(!r||!/^(campagne|chargeur)-[0-9a-f]{16}$/.test(r.nom||''))return null;
+    return bouton(T("captures.suivi.dossier","🗂️ dossier : {a} archi · {c} collectée(s) · {n} non collectée(s) · {s} script(s)",{a:nb((r.archis||[]).length),c:nb(r.collectees),n:nb(r.non_collectees),s:nb(r.scripts)}),
+      function(){blobTelecharger(API_ANA+'regroupements/'+r.nom+'.json',r.nom+'.json',T("captures.suivi.archi_absent","Regroupement absent (prochain passage d'analyse)."));},
+      T("captures.suivi.dossier_t","Architectures proposées par la campagne : binaires collectés (lien vers l'échantillon) et URL non collectées (texte), scripts reçus"));}
+  function chargeurs(){var box=vide(el('chargeurs')),l=((ANA.suivi&&ANA.suivi.regroupements_chargeur)||[]).slice(0,50);
+    l.forEach(function(r){add(box,add(cree('span','mono'),document.createTextNode(T("captures.suivi.chargeur","chargeur sans campagne liée")+' '+r.nom+' ')),boutonArchi(r),boutonDossier(r.dossier));});}
+
+  // ── 2. Agrégation par campagne (sas-telnet + suivi de sas-analyse) ; sessions sans campagne regroupées par famille. ──
+  function groupes(){var g={},ordre=[],ana={};
+    function grp(k){if(!g[k]){g[k]={cle:k,sessions:[],camp:null,ana:null,shas:{}};ordre.push(k);}return g[k];}
+    ((ANA.suivi&&ANA.suivi.campagnes)||[]).forEach(function(c){if(c&&typeof c.id==='string')ana[c.id]=c;});
+    ETAT.campagnes.forEach(function(c){if(c&&typeof c.id==='string')grp('c:'+c.id).camp=c;});
+    Object.keys(ana).forEach(function(id){grp('c:'+id).ana=ana[id];});
+    ETAT.sessions.forEach(function(s){var x=grp(s.campagne?'c:'+s.campagne:'f:'+cleFamille(s.famille));x.sessions.push(s);(s.echantillons||[]).forEach(function(h){x.shas[h]=1;});});
+    return ordre.map(function(k){var x=g[k],c=x.camp||{},a=x.ana||{};
+      ((a.sha256)||[]).forEach(function(h){x.shas[h]=1;});
+      x.id=k.slice(2);x.estCamp=k[0]==='c';
+      x.famille=a.famille||(c.famille&&c.famille[0])||(x.estCamp?cleFamille((x.sessions[0]||{}).famille):x.id);if(x.famille==='inconnue')x.famille=null;
+      var dts=[c.derniere,a.derniere].concat(x.sessions.map(function(s){return s.debut;})).map(function(t){return Date.parse(t);}).filter(function(t){return !isNaN(t);});
+      x.derniere=dts.length?Math.max.apply(null,dts):NaN;
+      x.nSess=typeof c.sessions==='number'?c.sessions:typeof a.sessions==='number'?a.sessions:x.sessions.length;
+      x.nSrc=typeof c.sources==='number'?c.sources:typeof a.sources==='number'?a.sources:null;
+      x.etat=a.etat||null;x.liste=Object.keys(x.shas).filter(function(h){return /^[0-9a-f]{64}$/.test(h);});
+      // verdict : celui du banc de la campagne, sinon le plus agressif de ses échantillons
+      var meilleur=null;[a.banc].concat(x.liste.map(function(h){return (ANA.resultats[h]||{}).banc;})).forEach(function(b){
+        if(b&&b.analyse&&typeof b.analyse.verdict==='string'&&(!meilleur||(b.analyse.score||0)>(meilleur.analyse.score||0)))meilleur=b;});
+      x.banc=a.banc||meilleur||x.liste.map(function(h){return (ANA.resultats[h]||{}).banc;}).filter(Boolean)[0]||null;x.analyse=meilleur?meilleur.analyse:null;
+      return x;}).filter(function(x){return x.nSess||x.sessions.length||x.liste.length;})
+      .sort(function(p,q){return (isNaN(q.derniere)?0:q.derniere)-(isNaN(p.derniere)?0:p.derniere);});}
+  var VUE={f:{famille:'',etat:'',periode:'',ech:false,q:''},page:0},PAGE_MAX=50;
+  function garde(x){var f=VUE.f;
+    if(f.famille&&(x.famille?cleFamille(x.famille):'inconnue')!==f.famille)return false;
+    if(f.etat&&x.etat!==f.etat)return false;
+    if(f.ech&&!x.liste.length)return false;
+    if(f.periode&&(isNaN(x.derniere)||Date.now()-x.derniere>Number(f.periode)*H))return false;
+    if(f.q){var t=[x.id,x.famille,x.analyse&&x.analyse.verdict,x.sessions.slice(0,200).map(function(s){return [s.decor,s.signature,s.as_nom,s.pays].join(' ');}).join(' ')].join(' ').toLowerCase();if(t.indexOf(f.q.toLowerCase())<0)return false;}
+    return true;}
   function filtres(){var box=el('filtres');if(box.dataset.pret)return;box.dataset.pret='1';
     function choix(cle,libelle,opts){var s=cree('select');s.setAttribute('aria-label',libelle);add(s,cree('option',null,libelle)).value='';
-      opts.forEach(function(o){var x=cree('option',null,o[1]);x.value=o[0];add(s,x);});s.addEventListener('change',function(){VUE.f[cle]=s.value;VUE.page=0;liste();});return s;}
-    VUE.selDecor=choix('decor',T("captures.f.decor","Tous les décors"),[]);
-    add(box,choix('role',T("captures.f.role","Tous les rôles"),[['scanner',T("captures.rep.scanner","scanner")],['loader',T("captures.rep.loader","chargeur")],['vide',T("captures.rep.vide","session vide")],['test',T("captures.rep.test","test (hôte)")]]),
-      choix('famille',T("captures.f.famille","Toutes les familles"),[['Mozi','Mozi'],['Mirai','Mirai'],['Gafgyt','Gafgyt'],['inconnue',T("captures.inconnue","famille inconnue")]]),
-      VUE.selDecor,
-      choix('periode',T("captures.f.periode","Toute la période"),[['1',T("captures.f.1h","1 h")],['24',T("captures.f.24h","24 h")],['168',T("captures.f.7j","7 jours")]]));
-    var lab=cree('label','case'),cb=cree('input');cb.type='checkbox';cb.addEventListener('change',function(){VUE.f.dl=cb.checked;VUE.page=0;liste();});
-    add(box,add(lab,cb,document.createTextNode(' '+T("captures.f.dl","avec téléchargement"))));
-    var q=cree('input');q.type='search';q.placeholder=T("captures.f.recherche","Rechercher (signature, décor, identifiant, AS…)");q.setAttribute('aria-label',q.placeholder);
-    q.addEventListener('input',function(){VUE.f.q=q.value.trim();VUE.page=0;liste();});add(box,q);}
-  function decorsFiltre(){var s=VUE.selDecor;if(!s)return;var vus={};ETAT.sessions.forEach(function(x){if(x.decor)vus[x.decor]=1;});
-    Object.keys(vus).sort().forEach(function(d){if(![].some.call(s.options,function(o){return o.value===d;})){var o=cree('option',null,d);o.value=d;add(s,o);}});}
-  function liste(){
-    reseauMasque=function(s){return masque(s.src);};   // toute adresse affichée passe par le masque
-    filtres();decorsFiltre();
-    var box=vide(el('liste')),ss=ETAT.sessions.filter(garde),grs=grouper(ss);
-    el('nSessions').textContent=T("captures.grp.total","{n} / {t} sessions · {g} groupes",{n:nb(ss.length),t:nb(VUE.total||ETAT.sessions.length),g:nb(grs.length)});
-    if(!ss.length){add(box,cree('p','vide',T("captures.aucune","Aucune session capturée.")));hauteur();return;}
-    var pages=Math.ceil(grs.length/PAGE_MAX);if(VUE.page>=pages)VUE.page=pages-1;
-    grs.slice(VUE.page*PAGE_MAX,(VUE.page+1)*PAGE_MAX).forEach(function(gr){var d=cree('div','groupe');add(d,teteGroupe(gr));if(VUE.ouvert[gr.cle])corpsGroupe(gr,d);add(box,d);});
-    if(pages>1){var nav=cree('div','pages'),p=cree('button',null,'‹'),n=cree('button',null,'›');p.type=n.type='button';
-      p.disabled=VUE.page===0;n.disabled=VUE.page>=pages-1;
-      p.addEventListener('click',function(){VUE.page--;liste();});n.addEventListener('click',function(){VUE.page++;liste();});
-      add(box,add(nav,p,cree('span',null,T("captures.page","page {p} / {n}",{p:VUE.page+1,n:pages})),n));}
-    hauteur();
-  }
+      opts.forEach(function(o){var x=cree('option',null,o[1]);x.value=o[0];add(s,x);});s.addEventListener('change',function(){VUE.f[cle]=s.value;VUE.page=0;tableau();});return s;}
+    add(box,choix('famille',T("captures.f.famille","Toutes les familles"),[['Mozi','Mozi'],['Mirai','Mirai'],['Gafgyt','Gafgyt'],['inconnue',T("captures.inconnue","famille inconnue")]]),
+      choix('etat',T("captures.f.etat","Tous les états"),Object.keys(ETATS_CAMP).map(function(k){return [k,ETATS_CAMP[k][0]+' '+T(ETATS_CAMP[k][1],ETATS_CAMP[k][2])];})),
+      choix('periode',T("captures.f.periode","Toute la période"),[['24',T("captures.f.24h","24 h")],['168',T("captures.f.7j","7 jours")]]));
+    var lab=cree('label','case'),cb=cree('input');cb.type='checkbox';cb.addEventListener('change',function(){VUE.f.ech=cb.checked;VUE.page=0;tableau();});
+    add(box,add(lab,cb,document.createTextNode(' '+T("captures.f.ech","avec échantillon"))));
+    var q=cree('input');q.type='search';q.placeholder=T("captures.f.recherche","Rechercher (campagne, famille, décor, AS…)");q.setAttribute('aria-label',q.placeholder);
+    q.addEventListener('input',function(){VUE.f.q=q.value.trim();VUE.page=0;tableau();});add(box,q);}
+  function tableau(){filtres();var tb=vide(el('lignes')),tous=groupes(),l=tous.filter(garde),pg=vide(el('pages'));
+    ETAT.groupes={};tous.forEach(function(x){ETAT.groupes[x.cle]=x;});
+    el('nGroupes').textContent=T("captures.grp.total","{n} / {t} groupes · {s} sessions lues",{n:nb(l.length),t:nb(tous.length),s:nb(ETAT.sessions.length)});
+    if(!l.length){var z=cree('td','vide',ETAT.sessionsLues||ANA.suivi?T("captures.aucune","Aucune session capturée."):T("captures.err.lecture","Données illisibles : session d'administrateur ou API ?"));z.colSpan=8;add(tb,add(cree('tr'),z));hauteur();return;}
+    var pages=Math.ceil(l.length/PAGE_MAX);if(VUE.page>=pages)VUE.page=pages-1;
+    l.slice(VUE.page*PAGE_MAX,(VUE.page+1)*PAGE_MAX).forEach(function(x){add(tb,ligneGroupe(x));if(ETAT.ouvert===x.cle)add(tb,ETAT.detailCle===x.cle&&ETAT.detailTr?rafraichir(x):detail(x));});
+    if(pages>1){var p=bouton('‹',function(){VUE.page--;tableau();}),n=bouton('›',function(){VUE.page++;tableau();});p.disabled=VUE.page===0;n.disabled=VUE.page>=pages-1;
+      add(pg,p,cree('span',null,T("captures.page","page {p} / {n}",{p:VUE.page+1,n:pages})),n);}
+    hauteur();}
+  function ligneGroupe(x){var tr=cree('tr','ligne'),ouvert=ETAT.ouvert===x.cle,e=ETATS_CAMP[x.etat];tr.tabIndex=0;tr.setAttribute('aria-expanded',String(ouvert));
+    var etat=cree('td');if(e){add(etat,cree('span','em',e[0]));etat.firstChild.setAttribute('aria-hidden','true');add(etat,document.createTextNode(' '+T(e[1],e[2])));}else add(etat,em(x.estCamp?'campagnes':'observation'),document.createTextNode(x.estCamp?'':' '+T("captures.grp.sans_camp","sans campagne")));
+    var fam=x.famille||T("captures.inconnue","famille inconnue"),nom=cree('td');
+    add(nom,add(cree('div','mono'),em(x.estCamp?'campagnes':'vide'),document.createTextNode(' '+(x.estCamp?x.id.slice(0,16):T("captures.grp.famille","sessions sans campagne")))),add(cree('div'),em(cleFamille(x.famille)),document.createTextNode(' '+fam)));
+    var ss=add(cree('td'),cree('div',null,nb(x.nSess)+(x.nSrc!=null?' · '+T("captures.grp.sources","{s} sources",{s:nb(x.nSrc)}):'')),histoSpan(x.sessions.map(function(s){return Date.parse(s.debut);})));
+    var an=x.analyse,sc=an&&typeof an.score==='number'?an.score:null;
+    var ve=cree('td','opt',an?an.verdict+(sc!=null?' · '+(sc>=70?'🔴':sc>=40?'🟠':'🟢')+' '+sc:''):'—');
+    var bc=x.banc,bt=bc?(bc.etat==='en_file'?T("captures.banc.en_file","banc : en file"):T("captures.grp.banc","{n} passage(s) · {i}",{n:nb(typeof bc.passages==='number'?bc.passages:1),i:bc.issue||Object.keys(bc.issues||{}).join(', ')||'?'})):'—';
+    add(tr,etat,nom,ss,cree('td',null,isNaN(x.derniere)?'—':date(x.derniere)),add(cree('td'),avec('echantillons',nb(x.liste.length))),ve,cree('td','opt',bt),
+      cree('td','opt',an&&typeof an.kev==='number'?(an.kev?'⚠️ '+nb(an.kev):'0'):'—'));
+    function basculer(){ETAT.ouvert=ouvert?null:x.cle;ETAT.sel=null;ETAT.vu=null;ETAT.detailTr=null;ETAT.detailCle=null;ETAT.detail=null;ETAT.nSess=100;if(!ouvert){var p=x.sessions.filter(function(s){return !s.test;})[0]||x.sessions[0];if(p)ETAT.sel=p.id;}tableau();if(ETAT.sel)rejeu(ETAT.sel);}
+    tr.addEventListener('click',basculer);tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();basculer();}});
+    return tr;}
 
+  // ── 3. Détail au clic : sessions, rejeu (lu à la demande), script reconstitué, sorties tentées, échantillons. ──
+  // Le tiroir ouvert survit au rafraîchissement : seule sa liste de sessions est refaite, le rejeu reste affiché.
+  function rafraichir(x){var l=ETAT.detailListe,n=sessionsDe(x);l.parentNode.replaceChild(n,l);ETAT.detailListe=n;ETAT.detail.groupe=x;return ETAT.detailTr;}
+  function detail(x){var tr=cree('tr','detail'),td=cree('td');td.colSpan=8;add(tr,td);ETAT.detailTr=tr;ETAT.detailCle=x.cle;
+    var d=cree('div','tiroir'),g=cree('div','bloc'),dr=cree('div','bloc');add(td,d);add(d,g,dr);
+    ETAT.detailListe=sessionsDe(x);add(g,cree('h3',null,T("captures.p.sessions","Sessions")+' · '+nb(x.sessions.length)),ETAT.detailListe);
+    if(x.estCamp){var a=x.ana||{},act=cree('div','actions');add(act,boutonPdf(x.id),boutonArchi(a.regroupement),boutonDossier(a.dossier));if(act.firstChild)add(g,act);
+      if((a.evids||[]).length)add(g,cree('p','note mono','EVID : '+a.evids.slice(0,3).join(', ')+(a.evids.length>3?' +'+(a.evids.length-3):'')));
+      add(g,bancTxt(a.banc));}
+    add(g,cree('h3',null,T("captures.p.echantillons","Échantillons")+' · '+nb(x.liste.length)));
+    if(x.liste.length){var ol=cree('ul','legende');ol.style.gridTemplateColumns='minmax(0,1fr)';x.liste.slice(0,20).forEach(function(h){add(ol,ficheEchantillon(h));});add(g,ol);}
+    else add(g,cree('p','vide',T("captures.ech.aucun","Aucun échantillon collecté.")));
+    add(dr,cree('h3',null,T("captures.p.rejeu","Rejeu")),add(cree('p','note'),cree('span',null,'')),cree('p','note'),
+      bouton(T("captures.rejeu.copier","Copier le script"),function(){var b=this;if(!ETAT.script||!navigator.clipboard)return;
+        navigator.clipboard.writeText(ETAT.script).then(function(){b.textContent=T("captures.rejeu.copie","Script copié");setTimeout(function(){b.textContent=T("captures.rejeu.copier","Copier le script");},2000);});}),
+      add(cree('div','term'),cree('p','vide',T("captures.rejeu.choisir","Choisir une session"))),
+      cree('h3',null,T("captures.p.script","Script d'infection reconstitué")),cree('ol'),cree('p','note'),
+      cree('h3',null,T("captures.p.sorties","Sorties tentées — consignées et simulées")),
+      add(cree('table'),add(cree('thead'),add(cree('tr'),cree('th',null,T("captures.col.outil","Outil")),cree('th',null,T("captures.col.cible","Cible")),cree('th',null,T("captures.col.reponse","Réponse du sas")))),cree('tbody')));
+    var k=dr.children;ETAT.detail={info:k[1].firstChild,resume:k[2],copier:k[3],term:k[4],script:k[6],famille:k[7],ioc:k[9].lastChild,groupe:x};ETAT.detail.copier.hidden=true;
+    // Script type de la campagne, montré dès l'ouverture (déjà en mémoire) ; remplacé par celui de la session au rejeu.
+    ((x.camp&&x.camp.script)||[]).slice(0,40).forEach(function(c){add(ETAT.detail.script,cree('li','mono',c));});
+    return tr;}
+  function resultat(s){if((s.echantillons||[]).length)return 'collecte';if((s.ioc||[]).length)return 'attente';return null;}
+  function identifiantsDe(s){return (s.essais||[]).filter(function(e){return e.accepte;}).map(function(e){return (e.utilisateur||'')+'/'+(e.mot_de_passe||'');});}
+  // Liste des sessions d'un groupe : toute adresse affichée passe par le masque.
+  function sessionsDe(x){var box=cree('div','liste'),n=ETAT.nSess||100;
+    x.sessions.slice(0,n).forEach(function(s){var b=cree('button','sess');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
+      var re=resultat(s),id=identifiantsDe(s);
+      add(b,add(cree('span','mono',heure(s.debut)),siteDe(s.site),protoDe(s.protocole)),
+        cree('span','mono',(s.pays?s.pays+' · ':'')+masque(s.src)),
+        add(cree('span'),s.decor?avec('arch',s.decor):null,document.createTextNode(' '),avec('identifiants',nb((s.essais||[]).length)+(id.length?' ('+id[0]+')':'')),
+          document.createTextNode(' · '+T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)}))),
+        re?avec(re,T('captures.res.'+re,re==='collecte'?'collecté':'sortie tentée')):cree('span',null,'—'),em(role(s)));
+      b.addEventListener('click',function(){ETAT.sel=s.id;[].forEach.call(box.children,function(c){if(c.classList.contains('sess'))c.setAttribute('aria-pressed',String(c===b));});rejeu(s.id);});add(box,b);});
+    if(x.sessions.length>n)add(box,bouton(T("captures.grp.suite","{n} session(s) de plus",{n:nb(x.sessions.length-n)}),function(){ETAT.nSess=n+100;tableau();}));
+    if(!x.sessions.length)add(box,cree('p','vide',T("captures.aucune","Aucune session capturée.")));
+    return box;}
   function ligne(term,t,cls,txt){add(term,add(cree('div'),cree('span','t',t),cree('span',cls,txt)));}
   // #4473 : « echo -ne '\x7f\x45…' » décodé pour la lecture (jamais interprété) ; binaire rendu en points.
   function decodeEcho(cmd){var m=/echo\s+-n?e\s+(['"])((?:\\.|(?!\1).)*)\1/.exec(cmd||'');if(!m||m[2].indexOf('\\')<0)return null;
@@ -330,15 +515,14 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     return p.length?p.join(' → '):T("captures.res.rien","aucune action notable");}
   function rejeu(id){
     jget('sessions/'+encodeURIComponent(id)).then(function(d){
-      if(id!==ETAT.sel)return;   // une réponse lente d'une autre session ne remplace pas la sélection
-      var term=vide(el('term'));vide(el('ioc'));vide(el('script'));el('famille').textContent='';el('resume').textContent='';
+      var D=ETAT.detail;if(id!==ETAT.sel||!D)return;   // une réponse lente d'une autre session ne remplace pas la sélection
+      ETAT.vu=id;var term=vide(D.term),tb=vide(D.ioc);vide(D.script);D.famille.textContent='';D.resume.textContent='';
       if(!d){ligne(term,'','f',T("captures.rejeu.illisible","Session illisible."));hauteur();return;}
       var r=d.resume||{},ev=d.evenements||[],t0=ev.length?Date.parse(ev[0].t):NaN,info=ETAT.sessions.find(function(s){return s.id===id;})||{};
-      el('rejeuTitre').textContent='— '+(r.src||'');
       var essais=(r.essais||[]).map(function(e){return (e.utilisateur||'')+' / '+(e.cle?'🔑 '+e.cle:(e.mot_de_passe||''));});
-      vide(el('rejeuInfo'));add(el('rejeuInfo'),em('identifiants'));el('rejeuInfo').appendChild(document.createTextNode(' '+T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'})));
-      if(r.protocole==='ssh'){el('rejeuInfo').appendChild(document.createTextNode(' · '+T("captures.ssh.client","client SSH : {c}",{c:r.client||'—'})));
-        if((r.refus||[]).length)el('rejeuInfo').appendChild(document.createTextNode(' · '+T("captures.ssh.refus","refusé (consigné) : {r}",{r:r.refus.slice(0,8).join(', ')})));}
+      var inf=vide(D.info);add(inf,cree('b','mono',(r.src||'')+' '),em('identifiants'),document.createTextNode(' '+T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'})));
+      if(r.protocole==='ssh'){inf.appendChild(document.createTextNode(' · '+T("captures.ssh.client","client SSH : {c}",{c:r.client||'—'})));
+        if((r.refus||[]).length)inf.appendChild(document.createTextNode(' · '+T("captures.ssh.refus","refusé (consigné) : {r}",{r:r.refus.slice(0,8).join(', ')})));}
       var rel=function(e){var dt=Date.parse(e.t);return isNaN(dt)||isNaN(t0)?'':'+'+((dt-t0)/1000).toFixed(1)+' s';};
       // Commandes consécutives de même forme (boucle de dossiers, répétitions) repliées en une ligne « ×N ».
       var blocs=[];ev.forEach(function(e){var k=e.type==='commande'?normaliser(e.commande):null,der=blocs[blocs.length-1];
@@ -357,163 +541,38 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
         else if(e.type==='tronque')ligne(term,o,'f',T("captures.rejeu.tronque","capture tronquée (plafond atteint)"));
         else if(e.type==='debut')ligne(term,o,'r',T("captures.rejeu.debut","connexion"));});
       var cmds=ev.filter(function(e){return e.type==='commande';}).map(function(e){return e.commande||'';});
-      ETAT.script=cmds.join('\n');el('copier').hidden=!cmds.length;
-      el('resume').textContent=T("captures.rejeu.resume","Résumé : {r}",{r:resumeRegles(cmds,r)});
-      var tb=el('ioc');(r.ioc||[]).forEach(function(i){add(tb,add(cree('tr'),cree('td','mono',i.outil||i.genre),cree('td','mono',(i.valeur||'—')+(i.port?':'+i.port:'')),
-        cree('td',null,T("captures.ioc.simule","simulé · 0 octet sorti"))));});
-      if(!(r.ioc||[]).length)add(tb,add(cree('tr'),(function(){var c=cree('td','vide',T("captures.ioc.aucune","Aucune sortie tentée."));c.colSpan=3;return c;})()));
+      ETAT.script=cmds.join('\n');D.copier.hidden=!cmds.length;
+      D.resume.textContent=T("captures.rejeu.resume","Résumé : {r}",{r:resumeRegles(cmds,r)});
+      (r.ioc||[]).forEach(function(i){add(tb,add(cree('tr'),cree('td','mono',i.outil||i.genre),cree('td','mono',(i.valeur||'—')+(i.port?':'+i.port:'')),cree('td',null,T("captures.ioc.simule","simulé · 0 octet sorti"))));
+        var u=lienUrlhaus(i.valeur);if(u)tb.lastChild.children[1].appendChild(u);});
+      if(!(r.ioc||[]).length){var c=cree('td','vide',T("captures.ioc.aucune","Aucune sortie tentée."));c.colSpan=3;add(tb,add(cree('tr'),c));}
       var camp=ETAT.campagnes.find(function(c){return c.id===r.campagne;}),etapes=camp&&camp.script&&camp.script.length?camp.script:(r.commandes||[]);
-      etapes.slice(0,40).forEach(function(x){add(el('script'),cree('li','mono',x));});
-      if(!etapes.length)add(el('script'),cree('li','vide',T("captures.script.vide","Aucune commande.")));
-      el('famille').textContent=T("captures.famille","Famille supposée : {f}",{f:familleTxt(r.famille)})+(camp?' · '+T("captures.campagne","campagne {id} : {n} sessions",{id:camp.id,n:nb(camp.sessions)}):'');
+      etapes.slice(0,40).forEach(function(x){add(D.script,cree('li','mono',x));});
+      if(!etapes.length)add(D.script,cree('li','vide',T("captures.script.vide","Aucune commande.")));
+      D.famille.textContent=T("captures.famille","Famille supposée : {f}",{f:r.famille&&r.famille.length?T("captures.ressemble","ressemble à {f}",{f:r.famille.join(', ')}):T("captures.inconnue","famille inconnue")});
       hauteur();});
   }
 
-  function arriere(d){var box=vide(el('arriere'));
-    ((d&&d.arriere_plans)||[]).forEach(function(a){var nom={simule:T("captures.ap.simule","Simulé (BusyBox émulé)"),reel:T("captures.ap.reel","Réel (LXC jetable)"),hybride:T("captures.ap.hybride","Hybride")}[a.id]||a.id;
-      add(box,add(cree('p',null),cree('span',null,nom+' '),cree('span','pastille '+(a.actif?'ok':'ver'),a.actif?T("captures.ap.actif","actif"):T("captures.ap.verrouille","verrouillé"))));});}
-  function indicateurs(d){var tb=vide(el('indic')),l=(d&&d.indicateurs)||[];
-    var ETATS={propose:T("captures.ind.propose","proposé"),ecarte:T("captures.ind.ecarte","écarté")};
-    l.slice(0,100).forEach(function(i){add(tb,add(cree('tr'),cree('td',null,i.genre),cree('td','mono',i.valeur||'—'),cree('td',null,nb(i.sources)),cree('td',null,(ETATS[i.etat]||i.etat)+(i.raison?' ('+i.raison+')':''))));});
-    if(!l.length){var c=cree('td','vide',T("captures.ind.aucun","Aucun indicateur (2 sources confirmées au moins)."));c.colSpan=4;add(tb,add(cree('tr'),c));}}
-  function telecharger(sha){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
-    if(!confirm(T("captures.ech.confirmer","Fichier malveillant, zip chiffré (mot de passe « infected »). Télécharger ?")))return;
-    fetch(API+'echantillons/'+sha+'.zip',{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){if(!b)return;
-      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=sha+'.zip';document.body.appendChild(a);a.click();a.remove();});}
-  function echantillons(d,s){var tb=vide(el('ech')),l=(d&&d.echantillons)||[],c=s&&s.collecte;
-    el('collecteEtat').textContent=c?(c.active?T("captures.collecte.active","collecte active · sondes {b}/{n} bloquées",{b:nb(c.sondes_bloquees),n:nb(c.sondes)}):T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison||'—'})):'';
-    l.slice(0,100).forEach(function(e){if(!/^[0-9a-f]{64}$/.test(e.sha256||''))return;var b=cree('button',null,T("captures.ech.zip","zip chiffré"));b.type='button';
-      b.addEventListener('click',function(){telecharger(e.sha256);});
-      var or=cree('td');(e.origines||[]).slice(0,3).forEach(function(o){add(or,add(cree('div','mono'),cree('span',null,o.url),lienUrlhaus(o.url),o.arch_demandee?add(cree('small'),document.createTextNode(' · '),avec('arch',T("captures.ech.arch","demandée {a} · décor {d}",{a:o.arch_demandee,d:o.decor||'—'}))):null,cree('small',null,' · '+(o.session==='essai-administrateur'?T("captures.ech.essai","essai de l'administrateur"):o.session))));});
-      var sha=add(cree('td','mono'),avec('collecte',e.sha256));if(e.test)add(sha,cree('span','pastille ver',' '+T("captures.ech.test","test")));
-      add(sha,liensEmpreinte(e.sha256));(e.sites||[e.site]).forEach(function(x){add(sha,siteDe(x));});
-      var tr=add(cree('tr',e.test?'essai':null),sha,cree('td',null,e.type||'—'),cree('td',null,nb(e.taille)),cree('td',null,date(e.derniere)+' · '+nb(e.nombre)),or,add(cree('td'),b));add(tb,tr);});
-    if(d)el('collecteEtat').textContent+=' · '+T("captures.ech.reels","{n} réel(s), essais exclus",{n:nb(d.reels)});
-    if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=6;add(tb,add(cree('tr'),x));}
-    var de=d&&d.dernier_echec,pe=el('echEchec');vide(pe);if(de){var kd=/^refus/.test(de.resultat||'')?'refuse':'echec';add(pe,avec(kd,T("captures.ech.echec","Dernier échec ({t}) : {r} — {u}",{t:date(de.t),r:de.resultat,u:de.url}),de.resultat));}pe.hidden=!de;
-    if(c&&c.raison&&!c.active){pe.textContent=T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison});pe.hidden=false;}}
+  // ── 5. Défenses proposées (observation) ──
   function signatures(d){var tb=vide(el('sigs')),l=(d&&d.signatures)||[];
     l.slice(0,100).forEach(function(g){
       var fam=g.famille==='inconnue'||!g.famille?T("captures.sig.inconnue","inconnue"):g.famille+((g.justification||[]).length?' ('+g.justification.join(' ; ')+')':'');
-      add(tb,add(cree('tr'),add(cree('td','mono'),avec('signatures',g.empreinte||'—')),add(cree('td'),avec(cleFamille(g.famille),fam,(g.justification||[]).join(' ; ')||undefined)),cree('td','mono',(g.marqueurs||[]).join(', ')||'—'),
-        cree('td',null,nb(g.sessions)),cree('td',null,nb(g.sources)),cree('td',null,nb(g.reseaux_24)),cree('td',null,g.as==null?'—':nb(g.as)),
-        cree('td','mono',(g.chargeurs||[]).join(', ')||'—'),cree('td',null,date(g.premiere)+' → '+date(g.derniere))));});
-    if(!l.length){var c=cree('td','vide',T("captures.sig.aucune","Aucune signature."));c.colSpan=9;add(tb,add(cree('tr'),c));}}
-  function campagnes(){var box=vide(el('campagnes'));
-    if(!ETAT.campagnes.length){add(box,cree('p','vide',T("captures.camp.aucune","Aucune campagne.")));return;}
-    ETAT.campagnes.slice(0,50).forEach(function(c){add(box,add(cree('p','mono'),em('campagnes'),em(cleFamille(c.famille)),document.createTextNode(' '+c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)}))));});}
+      add(tb,add(cree('tr'),add(cree('td','mono'),avec('signatures',(g.empreinte||'—').slice(0,16))),add(cree('td'),avec(cleFamille(g.famille),fam,(g.justification||[]).join(' ; ')||undefined)),
+        cree('td',null,nb(g.sessions)),cree('td',null,nb(g.sources)),cree('td','opt',g.as==null?'—':nb(g.as)),cree('td','opt',date(g.premiere)+' → '+date(g.derniere))));});
+    if(!l.length){var c=cree('td','vide',T("captures.sig.aucune","Aucune signature."));c.colSpan=6;add(tb,add(cree('tr'),c));}return l.length;}
+  function indicateurs(d){var tb=vide(el('indic')),l=(d&&d.indicateurs)||[];
+    var ETATS={propose:T("captures.ind.propose","proposé"),ecarte:T("captures.ind.ecarte","écarté")};
+    l.slice(0,100).forEach(function(i){add(tb,add(cree('tr'),cree('td',null,i.genre),cree('td','mono',i.valeur||'—'),cree('td',null,nb(i.sources)),cree('td',null,(ETATS[i.etat]||i.etat)+(i.raison?' ('+i.raison+')':''))));});
+    if(!l.length){var c=cree('td','vide',T("captures.ind.aucun","Aucun indicateur (2 sources confirmées au moins)."));c.colSpan=4;add(tb,add(cree('tr'),c));}
+    return l.filter(function(i){return i.etat==='propose';}).length;}
+  function decorsTab(d){var tb=vide(el('decors')),l=(d&&d.decors)||[];
+    l.forEach(function(x){add(tb,add(cree('tr'),add(cree('td','mono'),avec('arch',x.decor)),cree('td',null,nb(x.sessions)),cree('td',null,nb(x.acceptees)),cree('td',null,nb(x.echantillons))));});
+    if(!l.length){var c=cree('td','vide',T("captures.decors.aucun","Aucune session réelle."));c.colSpan=4;add(tb,add(cree('tr'),c));}return l.length;}
 
-  // Liens externes construits à partir de l'empreinte seule (#4460) : aucun appel réseau depuis la page, le fichier
-  // n'est jamais envoyé ; sha256 validé avant construction.
-  function lienExterne(href,texte){var a=cree('a',null,texte);a.href=href;a.target='_blank';a.rel='noopener noreferrer';
-    a.title=T("captures.ana.lien_t","recherche par empreinte, le fichier n'est pas envoyé");return a;}
-  function liensEmpreinte(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return null;var d=cree('div');
-    add(d,lienExterne('https://www.virustotal.com/gui/file/'+sha,'VirusTotal'),document.createTextNode(' · '),lienExterne('https://bazaar.abuse.ch/sample/'+sha+'/','MalwareBazaar'));return d;}
-  function lienUrlhaus(url){if(typeof url!=='string'||!/^https?:\/\//.test(url)||url.length>2048)return null;
-    var s=cree('small');add(s,document.createTextNode(' · '),lienExterne('https://urlhaus.abuse.ch/browse.php?search='+encodeURIComponent(url),'URLhaus'));return s;}
-  // Analyse des échantillons (#4460) : API séparée /api/v1/sas-analyse/. Absent = « inconnu », jamais deviné.
-  var API_ANA='/api/v1/sas-analyse/',ANA={etat:null};
-  function aget(chemin){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
-    return fetch(API_ANA+chemin,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
-  var INCONNU=function(){return T("captures.ana.inconnu","inconnu");};
-  var ETATS_ANA=function(e){return {non_configure:T("captures.ana.non_configure","non configuré"),non_installe:T("captures.ana.non_installe","non installé"),
-    base_absente:T("captures.ana.base_absente","bases absentes"),sans_regles:T("captures.ana.sans_regles","sans règles"),erreur:T("captures.ana.erreur","erreur"),
-    quota:T("captures.ana.quota","quota atteint"),cle_refusee:T("captures.ana.cle_refusee","clé refusée"),propre:T("captures.ana.propre","rien détecté"),
-    aucune:T("captures.ana.aucune","aucune règle"),inconnu:T("captures.ana.inconnu_service","inconnu du service"),illisible:T("captures.ana.illisible","zip illisible"),
-    pret:T("captures.ana.pret","prêt"),configure:T("captures.ana.configure","configuré")}[e]||INCONNU();};
-  function lien(url,texte,origines){var ok=typeof url==='string'&&origines.some(function(o){return url.indexOf(o)===0;});
-    if(!ok)return cree('span',null,texte);var a=cree('a',null,texte);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-  function cellule(){var td=cree('td');for(var i=0;i<arguments.length;i++){var x=arguments[i];if(x==null)continue;add(td,typeof x==='string'?cree('div',null,x):x);}return td;}
-  function partager(sha){
-    if(!confirm(T("captures.ana.partage.conf1","Envoyer cet échantillon à MalwareBazaar ? Il deviendra PUBLIC et ne pourra pas être retiré.")))return;
-    var c=prompt(T("captures.ana.partage.conf2","Seconde confirmation : recopier les 12 premiers caractères de l'empreinte ({s}…).",{s:sha.slice(0,12)}));
-    if(c===null)return;
-    var h={'Accept':'application/json','Content-Type':'application/json','X-SBX-Geste':'1'},t=jeton();if(t)h.Authorization='Bearer '+t;
-    fetch(API_ANA+'partage',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({sha256:sha,confirmation:String(c).trim()})}).then(function(r){
-      return r.json().catch(function(){return {};}).then(function(j){erreur(r.ok?'':T("captures.sw.refuse","Refusé : {m}",{m:(j&&j.detail)||r.status}));chargerAnalyse();});})
-      .catch(function(){erreur(T("captures.sw.injoignable","API injoignable."));});}
-  function analyseTab(e,d){var tb=vide(el('ana')),res=(d&&d.resultats)||{},sv=(e&&e.services)||{};ANA.etat=e;
-    el('anaEtat').textContent=e&&e.t?T("captures.maj","relevé {d}",{d:date(e.t)}):T("captures.ana.aucun_passage","aucun passage d'analyse");
-    el('anaServices').textContent=['clamav','yara','virustotal','malwarebazaar','urlhaus'].map(function(k){return {clamav:'ClamAV',yara:'YARA',virustotal:'VirusTotal',malwarebazaar:'MalwareBazaar',urlhaus:'URLhaus'}[k]+' : '+(sv[k]?ETATS_ANA(sv[k]):INCONNU());}).join(' · ')
-      +(e&&typeof e.vt_jour==='number'?' · '+T("captures.ana.quota_vt","VirusTotal aujourd'hui : {n}/{m}",{n:nb(e.vt_jour),m:nb(e.vt_par_jour)}):'')
-      +' · '+(e&&e.partage_echantillons?T("captures.ana.partage.on","partage des échantillons ACTIVÉ"):T("captures.ana.partage.off","partage des échantillons désactivé"));
-    var shas=Object.keys(res).filter(function(k){return /^[0-9a-f]{64}$/.test(k);}).slice(0,100);
-    shas.forEach(function(sha){var r=res[sha]||{},lo=r.local||{},rep=r.reputation||{},x=lo.elf||{};
-      var elf=x.elf?[x.arch||INCONNU(),(x.bits?x.bits+' bits':''),(x.boutisme==='grand'?T("captures.ana.grand","grand-boutiste"):x.boutisme==='petit'?T("captures.ana.petit","petit-boutiste"):''),
-        (x.strippe===true?T("captures.ana.strippe","strippé"):''),(x.upx?'UPX':''),(x.statique===true?T("captures.ana.statique","statique"):'')].filter(Boolean).join(' · '):(lo.file&&lo.file.description)||(lo.etat?ETATS_ANA(lo.etat):INCONNU());
-      var cl=lo.clamav||{},cv=cl.etat==='detecte'?(cl.signature||T("captures.ana.detecte","détecté")):ETATS_ANA(cl.etat);
-      var ya=lo.yara||{},yv=ya.etat==='detecte'?(ya.regles||[]).map(function(m){return m.regle+(m.famille?' ('+m.famille+')':'');}).join(', '):ETATS_ANA(ya.etat);
-      var vt=rep.virustotal||{},vtc=vt.etat==='connu'?cellule(lien(vt.lien,(typeof vt.detections==='number'?nb(vt.detections):'?')+' / '+(typeof vt.total==='number'?nb(vt.total):'?'),['https://www.virustotal.com/']),vt.famille||null):cellule(ETATS_ANA(vt.etat));
-      var mb=rep.malwarebazaar||{},mbc=mb.etat==='connu'?cellule(lien(mb.lien,mb.signature||INCONNU(),['https://bazaar.abuse.ch/']),(mb.tags||[]).join(', ')||null,mb.premiere_soumission?T("captures.ana.premiere","première soumission {d}",{d:mb.premiere_soumission}):null):cellule(ETATS_ANA(mb.etat));
-      var uh=rep.urlhaus||{},uhc=cellule(ETATS_ANA(uh.etat));if(uh.urls&&uh.urls.length){uhc=cellule();uh.urls.slice(0,5).forEach(function(u){
-        add(uhc,add(cree('div','mono'),cree('span',null,(u.url||'')+' — '),u.etat==='connu'?lien(u.lien,(u.menace||INCONNU())+(u.statut?' · '+u.statut:''),['https://urlhaus.abuse.ch/']):cree('span',null,ETATS_ANA(u.etat))));});}
-      var pb=cree('button',null,T("captures.ana.partager","Partager (public)"));pb.type='button';pb.disabled=!(e&&e.partage_echantillons);
-      pb.title=pb.disabled?T("captures.ana.partage.off_t","désactivé : partage_echantillons = false dans /etc/secubox/sas-analyse.toml"):'';
-      pb.addEventListener('click',function(){partager(sha);});
-      var pc=cellule(r.partage?T("captures.ana.partage.etat","{e} · {d}",{e:r.partage.etat==='envoye'?T("captures.ana.envoye","envoyé"):ETATS_ANA(r.partage.etat),d:date(r.partage.t)}):null);add(pc,pb);
-      var fa=r.famille||null,dz=lo.decompresse||null,rb=cree('button',null,T("captures.ana.rapport","Rapport SOC (Markdown)"));rb.type='button';
-      rb.addEventListener('click',function(){rapportSoc(sha);});
-      if(dz&&dz.yara&&dz.yara.etat==='detecte')yv=(yv&&yv!==ETATS_ANA('aucune')?yv+' · ':'')+T("captures.ana.decompresse","décompressé : {r}",{r:(dz.yara.regles||[]).map(function(m){return m.regle;}).join(', ')});
-      add(tb,add(cree('tr'),add(cree('td','mono',sha.slice(0,16)+'…'),liensEmpreinte(sha),
-        fa?add(cree('div'),em(cleFamille(fa.nom)),document.createTextNode(' '+T("captures.ana.famille","{f} · {s} · {n} indice(s) technique(s), {e} source(s) externe(s)",{f:fa.nom||'—',s:fa.statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer"),n:nb((fa.indices_techniques||[]).length),e:nb((fa.sources_externes||[]).length)}))):null,
-        lo.upx&&lo.upx.pinfo_nul?cree('div',null,T("captures.ana.upx","UPX p_info nuls : réparé, décompression {e}",{e:ETATS_ANA(lo.upx.etat)})):null,rb,boutonPdf(sha),bancTxt(r.banc)),cree('td',null,elf),cree('td',null,cv),cree('td',null,yv||INCONNU()),vtc,mbc,uhc,pc));});
-    if(!shas.length){var z=cree('td','vide',T("captures.ana.vide","Aucun résultat d'analyse."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
-  // Rapport SOC (#4468) : Markdown sans adresse IP, téléchargé avec le jeton, jamais affiché en HTML.
-  // Banc simulateur (#4574) : résumé du passage (échantillon) ou des passages (campagne), décomptes seuls.
-  function bancTxt(b){if(!b)return null;if(b.etat==='en_file')return cree('div',null,'🧪 '+T("captures.banc.en_file","banc : en file"));
-    var n=typeof b.passages==='number'?b.passages:1,iss=b.issue||Object.keys(b.issues||{}).join(', ')||'?';
-    var d=cree('div',null,'🧪 '+T("captures.banc.resume","banc : {n} passage(s), issue {i}, {c} contact(s), {k} flux C2, {g} charge(s) du catalogue",
-      {n:nb(n),i:iss,c:nb(b.contacts||0),k:nb(b.c2||0),g:nb(b.catalogue||0)})+(typeof b.etapes==='number'?' · '+T("captures.banc.etapes","{e} étape(s) rejouée(s), {o} octet(s) de sortie",{e:nb(b.etapes),o:nb(b.sortie_octets||0)}):''));var at=attaquesTxt(b.attaques);if(at)d.appendChild(at);var an=analyseTxt(b.analyse);if(an)d.appendChild(an);return d;}
-  // Couche analyste du banc (#4574) : verdict, score, CVE et techniques ; liens bâtis ici depuis les identifiants validés.
-  function analyseTxt(a){if(!a||typeof a.verdict!=='string')return null;var d=cree('div');
-    var sc=typeof a.score==='number'?a.score:0,ic=sc>=70?'🔴':sc>=40?'🟠':'🟢';
-    d.appendChild(cree('div',null,'🔬 '+a.verdict+' · '+ic+' '+T("captures.banc.score","agressivité {s}/100",{s:sc})+(typeof a.kev==='number'&&a.kev?' · ⚠️ '+T("captures.banc.kev","{n} CVE au catalogue KEV",{n:nb(a.kev)}):'')));
-    var cats=a.categories&&typeof a.categories==='object'?Object.keys(a.categories):[];
-    if(cats.length)d.appendChild(cree('div',null,'🎯 '+T("captures.banc.cibles","équipements visés")+' : '+cats.map(function(k){return k+' ×'+nb(a.categories[k]);}).join(' · ')));
-    var l=cree('div');(a.cves||[]).forEach(function(c){if(!/^CVE-\d{4}-\d{4,7}$/.test(c))return;var x=cree('a',null,'🧾 '+c);x.href='https://nvd.nist.gov/vuln/detail/'+c;x.target='_blank';x.rel='noopener noreferrer';x.style.marginRight='8px';l.appendChild(x);});
-    (a.techniques||[]).forEach(function(t){if(!/^T\d{4}(\.\d{3})?$/.test(t))return;var x=cree('a',null,'🎯 '+t);x.href='https://attack.mitre.org/techniques/'+t.replace('.','/')+'/';x.target='_blank';x.rel='noopener noreferrer';x.style.marginRight='8px';l.appendChild(x);});
-    if(l.firstChild)d.appendChild(l);return d;}
-  function attaquesTxt(a){if(!Array.isArray(a)||!a.length)return null;
-    return cree('div',null,'💥 '+T("captures.banc.attaques","attaques de la charge")+' : '+a.map(function(x){return x.proto+'/'+x.port+' '+x.signature+' ×'+nb(x.flux);}).join(' · '));}
-  function rapportSoc(sha){if(!/^[0-9a-f]{64}$/.test(sha||''))return;var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
-    fetch('/api/v1/sas-analyse/rapport/'+sha,{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
-      if(!b){erreur(T("captures.ana.rapport_absent","Rapport SOC absent (prochain passage d'analyse)."));return;}
-      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rapport-soc-'+sha.slice(0,12)+'.md';document.body.appendChild(a);a.click();a.remove();});}
-  // Suivi des campagnes (#4463), servi par sbx-sas-analyse : états, famille, EVID ; empreintes avec leurs liens.
-  var ETATS_CAMP={observee:['🔎','captures.suivi.observee','observée'],analysee:['🧪','captures.suivi.analysee','analysée'],confirmee:['✅','captures.suivi.confirmee','confirmée'],
-    protegee:['🛡️','captures.suivi.protegee','protégée'],dormante:['💤','captures.suivi.dormante','dormante'],archivee:['📦','captures.suivi.archivee','archivée']};
-  // Zip de regroupement multi-architectures (#4481) : téléchargé avec le jeton, comme les zip unitaires.
-  function regroupementZip(nom){if(!/^(campagne|chargeur)-[0-9a-f]{16}$/.test(nom||''))return;var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
-    fetch('/api/v1/sas-analyse/regroupements/'+nom+'.zip',{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){
-      if(!b){erreur(T("captures.suivi.archi_absent","Regroupement absent (prochain passage d'analyse)."));return;}
-      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom+'.zip';document.body.appendChild(a);a.click();a.remove();});}
-  function boutonArchi(r){if(!r||!(r.archis>1))return null;var b=cree('button',null,T("captures.suivi.toutes_archi","📦 toutes les archi ({n})",{n:nb(r.archis)}));b.type='button';
-    b.title=T("captures.suivi.toutes_archi_t","Zip chiffré AES (mot de passe « infected ») : une variante par architecture et MANIFESTE.json");
-    b.addEventListener('click',function(){regroupementZip(r.nom);});return b;}
-  // Dossier de regroupement (#4519) : toutes les architectures proposées (collectées ou non) et les scripts, en JSON.
-  function boutonDossier(r){if(!r||!/^(campagne|chargeur)-[0-9a-f]{16}$/.test(r.nom||''))return null;
-    var b=cree('button',null,T("captures.suivi.dossier","🗂️ dossier : {a} archi · {c} collectée(s) · {n} non collectée(s) · {s} script(s)",{a:nb((r.archis||[]).length),c:nb(r.collectees),n:nb(r.non_collectees),s:nb(r.scripts)}));b.type='button';
-    b.title=T("captures.suivi.dossier_t","Architectures proposées par la campagne : binaires collectés (lien vers l'échantillon) et URL non collectées (texte), scripts reçus");
-    b.addEventListener('click',function(){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
-      fetch('/api/v1/sas-analyse/regroupements/'+r.nom+'.json',{headers:h,credentials:'same-origin'}).then(function(x){return x.ok?x.blob():null;}).then(function(bl){
-        if(!bl){erreur(T("captures.suivi.archi_absent","Regroupement absent (prochain passage d'analyse)."));return;}
-        var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=r.nom+'.json';document.body.appendChild(a);a.click();a.remove();});});return b;}
-  function suivi(d){var tb=vide(el('suivi')),l=(d&&d.campagnes)||[];
-    l.slice(0,100).forEach(function(c){var e=ETATS_CAMP[c.etat]||ETATS_CAMP.observee,ic=cree('span','em',e[0]);ic.setAttribute('aria-hidden','true');
-      var ech=cree('td','mono');(c.sha256||[]).slice(0,5).forEach(function(x){add(ech,add(cree('div'),cree('span',null,x.slice(0,12)+'…'),liensEmpreinte(x)));});
-      add(tb,add(cree('tr'),add(cree('td'),ic,document.createTextNode(' '+T(e[1],e[2]))),add(cree('td','mono'),cree('div',null,c.id||'—'),boutonArchi(c.regroupement),boutonDossier(c.dossier),boutonPdf(c.id)),
-        add(cree('td',null,(c.famille||T("captures.inconnue","famille inconnue"))+(c.famille_statut?' · '+(c.famille_statut==='confirmee'?T("captures.ana.confirmee","confirmée"):T("captures.ana.a_confirmer","à confirmer")):'')+(c.indices?' · '+T("captures.grp.indices","{n} indice(s)",{n:nb(c.indices)}):'')),bancTxt(c.banc)),
-        cree('td',null,nb(c.sessions)),cree('td',null,nb(c.sources)),ech,
-        cree('td','mono',(c.evids||[]).slice(0,3).join(', ')+((c.evids||[]).length>3?' +'+((c.evids||[]).length-3):'')||'—'),
-        cree('td',null,date(c.premiere)+' → '+date(c.derniere))));});
-    ((d&&d.regroupements_chargeur)||[]).slice(0,50).forEach(function(r){var z=cree('td',null,T("captures.suivi.chargeur","chargeur sans campagne liée"));z.colSpan=6;
-      add(tb,add(cree('tr'),add(cree('td'),cree('span','em','📦')),add(cree('td','mono'),cree('div',null,r.nom),boutonArchi(r),boutonDossier(r.dossier)),z));});
-    if(!l.length){var z=cree('td','vide',T("captures.camp.aucune","Aucune campagne."));z.colSpan=8;add(tb,add(cree('tr'),z));}hauteur();}
-  // Rapports PDF (#4574) : générés hors de l'API (sbx-sas-rapports) ; 202 = en préparation, nouvel essai automatique.
-  // Chemins bâtis ici depuis des valeurs validées (période, date AAAA-MM-JJ, sha256 ou campagne), jeton en en-tête.
+  // ── 4. Rapports PDF (#4574) : 202 = en préparation, nouvel essai automatique ; chemins bâtis depuis des valeurs validées. ──
   var RAP={eligibles:{}};
-  function pdfTelecharger(chemin,nom,essai){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;essai=essai||0;
-    fetch(API_ANA+chemin,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
+  function pdfTelecharger(chemin,nom,essai){essai=essai||0;
+    fetch(API_ANA+chemin,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
       if(r.status===202){if(essai<8){erreur(T("captures.rap.prepa","Rapport en préparation… nouvel essai dans 20 s."));setTimeout(function(){pdfTelecharger(chemin,nom,essai+1);},20000);}
         else erreur(T("captures.rap.long","Rapport toujours en préparation : réessayer dans quelques minutes."));return null;}
       if(!r.ok){erreur(T("captures.rap.absent","Rapport indisponible ({s}).",{s:r.status}));return null;}return r.blob();}).then(function(b){
@@ -522,55 +581,47 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function fichePdf(periode,d){if(periode!=='jour'&&periode!=='semaine')return;var ok=typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
     pdfTelecharger('rapports/fiche?periode='+periode+(ok?'&date='+d:''),'sas-fiche-'+periode+'-'+(ok?d:'courante')+'.pdf');}
   function boutonPdf(cle){if(typeof cle!=='string'||!/^([0-9a-f]{64}|[0-9a-f]{16})$/.test(cle)||!RAP.eligibles[cle])return null;
-    var b=cree('button',null,'📄 '+T("captures.rap.acteur","Rapport PDF"));b.type='button';
-    b.title=T("captures.rap.acteur_t","Rapport d'acteur détaillé : verdict, exploits, CVE, techniques ATT&CK, conseils de protection");
-    b.addEventListener('click',function(){pdfTelecharger('rapports/acteur/'+cle+'.pdf','sas-acteur-'+cle.slice(0,16)+'.pdf');});return b;}
-  function boutonFiche(texte,periode,d){var b=cree('button',null,texte);b.type='button';b.addEventListener('click',function(){fichePdf(periode,d);});return b;}
+    return bouton('📄 '+T("captures.rap.acteur","Rapport PDF"),function(ev){ev.stopPropagation();pdfTelecharger('rapports/acteur/'+cle+'.pdf','sas-acteur-'+cle.slice(0,16)+'.pdf');},
+      T("captures.rap.acteur_t","Rapport d'acteur détaillé : verdict, exploits, CVE, techniques ATT&CK, conseils de protection"));}
+  function boutonFiche(texte,periode,d){return bouton(texte,function(){fichePdf(periode,d);});}
   function rapportsTab(d){RAP.eligibles={};((d&&d.acteurs_eligibles)||[]).forEach(function(k){if(typeof k==='string')RAP.eligibles[k]=true;});
     var box=vide(el('rapports'));
     add(box,boutonFiche('📄 '+T("captures.rap.jour","Fiche du jour"),'jour'),boutonFiche('📄 '+T("captures.rap.semaine","Fiche de la semaine"),'semaine'),
       cree('small',null,T("captures.rap.acteurs","{n} acteur(s) avec un rapport détaillé",{n:nb(Object.keys(RAP.eligibles).length)})));
+    var arch=add(cree('details'),cree('summary',null,T("captures.rap.archives","Archives")));
     [['jour',T("captures.rap.archives_jour","Jours archivés")],['semaine',T("captures.rap.archives_semaine","Semaines archivées (date du dernier jour)")]].forEach(function(g){
       var l=((d&&d[g[0]])||[]).filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(x.cle);}),z=cree('div','grp-r');add(z,cree('small',null,g[1]+' :'));
       l.slice(0,g[0]==='jour'?30:12).forEach(function(x){add(z,boutonFiche(x.cle,g[0],x.cle));});
-      if(!l.length)add(z,cree('small',null,T("captures.rap.aucune","aucune pour l'instant")));add(box,z);});}
-  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes'),aget('rapports')]).then(function(r){rapportsTab(r[3]);analyseTab(r[0],r[1]);suivi(r[2]);});}
+      if(!l.length)add(z,cree('small',null,T("captures.rap.aucune","aucune pour l'instant")));add(arch,z);});
+    add(box,arch);}
 
-  // Catalogue des modules du leurre (#4525) : rendu générique, un interrupteur par module ; un nouveau leurre
-  // déclaré côté API apparaît ici sans changer la page.
-  function modulesTab(d){var box=vide(el('modules')),l=(d&&d.modules)||[];
-    l.forEach(function(m){var t=cree('div','tuile'+(m.demande&&!m.active?' chaud':m.active?' calme':''));
-      add(t,cree('div','l',m.libelle+' · '+T("captures.modules.port","port {p}",{p:(m.ports||[]).join(', ')})));
-      add(t,cree('div','v',m.active?T("captures.redir.active","Active"):m.demande?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive")));
-      add(t,cree('div','s',m.sonde_ok?T("captures.modules.sonde","sonde du sas : OK"):T("captures.modules.sonde.ko","sonde du sas : en échec")));
-      var b=cree('button','inter');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-label',m.libelle);add(t,b);
-      inter2(b,m.demande,ETAT.prouve);
-      b.addEventListener('click',function(){var actif=b.getAttribute('aria-checked')!=='true';
-        var q=actif?T("captures.modules.conf.on","Activer le module {m} ?",{m:m.libelle})+(m.avertissement?'\n\n'+m.avertissement:''):T("captures.modules.conf.off","Couper le module {m} ?",{m:m.libelle});
-        geste('module/'+m.nom,actif,q);});
-      add(box,t);});
-    if(!l.length)add(box,add(cree('div','tuile'),cree('div','s',T("captures.modules.aucun","Catalogue des modules indisponible."))));}
-  function inter2(b,on,prouve){b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
-    b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
+  // ── Chargement : liste et agrégats d'abord ; le rejeu d'une session seulement au clic. ──
+  var DEF={sig:null,ind:null,dec:null};
+  function resumeDefenses(){el('defResume').textContent=T("captures.def.resume","{s} signature(s) · {i} indicateur(s) proposé(s) · {d} décor(s)",{s:nb(DEF.sig),i:nb(DEF.ind),d:nb(DEF.dec)});}
   function charger(){
     Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=2000'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors'),jget('modules')]).then(function(r){
-      statut(r[0]);arriere(r[1]);modulesTab(r[8]);
-      ETAT.sessions=(r[2]&&r[2].sessions)||[];VUE.total=(r[2]&&r[2].total)||ETAT.sessions.length;
-      VUE.sigs={};((r[6]&&r[6].signatures)||[]).forEach(function(x){if(x&&x.empreinte)VUE.sigs[x.empreinte]=x;});ETAT.campagnes=(r[3]&&r[3].campagnes)||[];
-      if(!ETAT.sel&&ETAT.sessions.length)ETAT.sel=ETAT.sessions[0].id;
-      liste();campagnes();indicateurs(r[4]);echantillons(r[5],r[0]);signatures(r[6]);decorsTab(r[7]);legende();var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});
-      if(ETAT.sel&&(ETAT.sel!==ETAT.vu||!cur||!cur.terminee)){ETAT.vu=ETAT.sel;rejeu(ETAT.sel);}hauteur();});
+      ETAT.status=r[0];statut(r[0]);maitrise();arriere(r[1]);modulesTab(r[8]);
+      ETAT.sessionsLues=!!r[2];ETAT.sessions=(r[2]&&r[2].sessions)||[];ETAT.campagnes=(r[3]&&r[3].campagnes)||[];ETAT.echantillons=r[5];
+      echantillonsTab(r[5]);DEF.sig=signatures(r[6]);DEF.ind=indicateurs(r[4]);DEF.dec=decorsTab(r[7]);resumeDefenses();
+      chiffres();tableau();
+      // Une session ouverte encore en cours est relue ; une session terminée ne l'est pas deux fois.
+      var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});if(ETAT.sel&&ETAT.ouvert&&(ETAT.vu!==ETAT.sel||!cur||!cur.terminee))rejeu(ETAT.sel);
+      hauteur();});
   }
-  el('copier').addEventListener('click',function(){var b=this;if(!ETAT.script||!navigator.clipboard)return;
-    navigator.clipboard.writeText(ETAT.script).then(function(){b.textContent=T("captures.rejeu.copie","Script copié");setTimeout(function(){b.textContent=T("captures.rejeu.copier","Copier le script");},2000);});});
+  function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes'),aget('rapports')]).then(function(r){
+    ANA.etat=r[0];ANA.lu=!!r[1];ANA.resultats=(r[1]&&r[1].resultats)||{};ANA.suivi=r[2];
+    rapportsTab(r[3]);services();chargeurs();chiffres();tableau();});}
   el('swRedir').addEventListener('click',function(){geste('redirection',this.getAttribute('aria-checked')!=='true');});
   el('swBanzai').addEventListener('click',function(){geste('banzai',this.getAttribute('aria-checked')!=='true');});
   el('swCollecte').addEventListener('click',function(){geste('collecte',this.getAttribute('aria-checked')!=='true');});
+  ['defenses','sasCmd'].forEach(function(i){el(i).addEventListener('toggle',hauteur);});
   if(/[?&]embed=1/.test(location.search))document.body.className='emb';
+  legende();
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));
   charger();setInterval(function(){if(!document.hidden)charger();},60000);
   chargerAnalyse();setInterval(function(){if(!document.hidden)chargerAnalyse();},120000);
 })();
 </script>
+<script>(function(){var a=document.getElementById('vivarium');if(!a)return;fetch('../sas-banc/',{method:'HEAD',credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)a.hidden=false;}).catch(function(){});})();</script>
 </body>
 </html>
