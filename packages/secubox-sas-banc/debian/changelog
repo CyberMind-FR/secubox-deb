@@ -1,3 +1,19 @@
+secubox-sas-banc (0.19.0-1~trixie1) trixie; urgency=medium
+
+  * SBX C2 Catcher, adaptateurs du puits (#4661) : réponses inertes et observation des robots dans leur clone,
+    aucune route nouvelle, aucun appel à composer/relais depuis un adaptateur, désactivable par [c2] adaptateurs.
+  * V1 iothunt : /agent/checkin, /agent/poll, /agent/result hors session reçoivent 200 « OK 60 » / vide / vide
+    au lieu du 404 ; jamais de tâche renvoyée ; agent_id hex exigé, arch/ver/task [a-z0-9_], rc borné, jeton en
+    empreinte, requête retirée de dest ; corps de result gardé (64 Kio) dans c2/ ; verdict emule (puits dans
+    banc_rapport, vocabulaire HoneyEvent inchangé).
+  * V2 UDP : l'acceptant lit la destination d'origine dans la marque nft (SO_RCVMARK) ; marque_tftp devient
+    marque_udp (tout l'UDP du pont sauf 53, règle remplacée, aucune ouverture) ; port d'origine toujours 0.
+    Décodeur bencode/KRPC borné sans dépendance (fuzz) : krpc, node_id, info_hash journalisés, aucune réponse.
+  * V3 : agents_c2 dans rapport.json (premier/dernier contact, intervalle médian, appels par verbe,
+    destinations), exposé masqué par /passages/{id}/analyse, panneau « Agents observés par le puits » de la vue labo.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 09:00:00 +0100
+
 secubox-sas-banc (0.18.0-1~trixie1) trixie; urgency=medium
 
   * Seconde charge annoncée (#4657) : exécution de la charge évaluée par relevés des processus du clone

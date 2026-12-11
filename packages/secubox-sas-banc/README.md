@@ -323,6 +323,26 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   page indique que la mise en file se fait depuis la box d'analyse.
 - `/passages/{id}/analyse` et `/direct` portent `c2_conversations` (50 × 40 lignes, masquées) : section « Dialogue avec le C2 ».
 
+## SBX C2 Catcher : adaptateurs du puits (0.19.0, #4661)
+
+Spécification : `docs/superpowers/specs/2026-12-11-c2-catcher-adaptateurs-design.md`. Garder les robots vivants dans
+leur clone et observer ce qu'ils demandent, sans route nouvelle : un adaptateur n'appelle jamais `composer` ni le
+relais, ne renvoie jamais de commande, borne et journalise tout ce qu'il reçoit. Actifs par défaut ;
+`[c2] adaptateurs = false` (sas-banc.toml → `c2.json`) les coupe pour les passages suivants.
+
+- iothunt (`internal/puits/c2_iothunt.go`) : `GET|POST /agent/checkin|poll|result` non autorisé par la session, avec
+  `agent_id` hexadécimal, reçoit 200 `OK 60` / vide / vide au lieu du 404 ; ligne `verdict: "emule"`,
+  `raison: "c2_iothunt_<verbe>"`, champs `agent_id`, `arch`, `ver`, `task` (`[a-z0-9_]`), `rc` (-1..255), `jeton`
+  (12 hex de SHA-256, jamais en clair ; la requête est retirée de `dest`). Corps de `result` : 64 Kio dans
+  `c2/<n>-….bin` (plafond `C2FichiersMax`). `install`/`agent.sh` inchangés (catalogue ou 404). Dans `banc_rapport`
+  la ligne compte comme `puits`.
+- DHT de Mozi (`internal/puits/c2_dht.go`) : voir l'acceptant UDP plus haut ; observation seule, aucune réponse.
+- `rapport.json` → `agents_c2` (`sas_banc/agents.py`) : par agent iothunt ou nœud DHT, `premier`, `dernier`,
+  `duree_s`, `intervalle_s` (médian), `appels` par verbe, `destinations` (16), `info_hash` (DHT), `arch` ; 100 agents
+  au plus. API `/passages/{id}/analyse` (masqué) et panneau « Agents observés par le puits » de la page labo.
+- Limites : port d'origine UDP inconnu (la marque ne porte que l'adresse) ; DeviceLab garde sa propre table nft
+  (`marque_tftp`), donc `dest` UDP = `inconnu` hors TFTP ; aucune réponse DHT ni tâche leurre (étapes suivantes).
+
 ## Canal C2 du puits pour DeviceLab (0.16.0-0.17.0, #4650)
 
 Options de `sbx-banc-puits`, utilisées par l'instance DeviceLab (`secubox-devicelab-puits.service`) ; le banc ne les
