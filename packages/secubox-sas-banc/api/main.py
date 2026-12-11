@@ -99,13 +99,22 @@ DIRECT_MAX = 64 << 10       # octets de texte servis par flux et par appel
 ETAPE_SORTIE_MAX = 8 << 10  # sortie d'une étape du scénario
 GROUPES_MAX = 200
 _IPV4 = re.compile(r"(?<![0-9.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9])")
-# IPv6 : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
+# IPv6 non compressée : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
 _IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
+# IPv6 COMPRESSÉE (« :: », ex. ::1, fe80::1, 2a01:e0a::1), zone facultative (%eth0), aussi entre crochets d'URL
+# ([2a01::1]) : bornée au contexte d'une adresse ; un mot hex sans « :: » (deadbeef, un sha) ou une heure n'est pas
+# touché (#4677, relecture sécurité). Identique à sas_banc/analyste._IPV6_COMP.
+_IPV6_COMP = re.compile(
+    r"(?<![0-9A-Za-z:.%])"
+    r"(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?"
+    r"(?:%[0-9A-Za-z._-]{1,16})?"
+    r"(?![0-9A-Za-z.%])")
 
 
 def masquer(texte) -> str:
-    """Toute adresse IPv4/IPv6 devient « <ip> » (une destination peut être l'infrastructure de l'attaquant)."""
-    return _IPV6.sub("<ip>", _IPV4.sub("<ip>", str(texte if texte is not None else "")))
+    """Toute adresse IPv4/IPv6 (compressée comprise) devient « <ip> » (une destination peut être l'infrastructure de
+    l'attaquant)."""
+    return _IPV6_COMP.sub("<ip>", _IPV6.sub("<ip>", _IPV4.sub("<ip>", str(texte if texte is not None else ""))))
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:

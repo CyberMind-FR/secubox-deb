@@ -55,6 +55,7 @@ SEGMENTS_LUS = 16            # segments « recu » décodés par échange (le te
 TEXTE_MAX = 8192             # texte décodé gardé par échange pour l'analyse de requête / commandes
 CMD_MAX = 6                  # commandes relevées par échange
 ALERTES_MAX = 24             # alertes horodatées dans le flux
+SECONDES_MAX = 256           # entrées de rapport.json["secondes_charges"] parcourues (borne alignée sur le reste)
 
 _NOM = re.compile(r"[0-9]{1,6}-([0-9A-Za-z._-]{1,80})_([0-9]{1,5})\.echange\.json")
 # Première ligne de requête (méthode en capitales, M-SEARCH compris) : la « signature » reconnue par exploits.json.
@@ -151,9 +152,9 @@ def _echange(nom: str, e: dict, kb: dict) -> dict | None:
     ex = analyste.identifier(kb, requete, port) if requete else None
     exploit = None
     if ex:
+        # Pas de « confiance » ici : ce serait trop proche d'un score ; le bandeau RESTITUE sans note (#4677).
         exploit = {"id": ex.get("id"), "nom": ex.get("nom"), "emoji": ex.get("emoji"),
-                   "cve": list(ex.get("cve") or []), "confiance": ex.get("confiance"),
-                   "categorie": ex.get("categorie"), "nature": ex.get("nature")}
+                   "cve": list(ex.get("cve") or []), "categorie": ex.get("categorie"), "nature": ex.get("nature")}
     return {"dest": analyste.masquer(m.group(1).replace("_", ":")), "port": port,
             "mode": e.get("mode") if e.get("mode") in ("simulateur", "relais_tor") else "?",
             "recus": _entier(e.get("recus")), "envoyes": _entier(e.get("envoyes")),
@@ -205,7 +206,7 @@ def _charges_de(secondes) -> list[dict]:
     """Normalise rapport.json["secondes_charges"] (charges de second niveau tirées DANS le clone, #4657) : champs
     connus seulement, nom et statut (« tiree » = collectée ; « echec » / « trop_grande » / « refus_ou_vide » = non)."""
     out = []
-    for s in (secondes if isinstance(secondes, list) else []):
+    for s in (secondes if isinstance(secondes, list) else [])[:SECONDES_MAX]:
         if isinstance(s, dict) and isinstance(s.get("nom"), str):
             out.append({"nom": s["nom"], "statut": s.get("statut"), "port": _entier(s.get("port")),
                         "sha256": s.get("sha256") if isinstance(s.get("sha256"), str) else None,

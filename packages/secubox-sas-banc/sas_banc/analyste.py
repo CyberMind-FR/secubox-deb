@@ -72,12 +72,21 @@ CATEGORIES_PLURIEL = {"routeur": "routeurs", "caméra": "caméras", "passerelle 
 EMOJI_CATEGORIE = {"routeur": "📡", "caméra": "📹", "passerelle FAI": "🌐", "NAS": "🗄️", "IoT": "🔌"}
 
 _IPV4 = re.compile(r"(?<![0-9.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9])")
+# IPv6 non compressée : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
 _IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
+# IPv6 COMPRESSÉE (« :: », ex. ::1, fe80::1, 2a01:e0a::1), zone facultative (%eth0), aussi entre crochets d'URL
+# ([2a01::1]) : bornée au contexte d'une adresse (groupes hex autour d'un « :: »), un mot hex sans « :: » (deadbeef,
+# un sha) ou une heure (hh:mm:ss) n'est jamais touché (#4677, relecture sécurité).
+_IPV6_COMP = re.compile(
+    r"(?<![0-9A-Za-z:.%])"
+    r"(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?"
+    r"(?:%[0-9A-Za-z._-]{1,16})?"
+    r"(?![0-9A-Za-z.%])")
 
 
 def masquer(t) -> str:
     s = "".join(c for c in str(t if t is not None else "") if c.isprintable())
-    return _IPV6.sub("<ip>", _IPV4.sub("<ip>", s))[:PREUVE_CAR]
+    return _IPV6_COMP.sub("<ip>", _IPV6.sub("<ip>", _IPV4.sub("<ip>", s)))[:PREUVE_CAR]
 
 
 def url_technique(tid: str) -> str:
