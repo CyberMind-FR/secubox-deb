@@ -73,7 +73,7 @@ MODELE=sas-banc-modele
 LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|processus NOM|tirer NOM PORT FICHIER|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|processus NOM|tirer NOM PORT FICHIER|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer|c2-vivant-armer ID DEST[,DEST...]|c2-vivant-desarmer ID|v4-armer ID|v4-desarmer ID" >&2; exit 2; }
 # Une seule ligne : grep -x valide ligne par ligne, une valeur à LF ou CR passerait (#4646). NL et CR contiennent le
 # caractère littéral ($(printf '\n') rendrait une chaîne vide) ; comparaison en case pur.
 NL=$(printf '\nx'); NL=${NL%x}
@@ -87,6 +87,8 @@ veth_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11
 # Seconde charge (#4657) : port 1-65535 sans zéro de tête ; nom de fichier annoncé, jamais « .. » ni « / ».
 port_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[1-9][0-9]{0,4}' && [ "$1" -le 65535 ]; }
 charge_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[A-Za-z0-9][A-Za-z0-9._-]{0,63}' && case "$1" in *..*) return 1 ;; esac; }
+# SBX Vivarium (#4663) : liste blanche de C2 « ip:port[,ip:port…] » (IPv4, port) ; vivarium.py revalide (publique, bornes).
+dests_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '([0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{1,5})(,([0-9]{1,3}(\.[0-9]{1,3}){3}:[0-9]{1,5}))*'; }
 # Adresse du clone sur br-banc (lxc.net.0.ipv4.address de commun.conf) : la seule cible de `tirer`.
 ADRESSE_CLONE=10.101.0.2
 # Clone existant : répertoire réel (jamais un lien) sous $CL.
@@ -367,6 +369,20 @@ PY
     # Essai (tests) seulement : bibliothèque et racine de l'arbre d'essai ; jamais de variable d'environnement en production.
     if [ -n "$R" ]; then LIB=${SBX_SAS_BANC_LIB:-$LIB}; set -- --racine "$R"; fi
     cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.reglage import main; sys.exit(main(sys.argv[1:]))' "$@"
+    ;;
+  c2-vivant-armer|c2-vivant-desarmer|v4-armer|v4-desarmer)
+    # SBX Vivarium (#4663) : armer/désarmer PAR PASSAGE dans <run>/c2.json (sas_banc/vivarium.py : double tampon,
+    # revalidation, audit). c2-vivant-armer ID DEST[,DEST…] ; c2-vivant-desarmer|v4-armer|v4-desarmer ID.
+    case "$verbe" in
+      c2-vivant-armer)    { [ $# -eq 2 ] && id_ok "$1" && dests_ok "$2"; } || usage; g=vivant-armer ;;
+      c2-vivant-desarmer) { [ $# -eq 1 ] && id_ok "$1"; } || usage; g=vivant-desarmer ;;
+      v4-armer)           { [ $# -eq 1 ] && id_ok "$1"; } || usage; g=v4-armer ;;
+      v4-desarmer)        { [ $# -eq 1 ] && id_ok "$1"; } || usage; g=v4-desarmer ;;
+    esac
+    if [ -z "$R" ] && [ "$(id -u)" -ne 0 ]; then echo "root requis" >&2; exit 1; fi
+    set -- "$g" "$@"
+    if [ -n "$R" ]; then LIB=${SBX_SAS_BANC_LIB:-$LIB}; set -- "$@" --racine "$R"; fi
+    cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.vivarium import main; sys.exit(main(sys.argv[1:]))' "$@"
     ;;
   cle-file)
     [ $# -eq 0 ] || usage
