@@ -82,8 +82,18 @@ func estTor(ctx context.Context, s netip.AddrPort) (bool, error) {
 	return false, nil
 }
 
-// composerTor : CONNECT SOCKS5 (sans authentification, adresse IPv4) vers dest par le SOCKS local de Tor.
-func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Conn, error) {
+// isolationTor (#4675) : jeton d'isolation de flux Tor pour une destination — stable (même C2 → même jeton → même
+// circuit, les reconnexions le réutilisent), distinct pour deux C2 distincts. Donné comme nom SOCKS, il force Tor
+// (IsolateSOCKSAuth, actif par défaut) à dédier un circuit par C2 : deux C2 ne partagent jamais un circuit.
+func isolationTor(dest netip.AddrPort) string {
+	a := dest.Addr().As4()
+	return fmt.Sprintf("sbx-%02x%02x%02x%02x-%d", a[0], a[1], a[2], a[3], dest.Port())
+}
+
+// composerTor : CONNECT SOCKS5 (adresse IPv4) vers dest par le SOCKS local de Tor. isolation vide : sans
+// authentification (modes fixe/passage, inchangés). isolation non vide (#4675) : authentification nom/mot de passe
+// (RFC 1929) où le NOM est le jeton d'isolation — Tor met alors chaque couple sur son propre circuit.
+func composerTor(ctx context.Context, socks string, dest netip.AddrPort, isolation string) (net.Conn, error) {
 	s, err := socksValide(socks)
 	if err != nil {
 		return nil, err
@@ -110,12 +120,39 @@ func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Co
 			c.Close()
 		}
 	}()
-	if _, err := c.Write([]byte{5, 1, 0}); err != nil {
+	greet := []byte{5, 1, 0} // une méthode : sans authentification
+	if isolation != "" {
+		greet = []byte{5, 1, 2} // une méthode : nom/mot de passe (force l'isolation de circuit Tor)
+	}
+	if _, err := c.Write(greet); err != nil {
 		return nil, err
 	}
 	r := make([]byte, 10)
-	if _, err := io.ReadFull(c, r[:2]); err != nil || r[0] != 5 || r[1] != 0 {
+	if _, err := io.ReadFull(c, r[:2]); err != nil || r[0] != 5 {
 		return nil, ErrSocks
+	}
+	if isolation == "" {
+		if r[1] != 0 {
+			return nil, ErrSocks
+		}
+	} else {
+		if r[1] != 2 { // le SOCKS doit choisir nom/mot de passe (Tor l'accepte toujours)
+			return nil, ErrSocks
+		}
+		u := []byte(isolation)
+		if len(u) > 255 {
+			u = u[:255]
+		}
+		pw := []byte("sbx") // jeton constant : seul le NOM distingue les circuits
+		auth := append([]byte{1, byte(len(u))}, u...)
+		auth = append(auth, byte(len(pw)))
+		auth = append(auth, pw...)
+		if _, err := c.Write(auth); err != nil {
+			return nil, err
+		}
+		if _, err := io.ReadFull(c, r[:2]); err != nil || r[0] != 1 || r[1] != 0 {
+			return nil, ErrSocks
+		}
 	}
 	a := dest.Addr().As4()
 	req := append([]byte{5, 1, 0, 1}, a[:]...)
@@ -219,13 +256,16 @@ func borneR(r *ReglageRelais) (time.Duration, int64) {
 	return time.Duration(d) * time.Second, o
 }
 
-// relayerTor : relaie robot ↔ C2 par Tor, enregistre. Rend (octets du robot, issue) ; issue = "ok" ou "refus_…" (alors
-// rien n'est sorti et l'appelant sert la connexion par le simulateur).
+// relayerTor : relaie robot ↔ C2 par Tor (pass-through pur, deux sens), enregistre tout dans conv. Rend (octets du
+// robot, issue) ; issue = "ok" ou "refus_…" (alors rien n'est sorti — l'échec survient AVANT toute lecture de flux —
+// et l'appelant décide du repli). DÉCOUPLÉ du contexte « un passage » : ne touche aucun compteur d'état, ne lit aucun
+// réglage de passage ; réutilisable tel quel par le clone résident (#4677) pour une observation multi-C2 dans la durée.
+// isolation (#4675) : jeton de circuit Tor (vide = sans isolation, modes fixe/passage).
 func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, dest netip.AddrPort,
-	r *ReglageRelais) (int64, string) {
+	r *ReglageRelais, isolation string) (int64, string) {
 	duree, maxi := borneR(r)
 	ctx, fin := context.WithTimeout(context.Background(), torDelai)
-	amont, err := p.ComposerTor(ctx, r.Socks, dest)
+	amont, err := p.ComposerTor(ctx, r.Socks, dest, isolation)
 	fin()
 	if err != nil {
 		if errors.Is(err, ErrSocksNonLocal) {
@@ -340,8 +380,8 @@ func (p *Puits) autorisationRootMode(id string, dest netip.AddrPort, modeVoulu s
 
 // transparentPermis (#4675) : mode transparent armé pour CE passage et destination publique ; autorisation root
 // (DeviceLab) validée SANS destination fixe quand <C2Autorise> est posé. N'incrémente aucun compteur et ne compose
-// JAMAIS Tor : contrôle préalable, à faire AVANT de lire le premier octet du robot. Sur le banc (C2Autorise vide), la
-// seule porte est c2.json, écrit en root par le ctl (double tampon) ; l'armement n'est jamais automatique.
+// JAMAIS Tor : contrôle préalable, à faire AVANT d'ouvrir le relais. Sur le banc (C2Autorise vide), la seule porte est
+// c2.json, écrit en root par le ctl (double tampon) ; l'armement n'est jamais automatique.
 func (p *Puits) transparentPermis(id string, dest netip.AddrPort, r *ReglageRelais) bool {
 	if r == nil || !r.Actif || r.Mode != ModeRelaisTransparent || id == HorsPassage {
 		return false
@@ -358,16 +398,52 @@ func (p *Puits) transparentPermis(id string, dest netip.AddrPort, r *ReglageRela
 	return true
 }
 
-// prendreTransparent (#4675) : réserve l'UNIQUE créneau transparent du passage (TransparentMax). Appelé seulement une
-// fois le premier octet du robot reçu (échange vivant), jamais pour un balayage : une tentative qui n'émet rien ne
-// consomme pas le créneau et n'atteint pas Tor.
-func (p *Puits) prendreTransparent(id string) bool {
+// tenterTransparent (#4675) : compte une TENTATIVE Tor du mode transparent (plafond TransparentTentativesMax), appelée
+// à CHAQUE connexion transparente AVANT de composer Tor. Borne l'amplification même sous balayage : au-delà du plafond,
+// plus aucun contact n'atteint Tor (la connexion est contenue, jamais relayée, pas d'audit).
+func (p *Puits) tenterTransparent(id string) bool {
 	e := p.etat(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if e.relaisTor >= TransparentMax {
+	if e.relaisTentatives >= TransparentTentativesMax {
 		return false
 	}
-	e.relaisTor++
+	e.relaisTentatives++
+	return true
+}
+
+// placeTransparent (#4675) : PRÉ-contrôle du budget de C2 distincts, AVANT d'ouvrir Tor. Vrai si la destination est
+// déjà retenue (reconnexion d'un C2 connu) ou si le budget TransparentC2Max n'est pas plein. Faux = C2 NOUVEAU au-delà
+// du plafond : la connexion est contenue sans jamais composer Tor (ni relayer). Ne retient rien (la rétention définitive
+// n'a lieu qu'après un dialogue bidi, retenirTransparent).
+func (p *Puits) placeTransparent(id string, dest netip.AddrPort) bool {
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.relaisC2[dest] {
+		return true
+	}
+	return len(e.relaisC2) < TransparentC2Max
+}
+
+// retenirTransparent (#4675) : retient une destination comme C2 DISTINCT réellement relayé (dialogue bidirectionnel
+// constaté APRÈS le pass-through), pour l'audit et le plafond TransparentC2Max. Compteur par destination DISTINCTE,
+// jamais global : une reconnexion du même C2 est relayée et ré-enregistrée mais ne reconsomme pas le budget (même
+// circuit) ; un C2 NOUVEAU au-delà du plafond est refusé (contenu, pas d'audit). Un C2 mort (Tor échoue) n'arrive
+// jamais ici : il ne retient rien et ne bloque pas les autres.
+func (p *Puits) retenirTransparent(id string, dest netip.AddrPort) bool {
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.relaisC2 == nil {
+		e.relaisC2 = map[netip.AddrPort]bool{}
+	}
+	if e.relaisC2[dest] {
+		return true // déjà retenu : reconnexion du même C2
+	}
+	if len(e.relaisC2) >= TransparentC2Max {
+		return false
+	}
+	e.relaisC2[dest] = true
 	return true
 }

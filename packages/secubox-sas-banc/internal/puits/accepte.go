@@ -6,7 +6,6 @@
 package puits
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -170,10 +169,9 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	if v, err := netip.ParseAddrPort(fmt.Sprintf("%s:%d", dest, port)); err == nil {
 		ap, apOk = v, true
 	}
-	// #4675 : relais TRANSPARENT — relaie la connexion que le robot établit RÉELLEMENT (toute destination publique),
-	// dès le 1er passage, mais seulement après l'avoir acceptée localement ET vu des octets du robot ; Tor n'est JAMAIS
-	// composé avant (un balayage / une connexion muette n'atteint jamais Tor). Un seul C2 par passage (TransparentMax).
-	// Seul mode relayé AUSSI sur l'acceptant 19999 (le seul écouteur câblé sur le banc) ; fixe/passage restent CANAL.
+	// #4675 : relais TRANSPARENT — RELAIS PUR de bout en bout vers le VRAI C2, dès que le robot établit une connexion
+	// vers une destination publique (1er passage, sans C2 connu d'avance). Seul mode relayé AUSSI sur l'acceptant 19999
+	// (le seul écouteur câblé sur le banc) ; fixe/passage restent CANAL (#4650).
 	transparent := apOk && p.transparentPermis(id, ap, reg.Relais)
 	// #4634 niveau 2 : la connexion vers le C2 réglé part par Tor (deux sens, enregistrée) ; échec : simulateur,
 	// jamais de repli en clair. Fixe/passage : CANAL seulement (le 19999 ne relaie jamais, #4650).
@@ -194,7 +192,7 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 	case relaie:
 		var issue string
 		conv.e.Mode, conv.e.Reponse = "relais_tor", ""
-		n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais)
+		n, issue = p.relayerTor(c, flux, sortie, conv, ap, reg.Relais, "") // fixe/passage : sans isolation (inchangé)
 		conv.e.Relais = issue
 		if issue == "ok" {
 			verdict, raison = "relaye", "c2_tor_"
@@ -235,44 +233,64 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 		Echange: echange})
 }
 
-// relaisTransparent (#4675) : accepte la connexion LOCALEMENT, LIT le premier envoi du robot, et ne compose Tor que si
-// le robot émet réellement des octets (« vivant » = au moins un octet du robot dans la fenêtre acceptantDelai). Rien
-// émis (balayage, connexion muette, server-first) : JAMAIS de Tor, aucun créneau consommé, aucun audit de relais —
-// seulement une ligne de trace « balayage ». Octets présents : réserve l'unique créneau (TransparentMax = un seul C2
-// par passage), compose Tor vers la destination d'origine du robot et relaie les deux sens (enregistrés comme les
-// autres modes, via relayerTor) ; échec Tor : simulateur, jamais en clair. Rend (octets reçus du robot, verdict, raison).
+// relaisTransparent (#4675) : RELAIS PUR de bout en bout vers le VRAI C2. La connexion du robot vers une destination
+// publique est DÉJÀ établie (transparentPermis vrai) ; on ouvre Tor vers CETTE destination, dans un circuit Tor ISOLÉ
+// par C2 (isolationTor), et on splice les deux sens via relayerTor, SANS lire d'abord, SANS jouer le serveur, SANS rien
+// fabriquer : le robot parle au vrai C2, dont le hello (server-first) revient naturellement. Le puits n'est au milieu
+// que pour TOUT enregistrer. Un échantillon peut contacter plusieurs C2 : chacun est relayé isolé et enregistré à part.
+//
+// Deux plafonds DURS par passage : tentatives Tor (TransparentTentativesMax, borne l'amplification même sous balayage)
+// et C2 DISTINCTS retenus (TransparentC2Max). Garde anti-balayage : une destination n'est RETENUE (auditée, comptée au
+// budget C2) que si elle tient un vrai dialogue BIDIRECTIONNEL (octets dans les deux sens) ; un contact qui n'échange
+// pas (scan) n'est jamais retenu ni audité. Tor ne joint pas la destination (C2 mort, port fermé, Tor absent) : rien
+// relayé, pas de tentative perdue en audit, repli de CONNECTIVITÉ seulement — simulateur en mode « rien » (ReponseRien) :
+// on lit/enregistre ce que le robot a envoyé mais on ne répond JAMAIS à la place du C2. Rend (octets reçus, verdict, raison).
 func (p *Puits) relaisTransparent(c net.Conn, flux io.Reader, w io.Writer, conv *conversation, dest netip.AddrPort,
 	reg ReglageC2, id string) (int64, string, string) {
-	// 1. Premier envoi du robot, borné. Lu sur la connexion DÉJÀ acceptée localement : Tor n'est pas encore touché.
-	c.SetReadDeadline(time.Now().Add(acceptantDelai))
-	buf := make([]byte, 4096)
-	k, _ := flux.Read(buf)
-	if k == 0 {
-		p.journalPuits("puits : relais transparent (passage %s, %s:%d) : aucun octet du robot, balayage, pas de Tor",
-			id, assainir(dest.Addr().String()), dest.Port())
-		return 0, "puits", "c2_transparent_balayage_"
+	// Budget de C2 distincts : un C2 NOUVEAU au-delà du plafond est contenu AVANT tout Tor (jamais relayé, pas d'audit) ;
+	// une reconnexion d'un C2 déjà retenu passe. Garde anti-balayage côté plafond : une fois le budget plein, aucune
+	// destination nouvelle (donc aucun balayage) n'ouvre plus de circuit.
+	if !p.placeTransparent(id, dest) {
+		p.journalPuits("puits : relais transparent (passage %s) : plafond de C2 distincts atteint, contact contenu", id)
+		return p.contenirTransparent(c, flux, w, conv), "puits", "c2_transparent_plafond_c2_"
 	}
-	// Le premier envoi est replacé en tête du flux : relayerTor (robot → C2) l'enverra au C2 et l'enregistrera.
-	fluxT := io.MultiReader(bytes.NewReader(append([]byte(nil), buf[:k]...)), flux)
-	// 2. Échange vivant : réserve l'unique créneau. Au-delà, un autre C2 est déjà relayé pour ce passage : simulateur.
-	if !p.prendreTransparent(id) {
-		p.journalPuits("puits : relais transparent (passage %s) : un C2 est déjà relayé (TransparentMax), simulateur", id)
-		n := simuler(c, fluxT, w, conv, reg.Reponse)
-		return n, "puits", "c2_transparent_quota_"
+	// Plafond d'amplification : au-delà, le contact est contenu, jamais relayé, sans réponse fabriquée.
+	if !p.tenterTransparent(id) {
+		p.journalPuits("puits : relais transparent (passage %s) : plafond de tentatives Tor atteint, contact contenu", id)
+		return p.contenirTransparent(c, flux, w, conv), "puits", "c2_transparent_plafond_tentatives_"
 	}
-	// 3. Compose Tor SEULEMENT maintenant (robot vivant, destination publique déjà vérifiée par transparentPermis).
+	// Pass-through pur : Tor ouvert vers la destination du robot, circuit isolé, deux sens spliceés et enregistrés.
 	conv.e.Mode, conv.e.Reponse = "relais_tor", ""
-	n, issue := p.relayerTor(c, fluxT, w, conv, dest, reg.Relais)
+	n, issue := p.relayerTor(c, flux, w, conv, dest, reg.Relais, isolationTor(dest))
 	conv.e.Relais = issue
-	if issue == "ok" {
-		return n, "relaye", "c2_tor_transparent_"
+	if issue != "ok" {
+		// Échec de connectivité (relayerTor a échoué AVANT de lire flux : premier envoi intact). Repli de connectivité
+		// seulement, JAMAIS d'émulation de C2 : on contient en mode « rien » (aucune réponse fabriquée). Pas d'audit.
+		return p.contenirTransparent(c, flux, w, conv), "puits", "c2_" + issue + "_"
 	}
-	// Tor indisponible/refus : repli simulateur (jamais en clair), le premier envoi est rejoué depuis fluxT.
-	conv.e.Mode, conv.e.Reponse = "simulateur", reg.Reponse
+	// Garde anti-balayage : on ne RETIENT (audit + budget C2) qu'un vrai dialogue bidirectionnel.
+	conv.mu.Lock()
+	bidi := conv.e.Recus > 0 && conv.e.Envoyes > 0
+	conv.mu.Unlock()
+	if !bidi {
+		p.journalPuits("puits : relais transparent (passage %s) : contact sans dialogue bidirectionnel, non retenu", id)
+		return n, "puits", "c2_transparent_contact_"
+	}
+	if !p.retenirTransparent(id, dest) {
+		p.journalPuits("puits : relais transparent (passage %s) : plafond de C2 distincts atteint, non retenu", id)
+		return n, "puits", "c2_transparent_plafond_c2_"
+	}
+	return n, "relaye", "c2_tor_transparent_"
+}
+
+// contenirTransparent (#4675) : repli de CONNECTIVITÉ du mode transparent (Tor injoignable ou plafonds atteints). Le
+// puits ne joue JAMAIS le C2 : mode « rien » (ReponseRien) — il lit et enregistre ce que le robot envoie, sans jamais
+// fabriquer de réponse ni tenter de « comprendre ». Confinement pur. Rend les octets reçus du robot.
+func (p *Puits) contenirTransparent(c net.Conn, flux io.Reader, w io.Writer, conv *conversation) int64 {
+	conv.e.Mode, conv.e.Reponse = "simulateur", ReponseRien
 	c.SetDeadline(time.Now().Add(acceptantDelai))
 	conv.echeance = time.Time{}
-	n = simuler(c, fluxT, w, conv, reg.Reponse)
-	return n, "puits", "c2_" + issue + "_"
+	return simuler(c, flux, w, conv, ReponseRien)
 }
 
 // servirAutreUDP : la destination d'origine d'un datagramme redirigé n'est pas rendue par getsockopt en UDP ; comme

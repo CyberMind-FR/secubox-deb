@@ -81,7 +81,7 @@ func dialoguer(t *testing.T, b *banc, lignes ...string) []string {
 	return out
 }
 
-func bancRelais(t *testing.T, id, reglage string, dest string, tor func(context.Context, string, netip.AddrPort) (net.Conn, error)) *banc {
+func bancRelais(t *testing.T, id, reglage string, dest string, tor func(context.Context, string, netip.AddrPort, string) (net.Conn, error)) *banc {
 	return nouveauBancAvec(t, id, func(b *banc) {
 		b.p.CanalC2 = portLibre(t) // le relais n'existe que sur l'écouteur de canal (#4650)
 		b.p.Garde = boucleLocaleAdmise
@@ -145,7 +145,7 @@ func TestRelaisTorDeuxSensEnregistre(t *testing.T) {
 
 func TestRelaisTorAutreDestinationResteAuPuits(t *testing.T) {
 	var appels atomic.Int64
-	tor := func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+	tor := func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 		appels.Add(1)
 		return nil, errors.New("x")
 	}
@@ -171,7 +171,7 @@ func TestRelaisTorIndisponibleJamaisEnClair(t *testing.T) {
 }
 
 func TestRelaisTorSocksNonLocalRefuse(t *testing.T) {
-	if _, err := composerTor(context.Background(), "10.10.0.11:9050", netip.MustParseAddrPort("8.8.4.4:1")); !errors.Is(err, ErrSocksNonLocal) {
+	if _, err := composerTor(context.Background(), "10.10.0.11:9050", netip.MustParseAddrPort("8.8.4.4:1"), ""); !errors.Is(err, ErrSocksNonLocal) {
 		t.Fatalf("SOCKS non local accepté : %v", err)
 	}
 	reg := `{"relais":{"actif":true,"destination":"8.8.4.4:9111","socks":"192.168.1.1:9050"}}`
@@ -184,7 +184,7 @@ func TestRelaisTorSocksNonLocalRefuse(t *testing.T) {
 
 func TestRelaisTorDestinationPriveeRefusee(t *testing.T) {
 	var appels atomic.Int64
-	tor := func(context.Context, string, netip.AddrPort) (net.Conn, error) {
+	tor := func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
 		appels.Add(1)
 		return nil, errors.New("x")
 	}

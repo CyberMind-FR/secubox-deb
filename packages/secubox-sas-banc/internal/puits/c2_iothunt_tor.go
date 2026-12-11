@@ -56,7 +56,7 @@ func (p *Puits) relayerIothuntVivant(w http.ResponseWriter, r *http.Request, id 
 	ligne := Ligne{Proto: schema, Dest: destNu, Port: int(orig.Port())}
 	ctx, annuler := context.WithTimeout(r.Context(), IothuntTorDelai)
 	defer annuler()
-	amont, err := p.ComposerTor(ctx, reg.Relais.Socks, orig)
+	amont, err := p.ComposerTor(ctx, reg.Relais.Socks, orig, "") // vivant/canal : sans isolation (inchangé, #4663)
 	if err != nil {
 		ligne.Verdict, ligne.Raison = "refuse", "iothunt_tor_"+issueTor(err)
 		p.JournaliserLigne(id, ligne)

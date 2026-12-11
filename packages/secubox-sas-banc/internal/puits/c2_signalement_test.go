@@ -129,7 +129,7 @@ func TestSignalementModulePousse(t *testing.T) {
 	cible := netip.MustParseAddrPort("8.8.4.4:8081")
 	b := nouveauBancAvec(t, "p-sig5", func(b *banc) {
 		b.p.OrigDst = func(net.Conn) (netip.AddrPort, error) { return cible, nil }
-		b.p.ComposerTor = func(ctx context.Context, _ string, _ netip.AddrPort) (net.Conn, error) {
+		b.p.ComposerTor = func(ctx context.Context, _ string, _ netip.AddrPort, _ string) (net.Conn, error) {
 			var d net.Dialer
 			return d.DialContext(ctx, "tcp4", c2ap.String())
 		}

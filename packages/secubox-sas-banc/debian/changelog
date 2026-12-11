@@ -1,20 +1,28 @@
 secubox-sas-banc (0.25.0-1~trixie1) trixie; urgency=medium
 
-  * SBX Vivarium : relais Tor TRANSPARENT dès le 1er passage, comme le collecteur de charge (ref #4675, décision du
-    propriétaire du 11/12). [c2.relais_tor] mode = "transparent" (en plus de "fixe" et "passage") : le puits relaie
-    la connexion que le robot établit RÉELLEMENT, sans C2 connu d'avance. Décision prise sur le trafic entrant du
-    robot : la connexion est acceptée LOCALEMENT, et Tor n'est composé (SOCKS 127.0.0.1, jamais en clair, jamais
-    notre IP) qu'APRÈS avoir vu des octets du robot — un balayage ou une connexion muette n'atteint jamais Tor et
-    n'est pas audité (repli simulateur). Gardes cumulées : destination PUBLIQUE seulement (Permise : privé, loopback,
-    lien-local, multicast, CGNAT, réservés et le banc 10.101.0.0/24 refusés) ; UN SEUL C2 par passage
-    (TransparentMax = 1) — aucune autre destination ne sort, même par Tor ; durée et octets par sens bornés ; flux
-    relayé enregistré comme les autres modes (echange.json, deux sens). Transparent est le seul mode relayé aussi sur
-    l'acceptant 19999 (le seul écouteur câblé sur le banc) ; fixe et passage restent canal seulement (#4650 inchangé).
-    API : POST /relais accepte {actif, mode: "transparent"} sans destination ni liste ; GET /relais expose le mode.
-    Audit banc_relais_transparent (destination masquée) par flux réellement relayé, après le passage. Autorisation
-    root transparente (c2-autorise mode "transparent", sans destination) honorée quand C2Autorise est posé. OFF par
-    défaut : démarre en observation, l'activation est un geste délibéré par la page, avec avertissement i18n (la
-    destination est choisie par l'échantillon et sort par Tor). i18n : banc.r.b.transparent, banc.r.conf.transparent.
+  * SBX Vivarium : relais Tor TRANSPARENT en PASS-THROUGH PUR dès le 1er passage, comme le collecteur de charge
+    (ref #4675, décision du propriétaire du 11/12). [c2.relais_tor] mode = "transparent" (en plus de "fixe" et
+    "passage") : dès que le robot établit une connexion vers une destination PUBLIQUE, le puits ouvre Tor vers CETTE
+    destination (SOCKS 127.0.0.1, jamais en clair, jamais notre IP) et relaie les DEUX sens de bout en bout, sans C2
+    connu d'avance, sans lecture préalable, sans jamais jouer le serveur ni fabriquer de réponse : le robot parle au
+    VRAI C2, dont le hello (server-first) revient naturellement. Le puits n'est au milieu que pour TOUT enregistrer
+    (echange.json, deux sens, rejeu). Multi-C2 : un échantillon peut contacter plusieurs postes de commande ; chacun
+    est relayé dans son PROPRE circuit Tor isolé (isolation de flux Tor, un couple nom/mot de passe SOCKS distinct par
+    C2) et enregistré à part. Deux plafonds durs par passage : 8 C2 distincts retenus (TransparentC2Max) et 32
+    tentatives Tor (TransparentTentativesMax, borne l'amplification même sous balayage). Garde anti-balayage : une
+    destination n'est retenue/auditée que si elle tient un vrai dialogue BIDIRECTIONNEL ; un contact de scan n'est
+    jamais retenu, et au-delà du budget de C2 une destination nouvelle est contenue SANS atteindre Tor. Tor ne joint
+    pas la destination (C2 mort, port fermé, Tor absent) : repli de CONNECTIVITÉ seulement, en mode « rien » — le
+    puits lit/enregistre mais NE répond JAMAIS à la place du C2 (aucune émulation). Destination PUBLIQUE seulement
+    (Permise : privé, loopback, lien-local, multicast, CGNAT, réservés et le banc 10.101.0.0/24 refusés) ; durée et
+    octets par sens bornés. Transparent est le seul mode relayé aussi sur l'acceptant 19999 (le seul écouteur câblé
+    sur le banc) ; fixe et passage restent canal seulement, sans isolation (#4650 inchangé). relayerTor est découplé
+    du contexte « un passage » pour resservir au clone résident (#4677). API : POST /relais accepte {actif,
+    mode: "transparent"} sans destination ni liste ; GET /relais expose le mode. Audit banc_relais_transparent
+    (destination masquée) par C2 distinct réellement relayé, après le passage. Autorisation root transparente
+    (c2-autorise mode "transparent", sans destination) honorée quand C2Autorise est posé. OFF par défaut : démarre en
+    observation, l'activation est un geste délibéré par la page, avec avertissement i18n (la destination est choisie
+    par l'échantillon et sort par Tor). i18n : banc.r.b.transparent, banc.r.conf.transparent.
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 11 Dec 2026 23:30:00 +0100
 
 secubox-sas-banc (0.24.0-1~trixie1) trixie; urgency=medium

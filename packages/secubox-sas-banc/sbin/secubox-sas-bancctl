@@ -372,7 +372,8 @@ PY
       id_ok "$2" || usage
       une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}(,[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}){0,3}' || usage
     elif [ "$1" = banc_relais_transparent ]; then
-      # #4675 : C2 relayé transparemment, MASQUÉ (premier octet et port). UN SEUL par passage (TransparentMax).
+      # #4675 : UN C2 relayé transparemment, MASQUÉ (premier octet et port). Multi-C2 : une ligne d'audit PAR C2 distinct
+      # (un appel par destination), donc le motif reste une seule destination masquée, strict et borné (jamais de liste *).
       id_ok "$2" || usage
       une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[0-9]{1,3}\.x\.x\.x:[0-9]{1,5}' || usage
     else
