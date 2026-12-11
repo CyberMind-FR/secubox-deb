@@ -1,0 +1,259 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+"""SBX Vivarium (#4663) — permanence : proposer → armer.
+
+Quand le puits voit un **C2 vivant** (échange établi, pas un SYN mort) dans un passage, on émet une PROPOSITION
+(`propositions.jsonl`, journal borné, une par empreinte) — jamais d'armement automatique. L'admin arme ensuite le
+passage en PENSIONNAIRE (`permanence-armer ID`), un seul à la fois : le clone est maintenu vivant au-delà de
+`DUREE_MAX`, borné CPU/mémoire par le cgroup du LXC (appliqué par le ctl root). `permanence-retirer ID` le relâche.
+
+Ce module est PUR Python et testable : il tient le journal des propositions et l'état du pensionnaire unique
+(`<run>/pensionnaire.json`). L'application cgroup/keepalive du clone est opérée par le ctl (root), hors de ce module.
+Invariant : un seul pensionnaire armé à la fois ; armer un autre passage sans l'avoir relâché est refusé."""
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import os
+import re
+import stat
+import sys
+import time
+from pathlib import Path
+
+ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+LIGNES_MAX = 500
+ETAT_MAX = 64 * 1024
+
+
+class Refus(Exception):
+    """Geste refusé ; `args[0]` est un code court [a-z_] (audit)."""
+
+
+def c2_vivant(r: dict) -> list[dict]:
+    """Entrées C2 d'un rapport qui ont un échange ÉTABLI : paquets au-delà des seuls SYN ET octets reçus > 0.
+    Un SYN mort (paquets == syn, octets 0) n'est PAS vivant. Rend la liste des entrées vivantes (proto/port/dest)."""
+    vivants = []
+    for source in (r.get("c2"), r.get("contacts")):
+        for c in source or []:
+            if not isinstance(c, dict):
+                continue
+            try:
+                paquets = int(c.get("paquets") or 0)
+                syn = int(c.get("syn") or 0)
+                octets = int(c.get("octets") or 0)
+            except (TypeError, ValueError):
+                continue
+            if paquets > syn and octets > 0:
+                vivants.append({"proto": c.get("proto"), "port": c.get("port"), "dest": c.get("dest")})
+    return vivants
+
+
+def empreinte(r: dict) -> str | None:
+    """Empreinte du passage pour dé-doublonner les propositions : session si rejeu, sinon sha256 de l'échantillon."""
+    rj = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
+    if rj and isinstance(rj.get("session"), str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", rj["session"]):
+        return "session:" + rj["session"]
+    sha = r.get("sha256")
+    return sha if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha) else None
+
+
+def lire(chemin: Path, n: int = 20) -> list[dict]:
+    """Lit un journal jsonl borné, sans suivre de lien ; lignes illisibles ignorées."""
+    try:
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return []
+    with os.fdopen(fd, "rb") as f:
+        lignes = f.read(4 << 20).splitlines()
+    out = []
+    for x in lignes:
+        try:
+            v = json.loads(x)
+        except ValueError:
+            continue
+        if isinstance(v, dict):
+            out.append(v)
+    return out[-n:] if n else out
+
+
+def proposer(chemin: Path, r: dict) -> dict | None:
+    """Ajoute une proposition de permanence si le passage a un C2 vivant et que son empreinte n'a jamais proposé ;
+    rend la proposition écrite, sinon None. Journal borné à LIGNES_MAX, réécrit atomiquement sous verrou."""
+    vivants = c2_vivant(r)
+    emp = empreinte(r)
+    pid = r.get("id")
+    if not vivants or emp is None or not isinstance(pid, str) or not ID.fullmatch(pid):
+        return None
+    verrou = os.open(chemin.with_name(".propositions.verrou"),
+                     os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        fcntl.flock(verrou, fcntl.LOCK_EX)
+        tout = lire(chemin, 0)
+        if any(p.get("empreinte") == emp for p in tout):
+            return None
+        ports = sorted({f"{v.get('proto', '?')}/{v.get('port', '?')}" for v in vivants})
+        p = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "passage": pid, "empreinte": emp,
+             "arch": r.get("arch"), "c2": ports[:8], "arme": False}
+        tout = (tout + [p])[-LIGNES_MAX:]
+        tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in tout))
+        os.replace(tmp, chemin)
+        return p
+    finally:
+        os.close(verrou)
+
+
+class Chemins:
+    def __init__(self, racine: Path | None = None):
+        r = Path(racine) if racine else Path("/")
+        self.racine, self.essai = r, racine is not None
+        self.run = r / "run/secubox-sas-banc"
+        self.pensionnaire = self.run / "pensionnaire.json"
+        self.audit = r / "var/log/secubox/audit.log"
+
+
+def _gid_banc() -> int:
+    import grp  # noqa: PLC0415
+
+    return grp.getgrnam("secubox-sas-banc").gr_gid
+
+
+def lire_pensionnaire(c: Chemins) -> dict | None:
+    """Pensionnaire courant (`{passage, depuis}`) ou None ; absent/illisible/invalide ⇒ None (aucun pensionnaire)."""
+    try:
+        fd = os.open(c.pensionnaire, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size > ETAT_MAX:
+            return None
+        try:
+            d = json.loads(f.read(ETAT_MAX + 1))
+        except ValueError:
+            return None
+    return d if isinstance(d, dict) and ID.fullmatch(str(d.get("passage") or "")) else None
+
+
+def _ecrire_pensionnaire(c: Chemins, data: dict) -> None:
+    """Double tampon : fantôme O_EXCL → remplacement atomique ; pensionnaire.json root:secubox-sas-banc 0640."""
+    texte = json.dumps(data) + "\n"
+    fantome = c.pensionnaire.with_name("pensionnaire.json.nouveau")
+    fantome.unlink(missing_ok=True)
+    fd = os.open(fantome, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texte)
+            f.flush()
+            os.fsync(f.fileno())
+            if not c.essai:
+                os.fchown(f.fileno(), 0, _gid_banc())
+        os.replace(fantome, c.pensionnaire)
+    finally:
+        fantome.unlink(missing_ok=True)
+
+
+def _marquer_arme(c: Chemins, passage: str) -> None:
+    """Marque la proposition du passage comme armée (arme=True) dans propositions.jsonl, si le journal existe."""
+    chemin = c.run / "propositions.jsonl"
+    verrou_chemin = chemin.with_name(".propositions.verrou")
+    try:
+        verrou = os.open(verrou_chemin, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    except OSError:
+        return
+    try:
+        fcntl.flock(verrou, fcntl.LOCK_EX)
+        tout = lire(chemin, 0)
+        if not tout:
+            return
+        change = False
+        for p in tout:
+            if p.get("passage") == passage and not p.get("arme"):
+                p["arme"] = True
+                change = True
+        if not change:
+            return
+        tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+        with os.fdopen(fd, "w") as f:
+            f.write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in tout))
+        os.replace(tmp, chemin)
+    finally:
+        os.close(verrou)
+
+
+def _journal(c: Chemins, passage: str, raison: str) -> None:
+    c.audit.parent.mkdir(parents=True, exist_ok=True)
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": "banc_passage",
+                        "passage": passage, "raison": raison}, ensure_ascii=False)
+    fd = os.open(c.audit, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "a") as f:
+        f.write(ligne + "\n")
+
+
+def armer(c: Chemins, passage: str) -> dict:
+    """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
+    même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root."""
+    try:
+        if not ID.fullmatch(passage or ""):
+            raise Refus("passage_invalide")
+        actuel = lire_pensionnaire(c)
+        if actuel is not None and actuel.get("passage") != passage:
+            raise Refus("pensionnaire_deja_pris")
+        if actuel is None:
+            _ecrire_pensionnaire(c, {"passage": passage, "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        _marquer_arme(c, passage)
+        _journal(c, passage, "permanence_armer")
+        return {"ok": True, "raison": "armer"}
+    except Refus as e:
+        raison = str(e.args[0]) if e.args else "refus"
+        try:
+            _journal(c, passage or "-", "permanence_refus_" + raison)
+        except OSError:
+            pass
+        return {"ok": False, "raison": raison}
+
+
+def retirer(c: Chemins, passage: str) -> dict:
+    """Relâche le pensionnaire si c'est bien ce passage (ou sans condition si l'état est absent). Rend {ok, raison}."""
+    try:
+        if not ID.fullmatch(passage or ""):
+            raise Refus("passage_invalide")
+        actuel = lire_pensionnaire(c)
+        if actuel is not None and actuel.get("passage") != passage:
+            raise Refus("pas_ce_pensionnaire")
+        try:
+            os.unlink(c.pensionnaire)
+        except OSError:
+            pass
+        _journal(c, passage, "permanence_retirer")
+        return {"ok": True, "raison": "retirer"}
+    except Refus as e:
+        raison = str(e.args[0]) if e.args else "refus"
+        try:
+            _journal(c, passage or "-", "permanence_refus_" + raison)
+        except OSError:
+            pass
+        return {"ok": False, "raison": raison}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="permanence")
+    ap.add_argument("geste", choices=("armer", "retirer"))
+    ap.add_argument("passage")
+    ap.add_argument("--racine", type=Path, default=None)
+    a = ap.parse_args(argv)
+    if a.racine is None and os.geteuid() != 0:
+        print("root requis", file=sys.stderr)
+        return 1
+    c = Chemins(a.racine)
+    r = armer(c, a.passage) if a.geste == "armer" else retirer(c, a.passage)
+    print(json.dumps(r))
+    return 0 if r["ok"] else 1
