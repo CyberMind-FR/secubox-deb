@@ -1,3 +1,23 @@
+secubox-sas-banc (0.20.0-1~trixie1) trixie; urgency=medium
+
+  * SBX Vivarium (#4663) : garder le robot vivant dans son clone, tout OFF par défaut (absent réglage =
+    comportement #4661 inchangé), armé seulement par geste explicite, fail-closed, jamais notre IP.
+  * V1b iothunt servi inertement : /agent/install et /agent/agent.sh servis au clone depuis le CATALOGUE du
+    passage (remise #4574/#4657, verdict catalogue), même avec `?token=` ; l'acceptant HTTP (GET sur port haut,
+    8081) route vers le gestionnaire ; catalogue vide ⇒ 404. Aucune sortie réelle.
+  * V-vivant : relais C2 vers le vrai serveur PAR TOR uniquement (composerTor, SOCKS 127.0.0.1), liste blanche
+    par passage (vivant = ip:port IPv4 publiques, cap 8), query string conservée sur ce seul chemin Tor ;
+    install réel et modules captés dans c2/modules/<sha> (bornés, 64 max), jamais exécutés ni relayés à un tiers.
+    Tor absent/refus ⇒ connexion coupée, jamais en clair. Le refus `?token=` du relais nommé en clair (#4657) intact.
+  * V4 : réponse DHT privée bornée (bencode/KRPC) limitée au pont 10.101.0.0/24 (find_node, get_peers, ping,
+    announce_peer acquitté puis signalé) ; adaptateurs et v4 requis, sinon observation seule.
+  * Signalement dormant -> activation : alertes.jsonl par passage + dépôt file pour secubox-garde + audit,
+    débit borné par type (fenêtre 60 s, 256 max) ; tâche iothunt reçue, module poussé, pair annoncé.
+  * Gestes d'armement c2.json (par passage, double-tampon, root:secubox-sas-banc 0640) : c2-vivant-armer/desarmer,
+    v4-armer/desarmer ; ctl + sudoers étendus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 11 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.19.0-1~trixie1) trixie; urgency=medium
 
   * SBX C2 Catcher, adaptateurs du puits (#4661) : réponses inertes et observation des robots dans leur clone,
