@@ -25,8 +25,8 @@ ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secub
 ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/sas-banc-clones -n %i
 ExecStopPost=+/bin/rm -f /run/secubox-sas-banc-verifie/%i.conf
 TimeoutStopSec=15
-# Borne absolue : un clone survit au plus 300 s (durée max 120 s + démarrage, relevé, marges), même si
-# l'orchestrateur est tué.
-RuntimeMaxSec=300
+# Borne absolue : un clone survit au plus 600 s (durée max 240 s + relances 2 × 60 s + seconde charge 90 s au plus
+# (#4657) + démarrage, relevés, marges), même si l'orchestrateur est tué. = VIE_CLONE de sas_banc/passage.py.
+RuntimeMaxSec=600
 PrivateTmp=yes
 ProtectHome=yes

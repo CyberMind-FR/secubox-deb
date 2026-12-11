@@ -11,6 +11,7 @@ Cmnd_Alias SBX_BANC_CTL = /usr/sbin/secubox-sas-bancctl preuve, \
   /usr/sbin/secubox-sas-bancctl veth banc-*, /usr/sbin/secubox-sas-bancctl deposer banc-*, \
   /usr/sbin/secubox-sas-bancctl executer banc-* *, /usr/sbin/secubox-sas-bancctl tuer banc-*, \
   /usr/sbin/secubox-sas-bancctl relever banc-*, /usr/sbin/secubox-sas-bancctl couche-haute banc-*, \
+  /usr/sbin/secubox-sas-bancctl processus banc-*, /usr/sbin/secubox-sas-bancctl tirer banc-* * *, \
   /usr/sbin/secubox-sas-bancctl demarrer banc-*, /usr/sbin/secubox-sas-bancctl arreter banc-*, \
   /usr/sbin/secubox-sas-bancctl detruire banc-*, /usr/sbin/secubox-sas-bancctl capture-debut * veth*, \
   /usr/sbin/secubox-sas-bancctl capture-fin *, \

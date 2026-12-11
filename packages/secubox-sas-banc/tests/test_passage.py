@@ -91,12 +91,12 @@ def test_arch_inconnue_refus_sans_clone(banc):
     assert ["audit", "banc_refus", "-", "arch_inconnue"] in banc.sudo()
 
 
-def test_duree_bornee_60_120(banc):
-    for d in (59, 121, 0, -5, True, "90"):
+def test_duree_bornee_60_240(banc):
+    for d in (59, 241, 0, -5, True, "90"):
         with pytest.raises(ValueError):
             passage.passer(banc.echantillon, d, banc.c)
     assert banc.appels() == []
-    assert passage.verifier_duree(60) == 60 and passage.verifier_duree(120) == 120
+    assert passage.verifier_duree(60) == 60 and passage.verifier_duree(240) == 240
     assert passage.main([str(banc.echantillon), "--duree", "30"]) == 2
 
 
@@ -457,7 +457,7 @@ def test_prep_retire_repertoires_ouverts_a_tous(tmp_path):
 
 def test_unite_runtime_max_et_captures_orphelines(banc):
     unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
-    assert "RuntimeMaxSec=300" in unite
+    assert "RuntimeMaxSec=600" in unite
     passage.passer(banc.echantillon, 90, banc.c)
     s = banc.sudo()
     assert s.index(["captures-orphelines"]) < s.index(["preuve"])

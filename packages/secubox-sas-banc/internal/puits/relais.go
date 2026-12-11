@@ -32,7 +32,9 @@ const (
 
 // telechargerHTTP : GET vers schema://hote:port/chemin, adresse vérifiée à chaque saut, écrit EN FLUX dans w.
 // Rend le code HTTP final (seul 200 produit une charge).
-func (p *Puits) telechargerHTTP(ctx context.Context, e *etatPassage, w io.Writer, schema, hote string, port int, chemin string) (int, error) {
+// Chaque redirection est revérifiée contre relais-autorise.json (schéma, hôte, port, chemin complet, sans requête) :
+// un serveur autorisé ne peut pas renvoyer le puits vers un tiers que la session n'a jamais nommé.
+func (p *Puits) telechargerHTTP(ctx context.Context, id string, e *etatPassage, w io.Writer, schema, hote string, port int, chemin string) (int, error) {
 	for saut := 0; saut <= RedirectionsMax; saut++ {
 		if schema != "http" && schema != "https" || len(chemin) > CheminMax || !strings.HasPrefix(chemin, "/") {
 			return 0, ErrRefuse
@@ -75,17 +77,22 @@ func (p *Puits) telechargerHTTP(ctx context.Context, e *etatPassage, w io.Writer
 		if resp.StatusCode >= 300 && resp.StatusCode < 400 && resp.Header.Get("Location") != "" {
 			loc, err := u.Parse(resp.Header.Get("Location"))
 			resp.Body.Close()
-			if err != nil || loc.User != nil {
+			if err != nil || loc.User != nil || loc.RawQuery != "" || loc.ForceQuery || loc.Fragment != "" {
 				return 0, ErrRefuse
 			}
-			schema, hote, chemin = loc.Scheme, loc.Hostname(), loc.RequestURI()
-			port = p.PortsAmont[schema]
+			portLogique := map[string]int{"http": 80, "https": 443}[loc.Scheme]
+			port = p.PortsAmont[loc.Scheme]
 			if loc.Port() != "" {
 				port, _ = strconv.Atoi(loc.Port())
 				if !PortAmontAdmis(port) {
 					return 0, ErrRefuse
 				}
+				portLogique = port
 			}
+			if !p.relaisAutorise(id, loc.Scheme, loc.Hostname(), portLogique, loc.Path) {
+				return 0, ErrRefuse
+			}
+			schema, hote, chemin = loc.Scheme, loc.Hostname(), (&url.URL{Path: cheminNormal(loc.Path)}).EscapedPath()
 			continue
 		}
 		defer resp.Body.Close()
@@ -167,6 +174,18 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "refuse", Raison: raison})
 			couper(w)
 		}
+		// #4657 : seuls les téléchargements nommés par la session sont relayés ; le reste reste au puits.
+		requete := r.URL.RawQuery != "" || r.URL.ForceQuery
+		if requete || !p.relaisAutorise(id, schema, hote, portOrig, r.URL.Path) {
+			if c := p.chargeCatalogue(id, r.URL.Path); c != nil {
+				c.fermer()
+				remettre(RaisonHorsSession)
+				return
+			}
+			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "puits", Raison: RaisonHorsSession})
+			http.Error(w, "introuvable", http.StatusNotFound)
+			return
+		}
 		if len(r.URL.RequestURI()) > CheminMax {
 			remettre("chemin_long")
 			return
@@ -179,7 +198,8 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 		code := 0
 		c, err := p.relayer(r.Context(), id, e, func(ctx context.Context, out io.Writer) error {
 			var err error
-			code, err = p.telechargerHTTP(ctx, e, out, schema, hote, portAmont, r.URL.RequestURI())
+			// Seul le chemin normalisé de la liste part à l'amont : ni requête, ni chemin brut de la charge.
+			code, err = p.telechargerHTTP(ctx, id, e, out, schema, hote, portAmont, (&url.URL{Path: cheminNormal(r.URL.Path)}).EscapedPath())
 			if err == nil && code != http.StatusOK {
 				return errCode
 			}

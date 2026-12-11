@@ -52,7 +52,7 @@ def test_fichier_borne():
 
 def test_ctl_fichier_jamais_interpole():
     t = CTL.read_text()
-    assert 'case "$f" in r1|r2) ;; *) usage ;; esac' in t
+    assert 'case "$f" in r1|r2|s1) ;; *) usage ;; esac' in t
     assert '/tmp/banc\' "$f"' in t
     assert '-strace $TRACE_ENFANTS "/tmp/banc/$f"' in t
 

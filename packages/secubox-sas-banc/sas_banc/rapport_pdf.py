@@ -254,7 +254,7 @@ def _chaine(r: dict) -> list[dict]:
         genre = s.get("genre") or "?"
         ch = s.get("chemin") or ("échantillon" if genre == "echantillon" else "?")
         titre = {"echantillon": "Échantillon", "charge": "Charge lancée", "relance": "Copie rejouée",
-                 "emulateur": "Vu de l'hôte"}.get(genre, genre)
+                 "emulateur": "Vu de l'hôte", "seconde": "Seconde charge"}.get(genre, genre)
         if s.get("programme") and genre == "charge":
             ch = f"{ch} ({s.get('programme')})"
         etapes.append({"t": titre, "s": f"{ch} · {_nb(s.get('appels'))} appels",

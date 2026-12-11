@@ -18,7 +18,8 @@
 #   etat NOM | veth NOM        état (RUNNING…) ou port veth du clone (lxc-info)
 #   deposer NOM [FICHIER]      entrée standard → /tmp/banc/FICHIER du clone (0555), par le root DU CLONE (lxc-attach) ;
 #                              FICHIER = x (échantillon, défaut) ou r1|r2 (copie déposée par la charge, rejouée, 0.9.2)
-#   executer NOM ARCH [COMPTE [FICHIER]]  (FICHIER x|r1|r2, défaut x ; r1|r2 : ELF seulement)
+#                              ou s1 (seconde charge annoncée par la charge et tirée du clone, #4657)
+#   executer NOM ARCH [COMPTE [FICHIER]]  (FICHIER x|r1|r2|s1, défaut x ; r1|r2|s1 : ELF seulement)
 #                              échantillon sous qemu-ARCH-static -strace (sh : busybox sous l'émulateur de l'hôte),
 #                              environnement vidé ; strace sur la sortie d'erreur. COMPTE = invite (uid/gid 1000, défaut)
 #                              ou racine (root DU CLONE, sans capacité ; décision du propriétaire du 08/12, #4574).
@@ -29,6 +30,12 @@
 #                              du clone (un processus root survivant ne peut ni tracer ni signaler l'attache). Racine :
 #                              les fichiers 0600 du root du clone ne sont lisibles que par lui ; `tuer` racine passe
 #                              d'abord (aucun processus root ne survit) et le seccomp du clone refuse ptrace.
+#   processus NOM              (#4657, lecture seule) processus du clone (même espace de pid que son init) vus de
+#                              l'hôte, et ports TCP en écoute du clone : JSON {processus, ecoute_tcp}
+#   tirer NOM PORT FICHIER     (#4657) seconde charge annoncée (« wget http://%s:%d/Mozi.m ») demandée DANS le clone, à
+#                              SA propre adresse (10.101.0.2, jamais l'adresse annoncée) : busybox wget de l'invité,
+#                              15 s au plus, corps sur la sortie standard (borné par l'appelant). Trafic local au clone
+#                              (aucune règle nft ouverte, rien sur le pont). Audité (banc_seconde).
 #   couche-haute NOM           fichiers de la couche haute overlay/delta (JSON, SHA-256), parcours sans suivre aucun
 #                              lien, et SEULEMENT clone arrêté (unité inactive : plus rien ne modifie l'arbre parcouru)
 #   capture-debut ID VETH      tcpdump sur le port veth du clone (port de br-banc) → passages/ID/flux.pcap, 16 Mo au plus
@@ -66,7 +73,7 @@ MODELE=sas-banc-modele
 LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|processus NOM|tirer NOM PORT FICHIER|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer" >&2; exit 2; }
 # Une seule ligne : grep -x valide ligne par ligne, une valeur à LF ou CR passerait (#4646). NL et CR contiennent le
 # caractère littéral ($(printf '\n') rendrait une chaîne vide) ; comparaison en case pur.
 NL=$(printf '\nx'); NL=${NL%x}
@@ -77,6 +84,11 @@ nom_ok()  { une_ligne "$1" || return 1; case "$1" in banc-*) id_ok "${1#banc-}" 
 # Compte d'exécution : liste blanche stricte, « invite » par défaut (argument absent).
 compte_ok() { une_ligne "$1" || return 1; case "$1" in invite|racine) return 0 ;; *) return 1 ;; esac; }
 veth_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx 'veth[A-Za-z0-9]{1,11}'; }
+# Seconde charge (#4657) : port 1-65535 sans zéro de tête ; nom de fichier annoncé, jamais « .. » ni « / ».
+port_ok()   { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[1-9][0-9]{0,4}' && [ "$1" -le 65535 ]; }
+charge_ok() { une_ligne "$1" && printf '%s' "$1" | grep -Eqx '[A-Za-z0-9][A-Za-z0-9._-]{0,63}' && case "$1" in *..*) return 1 ;; esac; }
+# Adresse du clone sur br-banc (lxc.net.0.ipv4.address de commun.conf) : la seule cible de `tirer`.
+ADRESSE_CLONE=10.101.0.2
 # Clone existant : répertoire réel (jamais un lien) sous $CL.
 clone_ok() {
   [ -d "$CL/$1" ] && [ ! -L "$CL/$1" ] && [ ! -L "$CL" ] || { echo "clone $1 absent" >&2; exit 1; }
@@ -173,12 +185,12 @@ case "$verbe" in
   deposer)
     { [ $# -eq 1 ] || [ $# -eq 2 ]; } && nom_ok "$1" || usage
     f=${2:-x}
-    if [ $# -eq 2 ]; then case "$f" in r1|r2) ;; *) usage ;; esac; fi
+    if [ $# -eq 2 ]; then case "$f" in r1|r2|s1) ;; *) usage ;; esac; fi
     clone_ok "$1"
     if [ "$f" = x ]; then
       attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
     else
-      # FICHIER validé ci-dessus (r1|r2) : passé en argument positionnel, jamais interpolé dans le script.
+      # FICHIER validé ci-dessus (r1|r2|s1) : passé en argument positionnel, jamais interpolé dans le script.
       attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox chmod 0755 /tmp/banc && /bin/busybox cat > "/tmp/banc/$0" && /bin/busybox chmod 0555 "/tmp/banc/$0" /tmp/banc' "$f"
     fi
     ;;
@@ -187,8 +199,8 @@ case "$verbe" in
     qui=${3:-invite}
     f=${4:-x}
     compte_ok "$qui" || usage
-    # 4e argument : r1|r2 seulement (x reste implicite, jamais écrit) ; jamais pour un script sh.
-    if [ $# -ge 4 ]; then case "$f" in r1|r2) [ "$2" != sh ] || usage ;; *) usage ;; esac; fi
+    # 4e argument : r1|r2|s1 seulement (x reste implicite, jamais écrit) ; jamais pour un script sh.
+    if [ $# -ge 4 ]; then case "$f" in r1|r2|s1) [ "$2" != sh ] || usage ;; *) usage ;; esac; fi
     # 5e argument (0.11.3) : l'argument que la session passait à cette charge (« ./pkgd.armv4l TelnetAxisV2 ») ;
     # un seul mot [A-Za-z0-9_.-], 1 à 32 caractères, jamais interprété (passé tel quel à qemu, après le fichier).
     arg=""
@@ -235,6 +247,65 @@ case "$verbe" in
     compte_ok "$qui" || usage
     clone_ok "$1"
     attacher "$1" "$qui" /bin/busybox tar -cf - -C / tmp dev/shm run
+    ;;
+  processus)
+    # Lecture seule (#4657) : `exe` est résolu par le noyau (qemu-<arch>-static pour toute charge, même renommée ou
+    # effacée) ; cmdline bornée à 256 caractères, 256 processus au plus ; ecoute_tcp : 64 ports au plus.
+    [ $# -eq 1 ] && nom_ok "$1" || usage
+    clone_ok "$1"
+    pid=$(lxc-info -P "$CL" -n "$1" -p -H)
+    case "$pid" in ''|*[!0-9]*) echo "init du clone introuvable" >&2; exit 1 ;; esac
+    exec python3 -I - "$R/proc" "$pid" <<'PY'
+import json, os, sys
+proc, init = sys.argv[1], sys.argv[2]
+try:
+    ns = os.readlink(f"{proc}/{init}/ns/pid")
+except OSError:
+    sys.exit(1)
+res = []
+for p in sorted((x for x in os.listdir(proc) if x.isdigit()), key=int):
+    try:
+        if os.readlink(f"{proc}/{p}/ns/pid") != ns:
+            continue
+        exe = os.readlink(f"{proc}/{p}/exe")
+    except OSError:
+        continue
+    try:
+        with open(f"{proc}/{p}/cmdline", "rb") as f:
+            cmd = f.read(512).replace(b"\0", b" ").decode("utf-8", "replace").strip()
+        with open(f"{proc}/{p}/comm", "rb") as f:
+            comm = f.read(64).decode("utf-8", "replace").strip()
+    except OSError:
+        cmd, comm = "", ""
+    res.append({"pid": int(p), "exe": exe[:256], "cmdline": cmd[:256], "comm": comm})
+    if len(res) >= 256:
+        break
+ecoute = set()
+try:
+    with open(f"{proc}/{init}/net/tcp") as f:
+        lignes = f.read(1 << 20).splitlines()[1:]
+    for l in lignes:
+        c = l.split()
+        if len(c) > 3 and c[3] == "0A":
+            ecoute.add(int(c[1].rsplit(":", 1)[1], 16))
+except (OSError, ValueError, IndexError):
+    pass
+print(json.dumps({"processus": res, "ecoute_tcp": sorted(ecoute)[:64]}))
+PY
+    ;;
+  tirer)
+    [ $# -eq 3 ] && nom_ok "$1" && port_ok "$2" && charge_ok "$3" || usage
+    clone_ok "$1"
+    journal banc_seconde "${1#banc-}" "tirer_$2"
+    # Invité (uid 1000), environnement vidé (aucun proxy hérité) ; adresse FIXE du clone, jamais celle de l'annonce.
+    # Sortie bornée ici aussi (20 Mio + 1 : l'appelant voit le dépassement), résultat audité (relecture #4657).
+    rcf=$(mktemp) || exit 1
+    { ( attacher "$1" invite /bin/busybox timeout 15 /bin/busybox wget -q -T 10 -O - "http://$ADRESSE_CLONE:$2/$3" )
+      echo $? > "$rcf"; } | head -c 20971521
+    rc=$(cat "$rcf" 2>/dev/null); rm -f "$rcf"
+    case "$rc" in 0) journal banc_seconde_resultat "${1#banc-}" "tirer_$2_ok" ;;
+      *) journal banc_seconde_resultat "${1#banc-}" "tirer_$2_echec_${rc:-coupe}" ;; esac
+    exit "${rc:-1}"
     ;;
   couche-haute)
     [ $# -eq 1 ] && nom_ok "$1" || usage

@@ -42,7 +42,8 @@ def verifier_compte(compte: str) -> str:
     return compte
 
 
-FICHIERS = ("x", "r1", "r2")  # /tmp/banc/<fichier> du clone : échantillon, puis copies déposées rejouées (0.9.2)
+# /tmp/banc/<fichier> du clone : échantillon, copies déposées rejouées (0.9.2), seconde charge annoncée (s1, #4657)
+FICHIERS = ("x", "r1", "r2", "s1")
 
 
 def verifier_fichier(fichier: str) -> str:
@@ -103,6 +104,7 @@ MOTIF_NOM = re.compile(r"banc-[0-9]{14}-[0-9a-f]{8}")
 MOTIF_VETH = re.compile(r"veth[A-Za-z0-9]{1,11}")
 
 
+MOTIF_CHARGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")  # nom annoncé d'une seconde charge (#4657)
 RE_ARG = re.compile(r"[A-Za-z0-9_.-]{1,32}")  # argument d'une relance (0.11.3), un seul mot
 
 
@@ -215,6 +217,26 @@ class Clone:
         """Archive tar du tmpfs /tmp du clone sur la sortie standard, sous le compte de l'exécution (racine : les
         fichiers 0600 du root du clone restent lisibles)."""
         return ctl_flux("relever", self.nom, verifier_compte(compte), **kw)
+
+    def processus(self) -> tuple[list[dict] | None, list[int]]:
+        """Processus du clone vus de l'hôte et ports TCP en écoute (#4657, verbe en lecture seule). (None, []) si le
+        relevé est illisible ; ports hors 1-65535 écartés."""
+        r = ctl("processus", self.nom, delai=20)
+        try:
+            d = json.loads(r.stdout) if r.returncode == 0 else None
+        except ValueError:
+            d = None
+        if not isinstance(d, dict) or not isinstance(d.get("processus"), list):
+            return None, []
+        procs = [x for x in d["processus"] if isinstance(x, dict)]
+        ports = d.get("ecoute_tcp") if isinstance(d.get("ecoute_tcp"), list) else []
+        return procs, [x for x in ports if type(x) is int and 0 < x < 65536]
+
+    def tirer(self, port: int, fichier: str, **kw) -> subprocess.Popen:
+        """Seconde charge demandée DANS le clone, à sa propre adresse (#4657) ; corps HTTP sur la sortie standard."""
+        if type(port) is not int or not 0 < port < 65536 or not MOTIF_CHARGE.fullmatch(fichier) or ".." in fichier:
+            raise ErreurBanc("seconde_invalide")
+        return ctl_flux("tirer", self.nom, str(port), fichier, **kw)
 
     def couche_haute(self) -> tuple[list[dict], str | None]:
         """Fichiers de la couche haute (overlay/delta), relevés par le ctl (elle appartient au root du clone).

@@ -91,9 +91,21 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   La charge est écrite en flux dans un temporaire du passage, le zip est construit en flux : jamais en mémoire.
 - Sortie vers le tiers normalisée : User-Agent fixe `Wget/1.21`, aucun en-tête du clone, chemin+requête
   ≤ 1024 octets, USER/PASS FTP ≤ 64 octets chacun (sinon puits).
-- **Risque résiduel accepté** : un GET relayé porte des données choisies par le malware (nom d'hôte, chemin,
-  identifiants FTP, et le nom résolu jusqu'au serveur DNS autoritaire). Ce canal est borné à 5 places × 6 requêtes
-  (redirections comprises) par passage, ≤ 1024 octets de chemin chacune, et 10 résolutions.
+- **Relais restreint à la session (0.18.0, #4657)** : sur gk6, le puits relayait en clair, depuis l'adresse de la
+  box, toute requête GET vers tout hôte public (12 requêtes de commande : `fq?t=…`, `agent/install`,
+  `agent/agent.sh`, `agent/poll?token=…`). Désormais l'orchestrateur écrit, AVANT le démarrage du clone,
+  `passages/<id>/relais-autorise.json` (`{"format":"secubox-sas-banc/relais-autorise/1","urls":[{schema,hote,port,
+  nom,chemin}]}`, 64 entrées au plus) : les téléchargements nommés par les commandes de la session (URL `http(s)://`,
+  `ftp://`, `tftp://` de wget/curl, `tftp -r`/`-c get`, `ftpget`). HTTP, HTTPS, FTP et TFTP ne relaient que si
+  (schéma, hôte, port d'origine, **chemin complet**) y figure et que la requête n'a **ni chaîne de requête ni
+  fragment** ; seul ce chemin normalisé part à l'amont ; sinon charge du catalogue de même
+  nom si présente, sinon réponse locale du puits (verdict `puits`, raison `hors_session` ; HTTP 404, FTP 550, erreur
+  TFTP), jamais relayé, aucune place de quota prise. Liste absente, lien, non régulière, > 64 Kio, malformée ou
+  d'un autre format : **rien n'est relayé** (échec fermé). Un échantillon seul (sans session) ne relaie rien.
+- **Risque résiduel accepté** : seule l'URL exacte nommée par la session part à l'amont (aucun répertoire ni
+  requête choisis par le malware) ; chaque redirection (5 au plus) est revérifiée contre la liste et vers une
+  adresse publique ; le nom résolu va jusqu'au serveur DNS autoritaire. Borné à 5 places × 6 requêtes par passage
+  et 10 résolutions.
 - HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
 - POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
 - Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
@@ -112,7 +124,7 @@ go test ./...` (faux résolveur et serveurs httptest, aucun accès Internet). Ra
 `/var/lib/secubox-sas-banc/passages/<id>/rapport.json`. Codes : 0 passage complet, 1 erreur/refus, 2 durée hors
 bornes, 3 `arch_inconnue`.
 
-1. Durée 60-120 s. Échantillon lu en octets seulement (≤ 32 Mo), jamais exécuté ni ouvert autrement sur l'hôte ;
+1. Durée 60-240 s (240 depuis 0.18.0, #4657 ; 90 par défaut). Échantillon lu en octets seulement (≤ 32 Mo), jamais exécuté ni ouvert autrement sur l'hôte ;
    arch par en-tête ELF (`arm`, `aarch64`, `mips`, `mipsel`, `i386`, `x86_64`) ou `#!` (`sh`). Inconnue : refus
    `arch_inconnue` audité, aucun clone.
 2. Verrou `/run/secubox-sas-banc/passage.verrou` : un seul passage. Sous verrou, nettoyage des restes d'un passage
@@ -139,9 +151,33 @@ bornes, 3 `arch_inconnue`.
    **aucun outil LXC** : root ne lit jamais la config d'un clone, `lxc.hook.destroy`/`rootfs.path` piégés restent
    sans effet ; suppression par descripteurs sans suivre aucun lien, refus si le clone est un lien, a un autre
    propriétaire que secubox-sas-banc ou contient un montage), `rapport.json`, audit `banc_passage`.
-9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=300` sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
+9. Bornes contre un orchestrateur tué : `RuntimeMaxSec=600` (300 avant 0.18.0) sur `secubox-sas-banc@` ; SIGTERM/SIGHUP passent par le
    nettoyage ; au démarrage suivant, `bancctl captures-orphelines` (seuls les pid notés, et seulement un tcpdump
    écrivant `passages/<id>/flux.pcap`), clones orphelins, temporaires du puits.
+
+### Seconde charge annoncée (0.18.0, #4657)
+
+Un ver annonce son propre serveur dans ses exploits de propagation (Mozi : `wget http://%s:%d/Mozi.m`, adresse
+gabarit `192.168.1.1:8088`, serveur réel sur un port TCP **aléatoire** du clone). Le banc la tire, l'exécute et
+l'évalue :
+
+- Pendant la fenêtre de la charge, relevé toutes les 5 s par `bancctl processus banc-*` (lecture seule : processus
+  du même espace de pid que l'init du clone, vus de l'hôte, et ports TCP en écoute lus dans `/proc/<init>/net/tcp`).
+  `execution_charge` = `executee` (preuves : processus `qemu-*` du clone) | `non_vue` | `non_evaluee` (aucun relevé).
+- Charge vue : annonces `http(s)://hôte:port/nom` lues dans `c2/*.bin` et `flux.jsonl` (sans suivre de lien, 4 Mo,
+  `%20` décodé, 3 noms au plus) ; chaque nom est demandé au port annoncé puis aux ports ouverts par le clone (4 au
+  plus), 12 tirages au plus, jusqu'à la première réussite. `bancctl tirer banc-* PORT NOM` : `busybox wget` de
+  l'invité **dans le clone**, vers **sa propre adresse 10.101.0.2** (jamais l'hôte annoncé), 15 s ; trafic local au
+  clone, aucune règle nft ouverte ; audité `banc_seconde`. Corps borné à 20 Mo, gardé **chiffré**
+  (`charges/<sha256>.zip`), jamais en clair. Liste `secondes_charges` (port, nom, statut, sha256, `annonce`,
+  `identique_a_la_charge`).
+- Après la fenêtre de la charge (tuée, son verrou d'instance unique aussi) et les relances : déposée en
+  `/tmp/banc/s1` (`deposer banc-* s1`) et exécutée comme elle (`executer banc-* ARCH COMPTE s1`, qemu -strace, même
+  compte), **même identique** à la charge, pendant 90 s bornés par la vie du clone (600 s, réserve 45 s ; sinon
+  `non_evaluee`/`vie_du_clone`). Traces `seconde/strace.txt|hote.txt|sortie.txt`, section `seconde` dans
+  `executions`, tmpfs relevé de nouveau. `execution_seconde.statut` = `executee` (processus `…/tmp/banc/s1` vu) |
+  `executee_sortie` (sortie avant tout relevé, appels système tracés) | `non_executable` (126/127, ou architecture
+  ELF inconnue : jamais lancée) | `non_vue` | `non_evaluee`.
 
 Couche haute bornée : le modèle n'a aucun répertoire inscriptible par autrui (prep retire `go-w` puis vérifie ;
 seul le tmpfs `/tmp` de 64 Mo l'est) ; son parcours s'arrête à 100 000 entrées, 256 Mo hachés ou 30 s, et le rapport
@@ -150,7 +186,7 @@ le signale (`couche_haute_tronquee`).
 Garde `secubox-sas-banc-verifie` (Python) : ouverture unique `O_NOFOLLOW`, fichier régulier ≤ 16 Kio, et l'audit ne
 porte jamais le contenu d'une ligne refusée (numéro de ligne, clé si elle a la forme `lxc.*`, sinon « cle illisible »).
 
-Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `creer|etat|veth|deposer|tuer|relever|couche-haute banc-*`,
+Actions root : `secubox-sas-bancctl` seulement (sudoers : verbes fixes `preuve`, `creer|etat|veth|deposer|tuer|relever|processus|couche-haute banc-*`, `tirer banc-* PORT NOM`,
 `executer banc-* ARCH` (commande qemu construite par le ctl), `demarrer|arreter|detruire banc-*`,
 `capture-debut ID veth*`, `capture-fin ID`, `captures-orphelines`, `audit banc_refus|banc_passage …`), chaque argument revalidé par motif
 strict ; `env_reset`.
@@ -174,7 +210,10 @@ témoin complet, règle du pare-feu principal pour br-banc.
 - **Aperçus, PDF, alerte (0.10.0)** : `sas_banc/apercu.py` (pur) donne pour chaque fichier cité (persistance,
   déposés, relances, strace, c2, catalogue ; 16 au plus) 6 lignes de 120 caractères : début d'un texte, en-tête d'un
   ELF (classe, boutisme, arch, statique/dynamique, chaînes parlantes), 16 octets d'un autre binaire ; jamais exécuté,
-  1 Mo lu au plus → `rapport["apercus"]`. Score anti-analyse lu dans un `.bot_debug.log` relevé → `anti_analyse`.
+  1 Mo lu au plus → `rapport["apercus"]`. Depuis 0.18.0 (#4657), un script texte relayé et exécuté à la volée
+  (« wget -O- … | sh », install.sh : jamais écrit dans le clone, seulement `charges/<sha>.zip`) est déchiffré en
+  mémoire (`#!` ou UTF-8, 256 Kio et 8 charges au plus, jamais un ELF), gardé en entier dans `textes.zip` (zone
+  `charge`, chemin `charges/<sha>.zip`) et en aperçu de genre `charge_texte`. Score anti-analyse lu dans un `.bot_debug.log` relevé → `anti_analyse`.
   `sas_banc/rapport_pdf.py` (fpdf2, DejaVu) écrit `passages/<id>/rapport.pdf` après `rapport.json` (échec ⇒
   `pdf_erreur`, jamais d'échec du passage). `sas_banc/alerte.py` : rouge (persistance, T1036.005/T1053.003/T1037.004,
   C2 contacté par une charge exécutée), ambre (signature C2 inconnue, score anti-analyse > 0, nouvelle famille) ; une

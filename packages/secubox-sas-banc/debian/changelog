@@ -1,3 +1,29 @@
+secubox-sas-banc (0.18.0-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge annoncée (#4657) : exécution de la charge évaluée par relevés des processus du clone
+    (verbe root en lecture seule `processus`, execution_charge executee|non_vue|non_evaluee) ; annonces
+    « wget http://%s:%d/Mozi.m » lues dans c2/*.bin et flux.jsonl, nom demandé au port annoncé puis aux ports
+    ouverts par le clone, DANS le clone à sa propre adresse 10.101.0.2 (verbe `tirer`, busybox wget de
+    l'invité, audité banc_seconde ; aucune règle nft ouverte, jamais l'hôte annoncé) ; gardée chiffrée.
+  * Seconde charge déposée en /tmp/banc/s1 et exécutée comme la charge (qemu -strace, même compte), même
+    identique, 90 s bornés par la vie du clone ; execution_seconde executee|executee_sortie|non_executable|
+    non_vue|non_evaluee, traces seconde/, section « seconde ».
+  * Durées : DUREE_MAX 120 → 240 s ; clone RuntimeMaxSec 300 → 600 s ; file TimeoutStartSec 10 → 15 min.
+  * Puits, relais direct restreint à la session (#4657, terrain gk6 : 12 requêtes de commande relayées en
+    clair) : passages/<id>/relais-autorise.json écrit par l'orchestrateur avant le clone (URL de téléchargement
+    des commandes : wget, curl, tftp, ftp, ftpget) ; HTTP/HTTPS/FTP/TFTP relayés seulement si (schéma, hôte, port,
+    nom final sans requête) y figure, sinon catalogue, sinon réponse locale « puits »/hors_session. Liste absente
+    ou invalide (lien, > 64 Kio, format) : rien relayé.
+  * Rapport (#4657, passage 20261210112356-c585a21f de gk6) : script texte relayé et exécuté à la volée
+    (install.sh, seulement dans charges/<sha>.zip) gardé en entier dans textes.zip (zone « charge », #! ou
+    UTF-8, 256 Kio, 8 au plus) et aperçu de genre charge_texte.
+  * Relecture sécurité (#4657) : le relais compare le chemin COMPLET (champ « chemin » de relais-autorise.json)
+    et refuse toute requête ou fragment ; seul ce chemin normalisé part à l'amont, jamais celui de la charge.
+    Chaque redirection est revérifiée contre la liste (schéma, hôte, port, chemin). Verbe tirer : sortie bornée
+    à 20 Mio + 1, résultat audité (banc_seconde_resultat).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:00:00 +0100
+
 secubox-sas-banc (0.17.0-1~trixie1) trixie; urgency=medium
 
   * Puits, C2 émulé (#4650, mode 3 de DeviceLab) : pendant une connexion du canal C2 (19998) d'un passage, non

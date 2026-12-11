@@ -21,7 +21,8 @@ LoadCredential=cle:/etc/secubox-comptes-service-prive/sas-banc/sas-banc.pem
 ExecStart=/usr/sbin/sbx-banc-file
 # Box d'analyse injoignable : journalisé, l'unité ne passe pas en échec.
 SuccessExitStatus=2
-TimeoutStartSec=10min
+# Un passage dure jusqu'à ~10 min (clone borné à 600 s, #4657) : marge pour le tirage et l'envoi du rapport.
+TimeoutStartSec=15min
 Nice=10
 AppArmorProfile=secubox-sas-banc-file
 # Durcissement (#4574, revue finale). Le cgroup porte AUSSI les enfants root de sudo (secubox-sas-bancctl : nft list,

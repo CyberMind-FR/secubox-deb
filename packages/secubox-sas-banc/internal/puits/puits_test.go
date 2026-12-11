@@ -92,7 +92,44 @@ func (b *banc) amont(srv *httptest.Server, schema string) {
 	b.p.PortsAmont[schema] = u.Port
 }
 
+// autoriserRelais : ajoute des URL à la liste du passage (#4657), comme l'orchestrateur l'écrit avant le clone.
+func autoriserRelais(t *testing.T, p *Puits, id string, us ...urlAutorisee) {
+	t.Helper()
+	for i := range us {
+		if us[i].Chemin == "" { // chemin par défaut : la charge à la racine, comme l'écrit l'orchestrateur
+			us[i].Chemin = "/" + us[i].Nom
+		}
+	}
+	d := p.dossier(id)
+	os.MkdirAll(d, 0o750)
+	l := listeAutorisee{Format: FormatAutorise}
+	if b, err := os.ReadFile(filepath.Join(d, FichierAutorise)); err == nil {
+		json.Unmarshal(b, &l)
+	}
+	l.URLs = append(l.URLs, us...)
+	b, _ := json.Marshal(l)
+	if err := os.WriteFile(filepath.Join(d, FichierAutorise), b, 0o640); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// get : requête HTTP au puits, AUTORISÉE d'abord (hôte, port 80, nom final) : les tests de relais d'avant #4657.
+// getBrut : sans autorisation.
 func (b *banc) get(t *testing.T, ecouteur, hote, chemin string) (*http.Response, []byte, error) {
+	t.Helper()
+	if id := b.p.Passage(); id != HorsPassage {
+		h := hote
+		if x, _, err := net.SplitHostPort(hote); err == nil {
+			h = x
+		}
+		h = strings.Trim(h, "[]")
+		autoriserRelais(t, b.p, id, urlAutorisee{Schema: "http", Hote: h, Port: 80, Nom: nomFinal(chemin),
+			Chemin: cheminNormal(strings.SplitN(chemin, "?", 2)[0])})
+	}
+	return b.getBrut(t, ecouteur, hote, chemin)
+}
+
+func (b *banc) getBrut(t *testing.T, ecouteur, hote, chemin string) (*http.Response, []byte, error) {
 	t.Helper()
 	req, _ := http.NewRequest(http.MethodGet, "http://"+b.p.Lies[ecouteur].String()+chemin, nil)
 	req.Host = hote
@@ -612,6 +649,7 @@ func TestRelaisHTTPSTermineParLePuits(t *testing.T) {
 	b.dns["sur.test"] = []netip.Addr{netip.MustParseAddr("127.0.0.1")}
 	cl := &http.Client{Transport: &http.Transport{DisableKeepAlives: true,
 		TLSClientConfig: &tls.Config{ServerName: "sur.test", InsecureSkipVerify: true}}} //nolint:gosec // clone sans racine
+	autoriserRelais(t, b.p, "p-tls", urlAutorisee{Schema: "https", Hote: "sur.test", Port: 443, Nom: "x.sh", Chemin: "/x.sh"})
 	req, _ := http.NewRequest(http.MethodGet, "https://"+b.p.Lies["https"].String()+"/x.sh", nil)
 	req.Host = "sur.test"
 	r, err := cl.Do(req)

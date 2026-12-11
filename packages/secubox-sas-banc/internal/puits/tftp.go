@@ -130,6 +130,8 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 	var c *charge
 	raison := ""
 	switch {
+	case !p.relaisAutorise(id, "tftp", hote, 69, fichier): // #4657 : hors session, jamais relayé
+		raison = RaisonHorsSession
 	case len(fichier) > CheminMax:
 		raison = "chemin_long"
 	case !p.reserver(id):
@@ -144,6 +146,11 @@ func (p *Puits) sessionTFTP(pc net.PacketConn, de net.Addr, ch chan []byte, id, 
 	}
 	if c == nil {
 		if c = p.chargeCatalogue(id, fichier); c == nil {
+			if raison == RaisonHorsSession {
+				p.JournaliserLigne(id, Ligne{Proto: "tftp", Dest: dest, Port: 69, Verdict: "puits", Raison: raison})
+				pc.WriteTo(tftpErreur(1, "introuvable"), de)
+				return
+			}
 			p.JournaliserLigne(id, Ligne{Proto: "tftp", Dest: dest, Port: 69, Verdict: "refuse", Raison: raison})
 			return // sans réponse
 		}

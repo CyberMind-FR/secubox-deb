@@ -33,7 +33,8 @@ func TestRefusRaisonPuisCatalogue(t *testing.T) {
 		t.Fatalf("catalogue non remis : %v %v %q", err, r, c)
 	}
 	l = lignes(t, b.p, "p-cat")
-	if x := l[len(l)-1]; x.Verdict != "catalogue" || !strings.HasPrefix(x.Raison, "resolution_echec;bot.aarch64") || x.Octets != 9 {
+	// #4657 : chemin et requête hors liste : jamais relayé, le catalogue est remis au titre de hors_session.
+	if x := l[len(l)-1]; x.Verdict != "catalogue" || !strings.HasPrefix(x.Raison, RaisonHorsSession+";bot.aarch64") || x.Octets != 9 {
 		t.Fatalf("ligne catalogue : %+v", x)
 	}
 	if _, err := os.Stat(filepath.Join(d, "bot.aarch64")); err != nil {
@@ -41,7 +42,8 @@ func TestRefusRaisonPuisCatalogue(t *testing.T) {
 	}
 	// jamais un lien, jamais un chemin hors du catalogue
 	for _, ch := range []string{"/lien", "/../../../etc/passwd", "/.."} {
-		if _, _, err := b.get(t, "http", "tombe.test", ch); err == nil {
+		// #4657 : un nom invalide n'est jamais autorisé : réponse locale du puits (404), jamais la charge
+		if r, c, err := b.get(t, "http", "tombe.test", ch); err == nil && (r.StatusCode == 200 || string(c) == "BOT-CONNU") {
 			t.Fatalf("%s remis", ch)
 		}
 	}
