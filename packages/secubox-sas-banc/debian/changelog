@@ -1,3 +1,28 @@
+secubox-sas-banc (0.26.0-1~trixie1) trixie; urgency=medium
+
+  * SBX Vivarium — bandeau vivant du pensionnaire (ref #4677, DeviceLab LOT 3, étape 1), sur DONNÉES ENREGISTRÉES
+    (pas de clone résident : étape 2, hors périmètre ; pas de temps réel). Nouvelle route de LECTURE
+    GET /pensionnaire/vivant (require_lecture) : pour le pensionnaire armé, à défaut le dernier passage à C2 vivant
+    (propositions.jsonl). POSTURE RESTITUTION, PAS INTERPRÉTATION (garde-fou du propriétaire, 11/12) : la route NE
+    CALCULE RIEN — aucun score de menace, aucun verdict malveillant/bénin, aucun niveau de risque ou de gravité, aucune
+    corrélation inter-passages, aucune métrique agrégée. Elle RESTITUE, regroupé PAR C2 DISTINCT (dest masquée, port,
+    proto) : les échanges C2 DÉCODÉS côté serveur (première ligne de requête HTTP, exploit NOMMÉ par la base
+    exploits.json réutilisée — Realtek miniigd picsdesc.xml CVE-2014-8361, TR-064, GPON, /cgi-bin, soap.cgi, board.cgi,
+    boaform, M-SEARCH… —, commande(s) LITTÉRALES relevées dans les champs d'injection SOAP et les verbes
+    wget/curl/tftp/chmod/busybox/bin, jamais exécutées) et la/les CHARGE(S) LIÉE(S) à ce C2 : une commande qui cite un
+    nom de charge est rapprochée de rapport.json["secondes_charges"] (#4657) — charge COLLECTÉE (statut « tiree » :
+    sha256 + taille) ou « demandée, non collectée » (sinon). S'y ajoutent famille/architecture, nombre de C2 actifs, un
+    flux d'alertes TEXTUELLES horodatées (nouveau C2, exploit, ordre de téléchargement, découverte de voisins — sans
+    gravité calculée) et un état BRUT (vivant/éteint, compteurs, fraîcheur du dernier passage — jamais une note). Champ
+    `evolution` RÉSERVÉ à l'étape 2 (clone résident), non implémenté. Objet « vide » propre sans C2 (jamais d'erreur).
+    TOUTE adresse masquée (<ip>, masquer/_masquer_tout réutilisés ; la clé de regroupement brute reste en mémoire),
+    lecture bornée O_NOFOLLOW (20 échanges, fichiers plafonnés). Nouveau module pur sas_banc/bandeau.py (testable).
+    Page /sas-banc/ : bandeau Aurora dans le panneau Vivarium (en-tête 🦎, état brut vivant/éteint + fraîcheur,
+    famille/arch, C2 actifs, exploit, ordre relevé ⛔ « non exécuté », restitution par C2 avec le lien charge collectée
+    /non collectée, listes repliables), horodaté et étiqueté « dernier passage » ; plus de jauge-score. Panneau Relais
+    (#relais) et l'armement (POST /pensionnaire) inchangés. i18n : clés banc.bv.* (en-US, de-DE, es-ES, it-IT).
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 23:30:00 +0100
+
 secubox-sas-banc (0.25.0-1~trixie1) trixie; urgency=medium
 
   * SBX Vivarium : relais Tor TRANSPARENT en PASS-THROUGH PUR dès le 1er passage, comme le collecteur de charge
