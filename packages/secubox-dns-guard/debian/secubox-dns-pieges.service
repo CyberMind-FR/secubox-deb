@@ -44,4 +44,5 @@ SystemCallArchitectures=native
 MemoryMax=256M
 StateDirectory=secubox-dns-pieges
 StateDirectoryMode=0755
-ReadWritePaths=/etc/unbound/unbound.conf.d -/etc/nftables.d -/var/lib/secubox-dns-listes/verrou -/var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=/etc/unbound/unbound.conf.d -/etc/nftables.d -/var/lib/secubox-dns-listes/verrou -/var/log/secubox

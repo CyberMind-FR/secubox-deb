@@ -1,3 +1,9 @@
+secubox-garde (0.3.17-1~trixie1) trixie; urgency=medium
+
+  * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 07:13:54 +0100
+
 secubox-garde (0.3.16-1~trixie1) trixie; urgency=medium
 
   * i18n (lot F2) : page de quarantaine isole.html en en-US, en-GB, de-DE, es-ES, it-IT (variantes de référence, sans script, même hachage de style) (ref #4376).

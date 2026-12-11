@@ -548,7 +548,7 @@ def test_service_root_durci_et_exception_ecrite():
         assert u.get(cle) == [val], cle
     assert "User" not in u
     assert set(u["ReadWritePaths"][0].split()) == {"/etc/unbound/unbound.conf.d", "/var/lib/secubox-dns-listes",
-                                                    "-/var/log/secubox/audit.log"}
+                                                    "-/var/log/secubox"}
     assert int(u["TimeoutStartSec"][0].removesuffix("min")) >= 60          # 3 passes × (compilation + checkconf 10 min + attente)
     assert int(u["TimeoutStopSec"][0].removesuffix("min")) >= 8             # remise en place + second rechargement + attente
     regles = (PAQUET.parents[1] / ".claude" / "RULES-CODE.md").read_text()

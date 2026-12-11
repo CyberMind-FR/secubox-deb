@@ -31,7 +31,8 @@ NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
 ProtectSystem=strict
-ReadWritePaths=/data/secubox/sas/analyse /var/lib/secubox-sas-analyse /var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=/data/secubox/sas/analyse /var/lib/secubox-sas-analyse /var/log/secubox
 NoExecPaths=/data /var/lib/secubox-sas-analyse
 ProtectHome=yes
 PrivateTmp=yes

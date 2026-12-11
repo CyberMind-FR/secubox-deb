@@ -30,5 +30,6 @@ RestrictRealtime=yes
 # unbound-control parle par la socket Unix /run/unbound.ctl : aucun réseau IP.
 RestrictAddressFamilies=AF_UNIX
 IPAddressDeny=any
-ReadWritePaths=/var/lib/secubox-adguard-tv /run/secubox/ad-guard-tri -/var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=/var/lib/secubox-adguard-tv /run/secubox/ad-guard-tri -/var/log/secubox
 TimeoutStartSec=120

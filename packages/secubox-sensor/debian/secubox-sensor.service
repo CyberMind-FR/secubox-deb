@@ -49,7 +49,8 @@ RestrictAddressFamilies=AF_UNIX
 IPAddressDeny=any
 ReadWritePaths=/run/secubox
 # Journaux écrits par les gardes de secubox_core (délégation, refus du porteur délégué du pilotage).
-ReadWritePaths=-/var/log/secubox/delegation.log -/var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=-/var/log/secubox/delegation.log -/var/log/secubox
 
 [Install]
 WantedBy=multi-user.target
