@@ -28,10 +28,11 @@ def test_api_gardes():
     assert require_jwt in gardes["/passages/{ident}.zip"] and require_jwt in gardes["/passer"]
     assert require_lecture in gardes["/passages/en-cours"] and require_lecture in gardes["/passages/{ident}/analyse"]
     assert require_lecture in gardes["/passages/{ident}/direct"] and require_jwt in gardes["/passages/{ident}/flux.pcap"]
+    assert require_lecture in gardes["/pensionnaire/vivant"]  # #4677 : bandeau vivant, lecture seule
     assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
-                                         "/propositions", "/pensionnaire"}
+                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
 
 

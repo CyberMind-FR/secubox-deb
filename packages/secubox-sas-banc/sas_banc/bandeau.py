@@ -1,0 +1,334 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""SBX Vivarium (#4677, DeviceLab LOT 3, étape 1) — bandeau vivant du pensionnaire, sur DONNÉES ENREGISTRÉES.
+
+Construit l'objet du « bandeau vivant » du panneau Vivarium à partir d'un passage déjà enregistré (jamais du temps
+réel, jamais d'exécution). La restitution est REGROUPÉE PAR C2 DISTINCT (dest masquée, port, proto) : pour chaque C2,
+ses échanges DÉCODÉS côté serveur et la/les CHARGE(S) qu'il a amenée(s). Le lien charge↔C2 : une commande du dialogue
+(ex. « wget http://…/Mozi.m ») cite un nom de charge ; rapport.json["secondes_charges"] (charges tirées DANS le clone,
+#4657) dit si la charge a été COLLECTÉE (statut « tiree » : sha256 + taille) ou seulement « demandée, non collectée ».
+S'y ajoutent : famille/architecture, nombre de C2 actifs, flux d'alertes TEXTUELLES horodatées, et un état BRUT.
+Rien n'est relayé : on lit les octets déjà sur disque
+(`rapport.json`, `c2/<n>-<ip>_<port>.echange.json` du puits), bornés (O_NOFOLLOW, fichier ordinaire, taille
+plafonnée, au plus ÉCHANGES_MAX échanges). Aucune adresse n'en sort : toute chaîne passe par `analyste.masquer`
+(« <ip> »), et l'appelant (api/main.py) remasque en profondeur.
+
+Exploit nommé : la base de signatures versionnée `exploits.json` est RÉUTILISÉE (`analyste.charger_kb` /
+`analyste.identifier`), jamais dupliquée — elle reconnaît déjà Realtek miniigd picsdesc.xml (CVE-2014-8361),
+TR-064 /UD/act, GPON diag_Form, Netgear /cgi-bin/;, soap.cgi WANIPConn1, board.cgi, boaform, /language, M-SEARCH.
+Une signature absente reste inconnue, jamais devinée.
+
+Commandes extraites : le texte décodé de ce que l'échantillon a ÉMIS (segments « recu ») est passé à `_commandes`,
+qui relève le contenu des champs d'injection SOAP (NewInternalClient, NewNTPServer, …) et toute ligne portant un
+verbe de charge (wget, curl, tftp, ftpget, busybox, chmod, /bin/…, ./binaire). Les commandes sont RELEVÉES, jamais
+exécutées (le bandeau les étiquette « non exécuté » côté page).
+
+POSTURE — RESTITUTION, PAS INTERPRÉTATION (garde-fou du propriétaire, 11/12) : ce module ne RESTITUE que ce qui a été
+capté (exploit NOMMÉ par signature connue, commandes LITTÉRALES, nombre de C2, échanges décodés, alertes TEXTUELLES
+horodatées) et ne CALCULE rien : aucun score de menace, aucun verdict « malveillant/bénin », aucun niveau de risque
+ou de gravité calculé, aucune corrélation inter-passages, aucune métrique agrégée, aucune recommandation. Ce qu'on
+fera des alertes (indicateurs, reports) est une décision ULTÉRIEURE, hors de ce lot.
+
+ÉTAT (brut, factuel — jamais une note ni un pourcentage) : vivant/éteint (un C2 actif a-t-il été capté ?),
+nombre de C2 actifs (échange établi : paquets > syn ET octets reçus > 0, cf. `permanence.c2_vivant`), nombre
+d'échanges C2 décodés avec octets échangés (établi oui/non), fraîcheur du dernier passage (âge brut en secondes,
+non noté). Aucune agrégation, aucune pondération.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import stat
+from datetime import datetime
+from pathlib import Path
+
+from . import analyste, conversations, permanence
+
+ECHANGES_MAX = 20            # au plus 20 échanges décodés dans le bandeau
+FICHIER_MAX = 1 << 20        # taille d'un echange.json lu (1 Mio), comme le puits en écrit
+RAPPORT_MAX = 8 << 20        # rapport.json, comme api/main.py
+SEGMENTS_LUS = 16            # segments « recu » décodés par échange (le texte émis par l'échantillon)
+TEXTE_MAX = 8192             # texte décodé gardé par échange pour l'analyse de requête / commandes
+CMD_MAX = 6                  # commandes relevées par échange
+ALERTES_MAX = 24             # alertes horodatées dans le flux
+SECONDES_MAX = 256           # entrées de rapport.json["secondes_charges"] parcourues (borne alignée sur le reste)
+
+_NOM = re.compile(r"[0-9]{1,6}-([0-9A-Za-z._-]{1,80})_([0-9]{1,5})\.echange\.json")
+# Première ligne de requête (méthode en capitales, M-SEARCH compris) : la « signature » reconnue par exploits.json.
+_REQ = re.compile(r"^[A-Z][A-Z-]{1,15} \S[^\r\n]{0,400}", re.M)
+# Champs d'injection de commande des exploits SOAP (UPnP / TR-064) : la commande est cachée dedans.
+_SOAP = re.compile(r"<(NewInternalClient|NewNTPServer|NewStatusURL|NewDownloadURL|NewFilename)>(.{0,600}?)</\1>",
+                   re.IGNORECASE | re.DOTALL)
+# Verbe de charge : téléchargement, interpréteur, binaire déposé.
+_TOKEN = re.compile(r"\b(?:wget|curl|tftp|ftpget|busybox|chmod)\b|/bin/|\./[A-Za-z0-9._-]+", re.IGNORECASE)
+_TELECHARGE = re.compile(r"\b(?:wget|curl|tftp|ftpget)\b", re.IGNORECASE)
+
+
+def _lire_octets(p: Path, maxi: int) -> bytes | None:
+    """Octets d'un fichier ORDINAIRE, sans suivre de lien, bornés : None si absent, lien, non régulier ou trop gros."""
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            return None
+        b = f.read(maxi + 1)
+    return None if len(b) > maxi else b
+
+
+def _json(p: Path, maxi: int):
+    b = _lire_octets(p, maxi)
+    if not b:
+        return None
+    try:
+        return json.loads(b)
+    except ValueError:
+        return None
+
+
+def _instant(s) -> float | None:
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except (ValueError, TypeError):
+        return None
+
+
+def _entier(v) -> int:
+    return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+
+def _texte_recu(e: dict) -> str:
+    """Texte décodé des segments « recu » (ce que l'échantillon a ÉMIS : requête + commande injectée)."""
+    morceaux = []
+    for s in (e.get("segments") or []):
+        if not isinstance(s, dict) or s.get("sens") != "recu":
+            continue
+        try:
+            b = base64.b64decode(str(s.get("donnees") or ""), validate=True)
+        except ValueError:
+            continue
+        morceaux.append(b.decode("utf-8", "replace"))
+        if len(morceaux) >= SEGMENTS_LUS:
+            break
+    return "\n".join(morceaux)[:TEXTE_MAX]
+
+
+def _commandes(texte: str) -> list[str]:
+    """Commandes RELEVÉES (jamais exécutées) : champs d'injection SOAP, puis lignes portant un verbe de charge.
+    Chaque commande est masquée (adresses « <ip> », non imprimables retirés) et bornée ; dédupliquée, au plus CMD_MAX."""
+    out: list[str] = []
+    vus: set[str] = set()
+
+    def ajouter(c: str) -> None:
+        c = analyste.masquer(c.replace("\r", " ").replace("\n", " ").strip())
+        if c and c not in vus and _TOKEN.search(c):
+            vus.add(c)
+            out.append(c)
+
+    for _, inner in _SOAP.findall(texte):
+        ajouter(inner)
+        if len(out) >= CMD_MAX:
+            return out[:CMD_MAX]
+    for ligne in texte.splitlines():
+        ajouter(ligne)
+        if len(out) >= CMD_MAX:
+            break
+    return out[:CMD_MAX]
+
+
+def _echange(nom: str, e: dict, kb: dict) -> dict | None:
+    m = _NOM.fullmatch(nom)
+    if not m or not isinstance(e, dict) or e.get("format") != conversations.FORMAT:
+        return None
+    texte = _texte_recu(e)
+    mreq = _REQ.search(texte)
+    requete = analyste.masquer(mreq.group(0)) if mreq else None
+    port = int(m.group(2))
+    ex = analyste.identifier(kb, requete, port) if requete else None
+    exploit = None
+    if ex:
+        # Pas de « confiance » ici : ce serait trop proche d'un score ; le bandeau RESTITUE sans note (#4677).
+        exploit = {"id": ex.get("id"), "nom": ex.get("nom"), "emoji": ex.get("emoji"),
+                   "cve": list(ex.get("cve") or []), "categorie": ex.get("categorie"), "nature": ex.get("nature")}
+    return {"dest": analyste.masquer(m.group(1).replace("_", ":")), "port": port,
+            "mode": e.get("mode") if e.get("mode") in ("simulateur", "relais_tor") else "?",
+            "recus": _entier(e.get("recus")), "envoyes": _entier(e.get("envoyes")),
+            "segments": len(e.get("segments") or []) + _entier(e.get("segments_omis")),
+            "debut": analyste.masquer(str(e.get("debut") or ""))[:32] or None,
+            "requete": requete, "exploit": exploit, "commandes": _commandes(texte)}
+
+
+def _lire_echanges_bruts(dossier: Path, kb: dict) -> list[tuple]:
+    """[(cle_brute, echange_public)] : la clé brute (dest, port) — l'adresse réelle du nom de fichier — sert UNIQUEMENT
+    au regroupement par C2 distinct en mémoire, jamais rendue ; l'échange public est déjà masqué. Borné à ÉCHANGES_MAX."""
+    try:
+        noms = sorted(n for n in os.listdir(Path(dossier) / "c2") if _NOM.fullmatch(n))
+    except OSError:
+        return []
+    out = []
+    for n in noms:
+        b = _lire_octets(Path(dossier) / "c2" / n, FICHIER_MAX)
+        if not b:
+            continue
+        try:
+            e = json.loads(b)
+        except ValueError:
+            continue
+        x = _echange(n, e, kb)
+        if x:
+            m = _NOM.fullmatch(n)
+            out.append(((m.group(1), int(m.group(2))), x))
+        if len(out) >= ECHANGES_MAX:
+            break
+    return out
+
+
+def echanges(dossier: Path, kb: dict) -> list[dict]:
+    """Liste à plat des échanges C2 décodés, dans l'ordre des flux (lecture bornée, O_NOFOLLOW ; borné à ÉCHANGES_MAX)."""
+    return [x for _, x in _lire_echanges_bruts(dossier, kb)]
+
+
+_NOM_CHARGE = re.compile(r"[/=]([A-Za-z0-9._-]{1,64}\.[A-Za-z0-9][A-Za-z0-9._-]{0,16})")
+_NOM_POINT = re.compile(r"\./([A-Za-z0-9._-]{1,64})")
+
+
+def _noms_charge(cmd: str) -> set[str]:
+    """Noms de charge LITTÉRALEMENT référencés par une commande (basename d'une URL, fichier téléchargé, binaire ./nom)."""
+    return {x for x in set(_NOM_CHARGE.findall(cmd)) | set(_NOM_POINT.findall(cmd)) if x}
+
+
+def _charges_de(secondes) -> list[dict]:
+    """Normalise rapport.json["secondes_charges"] (charges de second niveau tirées DANS le clone, #4657) : champs
+    connus seulement, nom et statut (« tiree » = collectée ; « echec » / « trop_grande » / « refus_ou_vide » = non)."""
+    out = []
+    for s in (secondes if isinstance(secondes, list) else [])[:SECONDES_MAX]:
+        if isinstance(s, dict) and isinstance(s.get("nom"), str):
+            out.append({"nom": s["nom"], "statut": s.get("statut"), "port": _entier(s.get("port")),
+                        "sha256": s.get("sha256") if isinstance(s.get("sha256"), str) else None,
+                        "taille": s.get("taille") if isinstance(s.get("taille"), int) and not isinstance(s.get("taille"), bool) else None})
+    return out
+
+
+def _charge_liee(s: dict) -> dict:
+    """Restitution d'une charge rattachée à un C2 : collectée (statut « tiree » : sha/taille) ou demandée non collectée."""
+    collectee = s["statut"] == "tiree"
+    return {"nom": analyste.masquer(s["nom"]), "demandee": True, "collectee": collectee, "statut": s["statut"],
+            "sha256": s["sha256"] if collectee else None, "taille": s["taille"] if collectee else None}
+
+
+def groupes_c2(dossier: Path, kb: dict, secondes) -> tuple[list[dict], list[dict]]:
+    """Restitution regroupée PAR C2 DISTINCT (dest masquée, port, proto) : ses échanges décodés et la/les charge(s)
+    LIÉE(S) à ce C2. Une charge est liée si son nom est littéralement cité dans une commande du dialogue, ou si elle a
+    été tirée sur le port de ce C2. Un nom cité sans aucune charge correspondante est « demandé, non collecté ». Les
+    charges collectées non rattachées à un C2 sont rendues à part. Aucune corrélation inter-passages (étape 2, #4677)."""
+    bruts = _lire_echanges_bruts(dossier, kb)
+    charges = _charges_de(secondes)
+    groupes: dict = {}
+    ordre: list = []
+    for cle, x in bruts:
+        g = groupes.get(cle)
+        if g is None:
+            g = groupes[cle] = {"dest": x["dest"], "port": cle[1], "proto": "tcp", "echanges": [], "charges": []}
+            ordre.append(cle)
+        g["echanges"].append(x)
+    lies = set()
+    for cle in ordre:
+        g = groupes[cle]
+        noms_ref: set = set()
+        for e in g["echanges"]:
+            for c in e["commandes"]:
+                noms_ref |= _noms_charge(c)
+        vus: set = set()
+        for i, s in enumerate(charges):
+            if (s["nom"] in noms_ref or (s["port"] and s["port"] == g["port"])) and s["nom"] not in vus:
+                vus.add(s["nom"])
+                lies.add(i)
+                g["charges"].append(_charge_liee(s))
+        noms_sec = {s["nom"] for s in charges}
+        for nom in sorted(noms_ref):
+            if nom not in noms_sec and nom not in vus:
+                vus.add(nom)
+                g["charges"].append({"nom": analyste.masquer(nom), "demandee": True, "collectee": False,
+                                     "statut": None, "sha256": None, "taille": None})
+    hors = [{"nom": analyste.masquer(s["nom"]), "collectee": s["statut"] == "tiree", "statut": s["statut"],
+             "sha256": s["sha256"] if s["statut"] == "tiree" else None,
+             "taille": s["taille"] if s["statut"] == "tiree" else None}
+            for i, s in enumerate(charges) if i not in lies]
+    return [groupes[c] for c in ordre], hors
+
+
+def etat(c2_actifs: int, etablis: int, age_s: float | None) -> dict:
+    """État BRUT et factuel du pensionnaire (jamais une note ni un pourcentage) : vivant/éteint (un C2 actif a-t-il été
+    capté ?), nombre de C2 actifs, nombre d'échanges établis (et oui/non), fraîcheur du dernier passage (âge brut en
+    secondes). Aucun score, aucun verdict, aucune pondération — restitution seule."""
+    return {"vivant": c2_actifs > 0, "c2_actifs": c2_actifs,
+            "echanges_etablis": etablis, "echange_etabli": etablis > 0,
+            "fraicheur_s": int(age_s) if age_s is not None and age_s >= 0 else None}
+
+
+def _famille(r: dict) -> dict | None:
+    """Famille de l'échantillon, telle que NOMMÉE par signature dans rapport.json (restitution d'un libellé déjà posé,
+    jamais recalculée ici) : nature (« ver »…), emoji, catégorie d'équipement. None si absente. On NE restitue PAS le
+    verdict ni le score de l'analyste (pas d'interprétation ni de note dans le bandeau)."""
+    a = r.get("analyse")
+    if not isinstance(a, dict) or a.get("format") != analyste.FORMAT:
+        return None
+    vc = a.get("verdict_cles") if isinstance(a.get("verdict_cles"), dict) else {}
+    nat = {"nature": vc.get("nature"), "emoji": vc.get("emoji"), "categorie": vc.get("categorie")}
+    return nat if any(nat.values()) else None
+
+
+def _alertes(echs: list[dict], horodatage: str | None) -> list[dict]:
+    """Flux d'alertes TEXTUELLES horodatées, dérivé des échanges (restitution : le texte final est formé côté page
+    pour l'i18n) : nouveau C2, exploit reconnu, ordre de téléchargement, découverte de voisins. Aucune gravité ni
+    niveau de risque CALCULÉ — seulement le TYPE factuel de l'événement capté. Horodatage = début de l'échange, à
+    défaut celui du passage (pas de temps réel). Borné à ALERTES_MAX."""
+    out = []
+    for x in echs:
+        t = x.get("debut") or horodatage
+        ex = x.get("exploit")
+        if ex and ex.get("nature") == "decouverte":
+            out.append({"t": t, "type": "decouverte", "dest": x.get("dest"), "port": x.get("port"), "nom": ex.get("nom")})
+        else:
+            out.append({"t": t, "type": "c2", "dest": x.get("dest"), "port": x.get("port")})
+            if ex:
+                out.append({"t": t, "type": "exploit", "nom": ex.get("nom"), "cve": ex.get("cve") or []})
+        for c in x.get("commandes") or []:
+            if _TELECHARGE.search(c):
+                out.append({"t": t, "type": "telechargement", "commande": c})
+        if len(out) >= ALERTES_MAX:
+            break
+    return out[:ALERTES_MAX]
+
+
+def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None = None,
+           maintenant: float | None = None, kb: dict | None = None) -> dict:
+    """Objet du bandeau vivant pour un passage enregistré. `source` : « pensionnaire » (armé) ou « dernier » (dernier
+    passage à C2 vivant). Toujours un dict propre, jamais d'exception vers l'API : si rapport.json manque, present=False."""
+    kb = kb or analyste.charger_kb()
+    base = {"present": False, "source": source, "passage": passage,
+            "depuis": analyste.masquer(str(depuis or ""))[:32] or None}
+    r = _json(Path(dossier) / "rapport.json", RAPPORT_MAX)
+    if not isinstance(r, dict):
+        return base
+    vivants = permanence.c2_vivant(r)
+    groupes, charges_hors = groupes_c2(Path(dossier), kb, r.get("secondes_charges"))
+    echs = [e for g in groupes for e in g["echanges"]]   # à plat : alertes et décompte d'établis
+    etablis = sum(1 for x in echs if x["recus"] > 0 or x["envoyes"] > 0)
+    horo = r.get("fin") or r.get("debut")
+    horo = horo if isinstance(horo, str) else None
+    inst = _instant(horo)
+    age = (maintenant - inst) if (maintenant is not None and inst is not None) else None
+    base.update(present=True, horodatage=horo, arch=analyste.masquer(r.get("arch") or "")[:32] or None,
+                famille=_famille(r), c2_actifs=len(vivants), echanges_etablis=etablis, echanges_total=len(echs),
+                etat=etat(len(vivants), etablis, age), c2=groupes, charges_non_rattachees=charges_hors,
+                alertes=_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None),
+                # Réservé à l'étape 2 (#4677, clone résident) : évolution du pensionnaire dans le temps. NON implémenté
+                # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
+                evolution=None, version_kb=kb.get("version"))
+    return base

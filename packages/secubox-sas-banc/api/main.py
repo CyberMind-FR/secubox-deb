@@ -42,6 +42,16 @@ SBX Vivarium, permanence (0.22.0, #4667 ; geste depuis la page en 0.24.0, #4674)
   POST /pensionnaire         {action: armer|retirer, id} (require_jwt, en-tête X-SBX-Geste: 1) : dépose
                              /run/secubox-sas-banc/demande-pensionnaire ; l'unité .path lance en root
                              `secubox-sas-bancctl permanence-appliquer` (quota d'un seul pensionnaire, audit).
+SBX Vivarium, bandeau vivant (0.26.0, #4677) :
+  GET  /pensionnaire/vivant  bandeau vivant du pensionnaire (require_lecture), sur DONNÉES ENREGISTRÉES : pensionnaire
+                             armé, à défaut dernier passage à C2 vivant (propositions.jsonl). RESTITUTION seule (aucun
+                             score, verdict ni gravité calculés) regroupée PAR C2 DISTINCT : pour chaque C2 (dest
+                             masquée, port, proto), ses échanges DÉCODÉS (exploit nommé par exploits.json, 1re ligne de
+                             requête, commandes LITTÉRALES relevées — jamais exécutées) et la/les charge(s) LIÉE(S)
+                             (secondes_charges : collectée sha/taille, ou demandée non collectée). Plus famille/arch, nb
+                             de C2 actifs, flux d'alertes TEXTUELLES horodatées, état BRUT (vivant/éteint, compteurs,
+                             fraîcheur). Champ `evolution` réservé à l'étape 2 (non implémenté). Objet « vide » propre
+                             sans C2. Adresses masquées (<ip>) puis remasquées en profondeur ; borne 20 échanges.
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
@@ -59,7 +69,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from secubox_core.auth import require_jwt, require_lecture
 
-from sas_banc import alerte, analyste, reglage
+from sas_banc import alerte, analyste, bandeau, reglage
 from sas_banc import permanence as pm
 from sas_banc import conversations as cv
 from sas_banc.contacts import lire_c2_groupes
@@ -89,13 +99,22 @@ DIRECT_MAX = 64 << 10       # octets de texte servis par flux et par appel
 ETAPE_SORTIE_MAX = 8 << 10  # sortie d'une étape du scénario
 GROUPES_MAX = 200
 _IPV4 = re.compile(r"(?<![0-9.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9])")
-# IPv6 : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
+# IPv6 non compressée : au moins trois « : » (une heure hh:mm:ss n'en a que deux et reste lisible).
 _IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
+# IPv6 COMPRESSÉE (« :: », ex. ::1, fe80::1, 2a01:e0a::1), zone facultative (%eth0), aussi entre crochets d'URL
+# ([2a01::1]) : bornée au contexte d'une adresse ; un mot hex sans « :: » (deadbeef, un sha) ou une heure n'est pas
+# touché (#4677, relecture sécurité). Identique à sas_banc/analyste._IPV6_COMP.
+_IPV6_COMP = re.compile(
+    r"(?<![0-9A-Za-z:.%])"
+    r"(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?"
+    r"(?:%[0-9A-Za-z._-]{1,16})?"
+    r"(?![0-9A-Za-z.%])")
 
 
 def masquer(texte) -> str:
-    """Toute adresse IPv4/IPv6 devient « <ip> » (une destination peut être l'infrastructure de l'attaquant)."""
-    return _IPV6.sub("<ip>", _IPV4.sub("<ip>", str(texte if texte is not None else "")))
+    """Toute adresse IPv4/IPv6 (compressée comprise) devient « <ip> » (une destination peut être l'infrastructure de
+    l'attaquant)."""
+    return _IPV6_COMP.sub("<ip>", _IPV6.sub("<ip>", _IPV4.sub("<ip>", str(texte if texte is not None else ""))))
 
 
 def _lire(p: Path, maxi: int) -> bytes | None:
@@ -619,3 +638,30 @@ def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=D
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}
+
+
+# ---------------------------------------------------------------- SBX Vivarium, bandeau vivant (0.26.0, #4677)
+def _dernier_c2_vivant() -> str | None:
+    """Dernier passage à C2 VIVANT, selon le journal des propositions du puits (une proposition = un C2 vivant vu).
+    Plus récent d'abord ; le dossier du passage doit exister. Lecture bornée (permanence.lire, O_NOFOLLOW)."""
+    for p in reversed(pm.lire(PROPOSITIONS, 0)):
+        pid = str(p.get("passage") or "")
+        if ID.fullmatch(pid) and (PASSAGES / pid).is_dir():
+            return pid
+    return None
+
+
+@app.get("/pensionnaire/vivant", dependencies=[Depends(require_lecture)])
+def pensionnaire_vivant():
+    """Bandeau vivant du pensionnaire (#4677), sur DONNÉES ENREGISTRÉES : pensionnaire armé, à défaut dernier passage à
+    C2 vivant. Objet « vide » propre si aucun passage à C2 (jamais d'erreur). Échanges décodés côté serveur, exploit
+    nommé (exploits.json), commandes relevées (jamais exécutées), santé mesurée ; toute adresse masquée (<ip>), puis
+    remasquée en profondeur."""
+    d = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
+    if d is not None:
+        ident, source, depuis = d["passage"], "pensionnaire", d.get("depuis")
+    else:
+        ident, source, depuis = _dernier_c2_vivant(), "dernier", None
+    if ident is None or not ID.fullmatch(ident) or not (PASSAGES / ident).is_dir():
+        return {"present": False, "source": None, "passage": None}
+    return _masquer_tout(bandeau.vivant(PASSAGES / ident, ident, source, depuis, maintenant=time.time()))
