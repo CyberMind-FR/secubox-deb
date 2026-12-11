@@ -147,14 +147,13 @@ func composerTor(ctx context.Context, socks string, dest netip.AddrPort) (net.Co
 	return c, nil
 }
 
-// prendreRelaisTor : vrai pour LA connexion à relayer de ce passage (destination réglée, publique, première fois ;
-// une seconde seulement si le réglage l'autorise, connexionsMax).
+// prendreRelaisTor : vrai pour une connexion à relayer de ce passage. La destination doit être réglée (relais simple)
+// ou figurer dans la liste blanche vivant (#4663), publique, et sous la borne de connexions relaisMax.
 func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelais) bool {
 	if r == nil || !r.Actif || id == HorsPassage {
 		return false
 	}
-	voulu, err := netip.ParseAddrPort(r.Destination)
-	if err != nil || voulu != dest || !Permise(dest.Addr()) {
+	if !destVisee(r, dest) || !Permise(dest.Addr()) {
 		return false
 	}
 	if p.C2Autorise != "" {
@@ -166,11 +165,24 @@ func (p *Puits) prendreRelaisTor(id string, dest netip.AddrPort, r *ReglageRelai
 	e := p.etat(id)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if e.relaisTor >= connexionsMax(r) {
+	if e.relaisTor >= relaisMax(r) {
 		return false
 	}
 	e.relaisTor++
 	return true
+}
+
+// destVisee : la destination unique (relais simple) ou l'un des C2 de la liste blanche vivant (#4663).
+func destVisee(r *ReglageRelais, dest netip.AddrPort) bool {
+	if voulu, err := netip.ParseAddrPort(r.Destination); err == nil && voulu == dest {
+		return true
+	}
+	for _, s := range r.Destinations {
+		if voulu, err := netip.ParseAddrPort(s); err == nil && voulu == dest {
+			return true
+		}
+	}
+	return false
 }
 
 // connexionsMax : 1 par défaut ; 2 (reconnexion d'après redémarrage, #4650) seulement si demandé ; jamais plus.
@@ -179,6 +191,20 @@ func connexionsMax(r *ReglageRelais) int {
 		return 2
 	}
 	return 1
+}
+
+// relaisMax : borne du nombre de connexions relayées par passage. Relais simple : connexionsMax (1 ou 2). Mode vivant
+// (#4663) : une connexion par C2 de la liste blanche (plus la reconnexion éventuelle), plafonnée dur à VivantMax+2 —
+// un passage n'arme jamais une liste ouverte, et un C2 qui reconnecte en boucle ne consomme pas le banc.
+func relaisMax(r *ReglageRelais) int {
+	if n := len(r.Destinations); n > 0 {
+		m := n + connexionsMax(r)
+		if m > VivantMax+2 {
+			m = VivantMax + 2
+		}
+		return m
+	}
+	return connexionsMax(r)
 }
 
 // borneR : durée et octets du relais, valeurs hors bornes ramenées au défaut.

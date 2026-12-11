@@ -343,6 +343,40 @@ relais, ne renvoie jamais de commande, borne et journalise tout ce qu'il reçoit
 - Limites : port d'origine UDP inconnu (la marque ne porte que l'adresse) ; DeviceLab garde sa propre table nft
   (`marque_tftp`), donc `dest` UDP = `inconnu` hors TFTP ; aucune réponse DHT ni tâche leurre (étapes suivantes).
 
+## SBX Vivarium (0.20.0, #4663)
+
+Spécification : `docs/superpowers/specs/2026-12-11-vivarium-c2-vivant-design.md`. Garder le robot **vivant** dans son
+clone pour l'observer dans la durée. **Tout est OFF par défaut** (absent réglage = comportement #4661 inchangé) ; chaque
+mode est armé **par geste explicite, par passage**, écrit dans `<run>/c2.json` en double-tampon
+(root:secubox-sas-banc 0640). Invariants : fail-closed ; **jamais notre IP** ; la sortie C2 passe **par Tor
+uniquement** ; les attaques du robot (exploits, scans, C2 secondaire, DHT publique) sont toujours coupées au puits
+(diode) ; rien de ce que le C2 envoie n'est exécuté ni relayé à un tiers (modules stockés pour analyse seulement) ;
+liste blanche C2 par passage ; un passage à la fois ; tout est audité ; ne jamais servir un artefact hors catalogue.
+
+- **V1b — servir iothunt inertement.** `/agent/install` et `/agent/agent.sh` sont servis au clone depuis le
+  **catalogue** du passage (remise #4574/#4657, verdict `catalogue`), même avec `?token=…` (seul le nom final compte) ;
+  l'acceptant TCP route un flux HTTP `GET` (p. ex. sur le port haut 8081) vers le gestionnaire. Catalogue vide ⇒ 404.
+  Aucune sortie réelle. Le geste `c2-iothunt-servir ID` ne fait que **déposer** les artefacts capturés dans
+  `passages/<id>/catalogue/` (orchestrateur) ; rien à armer côté puits.
+- **V-vivant — relais C2 par Tor.** Geste `c2-vivant-armer ID "ip:port[,…]"` : liste blanche `vivant` (IPv4 **publiques**,
+  cap **8**). Quand la destination d'origine y figure, la requête (`?token=…` conservé — protocole du C2) est **relayée
+  par Tor** (`composerTor`, SOCKS `127.0.0.1`) vers le seul C2 armé ; l'install réel et ses modules sont captés dans
+  `passages/<id>/c2/modules/<sha>.bin` (bornés, 64 max), **jamais exécutés ni déposés dans le clone**. Tor absent/refus
+  ⇒ connexion coupée, jamais en clair. Le refus `?token=` du **relais nommé en clair** (#4657, anti-exfiltration) reste
+  intact : c'est un chemin distinct. `c2-vivant-desarmer ID` retire la liste.
+- **V4 — DHT privée bornée.** Geste `v4-armer ID` (`v4:true`, adaptateurs requis) : les requêtes KRPC décodées
+  reçoivent une réponse bencode **bornée** (`find_node`, `get_peers`, `ping`), limitée au **pont `10.101.0.0/24`**
+  (`10.101.0.1/.2:19999`), jamais un pair public ; `announce_peer` est acquitté puis **signalé**. Sans `v4`, observation
+  seule (#4661). `v4-desarmer ID` repasse en observation.
+- **Signalement (dormant → activation).** Chaque réveil (tâche iothunt reçue, module poussé, pair DHT annoncé) écrit
+  `passages/<id>/alertes.jsonl`, dépose une demande pour **secubox-garde** (`<run>/alertes-garde/`, relais par
+  l'orchestrateur car le puits est confiné) et un événement d'audit, **débit borné** par type (fenêtre 60 s, 256 max).
+- Réglages `c2.json` : `vivant` (liste ip:port), `v4` (bool). Gestes via `secubox-sas-bancctl`
+  (`c2-vivant-armer|c2-vivant-desarmer|v4-armer|v4-desarmer`), validés et confinés par sudoers.
+- **Reste à faire** (livré documenté, hors CI unitaire) : étape « Permanence » (cgroup dédié, un seul locataire,
+  `propositions.jsonl` + Hall, gestes `permanence-armer|retirer`) ; glu orchestrateur du geste `c2-iothunt-servir`
+  (dépôt catalogue) et du relais `<run>/alertes-garde/` → secubox-garde / audit / Hall (passage.py).
+
 ## Canal C2 du puits pour DeviceLab (0.16.0-0.17.0, #4650)
 
 Options de `sbx-banc-puits`, utilisées par l'instance DeviceLab (`secubox-devicelab-puits.service`) ; le banc ne les
