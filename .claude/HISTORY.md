@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — Vivarium : page Aurora classique et relais Tor par passage (ref #4667, ref #4671)
+
+- Page `/sas-banc/` réordonnée (PR #4672) : tuiles en tête, chaîne + matrice ATT&CK, Passages | Famille, Échanges C2 | Victime,
+  alertes en dessous, le reste replié ; listes à 5-8 lignes avec « Voir tout (N) ».
+- Relais par passage (PR #4673) : C2 déjà classés pour le même sha256 (4 au plus, IPv4 publiques), figés avant le clone ; aucun
+  C2 connu = simulateur (le 1er passage d'un échantillon n'est jamais relayé) ; mode fixe conservé ; audit `banc_relais_passage`.
+- sas-banc 0.23.0 publié et installé sur gk6 (conffile sas-banc.toml : `--force-confold`), API/puits/.path actifs, page 200,
+  aucun refus AppArmor. VALIDATION : NON TESTÉE (aucun passage relayé en mode passage observé).
+- Piège : `build-packages.sh --filter F` sans SUITE ARCH positionnels construit TOUT avec la suite « --filter » ; toujours
+  `build-packages.sh trixie arm64 --filter F`. Arbre restauré, rien publié.
+- Suite : #4674 boutons Armer/Retirer (API NoNewPrivileges → fichier de demande + unité .path).
+
 ## 2026-12-11 — Relais C2 réparé, vue Vivarium en direct, Captures du WAF refondue (ref #4663, #4666, #4667)
 
 - **Relais vers le vrai C2 par Tor jamais appliqué** (sas-banc 0.21.1, PR #4668) : `secubox-sas-banc-relais.service`
