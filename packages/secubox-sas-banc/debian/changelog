@@ -1,3 +1,11 @@
+secubox-sas-banc (0.26.1-1~trixie1) trixie; urgency=medium
+
+  * Bandeau vivant (#4677) : la commande injectée est lue dans le .bin complet de l'échange (l'extrait de
+    512 octets de l'echange.json coupait NewInternalClient : « wget … Mozi.m » n'apparaissait pas) ; « C2
+    actifs » compte les C2 distincts classés par le puits, plus la masse des contacts balayés (500 sur Mozi).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 16:30:00 +0100
+
 secubox-sas-banc (0.26.0-1~trixie1) trixie; urgency=medium
 
   * SBX Vivarium — bandeau vivant du pensionnaire (ref #4677, DeviceLab LOT 3, étape 1), sur DONNÉES ENREGISTRÉES

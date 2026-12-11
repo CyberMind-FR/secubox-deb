@@ -257,3 +257,27 @@ def test_route_masque_ipv6_du_c2(api):
     (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "2026-12-11T08:05:00Z"}))
     texte = json.dumps(c.get("/pensionnaire/vivant").json())
     assert "2a01:e0a:abc::1" not in texte and "2a01" not in texte and "<ip>" in texte
+
+
+def test_commande_lue_dans_le_bin_quand_l_extrait_est_coupe(tmp_path):
+    """L'echange.json ne garde qu'un extrait (512 octets) qui coupe NewInternalClient : le .bin complet prime."""
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    complet = REALTEK.encode()
+    _echange_fichier(d, "001-1.2.3.4_52869.echange.json", REALTEK[:120])   # extrait coupé avant la commande
+    (d / "c2" / "001-1.2.3.4_52869.bin").write_bytes(complet)
+    out = bandeau.vivant(d, ID1, "pensionnaire")
+    cmds = [c for g in out["c2"] for e in g["echanges"] for c in e["commandes"]]
+    assert any("wget" in c for c in cmds), cmds
+    assert "185.244.25.171" not in json.dumps(out)
+
+
+def test_c2_actifs_compte_les_c2_du_puits_pas_les_contacts(tmp_path):
+    d = tmp_path / ID1
+    _passage(d)
+    r = json.loads((d / "rapport.json").read_text())
+    r["contacts"] = [{"proto": "tcp", "port": 23, "dest": f"9.9.{i // 250}.{i % 250}", "paquets": 3, "syn": 1,
+                      "octets": 10} for i in range(500)]
+    (d / "rapport.json").write_text(json.dumps(r))
+    out = bandeau.vivant(d, ID1, "pensionnaire")
+    assert out["c2_actifs"] == 1 and out["etat"]["c2_actifs"] == 1
