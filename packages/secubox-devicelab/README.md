@@ -116,6 +116,20 @@ en le terminant, HAProxy masquerait l'adresse de l'attaquant (`vus4`, bannis), e
 (ce n'est pas du HTTP). Aucun contournement du WAF n'est déclaré. Limite : la redirection DNAT du sas ne joint
 `br-devlab` que si DeviceLab tourne sur la même box que le sas.
 
+## Charges servies par le catalogue (#4655)
+
+DeviceLab ne télécharge JAMAIS une charge sur Internet : un chargeur qui se propage (Mozi, gk6 10/12) envoyait par
+ce relais ses requêtes d'exploitation vers des tiers réels (retiré en 0.5.6 ; 4 tentatives, aucune connexion
+établie, aucune donnée envoyée). Avant le clone, le verbe root `catalogue-tirer ID HOTE PORT NOM` copie dans
+`passages/<id>/catalogue/` la charge que le banc sas a DÉJÀ relayée depuis ce même hôte, port et nom, de la même
+taille (audit `devicelab_catalogue` + sha256) ; le puits la sert à la place du serveur de distribution. Toute
+autre sortie de `secubox-devicelab` reste jetée (`devlab_hors_pont`). La session telnet est tenue pendant
+l'observation (60 s), et `execution_charge` dit si la charge s'est exécutée : `executee` (processus sous
+l'interpréteur qemu ou au nom de la charge, vus de l'hôte par `processus NOM`), `non_vue` ou `non_evaluee`. Une charge exécutée qui annonce son propre serveur dans ses exploits (Mozi :
+`wget http://%s:%d/Mozi.m`) est suivie vers le clone SEULEMENT (adresse annoncée ignorée, ports réellement ouverts) : `secondes_charges` ;
+puis elle est exécutée dans le clone comme le ver l'aurait fait (`seconde-executer`, `/tmp/<nom>`) et évaluée à
+part : `execution_seconde`. Observation après le rejeu : 150 s.
+
 ## SOCKS Tor 9059 du relais C2 (mode 1, lot 2, #4650)
 
 La capture vivante ne relaie le canal C2 que par un SOCKS Tor dédié, `127.0.0.1:9059`. Sans lui, chaque capture

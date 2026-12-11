@@ -1,3 +1,107 @@
+secubox-devicelab (0.5.12-1~trixie1) trixie; urgency=medium
+
+  * Relecture sécurité (#4655) : catalogue-tirer parcourt banc/<n>/catalogue par descripteurs (O_DIRECTORY |
+    O_NOFOLLOW à chaque composant, O_NONBLOCK + S_ISREG) ; seconde-executer ouvre passage → secondes → SHA par
+    descripteurs (test shell -L supprimé, plus de TOCTOU) et audite son résultat (devicelab_seconde_resultat) ;
+    charge-arreter distingue l'échec du relevé (processus_echec, code 1) de « aucun processus ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 23:01:25 +0100
+
+secubox-devicelab (0.5.11-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge évaluée SEULE (#4655) : verbe root charge-arreter NOM ID (SIGKILL des seuls processus du
+    clone sous un interpréteur qemu, audité devicelab_charge_arretee) avant seconde-executer ; rapport
+    secondes_charges[].premiere_arretee.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:34:22 +0100
+
+secubox-devicelab (0.5.10-1~trixie1) trixie; urgency=medium
+
+  * execution_seconde dit ce qu'est devenue la seconde charge : seconde-executer attend 8 s et rend
+    « vivant » ou « sortie <code> » ; statut executee | executee_sortie (lancée puis sortie, ex. instance
+    unique du ver) | non_executable (126/127) | non_vue (#4655).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:15:35 +0100
+
+secubox-devicelab (0.5.9-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge exécutée et évaluée (#4655) : verbe root seconde-executer NOM ID SHA FICHIER (lecture par
+    descripteur, sha256 revérifié, remise dans /tmp du clone sous le nom annoncé, lancée détachée, auditée
+    devicelab_seconde) ; rapport execution_seconde (executee | non_vue), distincte de execution_charge.
+    Observation après le rejeu portée à 150 s (réserve de 120 s pour le redémarrage, vie du clone 300 s).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 22:08:43 +0100
+
+secubox-devicelab (0.5.8-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge : le port annoncé est un gabarit (Mozi annonce 192.168.1.1:8088, écoute sur un port
+    aléatoire ; vu sur gk6). « processus » rend aussi les ports TCP en écoute du clone ; chaque nom annoncé
+    est demandé sur ces ports (hors 22/23/80), toujours à l'adresse du clone.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:57:53 +0100
+
+secubox-devicelab (0.5.7-1~trixie1) trixie; urgency=medium
+
+  * Seconde charge (#4655) : quand la charge s'exécute, les URL qu'elle annonce dans ses exploits
+    (Mozi : wget http://%s:%d/Mozi.m) sont suivies vers le CLONE seulement (adresse annoncée ignorée,
+    pont br-devlab, GET, 20 Mo, 10 s, 3 au plus) ; rapport secondes_charges (sha256, identique_a_la_charge),
+    copies dans passages/<id>/secondes/.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:50:50 +0100
+
+secubox-devicelab (0.5.6-1~trixie1) trixie; urgency=medium
+
+  * SÉCURITÉ (#4655) : relais direct des charges RETIRÉ (ouvert en 0.5.1). Sur gk6, Mozi exécuté dans le clone
+    a fait relayer par le puits ses requêtes d'exploitation vers des tiers (4 tentatives au-delà du quota,
+    16 SYN, aucune connexion établie). La table nft revient à : pont + Tor 9059 seulement. La charge vient
+    du catalogue du banc (catalogue-tirer), jamais d'Internet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:41:51 +0100
+
+secubox-devicelab (0.5.5-1~trixie1) trixie; urgency=medium
+
+  * Exécution de la charge évaluée explicitement (#4655) : verbe root en lecture seule « processus NOM »
+    (processus du clone vus de l'hôte, exe résolu par le noyau) ; pendant l'observation, relevé toutes les
+    5 s ; rapport execution_charge = executee (preuves : interpréteur qemu ou nom de la charge) | non_vue |
+    non_evaluee. L'observation continue même si la victime ferme la session telnet.
+  * 0.5.4 : doublures de test de rejouer sans « tenir » (lot 1 inchangé).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:36:43 +0100
+
+secubox-devicelab (0.5.4-1~trixie1) trixie; urgency=medium
+
+  * Session telnet tenue après la dernière commande (#4655) : la fermeture tuait le shell, donc wget, avant
+    la remise de la charge (pcap gk6 : FIN du rejeu puis RST de wget) ; le rejeu garde la session pendant
+    l'observation (60 s au plus, réserve du redémarrage) et rattache la suite à la dernière étape.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:29:03 +0100
+
+secubox-devicelab (0.5.3-1~trixie1) trixie; urgency=medium
+
+  * Observation de la charge (#4655) : quand une charge du catalogue a été posée, le passage garde le clone
+    vivant jusqu'à 60 s après le rejeu (réserve de 120 s pour le redémarrage), capture et trace actives,
+    pour que le binaire s'exécute et contacte ; sans charge, rien ne change.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:23:36 +0100
+
+secubox-devicelab (0.5.2-1~trixie1) trixie; urgency=medium
+
+  * Catalogue du passage (#4655) : verbe root catalogue-tirer ID HOTE PORT NOM, qui copie la charge déjà
+    relayée par le banc (même hôte, port, nom et taille ; par descripteurs, jamais un lien), audité
+    devicelab_catalogue avec le sha256 ; le passage tire les URL des commandes de la session (5 au plus)
+    avant le clone. Serveur de distribution tombé : le puits sert cette copie, rien ne sort.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:17:57 +0100
+
+secubox-devicelab (0.5.1-1~trixie1) trixie; urgency=medium
+
+  * Relais des charges comme le banc (#4655) : le puits DeviceLab peut aller chercher le binaire demandé par
+    le chargeur (DNS local, IPv4 publique, ports 21/80/443/8080, >= 1024, udp/69), compté dans
+    devlab_relais_charges ; adresses non publiques et autres ports toujours jetés (devlab_hors_pont).
+    Le C2 reste par Tor 9059 seulement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 10 Dec 2026 21:13:15 +0100
+
 secubox-devicelab (0.5.0-1~trixie1) trixie; urgency=medium
 
   * Front multi-service du sas (ref #4650) : modeles.modele_pour_port (champ services, priorite déclarative,
