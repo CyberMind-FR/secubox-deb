@@ -288,5 +288,12 @@
  "banc.vv.retirer": "Freigeben (root, auf dem Prüfstand):",
  "banc.vv.titre": "Vivarium",
  "banc.vv.vide": "Kein Vorschlag: kein lebender C2 vom Sink gesehen.",
- "banc.vv.voir": "Durchlauf ansehen"
+ "banc.vv.voir": "Durchlauf ansehen",
+ "banc.n.titre": "Alarme des angezeigten Durchlaufs nach Stufe; Plaketten: kritische Alarme, Wegwerf-LXC-Klon, über das Tor-Relais ausgegangene Bytes, Relaisstatus",
+ "banc.pli.lecteur": "Player und Wiederholung des Durchlaufs",
+ "banc.pli.analyse": "Analyse des Durchlaufs",
+ "banc.pli.ports": "Angriffe der Nutzlast, Kontakte nach Port und Dateien",
+ "banc.pli.relais.b": "Relais-Einstellung anzeigen",
+ "banc.plier.tout": "Alle anzeigen ({n})",
+ "banc.plier.reduire": "Einklappen"
 }

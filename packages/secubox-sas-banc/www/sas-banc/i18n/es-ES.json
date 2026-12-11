@@ -288,5 +288,12 @@
  "banc.vv.retirer": "Liberar (root, en el banco):",
  "banc.vv.titre": "Vivario",
  "banc.vv.vide": "Ninguna propuesta: ningún C2 vivo visto por el sumidero.",
- "banc.vv.voir": "Ver el pase"
+ "banc.vv.voir": "Ver el pase",
+ "banc.n.titre": "Alertas del pase mostrado, por nivel; insignias: alertas críticas, clon LXC desechable, bytes salidos por el relé Tor, estado del relé",
+ "banc.pli.lecteur": "Reproductor y repetición del pase",
+ "banc.pli.analyse": "Análisis del pase",
+ "banc.pli.ports": "Ataques de la carga, contactos por puerto y ficheros",
+ "banc.pli.relais.b": "Mostrar el ajuste del relé",
+ "banc.plier.tout": "Ver todo ({n})",
+ "banc.plier.reduire": "Reducir"
 }
