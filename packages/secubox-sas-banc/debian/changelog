@@ -1,3 +1,22 @@
+secubox-sas-banc (0.25.0-1~trixie1) trixie; urgency=medium
+
+  * SBX Vivarium : relais Tor TRANSPARENT dès le 1er passage, comme le collecteur de charge (ref #4675, décision du
+    propriétaire du 11/12). [c2.relais_tor] mode = "transparent" (en plus de "fixe" et "passage") : le puits relaie
+    la connexion que le robot établit RÉELLEMENT, sans C2 connu d'avance. Décision prise sur le trafic entrant du
+    robot : la connexion est acceptée LOCALEMENT, et Tor n'est composé (SOCKS 127.0.0.1, jamais en clair, jamais
+    notre IP) qu'APRÈS avoir vu des octets du robot — un balayage ou une connexion muette n'atteint jamais Tor et
+    n'est pas audité (repli simulateur). Gardes cumulées : destination PUBLIQUE seulement (Permise : privé, loopback,
+    lien-local, multicast, CGNAT, réservés et le banc 10.101.0.0/24 refusés) ; UN SEUL C2 par passage
+    (TransparentMax = 1) — aucune autre destination ne sort, même par Tor ; durée et octets par sens bornés ; flux
+    relayé enregistré comme les autres modes (echange.json, deux sens). Transparent est le seul mode relayé aussi sur
+    l'acceptant 19999 (le seul écouteur câblé sur le banc) ; fixe et passage restent canal seulement (#4650 inchangé).
+    API : POST /relais accepte {actif, mode: "transparent"} sans destination ni liste ; GET /relais expose le mode.
+    Audit banc_relais_transparent (destination masquée) par flux réellement relayé, après le passage. Autorisation
+    root transparente (c2-autorise mode "transparent", sans destination) honorée quand C2Autorise est posé. OFF par
+    défaut : démarre en observation, l'activation est un geste délibéré par la page, avec avertissement i18n (la
+    destination est choisie par l'échantillon et sort par Tor). i18n : banc.r.b.transparent, banc.r.conf.transparent.
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 11 Dec 2026 23:30:00 +0100
+
 secubox-sas-banc (0.24.0-1~trixie1) trixie; urgency=medium
 
   * SBX Vivarium : armer/retirer le pensionnaire depuis la page /sas-banc/ (ref #4674, décision du propriétaire du

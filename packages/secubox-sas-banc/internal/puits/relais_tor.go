@@ -297,11 +297,17 @@ func (p *Puits) relayerTor(c net.Conn, flux io.Reader, w io.Writer, conv *conver
 var motifPassageC2 = regexp.MustCompile(`^[0-9]{14}-[0-9a-f]{8}$`)
 
 // autorisationRoot (#4650, défense en profondeur) : "" si <C2Autorise>/c2-autorise-<id>.json, écrit par le ctl root à
-// l'armement et retiré au désarmement ou à la purge, est un fichier régulier (répertoire ni fichier atteints par un
-// lien) qui nomme ce passage, cette destination et le mode "relais" (I2 : l'armement du canal des modes rejeu et
-// émulé écrit c2-canal-<id>.json, jamais ce fichier ; le mode exigé ici est la défense en profondeur) ; sinon la raison du refus. Un relais resté armé après un passage
-// tué ne sert donc jamais le passage suivant.
+// l'armement et retiré au désarmement ou à la purge, nomme ce passage, cette destination et le mode "relais" ; sinon la
+// raison du refus. Un relais resté armé après un passage tué ne sert donc jamais le passage suivant.
 func (p *Puits) autorisationRoot(id string, dest netip.AddrPort) string {
+	return p.autorisationRootMode(id, dest, "relais")
+}
+
+// autorisationRootMode (#4650, #4675) : comme autorisationRoot, pour le mode voulu. Fichier régulier (répertoire ni
+// fichier atteints par un lien) qui nomme ce passage et porte le mode voulu (I2 : l'armement du canal des modes rejeu
+// et émulé écrit c2-canal-<id>.json, jamais ce fichier). "relais" exige la destination fixe ; "transparent" (#4675) ne
+// nomme AUCUNE destination (la cible est celle du robot) : seuls le passage et le mode sont validés.
+func (p *Puits) autorisationRootMode(id string, dest netip.AddrPort, modeVoulu string) string {
 	if !motifPassageC2.MatchString(id) {
 		return "identifiant"
 	}
@@ -320,11 +326,48 @@ func (p *Puits) autorisationRoot(id string, dest netip.AddrPort) string {
 	if json.Unmarshal(b, &a) != nil || a.Passage != id {
 		return "illisible"
 	}
-	if a.Mode != "relais" {
+	if a.Mode != modeVoulu {
 		return "mode"
+	}
+	if modeVoulu == ModeRelaisTransparent {
+		return "" // transparent : passage validé, pas de destination fixe exigée (ni nommée)
 	}
 	if voulu, err := netip.ParseAddrPort(a.Destination); err != nil || voulu != dest {
 		return "autre_destination"
 	}
 	return ""
+}
+
+// transparentPermis (#4675) : mode transparent armé pour CE passage et destination publique ; autorisation root
+// (DeviceLab) validée SANS destination fixe quand <C2Autorise> est posé. N'incrémente aucun compteur et ne compose
+// JAMAIS Tor : contrôle préalable, à faire AVANT de lire le premier octet du robot. Sur le banc (C2Autorise vide), la
+// seule porte est c2.json, écrit en root par le ctl (double tampon) ; l'armement n'est jamais automatique.
+func (p *Puits) transparentPermis(id string, dest netip.AddrPort, r *ReglageRelais) bool {
+	if r == nil || !r.Actif || r.Mode != ModeRelaisTransparent || id == HorsPassage {
+		return false
+	}
+	if !Permise(dest.Addr()) {
+		return false
+	}
+	if p.C2Autorise != "" {
+		if raison := p.autorisationRootMode(id, dest, ModeRelaisTransparent); raison != "" {
+			p.journalPuits("puits : relais transparent refusé (passage %s : autorisation root %s), simulateur", id, raison)
+			return false
+		}
+	}
+	return true
+}
+
+// prendreTransparent (#4675) : réserve l'UNIQUE créneau transparent du passage (TransparentMax). Appelé seulement une
+// fois le premier octet du robot reçu (échange vivant), jamais pour un balayage : une tentative qui n'émet rien ne
+// consomme pas le créneau et n'atteint pas Tor.
+func (p *Puits) prendreTransparent(id string) bool {
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.relaisTor >= TransparentMax {
+		return false
+	}
+	e.relaisTor++
+	return true
 }

@@ -329,6 +329,19 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   passage d'un échantillon) : pas de relais, le simulateur répond (`c2_reglage.relais_refus = "aucun_c2"`). Rapport :
   `relais_passage` (masqué) ; audit `banc_relais_passage` (destinations masquées). API : `POST /relais {actif, mode:
   "passage"}` sans destination ; `GET /relais` expose `mode`.
+- **Relais transparent (0.25.0, #4675)** : `[c2.relais_tor] mode = "transparent"` — relaie la connexion que le robot
+  établit **réellement**, dès le **1er passage**, sans C2 connu d'avance (« comme le collecteur de charge : enregistrer
+  ET transférer »). La décision est prise sur le trafic entrant : la connexion est acceptée **localement**, et Tor
+  n'est composé (SOCKS 127.0.0.1, jamais en clair, jamais notre IP) qu'**après** avoir vu des octets du robot. Un
+  balayage ou une connexion muette n'atteint **jamais** Tor, ne consomme aucun créneau et n'est pas audité (repli
+  simulateur). Gardes : destination **publique** seulement (`Permise`) ; **un seul C2 par passage** (`TransparentMax =
+  1`) — aucune autre destination ne sort, même par Tor ; durée et octets par sens bornés ; flux relayé enregistré comme
+  les autres modes (`.echange.json`, deux sens, mode `relais_tor`). Transparent est le seul mode relayé **aussi** sur
+  l'acceptant 19999 (le seul écouteur câblé sur le banc) ; `fixe` et `passage` restent canal seulement (#4650).
+  Rapport : `relais_transparent` (masqué) ; audit `banc_relais_transparent` (destination masquée) par flux réellement
+  relayé. Autorisation root transparente (`c2-autorise-<id>.json` mode `"transparent"`, sans destination) honorée quand
+  `C2Autorise` est posé (DeviceLab). API : `POST /relais {actif, mode: "transparent"}` sans destination ; `GET /relais`
+  expose `mode`. **OFF par défaut** : démarre en observation, l'activation est un geste délibéré (avertissement i18n).
 - Bouton « Rejouer ce passage » : `POST /api/v1/sas-analyse/banc/mettre-en-file {sha256}` (route existante de la box
   d'analyse, échantillons seulement) ; le prochain tour de file le rejoue. Depuis une box sans `sas-analyse` (gk6), la
   page indique que la mise en file se fait depuis la box d'analyse.

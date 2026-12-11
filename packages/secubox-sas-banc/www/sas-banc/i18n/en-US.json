@@ -297,6 +297,8 @@
  "banc.plier.reduire": "Collapse",
  "banc.r.b.activer_mode": "Enable per-passage relay",
  "banc.r.b.fixe": "Pin to this passage's C2",
+ "banc.r.b.transparent": "Transparent relay (from first contact)",
  "banc.r.fixe.aucun": "No C2 detected for this passage.",
- "banc.r.conf.passage": "Enable per-passage relay? Each passage will be relayed through Tor only to the C2s already known for its sample (4 at most); with no known C2, the simulator answers. The real C2 will see the bot's replies."
+ "banc.r.conf.passage": "Enable per-passage relay? Each passage will be relayed through Tor only to the C2s already known for its sample (4 at most); with no known C2, the simulator answers. The real C2 will see the bot's replies.",
+ "banc.r.conf.transparent": "Enable transparent relay? From the very first run, the connection the bot ACTUALLY opens will be relayed — the destination is chosen by the sample, not by you — and will leave through Tor (never in clear, never our IP). One C2 per run, and only if the bot sends data (a scan never goes out). Starts in observation: this is a deliberate action."
 }

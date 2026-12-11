@@ -40,6 +40,14 @@ const (
 	RelaisPassageMax = 4
 	// ModeRelaisPassage : [c2.relais_tor] mode = "passage" ; tout autre mode = relais fixe (destination unique).
 	ModeRelaisPassage = "passage"
+	// ModeRelaisTransparent : [c2.relais_tor] mode = "transparent" (#4675, décision du propriétaire du 11/12) — relaie la
+	// connexion que le robot établit RÉELLEMENT, dès le 1er passage, SANS C2 connu d'avance. Aucune destination fixe ni
+	// liste blanche : la cible est celle du robot, décidée au runtime (acceptée localement, Tor composé seulement si le
+	// robot émet des octets, destination publique vérifiée, Tor obligatoire, bornes conservées).
+	ModeRelaisTransparent = "transparent"
+	// TransparentMax : connexions relayées au plus par passage en mode transparent. UN SEUL C2 par passage : la première
+	// connexion où le robot émet des octets est relayée ; toute autre destination reste au puits (aucune autre sortie).
+	TransparentMax = 1
 )
 
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.
@@ -71,8 +79,10 @@ type ReglageRelais struct {
 	// Connexions : connexions relayées au plus pour ce passage (#4650) : 1 par défaut ; 2 seulement quand l'orchestrateur
 	// de DeviceLab autorise LA reconnexion d'après redémarrage (c2.json réécrit après le redémarrage). Hors bornes : 1.
 	Connexions int `json:"connexions,omitempty"`
-	// Mode (#4671) : "passage" = les destinations sont les C2 déjà identifiés pour l'échantillon de CE passage (Liste,
-	// écrite par l'orchestrateur AVANT le démarrage du clone, figée) et `Destination` est ignorée ; sinon relais fixe.
+	// Mode (#4671, #4675) : "passage" = les destinations sont les C2 déjà identifiés pour l'échantillon de CE passage
+	// (Liste, écrite par l'orchestrateur AVANT le démarrage du clone, figée) et `Destination` est ignorée ;
+	// "transparent" (#4675) = aucune destination d'avance, la cible est celle que le robot établit réellement au runtime
+	// (relaisTransparent) ; sinon relais fixe (destination unique).
 	Mode string `json:"mode,omitempty"`
 	// Liste : C2 du passage (mode "passage"), revalidés ici (IPv4 publique, RelaisPassageMax au plus).
 	Liste []string `json:"destinations,omitempty"`
@@ -98,14 +108,20 @@ func (p *Puits) reglageC2() ReglageC2 {
 		r.Reponse, r.Script = lu.Reponse, lu.Script
 	}
 	if lu.Relais != nil && lu.Relais.Actif {
-		if lu.Relais.Mode == ModeRelaisPassage {
+		switch lu.Relais.Mode {
+		case ModeRelaisPassage:
 			// Mode passage : jamais de destination fixe ; liste vide après validation = aucun relais (simulateur).
 			lu.Relais.Destination = ""
 			if l := destinationsBornees(lu.Relais.Liste, RelaisPassageMax); l != nil {
 				lu.Relais.Destinations = l
 				r.Relais = lu.Relais
 			}
-		} else {
+		case ModeRelaisTransparent:
+			// Mode transparent (#4675) : aucune destination d'avance, aucune liste blanche. La cible est celle que le
+			// robot établit réellement, décidée au runtime (relaisTransparent) ; seuls comptent socks et bornes.
+			lu.Relais.Destination, lu.Relais.Liste, lu.Relais.Destinations = "", nil, nil
+			r.Relais = lu.Relais
+		default:
 			r.Relais = lu.Relais
 		}
 	}
@@ -114,7 +130,8 @@ func (p *Puits) reglageC2() ReglageC2 {
 	r.Vivant = destinationsBornees(lu.Vivant, VivantMax)
 	r.V4 = lu.V4
 	// Mode vivant : la liste blanche étend les destinations du relais Tor (le relais doit être actif pour le socks).
-	if r.Relais != nil && len(r.Vivant) > 0 {
+	// Jamais en transparent : la cible y est celle du robot, pas une liste (#4675).
+	if r.Relais != nil && r.Relais.Mode != ModeRelaisTransparent && len(r.Vivant) > 0 {
 		for _, v := range r.Vivant {
 			if !slices.Contains(r.Relais.Destinations, v) {
 				r.Relais.Destinations = append(r.Relais.Destinations, v)
