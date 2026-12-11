@@ -208,5 +208,13 @@
  "banc.dlg.mesures": "{r} vom Roboter empfangen · {e} an den Roboter gesendet · {s} s",
  "banc.dlg.robot": "Roboter → C2",
  "banc.dlg.c2": "C2 → Roboter",
- "banc.dlg.plus": "und {n} weitere im Zip"
+ "banc.dlg.plus": "und {n} weitere im Zip",
+ "banc.p.agents": "Vom Sink beobachtete Agenten",
+ "banc.ag.col.agent": "Agent",
+ "banc.ag.col.appels": "Aufrufe",
+ "banc.ag.col.periode": "Kontakte",
+ "banc.ag.note": "Von den Adaptern des Sinks erkannte Bots (iothunt, Mozi-DHT): inerte Antworten, nichts weitergeleitet. Adressen maskiert.",
+ "banc.ag.info": "{n} Agenten",
+ "banc.ag.vide": "Kein Agent in diesem Durchlauf erkannt.",
+ "banc.ag.periode": "{p} → {d} · {n} Kontakte · alle {i} s"
 }

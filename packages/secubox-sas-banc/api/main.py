@@ -15,6 +15,7 @@ Page « Labo d'analyses » /sas-banc/ (0.7.0) :
   GET  /passages/{id}/analyse       groupes de contacts et de flux c2, fichiers, sortie, scénario du rejeu (masqués)
   GET  /passages/{id}/analyse       porte aussi `c2_conversations` (0.15.0 : dialogue ligne par ligne avec le C2, borné, masqué) ;
                                     /direct la porte pendant le passage (conversations déjà écrites par le puits)
+  GET  /passages/{id}/analyse       porte aussi `agents_c2` (0.19.0, #4661 : chronologie par agent iothunt / nœud DHT, masquée)
   GET  /passages/{id}/direct        suite de strace.txt et sortie.txt depuis un décalage (64 Kio au plus par flux et par
                                     appel, lignes complètes seulement), groupes c2 du puits : lecture bornée par sondage,
                                     pas de flux SSE (aucune connexion longue à tenir à travers HAProxy, sbxwaf et nginx)
@@ -312,6 +313,10 @@ def analyse(ident: str):
         "extraits": _masquer_tout([x for x in (r.get("extraits") or [])[:32] if isinstance(x, dict)]),
         # #4634 : conversations du simulateur de C2 / du relais Tor (extraits déjà assainis, masqués à nouveau)
         "c2_conversations": _conversations(r.get("c2_conversations")),
+        # #4661 : chronologie par agent (SBX C2 Catcher), champs connus seulement, chaînes masquées en profondeur
+        "agents_c2": _masquer_tout(_groupes(r.get("agents_c2"), (
+            "famille", "agent", "premier", "dernier", "duree_s", "intervalle_s", "total", "appels", "destinations",
+            "info_hash", "arch"))),
         "c2_reglage": r.get("c2_reglage") if isinstance(r.get("c2_reglage"), dict) else None,
         "cron": _masquer_tout([x for x in (r.get("cron") or [])[:16] if isinstance(x, dict)]),
         "persistance_contexte": _masquer_tout([x for x in (r.get("persistance_contexte") or [])[:16]

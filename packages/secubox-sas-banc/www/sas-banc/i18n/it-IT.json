@@ -208,5 +208,13 @@
  "banc.dlg.mesures": "{r} ricevuti dal robot · {e} inviati al robot · {s} s",
  "banc.dlg.robot": "robot → C2",
  "banc.dlg.c2": "C2 → robot",
- "banc.dlg.plus": "e altre {n} nello zip"
+ "banc.dlg.plus": "e altre {n} nello zip",
+ "banc.p.agents": "Agenti osservati dal pozzo",
+ "banc.ag.col.agent": "Agente",
+ "banc.ag.col.appels": "Chiamate",
+ "banc.ag.col.periode": "Contatti",
+ "banc.ag.note": "Robot riconosciuti dagli adattatori del pozzo (iothunt, DHT di Mozi): risposte inerti, nulla inoltrato. Indirizzi mascherati.",
+ "banc.ag.info": "{n} agenti",
+ "banc.ag.vide": "Nessun agente riconosciuto in questo passaggio.",
+ "banc.ag.periode": "{p} → {d} · {n} contatti · ogni {i} s"
 }

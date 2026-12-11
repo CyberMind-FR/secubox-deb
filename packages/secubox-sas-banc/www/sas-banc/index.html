@@ -233,6 +233,11 @@
         <div class="dlg" id="dialogue"></div>
         <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 · ⬇️ le C2 répond au robot. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
       </section>
+      <section class="pan" id="pAgents">
+        <h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3>
+        <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
+        <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
+      </section>
       <div class="grille paire">
         <section class="pan">
           <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
@@ -438,8 +443,21 @@
       if(F.length>8)fi.appendChild(document.createTextNode(T("banc.f.plus"," · et {n} autres",{n:nb(F.length-8)})));}
     var is=el('issue');is.textContent=ETAT.sel&&!ETAT.direct&&a.id?T("banc.issue","Durée {d} s · {e} · sortie {s} · strace {st}",{d:nb(a.duree),e:a.erreur?T("banc.issue.erreur","erreur {x}",{x:a.erreur}):a.echeance?T("banc.issue.echeance","arrêté à l'échéance"):T("banc.issue.code","code {c}",{c:a.code_sortie==null?'—':a.code_sortie}),s:octets(a.sortie&&a.sortie.octets),st:octets(a.strace&&a.strace.octets)}):'';
     el('dZip').disabled=!(a.zip)||DEMO;el('dPdf').disabled=!(a.pdf)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;
-    dialogue();analyste();
+    dialogue();agentsC2();analyste();
   }
+
+  // ---------- agents du C2 (0.19.0, #4661) : chronologie par agent iothunt / nœud DHT ----------
+  function agentsC2(){
+    var A=(ETAT.analyse||{}).agents_c2||[],tb=vide(el('agents'));
+    el('agInfo').textContent=ETAT.sel&&A.length?T("banc.ag.info","{n} agents",{n:nb(A.length)}):'';
+    if(!A.length){var tr=h('tr'),td=h('td','vide',ETAT.sel?T("banc.ag.vide","Aucun agent reconnu dans ce passage."):'—');td.colSpan=3;tr.appendChild(td);tb.appendChild(tr);return;}
+    A.slice(0,50).forEach(function(a){var tr=h('tr'),ap=a.appels||{},l=[];
+      Object.keys(ap).forEach(function(k){l.push(k+' '+nb(ap[k]));});
+      var hm=function(x){return String(x||'').slice(11,19);};
+      add(tr,add(h('td'),h('span','mono',(a.famille==='dht'?'🕸️ ':'🤖 ')+String(a.agent||'?').slice(0,16)),h('div','m',a.arch||'')),
+        h('td','mono',l.join(' · ')),
+        h('td','mono',T("banc.ag.periode","{p} → {d} · {n} contacts · toutes les {i} s",{p:hm(a.premier),d:hm(a.dernier),n:nb(a.total),i:a.intervalle_s==null?'?':nb(a.intervalle_s)})));
+      tb.appendChild(tr);});}
 
   // ---------- dialogue avec le C2 (0.15.0, #4634) : lignes décodées « +0.139s robot → 918 o : … » ----------
   var LIGNE=/^\+([0-9.]+)s (robot →|→ robot) ([0-9]+) o : ([\s\S]*)$/;

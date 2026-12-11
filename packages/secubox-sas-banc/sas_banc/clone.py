@@ -82,6 +82,8 @@ def lire_c2(chemin: Path | None = None) -> dict:
         return out
     if d.get("reponse") in REPONSES_C2:
         out["reponse"] = d["reponse"]
+    if isinstance(d.get("adaptateurs"), bool):  # SBX C2 Catcher (#4661) : actifs par défaut, false les coupe
+        out["adaptateurs"] = d["adaptateurs"]
     t = d.get("relais_tor")
     if isinstance(t, dict) and t.get("actif") is True:
         dest, socks = str(t.get("destination") or ""), str(t.get("socks") or SOCKS_DEFAUT)

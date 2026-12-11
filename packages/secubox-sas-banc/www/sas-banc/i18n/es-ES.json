@@ -208,5 +208,13 @@
  "banc.dlg.mesures": "{r} recibidos del robot · {e} enviados al robot · {s} s",
  "banc.dlg.robot": "robot → C2",
  "banc.dlg.c2": "C2 → robot",
- "banc.dlg.plus": "y {n} más en el zip"
+ "banc.dlg.plus": "y {n} más en el zip",
+ "banc.p.agents": "Agentes observados por el sumidero",
+ "banc.ag.col.agent": "Agente",
+ "banc.ag.col.appels": "Llamadas",
+ "banc.ag.col.periode": "Contactos",
+ "banc.ag.note": "Robots reconocidos por los adaptadores del sumidero (iothunt, DHT de Mozi): respuestas inertes, nada retransmitido. Direcciones ocultas.",
+ "banc.ag.info": "{n} agentes",
+ "banc.ag.vide": "Ningún agente reconocido en esta pasada.",
+ "banc.ag.periode": "{p} → {d} · {n} contactos · cada {i} s"
 }

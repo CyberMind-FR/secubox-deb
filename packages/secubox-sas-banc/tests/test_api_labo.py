@@ -137,6 +137,9 @@ def _fini(tmp):
         "contacts_groupes": [{"proto": "tcp", "port": 80, "destinations": 698, "paquets": 900, "octets": 1,
                               "exemples": ["203.0.113.8"]}],
         "c2_groupes": [{"proto": "tcp", "port": 8080, "signature": "GET /setup.cgi", "flux": 210, "exemples": ["x"]}],
+        "agents_c2": [{"famille": "iothunt", "agent": "00ff", "premier": "2026-12-11T10:00:00Z", "dernier":
+                       "2026-12-11T10:02:00Z", "duree_s": 120, "intervalle_s": 60, "total": 3,
+                       "appels": {"checkin": 1, "poll": 2}, "destinations": ["203.0.113.7/agent/poll"], "x": "y"}],
         "fichiers": [{"zone": "tmpfs", "chemin": "/tmp/.ips", "taille": 0}],
         "sortie": {"octets": 30, "tronque": False, "apercu": "connect 198.51.100.4:23"},
         "strace": {"octets": 100, "tronque": False}}))
@@ -157,6 +160,9 @@ def test_analyse_masquee(banc):
     j = r.json()
     assert "203.0.113" not in r.text and "198.51.100" not in r.text and "exemples" not in r.text
     assert j["contacts_total"] == 2587 and j["c2_groupes"][0]["flux"] == 210
+    (ag,) = j["agents_c2"]  # #4661 : chronologie par agent, champs connus seulement, destinations masquées
+    assert ag["agent"] == "00ff" and ag["appels"] == {"checkin": 1, "poll": 2} and "x" not in ag
+    assert ag["destinations"] == ["<ip>/agent/poll"]
     assert j["scenario"]["etapes"][1]["commande"] == "/bin/busybox wget http://<ip>/i"
     assert j["scenario"]["etapes"][1]["flux"] == 1 and j["fichiers"][0]["chemin"] == "/tmp/.ips"
     (p,) = c.get("/passages").json()["passages"]
