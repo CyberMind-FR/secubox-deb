@@ -255,6 +255,7 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 			}
 			continue
 		}
+		id := p.Passage()
 		l := Ligne{Proto: "udp", Dest: dest, Octets: int64(n), Verdict: "puits"}
 		if k, ok := decoderKRPC(buf[:n]); ok {
 			reg := p.reglageC2()
@@ -267,9 +268,13 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 						l.Raison = "dht_" + k.Type + "_pont"
 					}
 				}
+				// Signalement (#4663) : un announce_peer = un nouveau pair/C2 annoncé par le robot (activation).
+				if k.Type == "q_announce_peer" {
+					p.signaler(id, SignalPair, k.InfoHash)
+				}
 			}
 		}
-		p.JournaliserLigne(p.Passage(), l)
+		p.JournaliserLigne(id, l)
 	}
 }
 

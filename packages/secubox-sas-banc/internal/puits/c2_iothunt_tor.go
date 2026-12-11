@@ -98,6 +98,10 @@ func (p *Puits) relayerIothuntVivant(w http.ResponseWriter, r *http.Request, id 
 	ligne.Octets, ligne.Fichier = n, nom
 	ligne.Verdict, ligne.Raison = "relaye", "iothunt_tor_"+fmt.Sprintf("%d", resp.StatusCode)
 	p.JournaliserLigne(id, ligne)
+	// Signalement (#4663) : le C2 a poussé un module (install réel capté). Détail = empreinte, jamais le corps.
+	if nom != "" {
+		p.signaler(id, SignalModule, nom)
+	}
 	return true
 }
 

@@ -95,6 +95,10 @@ func (p *Puits) emulerIothunt(w http.ResponseWriter, r *http.Request, id, schema
 	}
 	// Ligne écrite AVANT la réponse : le robot ne peut pas enchaîner plus vite que le journal.
 	p.JournaliserLigne(id, l)
+	// Signalement (#4663) : un identifiant de tâche rapporté = le robot a reçu/exécuté une tâche (activation).
+	if l.Task != "" {
+		p.signaler(id, SignalTache, l.Task)
+	}
 	w.Header().Set("Content-Type", "text/plain")
 	if verbe == "checkin" {
 		io.WriteString(w, "OK 60\n")
