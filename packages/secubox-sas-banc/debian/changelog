@@ -1,3 +1,16 @@
+secubox-sas-banc (0.22.0-1~trixie1) trixie; urgency=medium
+
+  * Vue Labo refondue en « Vivarium en direct » (#4667, maquette « SBX DeviceLab ») : en-tête au titre du passage
+    affiché, puces (alertes critiques, LXC jetable, octets sortis par le relais Tor, état du relais), bandeau d'alertes
+    par niveau, chaîne d'attaque en six phases (grisée tant que rien ne la prouve), matrice ATT&CK compacte, alertes
+    détaillées, fiche famille/échantillon, échanges C2 (🛑 ordre capté jamais sorti), frise « dans la victime ».
+    Relais Tor, tour de file, rejeu, PDF/zip/pcap et lecteur de strace conservés. Adresses re-masquées dans la page.
+  * Panneau Vivarium en LECTURE SEULE : GET /propositions (50 dernières, O_NOFOLLOW, borné, masqué) et
+    GET /pensionnaire (require_lecture). L'armement reste `secubox-sas-bancctl permanence-armer <ID>` en root : la page
+    n'en affiche que la commande à copier. AppArmor : lecture de propositions.jsonl et pensionnaire.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 12:00:00 +0100
+
 secubox-sas-banc (0.21.1-1~trixie1) trixie; urgency=medium
 
   * Relais vers le vrai C2 par Tor jamais appliqué (#4663) : secubox-sas-banc-relais.service échouait en

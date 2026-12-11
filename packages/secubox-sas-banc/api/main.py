@@ -35,6 +35,9 @@ Réglage du relais Tor du simulateur de C2 (0.15.0, #4634) :
                              N'ÉCRIT PAS la config (aucun droit sur /etc) ; elle dépose /run/secubox-sas-banc/demande-relais,
                              l'unité .path lance en root `secubox-sas-bancctl relais-appliquer` (double tampon, audit).
                              `depuis_passage` : la destination est lue ICI dans le rapport du passage, jamais envoyée à la page.
+SBX Vivarium, permanence (0.22.0, #4667), LECTURE SEULE (l'armement reste un geste du ctl root) :
+  GET  /propositions         50 dernières propositions de permanence (propositions.jsonl, require_lecture, masquées)
+  GET  /pensionnaire         pensionnaire courant {passage, depuis} ou null (pensionnaire.json, require_lecture)
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
@@ -53,6 +56,7 @@ from pydantic import BaseModel, ConfigDict
 from secubox_core.auth import require_jwt, require_lecture
 
 from sas_banc import alerte, analyste, reglage
+from sas_banc import permanence as pm
 from sas_banc import conversations as cv
 from sas_banc.contacts import lire_c2_groupes
 
@@ -63,6 +67,9 @@ RUN = Path(os.environ.get("SBX_SAS_BANC_RUN", "/run/secubox-sas-banc"))
 ALERTES = Path(os.environ.get("SBX_SAS_BANC_ALERTES", "/var/lib/secubox-sas-banc/alertes.jsonl"))
 CONF = Path(os.environ.get("SBX_SAS_BANC_CONF", "/etc/secubox/sas-banc.toml"))
 RESULTAT_RELAIS = Path(os.environ.get("SBX_SAS_BANC_RESULTAT_RELAIS", "/run/secubox-sas-banc-reglage/resultat.json"))
+PROPOSITIONS = Path(os.environ.get("SBX_SAS_BANC_PROPOSITIONS", "/run/secubox-sas-banc/propositions.jsonl"))
+PENSIONNAIRE = Path(os.environ.get("SBX_SAS_BANC_PENSIONNAIRE", "/run/secubox-sas-banc/pensionnaire.json"))
+PROPOSITIONS_MAX = 50
 PROC_TCP = Path("/proc/net/tcp")
 TORRC_D = Path("/etc/tor/torrc.d")
 PDF_MAX = 16 << 20
@@ -536,3 +543,34 @@ def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(re
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}
+
+
+# ---------------------------------------------------------------- SBX Vivarium, permanence (0.22.0, #4667)
+class _CheminsLecture:
+    """Seul `pensionnaire` est lu par permanence.lire_pensionnaire (O_NOFOLLOW, fichier ordinaire, 64 Kio au plus)."""
+
+    def __init__(self, pensionnaire: Path):
+        self.pensionnaire = pensionnaire
+
+
+@app.get("/propositions", dependencies=[Depends(require_lecture)])
+def propositions():
+    """Propositions de permanence, plus récente d'abord. Lecture seule : armer reste `secubox-sas-bancctl
+    permanence-armer <ID>` (root). Lecture bornée par permanence.lire (O_NOFOLLOW, 4 Mio) ; champs connus seulement."""
+    out = []
+    for p in reversed(pm.lire(PROPOSITIONS, PROPOSITIONS_MAX)):
+        if not ID.fullmatch(str(p.get("passage") or "")):
+            continue
+        out.append({"t": masquer(p.get("t") or "")[:32], "passage": p["passage"],
+                    "arch": masquer(p.get("arch") or "")[:16] or None,
+                    "c2": [masquer(x)[:32] for x in (p.get("c2") or [])[:8] if isinstance(x, str)],
+                    "arme": p.get("arme") is True})
+    return {"propositions": out}
+
+
+@app.get("/pensionnaire", dependencies=[Depends(require_lecture)])
+def pensionnaire():
+    d = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
+    if d is None:
+        return {"pensionnaire": None}
+    return {"pensionnaire": {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None}}

@@ -5,7 +5,11 @@
   Source-Disclosed License — All rights reserved except as expressly granted.
   See LICENCE-CMSD-1.0.md for terms.
 
-  SecuBox — « Labo d'analyses », page du banc simulateur (#4574, maquette approuvée par le propriétaire le 2026-12-08).
+  SecuBox — « Labo d'analyses », page du banc simulateur (#4574, maquette approuvée par le propriétaire le 2026-12-08),
+  refondue en « Vivarium en direct » (0.22.0, #4667, maquette « SBX DeviceLab ») : niveaux d'alerte, chaîne d'attaque,
+  matrice ATT&CK, alertes détaillées, famille, échanges C2, victime, propositions de permanence et pensionnaire
+  (GET /propositions, /pensionnaire, LECTURE SEULE : l'armement reste `secubox-sas-bancctl permanence-armer` en root,
+  la page n'en affiche que la commande à copier).
   DONNÉES RÉELLES UNIQUEMENT. Lecture (require_lecture) : GET /api/v1/sas-banc/passages, /passages/en-cours,
   /passages/<id>/analyse, /passages/<id>/direct?strace=<n>&sortie=<n> (suite bornée, sondée toutes les 1,5 s pendant un
   passage). Administrateur (require_jwt) : GET /passages/<id>.zip, GET /passages/<id>/flux.pcap et le seul geste,
@@ -18,7 +22,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="banc.titre_page">SecuBox — Labo d'analyses</title>
+<title data-i18n="banc.titre_page">SecuBox — Vivarium en direct</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -123,6 +127,42 @@
   .techs{display:flex;flex-wrap:wrap;gap:6px} .techs details{border:1px solid rgba(167,139,250,.45);border-radius:10px;background:rgba(167,139,250,.08);padding:4px 8px;min-width:0;max-width:100%}
   .techs summary{cursor:pointer;font-size:.8rem;color:#d9ccff} .techs summary b{color:var(--violet)} .techs ul{margin:6px 0 2px;padding-left:18px;font-size:.74rem;color:var(--doux)} .techs li{overflow-wrap:anywhere}
   .cats{display:grid;gap:6px} .cats .t{display:flex;justify-content:space-between;gap:8px;font-size:.82rem} .cats .barre i{background:var(--violet)}
+  /* Vivarium en direct (0.22.0, #4667) : niveaux d'alerte, chaîne d'attaque, matrice ATT&CK, victime, permanence */
+  .puces{display:flex;flex-wrap:wrap;gap:6px}
+  .marque small{display:block}
+  .niveaux{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container a (min-width:700px){.niveaux{grid-template-columns:repeat(5,minmax(0,1fr))}}
+  .niv{border:1px solid var(--trait);border-left-width:4px;border-radius:10px;padding:6px 10px;background:rgba(6,13,27,.55);min-width:0}
+  .niv .l{color:var(--doux);font-size:.76rem} .niv .v{font-size:1.4rem;font-weight:800}
+  .niv.critique{border-left-color:var(--rouge)} .niv.critique .v{color:var(--rouge)}
+  .niv.elevee{border-left-color:var(--orange)} .niv.elevee .v{color:var(--orange)}
+  .niv.moyenne{border-left-color:var(--jaune)} .niv.moyenne .v{color:var(--jaune)}
+  .niv.info{border-left-color:var(--cyan)} .niv.info .v{color:var(--cyan)}
+  .niv.contenu{border-left-color:var(--violet)} .niv.contenu .v{color:var(--violet)}
+  .niv.zero .v{color:var(--faible)}
+  .chaine{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container a (min-width:700px){.chaine{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  .phase{position:relative;border:1px solid var(--trait);border-radius:10px;padding:8px 10px;background:rgba(36,48,79,.35);color:var(--faible);min-width:0}
+  .phase .n{font-size:.8rem;font-weight:700} .phase .v{font-size:1.2rem;font-weight:800} .phase .s{font-size:.72rem;overflow-wrap:anywhere}
+  .phase.g1{color:var(--jaune);border-color:rgba(255,210,63,.55);background:rgba(255,210,63,.08)}
+  .phase.g2{color:var(--orange);border-color:rgba(255,159,28,.6);background:rgba(255,159,28,.10)}
+  .phase.g3{color:var(--rouge);border-color:rgba(255,77,94,.7);background:rgba(255,77,94,.12)}
+  .phase.vif{animation:vif 1.6s ease-in-out infinite} @keyframes vif{50%{box-shadow:0 0 14px currentColor}}
+  .matrice{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container a (min-width:700px){.matrice{grid-template-columns:repeat(7,minmax(0,1fr))}}
+  .matrice .col{display:grid;gap:3px;align-content:start;min-width:0} .matrice .col b{font-size:.72rem;color:var(--doux)}
+  .tech{border:1px solid var(--trait);border-radius:6px;padding:2px 6px;font-size:.72rem;color:var(--faible);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tech.on{color:#fff;border-color:var(--violet);background:rgba(167,139,250,.28);font-weight:700}
+  .fiche{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:.84rem}
+  .fiche dt{color:var(--doux)} .fiche dd{margin:0;overflow-wrap:anywhere}
+  .voies{display:grid;gap:8px} .voie{display:grid;gap:4px} .voie b{font-size:.78rem;color:var(--doux)}
+  .voie .pts{display:flex;flex-wrap:wrap;gap:4px;border-left:2px solid var(--trait2);padding-left:8px}
+  .voie .pt{border:1px solid var(--trait);border-radius:6px;padding:1px 6px;font-size:.74rem;overflow-wrap:anywhere;max-width:100%}
+  .pension{border:1px solid var(--trait2);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+  .props{display:grid;gap:6px;max-height:360px;overflow:auto}
+  .prop{border:1px solid var(--trait);border-radius:10px;padding:6px 10px;display:grid;gap:4px;font-size:.82rem}
+  .cmd{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .cmd code{background:#030713;border:1px solid var(--trait);border-radius:6px;padding:4px 8px;font-size:.76rem;overflow-wrap:anywhere}
+  .cmd button{min-height:32px;font-size:.78rem}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
@@ -131,7 +171,13 @@
 <div class="cadre" id="cadre">
 <div class="app">
   <div class="tete">
-    <div class="marque"><b id="titre">Labo d'analyses — banc</b><small data-i18n="banc.sous_titre">Chaque élément de la file rejoué dans un LXC jetable · puits réseau, rien vers Internet</small></div>
+    <div class="marque"><small id="marque">SBX Vivarium</small><b id="titre">—</b></div>
+    <div class="puces" id="puces">
+      <span class="pas p-gris" id="cAlerte" data-i18n-attr="title:banc.c.alerte.titre" title="Alertes critiques du passage affiché">🔴 —</span>
+      <span class="pas p-cyan" id="cLxc" data-i18n="banc.c.lxc" data-i18n-attr="title:banc.c.lxc.titre" title="Chaque passage tourne dans un clone LXC détruit à la fin, derrière le puits réseau">🧪 LXC jetable</span>
+      <span class="pas p-gris" id="cSortis" data-i18n-attr="title:banc.c.sortis.titre" title="Octets réellement sortis vers Internet : seulement ceux relayés par Tor vers le vrai C2 ; tout le reste reste au puits">🌐 —</span>
+      <span class="pas p-gris" id="cTor">—</span>
+    </div>
     <div class="droite">
       <span class="pas p-gris" id="pEtat">—</span>
       <span id="heure" data-i18n-attr="title:banc.heure.titre" title="Heure de la dernière lecture">—</span>
@@ -165,9 +211,57 @@
       <div class="actions"><button class="prim" id="confRelaisOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRelaisNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
     </div>
   </section>
-  <div class="tuiles" id="tuiles"></div>
 
-  <div class="grille deux">
+  <!-- Vivarium en direct (0.22.0, #4667) : niveaux d'alerte, chaîne d'attaque, matrice ATT&CK -->
+  <div class="niveaux" id="niveaux" role="list" data-i18n-attr="aria-label:banc.n.aria" aria-label="Alertes du passage par niveau"></div>
+  <section class="pan" id="pChaine">
+    <h3><span data-i18n="banc.ch.titre">Chaîne d'attaque</span> <i id="chInfo"></i></h3>
+    <div class="chaine" id="chaine"></div>
+    <p class="note" data-i18n="banc.ch.note">Une phase n'est allumée que si une mesure du passage la prouve (technique ATT&amp;CK, fichier, exécution, échange) ; sinon elle reste grisée.</p>
+  </section>
+  <section class="pan" id="pMatrice">
+    <h3><span data-i18n="banc.mx.titre">Matrice ATT&amp;CK</span> <i id="mxInfo"></i></h3>
+    <div class="matrice" id="matrice"></div>
+  </section>
+
+  <div class="grille paire">
+    <section class="pan" id="pAlertes">
+      <h3><span data-i18n="banc.al.titre">Alertes détaillées</span> <i id="alInfo"></i></h3>
+      <table class="tab"><thead><tr><th data-i18n="banc.al.col.niveau">Niveau</th><th data-i18n="banc.al.col.type">Type</th><th data-i18n="banc.al.col.preuve">Preuve</th><th data-i18n="banc.al.col.t">T+</th></tr></thead><tbody id="alertesD"></tbody></table>
+    </section>
+    <section class="pan" id="pFamille">
+      <h3><span data-i18n="banc.fa.titre">Famille / échantillon</span> <i id="faInfo"></i></h3>
+      <dl class="fiche" id="famille"></dl>
+    </section>
+  </div>
+
+  <div class="grille paire">
+    <div style="display:grid;gap:10px;min-width:0;align-content:start">
+      <section class="pan" id="pDialogue">
+        <h3><span data-i18n="banc.p.dialogue">Échanges C2</span> <i id="dInfo"></i></h3>
+        <div class="dlg" id="dialogue"></div>
+        <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 (relayé par Tor) · ⬇️ le C2 répond au robot · 🛑 ordre capté par le puits, jamais sorti. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
+      </section>
+      <section class="pan" id="pAgents">
+        <h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3>
+        <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
+        <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
+      </section>
+    </div>
+    <section class="pan" id="pVictime">
+      <h3><span data-i18n="banc.vi.titre">Dans la victime</span> <i id="viInfo"></i></h3>
+      <div class="voies" id="victime"></div>
+    </section>
+  </div>
+
+  <div class="grille paire">
+    <section class="pan" id="pVivarium">
+      <h3><span data-i18n="banc.vv.titre">Vivarium</span> <i id="vvInfo"></i></h3>
+      <div class="pension" id="pension"></div>
+      <div class="sous-t"><span data-i18n="banc.vv.propositions">Propositions de permanence</span><span id="vvN"></span></div>
+      <div class="props" id="propositions"></div>
+      <p class="note" data-i18n="banc.vv.note">Lecture seule. Armer un pensionnaire reste un geste root sur le banc : copier la commande et la lancer dans un terminal. La page n'exécute rien.</p>
+    </section>
     <section class="pan">
       <h3><span data-i18n="banc.p.passages">Passages</span> <i id="nPassages"></i></h3>
       <div class="filtres" role="group" data-i18n-attr="aria-label:banc.filtres.aria" aria-label="Filtrer les passages">
@@ -178,89 +272,79 @@
       <div class="liste" id="liste"></div>
       <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
     </section>
+  </div>
 
-    <div style="display:grid;gap:10px;min-width:0">
-      <section class="pan" id="lecteur">
-        <div class="lecteur">
-          <div class="titre"><b id="lTitre" data-i18n="banc.l.choisir">Choisir un passage</b><small id="lDetail"></small></div>
-          <div class="commandes">
-            <button id="bPrec" type="button" data-i18n-attr="aria-label:banc.l.prec;title:banc.l.prec" aria-label="Étape précédente" title="Étape précédente">⏮</button>
-            <button id="bLire" class="prim" type="button">▶</button>
-            <button id="bSuiv" type="button" data-i18n-attr="aria-label:banc.l.suiv;title:banc.l.suiv" aria-label="Étape suivante" title="Étape suivante">⏭</button>
-            <span class="pas p-rouge pouls" id="pDirect" hidden>—</span>
-          </div>
-        </div>
-        <div class="frise" id="frise"></div>
-        <div class="colonnes">
-          <div style="display:grid;gap:6px;align-content:start;min-width:0">
-            <div class="sous-t"><span data-i18n="banc.l.etapes">Étapes du scénario</span><span id="nEtapes"></span></div>
-            <div class="etapes" id="etapes"></div>
-          </div>
-          <div style="display:grid;gap:6px;align-content:start;min-width:0">
-            <div class="sous-t"><span data-i18n="banc.l.strace">Appels système (strace)</span><span id="stInfo"></span></div>
-            <pre class="strace" id="strace" tabindex="0"></pre>
-            <div class="liens"><button id="bSuite" type="button" hidden data-i18n="banc.l.suite">Lire la suite du strace</button></div>
-            <div class="sous-t"><span data-i18n="banc.l.sortie">Sortie de la charge</span><span id="soInfo"></span></div>
-            <pre class="sortie" id="sortie" tabindex="0"></pre>
-          </div>
-        </div>
-      </section>
-
-      <section class="impact" id="pImpact" hidden>
-        <div class="impact-haut">
-          <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
-          <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
-        </div>
-        <div class="kpis" id="kpis"></div>
-        <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-      </section>
-      <div class="grille paire" id="pAnalyste" hidden>
-        <section class="pan">
-          <h3><span data-i18n="banc.an.exploits">Exploits identifiés</span> <i id="exInfo"></i></h3>
-          <table class="tab"><thead><tr><th></th><th data-i18n="banc.an.col.exploit">Exploit · équipement</th><th data-i18n="banc.an.col.flux">Flux</th></tr></thead><tbody id="exploits"></tbody></table>
-          <div id="inconnues" class="barres"></div>
-        </section>
-        <section class="pan">
-          <h3><span data-i18n="banc.an.cats">Équipements visés</span> <i id="catInfo"></i></h3>
-          <div class="cats" id="cats"></div>
-          <h3><span data-i18n="banc.an.techs">Techniques MITRE ATT&amp;CK observées</span> <i id="techInfo"></i></h3>
-          <div class="techs" id="techs"></div>
-          <div class="pied" id="comport"></div>
-        </section>
-      </div>
-      <section class="pan" id="pDialogue">
-        <h3><span data-i18n="banc.p.dialogue">Dialogue avec le C2</span> <i id="dInfo"></i></h3>
-        <div class="dlg" id="dialogue"></div>
-        <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 · ⬇️ le C2 répond au robot. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
-      </section>
-      <section class="pan" id="pAgents">
-        <h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3>
-        <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
-        <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
-      </section>
-      <div class="grille paire">
-        <section class="pan">
-          <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
-          <div class="barres" id="attaques"></div>
-        </section>
-        <section class="pan">
-          <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
-          <div class="ports" id="ports"></div>
-          <div class="pied">
-            <div id="fichiers"></div>
-            <div id="issue"></div>
-            <div class="liens">
-              <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
-              <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
-              <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
-              <button id="bRejouer" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
-              <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
-            </div>
-          </div>
-        </section>
+  <section class="pan" id="lecteur">
+    <div class="lecteur">
+      <div class="titre"><b id="lTitre" data-i18n="banc.l.choisir">Choisir un passage</b><small id="lDetail"></small></div>
+      <div class="commandes">
+        <button id="bPrec" type="button" data-i18n-attr="aria-label:banc.l.prec;title:banc.l.prec" aria-label="Étape précédente" title="Étape précédente">⏮</button>
+        <button id="bLire" class="prim" type="button">▶</button>
+        <button id="bSuiv" type="button" data-i18n-attr="aria-label:banc.l.suiv;title:banc.l.suiv" aria-label="Étape suivante" title="Étape suivante">⏭</button>
+        <span class="pas p-rouge pouls" id="pDirect" hidden>—</span>
       </div>
     </div>
+    <div class="frise" id="frise"></div>
+    <div class="colonnes">
+      <div style="display:grid;gap:6px;align-content:start;min-width:0">
+        <div class="sous-t"><span data-i18n="banc.l.etapes">Étapes du scénario</span><span id="nEtapes"></span></div>
+        <div class="etapes" id="etapes"></div>
+      </div>
+      <div style="display:grid;gap:6px;align-content:start;min-width:0">
+        <div class="sous-t"><span data-i18n="banc.l.strace">Appels système (strace)</span><span id="stInfo"></span></div>
+        <pre class="strace" id="strace" tabindex="0"></pre>
+        <div class="liens"><button id="bSuite" type="button" hidden data-i18n="banc.l.suite">Lire la suite du strace</button></div>
+        <div class="sous-t"><span data-i18n="banc.l.sortie">Sortie de la charge</span><span id="soInfo"></span></div>
+        <pre class="sortie" id="sortie" tabindex="0"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="impact" id="pImpact" hidden>
+    <div class="impact-haut">
+      <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
+      <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </section>
+  <div class="grille paire" id="pAnalyste" hidden>
+    <section class="pan">
+      <h3><span data-i18n="banc.an.exploits">Exploits identifiés</span> <i id="exInfo"></i></h3>
+      <table class="tab"><thead><tr><th></th><th data-i18n="banc.an.col.exploit">Exploit · équipement</th><th data-i18n="banc.an.col.flux">Flux</th></tr></thead><tbody id="exploits"></tbody></table>
+      <div id="inconnues" class="barres"></div>
+    </section>
+    <section class="pan">
+      <h3><span data-i18n="banc.an.cats">Équipements visés</span> <i id="catInfo"></i></h3>
+      <div class="cats" id="cats"></div>
+      <h3><span data-i18n="banc.an.techs">Techniques MITRE ATT&amp;CK observées</span> <i id="techInfo"></i></h3>
+      <div class="techs" id="techs"></div>
+      <div class="pied" id="comport"></div>
+    </section>
   </div>
+  <div class="grille paire">
+    <section class="pan">
+      <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
+      <div class="barres" id="attaques"></div>
+    </section>
+    <section class="pan">
+      <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
+      <div class="ports" id="ports"></div>
+      <div class="pied">
+        <div id="fichiers"></div>
+        <div id="issue"></div>
+        <div class="liens">
+          <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
+          <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
+          <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
+          <button id="bRejouer" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
+          <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="sous-t"><span data-i18n="banc.t.titre">Activité du banc, 24 heures</span></div>
+  <div class="tuiles" id="tuiles"></div>
 </div>
 </div>
 </div>
@@ -297,7 +381,7 @@
       if(!r.ok)return {__statut:r.status};
       return r.json();});}
   var noeud=(/(?:^|\.)(gk\d+)(?:\.|$)/.exec(location.hostname)||[])[1];
-  el('titre').textContent=noeud?T("banc.titre.noeud","Labo d'analyses — banc {noeud}",{noeud:noeud}):T("banc.titre","Labo d'analyses — banc");
+  el('marque').textContent=noeud?T("banc.titre.noeud","Labo d'analyses — banc {noeud}",{noeud:noeud}):T("banc.titre","Labo d'analyses — banc");
 
   // ---------- tuiles : séries réelles d'une heure, tirées de la liste des passages ----------
   function spark(vals,couleur){
@@ -443,7 +527,7 @@
       if(F.length>8)fi.appendChild(document.createTextNode(T("banc.f.plus"," · et {n} autres",{n:nb(F.length-8)})));}
     var is=el('issue');is.textContent=ETAT.sel&&!ETAT.direct&&a.id?T("banc.issue","Durée {d} s · {e} · sortie {s} · strace {st}",{d:nb(a.duree),e:a.erreur?T("banc.issue.erreur","erreur {x}",{x:a.erreur}):a.echeance?T("banc.issue.echeance","arrêté à l'échéance"):T("banc.issue.code","code {c}",{c:a.code_sortie==null?'—':a.code_sortie}),s:octets(a.sortie&&a.sortie.octets),st:octets(a.strace&&a.strace.octets)}):'';
     el('dZip').disabled=!(a.zip)||DEMO;el('dPdf').disabled=!(a.pdf)||DEMO;el('dPcap').disabled=!a.pcap||!!ETAT.direct||DEMO;el('dAnalyse').disabled=!a.id||DEMO;
-    dialogue();agentsC2();analyste();
+    dialogue();agentsC2();analyste();vivant();
   }
 
   // ---------- agents du C2 (0.19.0, #4661) : chronologie par agent iothunt / nœud DHT ----------
@@ -472,9 +556,9 @@
       d.appendChild(sm);
       (c.lignes||[]).forEach(function(l){var m=LIGNE.exec(l),r=h('div','lig mono');
         if(!m){r.appendChild(h('span'));r.appendChild(h('span'));r.appendChild(h('span','x',l));d.appendChild(r);return;}
-        var robot=m[2]==='robot →';r.className='lig mono '+(robot?'r':'c');
-        r.title=robot?T("banc.dlg.robot","robot → C2"):T("banc.dlg.c2","C2 → robot");
-        add(r,h('span','t','+'+m[1]+' s'),h('span',null,robot?'⬆️':'⬇️'),h('span','x',m[4].split(' ⏎ ').join('\n')+'  ['+octets(parseInt(m[3],10))+']'));d.appendChild(r);});
+        var robot=m[2]==='robot →',capte=robot&&c.mode!=='relais_tor';r.className='lig mono '+(robot?'r':'c');
+        r.title=capte?T("banc.dlg.capte","ordre capté par le puits, jamais sorti"):robot?T("banc.dlg.robot","robot → C2"):T("banc.dlg.c2","C2 → robot");
+        add(r,h('span','t','+'+m[1]+' s'),h('span',null,capte?'🛑':robot?'⬆️':'⬇️'),h('span','x',m[4].split(' ⏎ ').join('\n')+'  ['+octets(parseInt(m[3],10))+']'));d.appendChild(r);});
       box.appendChild(d);});
     if(L.length>50)box.appendChild(h('div','vide',T("banc.dlg.plus","et {n} autres dans le zip",{n:nb(L.length-50)})));}
 
@@ -547,6 +631,124 @@
     var co=vide(el('comport'));(a.comportements||[]).forEach(function(x){var t=x.cle==='ecoute'?T("banc.an.co.ecoute","👂 écoute ouverte : ports {p}",{p:(x.ports||[]).join(', ')}):x.cle==='demon'?T("banc.an.co.demon","👻 se détache en démon (setsid)"):x.cle==='fork'?T("banc.an.co.fork","🔀 crée des processus (fork/clone)"):x.cle==='watchdog'?T("banc.an.co.watchdog","🐕 ouvre /dev/watchdog (empêche le redémarrage)"):x.cle==='upnp'?T("banc.an.co.upnp","🔦 découverte UPnP (M-SEARCH)"):x.texte;co.appendChild(h('div',null,t));});
   }
 
+  // ---------- Vivarium en direct (0.22.0, #4667) : niveaux, chaîne, matrice, alertes, famille, victime ----------
+  // VÉRITÉ DES DONNÉES : tout vient du passage affiché (analyse, ou suite /direct pendant le passage) et de /alertes ;
+  // une phase ou une technique sans mesure reste grisée, une valeur absente reste « — ».
+  // Défense en profondeur : l'API masque déjà les adresses (« <ip> ») ; toute IPv4 restante devient « a.x.x.x ».
+  function masque(s){return String(s==null?'':s).replace(/\b(\d{1,3})\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,'$1.x.x.x');}
+  var PHASES=[{k:'acces',g:1,t:['T1190','T1133','T1078','T1110','T1210']},{k:'decouverte',g:1,t:['T1595','T1046','T1082','T1016','T1083','T1018','T1057']},
+    {k:'telechargement',g:2,t:['T1105']},{k:'execution',g:2,t:['T1059','T1059.004','T1106','T1204']},
+    {k:'persistance',g:3,t:['T1053','T1053.003','T1037','T1543','T1546','T1098']},{k:'commande',g:3,t:['T1071','T1095','T1571','T1573','T1102']}];
+  function phaseNom(k){return {acces:T("banc.ph.acces","Accès initial"),decouverte:T("banc.ph.decouverte","Découverte"),telechargement:T("banc.ph.telechargement","Téléchargement"),
+    execution:T("banc.ph.execution","Exécution"),persistance:T("banc.ph.persistance","Persistance"),commande:T("banc.ph.commande","Commande"),autres:T("banc.ph.autres","Autres")}[k];}
+  var TELECH=/\b(wget|curl|tftp|ftpget)\b/;
+  function an(){return ETAT.direct?null:ETAT.analyse;}
+  function techniques(){var a=an();return a&&a.analyse&&a.analyse.techniques||[];}
+  function commandesVues(){var a=an();if(ETAT.direct)return (ETAT.enCours&&ETAT.enCours.commandes)||[];
+    return a&&a.scenario?a.scenario.etapes.map(function(e){return e.commande||'';}):[];}
+  function conversations(){var a=an();return ETAT.direct?(ETAT.conv||[]):(a&&a.c2_conversations)||[];}
+  function preuvesPhases(){var TE=techniques(),a=an()||{},P={};PHASES.forEach(function(ph){P[ph.k]=[];});
+    TE.forEach(function(t){PHASES.forEach(function(ph){if(ph.t.indexOf(t.id)>=0||ph.t.indexOf(String(t.id).split('.')[0])>=0)P[ph.k].push(t.id);});});
+    if(ETAT.direct?(ETAT.enCours&&ETAT.enCours.type==='session'):!!a.rejeu)P.acces.push(T("banc.ph.p.session","session telnet rejouée"));
+    commandesVues().forEach(function(c){if(TELECH.test(c))P.telechargement.push(masque(c).slice(0,80));});
+    (a.executions||[]).forEach(function(e){P.execution.push(e.programme||e.chemin||'exec');});
+    if(ETAT.direct&&/\bexecve\(/.test(ETAT.st.texte))P.execution.push('execve');
+    (a.persistance||[]).forEach(function(x){P.persistance.push(x.chemin||'?');});(a.cron||[]).forEach(function(){P.persistance.push('cron');});
+    conversations().forEach(function(c){P.commande.push((c.dest||'?')+':'+c.port);});(a.agents_c2||[]).forEach(function(g){P.commande.push(g.famille||'agent');});
+    if(ETAT.direct&&ETAT.c2&&ETAT.c2.total)P.commande.push(T("banc.ph.p.flux","{n} flux au puits",{n:nb(ETAT.c2.total)}));
+    return P;}
+  function chaine(){var c=vide(el('chaine')),P=preuvesPhases(),n=0,derniere=-1;
+    PHASES.forEach(function(ph,i){if(P[ph.k].length)derniere=i;});
+    PHASES.forEach(function(ph,i){var L=P[ph.k],d=h('div','phase'+(L.length?' g'+ph.g:'')+(ETAT.direct&&i===derniere?' vif':''));
+      if(L.length)n++;d.title=L.map(masque).join('\n');
+      add(d,h('div','n',(i?'→ ':'')+phaseNom(ph.k)),h('div','v',L.length?nb(L.length):'—'),h('div','s',L.length?masque(L[0]).slice(0,60):T("banc.ph.non_prouvee","non prouvée")));c.appendChild(d);});
+    el('chInfo').textContent=ETAT.sel?T("banc.ch.info","{n} phase(s) prouvée(s) sur 6",{n:nb(n)}):'';}
+  function matrice(){var m=vide(el('matrice')),TE=techniques(),ids={},connus={};TE.forEach(function(t){ids[t.id]=t;});
+    PHASES.forEach(function(ph){var col=h('div','col');col.appendChild(h('b',null,phaseNom(ph.k)));
+      ph.t.forEach(function(id){connus[id]=1;var t=ids[id],x=h('div','tech'+(t?' on':''),id+(t?' '+t.nom:''));x.title=t?(t.nom+'\n'+(t.preuves||[]).map(masque).join('\n')):id;col.appendChild(x);});m.appendChild(col);});
+    var au=h('div','col');au.appendChild(h('b',null,phaseNom('autres')));
+    TE.forEach(function(t){if(!connus[t.id]&&!connus[String(t.id).split('.')[0]]){var x=h('div','tech on',t.id+' '+t.nom);x.title=(t.preuves||[]).map(masque).join('\n');au.appendChild(x);}});
+    if(au.childNodes.length===1)au.appendChild(h('div','tech','—'));m.appendChild(au);
+    el('mxInfo').textContent=ETAT.sel&&!ETAT.direct?T("banc.mx.info","{n} technique(s) prouvée(s)",{n:nb(TE.length)}):(ETAT.direct?T("banc.mx.direct","à la fin du passage"):'');}
+  var NIVEAUX=['critique','elevee','moyenne','info','contenu'];
+  function nivNom(k){return {critique:T("banc.n.critique","Critique"),elevee:T("banc.n.elevee","Élevée"),moyenne:T("banc.n.moyenne","Moyenne"),info:T("banc.n.info","Info"),contenu:T("banc.n.contenu","Contenu")}[k];}
+  // Règles de niveau (fixes, documentées) : alerte rouge = critique, ambre = élevée ; persistance mesurée = élevée ;
+  // technique ATT&CK prouvée = moyenne ; comportement = info ; fichier déposé dont le contenu est extrait = contenu.
+  function alertesPassage(){var a=an(),L=[],p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0]||{},t0=Date.parse(p.debut||(a&&a.debut)||'');
+    (ALERTES||[]).forEach(function(x){if(x.passage!==ETAT.sel)return;var t=Date.parse(x.t);
+      L.push({n:x.niveau==='rouge'?'critique':'elevee',ty:x.niveau==='rouge'?T("banc.alerte.rouge","Alerte rouge"):T("banc.alerte.ambre","Alerte ambre"),pr:(x.raisons||[]).join(' · '),t:!isNaN(t)&&!isNaN(t0)?mmss((t-t0)/1000):'—'});});
+    if(!a)return L;
+    (a.persistance||[]).forEach(function(x){L.push({n:'elevee',ty:T("banc.al.persistance","Persistance"),pr:x.chemin||'?',t:'—'});});
+    techniques().forEach(function(x){L.push({n:'moyenne',ty:x.id+' '+x.nom,pr:(x.preuves||[])[0]||'',t:'—'});});
+    ((a.analyse&&a.analyse.comportements)||[]).forEach(function(x){L.push({n:'info',ty:T("banc.al.comportement","Comportement"),pr:x.cle+(x.ports?' '+x.ports.join(','):''),t:'—'});});
+    (a.extraits||[]).forEach(function(x){L.push({n:'contenu',ty:T("banc.al.contenu","Fichier déposé"),pr:(x.chemin||'?')+(x.genre?' · '+x.genre:''),t:'—'});});
+    return L;}
+  function niveaux(L){var c={},b=vide(el('niveaux'));NIVEAUX.forEach(function(k){c[k]=0;});L.forEach(function(x){c[x.n]++;});
+    NIVEAUX.forEach(function(k){var d=h('div','niv '+k+(c[k]?'':' zero'));d.setAttribute('role','listitem');add(d,h('div','l',nivNom(k)),h('div','v',ETAT.sel&&(an()||ALERTES)?nb(c[k]):'—'));b.appendChild(d);});
+    return c;}
+  function alertesD(L){var tb=vide(el('alertesD'));el('alInfo').textContent=ETAT.sel?T("banc.al.info","{n} alerte(s)",{n:nb(L.length)}):'';
+    if(!L.length){var tr=h('tr'),td=h('td','vide',ETAT.sel?(ETAT.direct?T("banc.al.direct","Alertes calculées à la fin du passage."):T("banc.al.vide","Aucune alerte pour ce passage.")):'—');td.colSpan=4;tr.appendChild(td);tb.appendChild(tr);return;}
+    L.slice(0,60).forEach(function(x){var tr=h('tr');add(tr,h('td',null,{critique:'🔴',elevee:'🟠',moyenne:'🟡',info:'🔵',contenu:'🟣'}[x.n]),h('td',null,masque(x.ty)),h('td','mono',masque(x.pr).slice(0,240)),h('td','mono',x.t));tr.title=nivNom(x.n);tb.appendChild(tr);});}
+  function famille(){var a=an(),dl=vide(el('famille')),p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0]||ETAT.enCours||{};
+    function ligne(k,v){add(dl,h('dt',null,k),h('dd','mono',v==null||v===''?'—':masque(v)));}
+    if(!ETAT.sel){ligne(T("banc.fa.famille","Famille"),null);return;}
+    var A=(a&&a.analyse)||{},sha=(a&&a.sha256)||p.sha256,ch=commandesVues().filter(function(c){return TELECH.test(c);})[0]||(a&&a.executions&&a.executions[0]&&(a.executions[0].chemin||a.executions[0].programme));
+    var pe=a&&a.persistance&&a.persistance.length?a.persistance[0].chemin+(a.persistance.length>1?' (+'+(a.persistance.length-1)+')':''):(a&&a.cron&&a.cron.length?'cron ×'+a.cron.length:(a?T("banc.fa.aucune","aucune mesurée"):null));
+    var cv=conversations(),ag=(a&&a.agents_c2)||[],ct=null;
+    if(cv.length)ct=T("banc.fa.controle","{n} échange(s) C2 · {m}",{n:nb(cv.length),m:cv.some(function(c){return c.mode==='relais_tor';})?T("banc.dlg.mode.relais","relais Tor"):T("banc.dlg.mode.simulateur","simulateur")});
+    else if(ag.length)ct=ag.map(function(g){return g.famille;}).filter(function(x,i,s){return s.indexOf(x)===i;}).join(', ');
+    ligne(T("banc.fa.famille","Famille"),verdictTxt(A.verdict_cles)||null);
+    ligne('SHA-256',sha?String(sha).slice(0,16)+'…':null);ligne(T("banc.fa.arch","Architecture"),(a&&a.arch)||p.arch||p.decor);
+    ligne(T("banc.fa.chargeur","Chargeur"),ch?String(ch).slice(0,120):null);ligne(T("banc.fa.persistance","Persistance"),pe);
+    ligne(T("banc.fa.controle_l","Contrôle"),ct);ligne(T("banc.fa.score","Score"),typeof A.score==='number'?A.score+' / 100':null);
+    el('faInfo').textContent=p.type==='session'?T("banc.type.session","session"):p.type?T("banc.type.echantillon","échantillon"):'';}
+  function victime(){var a=an()||{},v=vide(el('victime')),E=a.executions||[],pr=[],fi=[],re=[];
+    E.forEach(function(e){pr.push((e.genre||'exec')+' '+(e.programme||e.chemin||'?')+(e.forks?' · fork×'+e.forks:'')+(e.setsid?' · setsid':''));(e.execve||[]).forEach(function(x){pr.push('execve '+x);});
+      (e.crees||[]).forEach(function(x){fi.push('+ '+x);});(e.supprimes||[]).forEach(function(x){fi.push('− '+x);});(e.connexions||[]).forEach(function(x){re.push(x);});});
+    (a.fichiers||[]).forEach(function(f){if(fi.indexOf('+ '+f.chemin)<0)fi.push(f.chemin+' ('+octets(f.taille)+')');});
+    (a.contacts_groupes||[]).forEach(function(g){re.push(g.proto+'/'+g.port+' × '+nb(g.destinations));});
+    if(ETAT.direct){var st=ETAT.st.texte,m,rx=/execve\("([^"]{1,120})"/g,k=0;while((m=rx.exec(st))&&k<24){pr.push('execve '+m[1]);k++;}
+      ((ETAT.c2&&ETAT.c2.groupes)||[]).forEach(function(g){re.push(g.proto+'/'+g.port+' · '+nb(g.flux));});}
+    [[T("banc.vi.processus","⚙️ Processus"),pr],[T("banc.vi.fichiers","📄 Fichiers"),fi],[T("banc.vi.reseau","🌐 Réseau"),re]].forEach(function(x){
+      var d=h('div','voie'),pts=h('div','pts');d.appendChild(h('b',null,x[0]+' · '+nb(x[1].length)));
+      x[1].slice(0,24).forEach(function(s){pts.appendChild(h('span','pt mono',masque(s).slice(0,140)));});
+      if(!x[1].length)pts.appendChild(h('span','vide',ETAT.sel?T("banc.vi.vide","rien de mesuré"):'—'));d.appendChild(pts);v.appendChild(d);});
+    el('viInfo').textContent=ETAT.direct?T("banc.i.direct","en direct"):'';}
+  function puces(c){var ca=el('cAlerte'),n=c?c.critique:null;ca.textContent='🔴 '+(ETAT.sel&&n!=null?T("banc.c.alerte","{n} critique(s)",{n:nb(n)}):'—');ca.className='pas '+(n?'p-rouge':ETAT.sel?'p-vert':'p-gris');
+    var cs=el('cSortis'),cv=conversations(),o=0,vu=false;cv.forEach(function(x){if(x.mode==='relais_tor'){vu=true;o+=x.recus||0;}});
+    cs.textContent='🌐 '+(an()||ETAT.direct?T("banc.c.sortis","{o} sortis",{o:octets(o)}):'—');cs.className='pas '+(vu?'p-rouge':an()?'p-vert':'p-gris');
+    var ct=el('cTor');ct.textContent=RELAIS?(RELAIS.actif?T("banc.c.tor.actif","🧅 relais Tor actif"):T("banc.c.tor.inactif","🧅 relais Tor inactif")):'🧅 —';ct.className='pas '+(RELAIS?(RELAIS.actif?'p-rouge':'p-vert'):'p-gris');}
+  function vivant(){var L=alertesPassage(),c=niveaux(L);alertesD(L);chaine();matrice();famille();victime();puces(ETAT.sel?c:null);hauteur();}
+
+  // ---------- SBX Vivarium : propositions de permanence et pensionnaire, LECTURE SEULE ----------
+  // L'armement reste un geste root (ctl) : la page affiche la commande et la copie, elle ne l'exécute jamais.
+  var VIV={props:null,pens:null,lu:false};
+  function commandeCopiable(txt){var d=h('div','cmd'),c=h('code','mono',txt),b=h('button',null,T("banc.vv.copier","Copier"));b.type='button';
+    b.addEventListener('click',function(){var ok=function(){b.textContent=T("banc.vv.copie","Copié");setTimeout(function(){b.textContent=T("banc.vv.copier","Copier");},1500);};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){erreur(T("banc.vv.copie_ko","Copie impossible : sélectionner la commande à la main."));});
+      else erreur(T("banc.vv.copie_ko","Copie impossible : sélectionner la commande à la main."));});
+    add(d,c,b);return d;}
+  var RE_ID=/^[0-9]{14}-[0-9a-f]{8}$/;
+  function vivariumRendre(){var pe=vide(el('pension')),pr=vide(el('propositions')),P=VIV.props||[],q=VIV.pens;
+    if(!VIV.lu){pe.appendChild(h('div','vide','—'));el('vvN').textContent='';return;}
+    if(q&&RE_ID.test(q.passage)){var t=h('div');add(t,h('b',null,T("banc.vv.pensionnaire","🦎 Pensionnaire : {id}",{id:q.passage})),h('span','note',' '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));
+      var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(q.passage);});
+      add(pe,t,o,h('div','note',T("banc.vv.retirer","Relâcher (root, sur le banc) :")),commandeCopiable('secubox-sas-bancctl permanence-retirer '+q.passage));}
+    else pe.appendChild(h('div',null,T("banc.vv.aucun","Aucun pensionnaire : le vivarium est vide.")));
+    el('vvN').textContent=nb(P.length);el('vvInfo').textContent=q?T("banc.vv.occupe","1 pensionnaire"):T("banc.vv.libre","libre");
+    if(!P.length)pr.appendChild(h('div','vide',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));
+    P.slice(0,50).forEach(function(x){if(!RE_ID.test(x.passage))return;var d=h('div','prop'),l=h('div','l1'),bd=h('div','badges');
+      add(l,h('span','mono',x.passage),h('span',null,jour(x.t)+' '+heure(x.t)));
+      if(x.arch)bd.appendChild(h('span','b',x.arch));(x.c2||[]).forEach(function(c){bd.appendChild(h('span','b orange',c));});
+      bd.appendChild(h('span','b'+(x.arme?' rouge':''),x.arme?T("banc.vv.arme","armé"):T("banc.vv.propose","proposé")));
+      var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(x.passage);});
+      add(d,l,bd,o);if(!x.arme&&!(q&&q.passage))d.appendChild(commandeCopiable('secubox-sas-bancctl permanence-armer '+x.passage));pr.appendChild(d);});
+    hauteur();}
+  function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();return;}
+    Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
+      if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
+      if(r[1]&&!r[1].__statut)VIV.pens=r[1].pensionnaire||null;vivariumRendre();}).catch(function(){});}
+
   // ---------- sélection, direct ----------
   function remiseFlux(){ETAT.st={off:0,texte:'',taille:null};ETAT.so={off:0,texte:''};ETAT.c2=null;ETAT.conv=null;}
   function choisir(id){arreter();ETAT.sel=id;ETAT.etape=0;ETAT.analyse=null;remiseFlux();
@@ -558,8 +760,8 @@
   function entete(){
     var p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0]||(ETAT.enCours&&ETAT.enCours.id===ETAT.sel?ETAT.enCours:null);
     rejeuEtat(p);
-    if(!p){el('lTitre').textContent=T("banc.l.choisir","Choisir un passage");el('lDetail').textContent='';el('pDirect').hidden=true;return;}
-    el('lTitre').textContent=(ETAT.direct?T("banc.l.direct","Rejeu en direct — "):T("banc.l.rejeu","Rejeu — "))+titrePassage(p);
+    if(!p){el('lTitre').textContent=el('titre').textContent=T("banc.l.choisir","Choisir un passage");el('lDetail').textContent='';el('pDirect').hidden=true;return;}
+    el('lTitre').textContent=el('titre').textContent=(ETAT.direct?T("banc.l.direct","Rejeu en direct — "):T("banc.l.rejeu","Rejeu — "))+titrePassage(p);
     el('lDetail').textContent=T("banc.l.detail","passage {id} · {type} · {arch} · LXC jetable, puits 10.101.0.1",{id:p.id,type:p.type==='session'?T("banc.type.session","session"):T("banc.type.echantillon","échantillon"),arch:p.decor||p.arch||'?'});
     chrono();}
   function chrono(){var d=el('pDirect');if(!ETAT.direct||!ETAT.enCours){d.hidden=true;return;}
@@ -589,12 +791,12 @@
   el('dZip').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'.zip','passage-'+ETAT.sel+'.zip');});
   el('dPdf').addEventListener('click',function(){if(ETAT.sel)telecharger('passages/'+ETAT.sel+'/rapport.pdf','rapport-'+ETAT.sel+'.pdf');});
   // ---------- alerte (0.10.0) : la plus récente, rouge ou ambre, une par empreinte ----------
-  var ALERTE=null;
+  var ALERTE=null,ALERTES=null;
   function alerteRendre(){var b=el('bAlerte'),a=ALERTE;if(!a){b.hidden=true;return;}
     b.className='bandeau alerte '+(a.niveau==='rouge'?'rouge':'ambre');b.hidden=false;
     el('aTitre').textContent=(a.niveau==='rouge'?T("banc.alerte.rouge","Alerte rouge"):T("banc.alerte.ambre","Alerte ambre"))+' · '+a.passage+' ·';
     el('aRaisons').textContent=(a.raisons||[]).join(' · ');el('aPdf').disabled=!a.pdf;el('aZip').disabled=!a.zip;}
-  function alertes(){lire('alertes').then(function(r){ALERTE=r&&r.alertes&&r.alertes.length?r.alertes[0]:null;alerteRendre();}).catch(function(){});}
+  function alertes(){lire('alertes').then(function(r){ALERTES=r&&r.alertes?r.alertes:null;ALERTE=ALERTES&&ALERTES.length?ALERTES[0]:null;alerteRendre();vivant();}).catch(function(){});}
   el('aOuvrir').addEventListener('click',function(){if(ALERTE)choisir(ALERTE.passage);});
   el('aPdf').addEventListener('click',function(){if(ALERTE)telecharger('passages/'+ALERTE.passage+'/rapport.pdf','rapport-'+ALERTE.passage+'.pdf');});
   el('aZip').addEventListener('click',function(){if(ALERTE)telecharger('passages/'+ALERTE.passage+'.zip','passage-'+ALERTE.passage+'.zip');});
@@ -631,7 +833,7 @@
   function relaisLire(){
     if(DEMO){RELAIS=DEMO_RELAIS;relaisRendre();return Promise.resolve();}
     var q=ETAT.sel&&/^[0-9]{14}-[0-9a-f]{8}$/.test(ETAT.sel)?'?passage='+ETAT.sel:'';
-    return lire('relais'+q).then(function(r){if(r&&!r.__statut)RELAIS=r;else if(r&&r.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:r.__statut}));relaisRendre();});}
+    return lire('relais'+q).then(function(r){if(r&&!r.__statut)RELAIS=r;else if(r&&r.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:r.__statut}));relaisRendre();vivant();});}
   function sonder(n){relaisLire().then(function(){
     if(RELAIS&&RELAIS.demande_en_attente&&n<12){setTimeout(function(){sonder(n+1);},1500);return;}
     if(RELAIS&&RELAIS.demande_en_attente)el('rDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
@@ -697,12 +899,12 @@
       ETAT.liste.push({id:'2026120811'+String(59-i).padStart(2,'0')+'09-'+(i?('a1b2c3'+String(10+i)).slice(0,8):'6876f816'),debut:d,fin:d,type:i%3?'session':'echantillon',arch:'arm',decor:i%3?'arm7':null,etapes:i%3?3:null,
         sha256:'12013662abcdef',analyste:i===0?{nature:'ver',categorie:'routeur',score:100,cves:1,kev:null}:null,contacts_total:i===0?2587:(i%4===0?3:0),c2_total:i===0?1852:0,echeance:true,erreur:i===5?'preuve_isolement':null,rapport:true,envoye:true});}
     ETAT.liste[0].id='20261208110009-6876f816';ETAT.liste[0].type='session';ETAT.liste[0].decor='arm7';ETAT.liste[0].etapes=3;
-    el('bDemo').hidden=false;el('pEtat').textContent=T("banc.etat.repos","Banc au repos");el('pEtat').className='pas p-vert';tuiles();liste();choisir(ETAT.liste[0].id);}
+    el('bDemo').hidden=false;el('pEtat').textContent=T("banc.etat.repos","Banc au repos");el('pEtat').className='pas p-vert';tuiles();liste();vivariumLire();RELAIS=DEMO_RELAIS;choisir(ETAT.liste[0].id);}
 
   // ---------- chargement ----------
   function charger(){
     if(DEMO)return;
-    alertes();if(!el('relais').hidden)relaisLire();
+    alertes();relaisLire();vivariumLire();
     Promise.all([lire('passages'),lire('passages/en-cours')]).then(function(r){
       var L=r[0],E=r[1];el('heure').textContent=heure(Date.now());
       if(!L||L.__statut){ETAT.liste=null;tuiles();liste();if(L&&L.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:L.__statut}));return;}
@@ -720,7 +922,7 @@
   el('bRafraichir').addEventListener('click',charger);
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
   Promise.resolve(window.sbxI18n&&window.sbxI18n.charger("sas-banc")).catch(function(){}).then(function(){
-    tuiles();liste();rendreLecteur();groupes();
+    tuiles();liste();rendreLecteur();groupes();vivariumRendre();
     if(DEMO){demo();return;}
     charger();
     setInterval(function(){if(!document.hidden)charger();},30000);
@@ -729,7 +931,7 @@
     setInterval(function(){if(!document.hidden&&ETAT.direct)chrono();},1000);
     setInterval(function(){if(!document.hidden&&(ETAT.direct||ETAT.enCours))charger();},5000);
   });
-  window.addEventListener('sbx-langue',function(){dialogue();relaisRendre();rejeuEtat();alerteRendre();tuiles();liste();entete();rendreLecteur();groupes();});
+  window.addEventListener('sbx-langue',function(){vivariumRendre();dialogue();relaisRendre();rejeuEtat();alerteRendre();tuiles();liste();entete();rendreLecteur();groupes();});
 })();
 </script>
 </body>

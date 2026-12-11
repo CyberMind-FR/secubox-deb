@@ -54,6 +54,9 @@ profile secubox-sas-banc-api {
   /var/lib/secubox-sas-banc/alertes.jsonl r,            # 0.10.0 : alertes des passages
   # Page « Labo d'analyses » (0.7.0) : passage en cours, suite de strace et de sortie, groupes c2, scénario, pcap (admin).
   /run/secubox-sas-banc/passage r,
+  # 0.22.0 (#4667) : SBX Vivarium en lecture seule (propositions de permanence, pensionnaire courant).
+  /run/secubox-sas-banc/propositions.jsonl r,
+  /run/secubox-sas-banc/pensionnaire.json r,
   /var/lib/secubox-sas-banc/passages/*/depart.json r,
   /var/lib/secubox-sas-banc/passages/*/strace.txt r,
   /var/lib/secubox-sas-banc/passages/*/sortie.txt r,
