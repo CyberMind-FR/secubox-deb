@@ -176,7 +176,6 @@
  "banc.r.b.desactiver": "Turn the relay off",
  "banc.rejeu.b": "Replay this run",
  "banc.rejeu.titre": "Put this sample back in the analysis box queue: the next queue round replays it (administrator)",
- "banc.r.b.activer": "Turn the relay on",
  "banc.r.etat.actif": "Relay ON",
  "banc.r.etat.inactif": "Relay off",
  "banc.r.dest": "Destination: {d}",
@@ -188,7 +187,6 @@
  "banc.r.suggestion.aucune": "No usable C2 in the selected run.",
  "banc.r.attente": "Request sent, being applied…",
  "banc.r.dernier": "Last setting: {r} · {a} · {t}",
- "banc.r.b.activer_passage": "Turn on towards this run's C2",
  "banc.r.delai": "Request filed, not yet applied by the root service.",
  "banc.r.ok": "Setting applied",
  "banc.r.refus": "Setting refused: {r}",
@@ -295,5 +293,9 @@
  "banc.pli.ports": "Payload attacks, contacts by port and files",
  "banc.pli.relais.b": "Show the relay settings",
  "banc.plier.tout": "Show all ({n})",
- "banc.plier.reduire": "Collapse"
+ "banc.plier.reduire": "Collapse",
+ "banc.r.b.activer_mode": "Enable per-passage relay",
+ "banc.r.b.fixe": "Pin to this passage's C2",
+ "banc.r.fixe.aucun": "No C2 detected for this passage.",
+ "banc.r.conf.passage": "Enable per-passage relay? Each passage will be relayed through Tor only to the C2s already known for its sample (4 at most); with no known C2, the simulator answers. The real C2 will see the bot's replies."
 }

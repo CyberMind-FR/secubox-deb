@@ -375,7 +375,7 @@
         <div id="rTor"></div>
         <div id="rSugg"></div>
         <div class="note" id="rDernier"></div>
-        <div class="liens"><button class="prim" id="rActif" type="button">—</button><button id="rDesactiver" type="button" data-i18n="banc.r.b.desactiver">Désactiver le relais</button></div>
+        <div class="liens"><button class="prim" id="rActif" type="button">—</button><button id="rFixe" type="button" data-i18n="banc.r.b.fixe">Fixer sur le C2 de ce passage</button><button id="rDesactiver" type="button" data-i18n="banc.r.b.desactiver">Désactiver le relais</button></div>
         <div class="conf" id="confRelais" hidden>
           <span id="confRelaisTxt"></span>
           <div class="actions"><button class="prim" id="confRelaisOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRelaisNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
@@ -869,14 +869,14 @@
   function suggere(){return !!(RELAIS&&RELAIS.suggestion&&RELAIS.suggestion.disponible&&ETAT.sel);}
   function relaisRendre(){var r=RELAIS,e=el('rEtat');
     if(!r){e.textContent='—';e.className='pas p-gris';el('rActif').disabled=true;el('rDesactiver').disabled=true;
-      el('rActif').textContent=T("banc.r.b.activer","Activer le relais");return;}
+      el('rActif').textContent=T("banc.r.b.activer_mode","Activer le relais par passage");return;}
     e.textContent=r.actif?T("banc.r.etat.actif","Relais ACTIF"):T("banc.r.etat.inactif","Relais inactif");e.className='pas '+(r.actif?'p-rouge':'p-vert');
     el('rDest').textContent=r.destination_masquee?T("banc.r.dest","Destination : {d}",{d:r.destination_masquee}):T("banc.r.dest.aucune","Aucune destination réglée");
     var t=r.tor||{};el('rTor').textContent=t.disponible?T("banc.r.tor.ok","Tor : SOCKS dédié à l'écoute"):t.drop_in?T("banc.r.tor.attente","Tor : drop-in posé, SOCKS dédié pas à l'écoute"):T("banc.r.tor.absent","Tor : drop-in absent (posé à l'activation)");
     var sg=el('rSugg');sg.textContent='';
     if(r.suggestion&&ETAT.sel)sg.textContent=r.suggestion.disponible?T("banc.r.suggestion","C2 détecté dans le passage choisi : {d}",{d:r.suggestion.destination_masquee}):T("banc.r.suggestion.aucune","Aucun C2 exploitable dans le passage choisi.");
     var d=r.dernier;el('rDernier').textContent=r.demande_en_attente?T("banc.r.attente","Demande envoyée, application en cours…"):d?T("banc.r.dernier","Dernier réglage : {r} · {a} · {t}",{r:d.raison||'?',a:d.acteur||'?',t:d.t||'?'}):'';
-    el('rActif').textContent=suggere()?T("banc.r.b.activer_passage","Activer vers le C2 de ce passage"):T("banc.r.b.activer","Activer le relais");
+    el('rActif').textContent=T("banc.r.b.activer_mode","Activer le relais par passage");
     el('rActif').disabled=DEMO||r.actif||!(suggere()||r.destination_masquee);el('rDesactiver').disabled=DEMO||!r.actif;hauteur();}
   function relaisLire(){
     if(DEMO){RELAIS=DEMO_RELAIS;relaisRendre();return Promise.resolve();}
@@ -887,11 +887,13 @@
     if(RELAIS&&RELAIS.demande_en_attente)el('rDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
     else if(RELAIS&&RELAIS.dernier){if(RELAIS.dernier.ok)el('pEtat').textContent=T("banc.r.ok","Réglage appliqué");else erreur(T("banc.r.refus","Réglage refusé : {r}",{r:RELAIS.dernier.raison||'?'}));}});}
   var CORPS_RELAIS=null;
-  function relaisConfirmer(corps){CORPS_RELAIS=corps;el('confRelaisTxt').textContent=corps.actif?T("banc.r.conf.activer","Activer le relais ? Au prochain passage, la première connexion du robot vers ce C2 sera relayée par Tor, dans les deux sens : le vrai C2 verra les réponses du robot."):T("banc.r.conf.desactiver","Désactiver le relais ? Le puits servira de nouveau tous les flux.");
+  function relaisConfirmer(corps){CORPS_RELAIS=corps;el('confRelaisTxt').textContent=corps.actif?(corps.mode==='passage'?T("banc.r.conf.passage","Activer le relais par passage ? Chaque passage sera relayé par Tor vers les seuls C2 déjà connus pour son échantillon (4 au plus) ; sans C2 connu, le simulateur répond. Le vrai C2 verra les réponses du robot."):T("banc.r.conf.activer","Activer le relais ? Au prochain passage, la première connexion du robot vers ce C2 sera relayée par Tor, dans les deux sens : le vrai C2 verra les réponses du robot.")):T("banc.r.conf.desactiver","Désactiver le relais ? Le puits servira de nouveau tous les flux.");
     el('confRelais').hidden=false;el('confRelaisOui').focus();hauteur();}
   el('bRelais').addEventListener('click',function(){var o=el('relais').hidden;el('relais').hidden=!o;el('bRelais').setAttribute('aria-pressed',String(o));if(o)relaisLire();hauteur();});
   el('rActif').addEventListener('click',function(){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
-    relaisConfirmer(suggere()?{actif:true,depuis_passage:ETAT.sel}:{actif:true});});
+    relaisConfirmer({actif:true,mode:'passage'});});
+  el('rFixe').addEventListener('click',function(){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
+    if(!suggere()){erreur(T("banc.r.fixe.aucun","Aucun C2 détecté pour ce passage."));return;}relaisConfirmer({actif:true,mode:'fixe',depuis_passage:ETAT.sel});});
   el('rDesactiver').addEventListener('click',function(){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}relaisConfirmer({actif:false});});
   el('confRelaisNon').addEventListener('click',function(){el('confRelais').hidden=true;CORPS_RELAIS=null;hauteur();});
   el('confRelaisOui').addEventListener('click',function(){el('confRelais').hidden=true;var c=CORPS_RELAIS;CORPS_RELAIS=null;if(!c)return;

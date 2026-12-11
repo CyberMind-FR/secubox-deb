@@ -8,6 +8,8 @@ secubox-sas-banc (0.23.0-1~trixie1) trixie; urgency=medium
     127.0.0.1:9058), commandes du C2 relevées jamais exécutées. Audit banc_relais_passage par passage relayé,
     destinations masquées. API : POST /relais {actif, mode: "passage"} sans destination ; GET /relais expose mode.
     Puits : ReglageRelais.mode/destinations (RelaisPassageMax = 4), liste vivant ajoutée sans l'écraser.
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 19:00:00 +0100
+
 secubox-sas-banc (0.22.1-1~trixie1) trixie; urgency=medium
 
   * Page Vivarium réordonnée en Aurora classique (#4667, retour du propriétaire) : en-tête standard (titre, état,
