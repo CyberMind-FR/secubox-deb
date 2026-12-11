@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4674 — arme ou retire, EN ROOT, le pensionnaire du Vivarium demandé par la page (l'API, NoNewPrivileges, ne peut
+# pas sudo) : `secubox-sas-bancctl permanence-appliquer` relit la demande aux motifs stricts, applique le quota d'un seul
+# pensionnaire (verrou, refus pensionnaire_deja_pris / pas_ce_pensionnaire), journalise dans audit.log et dépose le
+# résultat. Aucun réseau ; ne lance aucun passage.
+[Unit]
+Description=SecuBox banc simulateur — armer ou retirer le pensionnaire du Vivarium
+ConditionPathExists=/run/secubox-sas-banc/demande-pensionnaire
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-sas-bancctl permanence-appliquer
+# Le verbe rend 1 sur un refus (déjà journalisé et rendu à la page) : l'unité n'est pas en échec pour autant.
+SuccessExitStatus=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Dossier du résultat créé par systemd (cf. #4663, sinon 226/NAMESPACE) ; gardé pour que l'API relise le résultat.
+RuntimeDirectory=secubox-sas-banc-reglage
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+ReadWritePaths=/run/secubox-sas-banc /var/log/secubox
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+LockPersonality=yes
+IPAddressDeny=any
+UMask=0027

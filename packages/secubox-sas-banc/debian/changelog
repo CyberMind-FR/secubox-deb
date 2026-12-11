@@ -1,3 +1,17 @@
+secubox-sas-banc (0.24.0-1~trixie1) trixie; urgency=medium
+
+  * SBX Vivarium : armer/retirer le pensionnaire depuis la page /sas-banc/ (ref #4674, décision du propriétaire du
+    11/12). Bouton « Armer » par proposition non armée, « Retirer » sur le pensionnaire, confirmation avant envoi,
+    aucun geste en démonstration ; la page n'affiche plus de commande root à copier. API : POST /pensionnaire
+    {action: armer|retirer, id} (require_jwt, X-SBX-Geste: 1 ; armer seulement un passage de propositions.jsonl)
+    dépose /run/secubox-sas-banc/demande-pensionnaire ; GET /pensionnaire expose demande_en_attente et le dernier
+    résultat. Nouvelle paire secubox-sas-banc-pensionnaire.path/.service (root, durcie comme le relais, aucun
+    réseau) lançant `secubox-sas-bancctl permanence-appliquer` (hors sudoers) : demande relue aux motifs stricts
+    (O_NOFOLLOW, propriétaire secubox-sas-banc), proposition revérifiée, quota d'un seul pensionnaire sous verrou,
+    audit banc_passage avec l'acteur, résultat dans /run/secubox-sas-banc-reglage/resultat-pensionnaire.json.
+    AppArmor de l'API : dépôt de la demande et lecture du résultat seulement. i18n : clés de copie retirées.
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 21:00:00 +0100
+
 secubox-sas-banc (0.23.0-1~trixie1) trixie; urgency=medium
 
   * Relais Tor PAR PASSAGE vers les C2 de chaque échantillon (ref #4671) : [c2.relais_tor] mode = "passage" | "fixe"

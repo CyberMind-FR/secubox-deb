@@ -9,6 +9,7 @@ set -e
 if [ -d /run/systemd/system ]; then
     systemctl stop secubox-sas-banc-file.timer secubox-sas-banc-file.path 2>/dev/null || true
     systemctl stop secubox-sas-banc-file.service 2>/dev/null || true
+    systemctl stop secubox-sas-banc-pensionnaire.path secubox-sas-banc-pensionnaire.service 2>/dev/null || true
     systemctl stop 'secubox-sas-banc@*.service' 2>/dev/null || true
     if [ -x /usr/sbin/secubox-sas-bancctl ]; then
       /usr/sbin/secubox-sas-bancctl captures-orphelines 2>/dev/null || true

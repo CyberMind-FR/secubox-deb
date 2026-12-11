@@ -49,6 +49,11 @@
 #                              motifs stricts, fantôme .nouveau validé, copie .avant, remplacement atomique, relecture),
 #                              pose si besoin le drop-in tor (SOCKS dédié 127.0.0.1:9058) puis recharge tor, journalise
 #                              banc_relais dans audit.log et dépose le résultat dans /run/secubox-sas-banc-reglage/ (#4634)
+#   permanence-appliquer       (root, HORS sudoers : lancé par secubox-sas-banc-pensionnaire.service, que l'unité .path
+#                              déclenche quand l'API dépose /run/secubox-sas-banc/demande-pensionnaire) arme ou retire
+#                              le pensionnaire (sas_banc/permanence.py, mêmes refus et même audit que permanence-armer|
+#                              permanence-retirer, acteur compris) et dépose le résultat dans
+#                              /run/secubox-sas-banc-reglage/resultat-pensionnaire.json (#4674)
 #   cle-file                   (root, HORS sudoers) crée si besoin la clé Ed25519 du compte de service sas-banc
 #                              (/etc/secubox-comptes-service-prive/sas-banc/, 0600 root, lue par LoadCredential
 #                              seulement) et imprime sa clé PUBLIQUE, à autoriser sur la box d'analyse (#4574)
@@ -74,7 +79,7 @@ MODELE=sas-banc-modele
 LIB=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 
-usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|processus NOM|tirer NOM PORT FICHIER|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer|c2-vivant-armer ID DEST[,DEST...]|c2-vivant-desarmer ID|v4-armer ID|v4-desarmer ID|permanence-armer ID|permanence-retirer ID" >&2; exit 2; }
+usage() { echo "usage : $0 preuve|creer NOM|etat NOM|veth NOM|deposer NOM|executer NOM ARCH [COMPTE]|tuer NOM [COMPTE]|relever NOM [COMPTE]|processus NOM|tirer NOM PORT FICHIER|couche-haute NOM|demarrer NOM|arreter NOM|detruire NOM|capture-debut ID VETH|capture-fin ID|audit EV ID RAISON|relais-appliquer|c2-vivant-armer ID DEST[,DEST...]|c2-vivant-desarmer ID|v4-armer ID|v4-desarmer ID|permanence-armer ID|permanence-retirer ID|permanence-appliquer" >&2; exit 2; }
 # Une seule ligne : grep -x valide ligne par ligne, une valeur à LF ou CR passerait (#4646). NL et CR contiennent le
 # caractère littéral ($(printf '\n') rendrait une chaîne vide) ; comparaison en case pur.
 NL=$(printf '\nx'); NL=${NL%x}
@@ -376,6 +381,14 @@ PY
     # Essai (tests) seulement : bibliothèque et racine de l'arbre d'essai ; jamais de variable d'environnement en production.
     if [ -n "$R" ]; then LIB=${SBX_SAS_BANC_LIB:-$LIB}; set -- --racine "$R"; fi
     cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.reglage import main; sys.exit(main(sys.argv[1:]))' "$@"
+    ;;
+  permanence-appliquer)
+    # #4674 : geste de la page (demande de l'API, motifs stricts relus en root ; mêmes refus et audit que ci-dessous).
+    [ $# -eq 0 ] || usage
+    if [ -z "$R" ] && [ "$(id -u)" -ne 0 ]; then echo "root requis" >&2; exit 1; fi
+    set -- appliquer
+    if [ -n "$R" ]; then LIB=${SBX_SAS_BANC_LIB:-$LIB}; set -- "$@" --racine "$R"; fi
+    cd "$LIB" && exec python3 -I -c 'import sys; sys.path.insert(0, "."); from sas_banc.permanence import main; sys.exit(main(sys.argv[1:]))' "$@"
     ;;
   permanence-armer|permanence-retirer)
     # SBX Vivarium (#4663) : pensionnaire UNIQUE par <run>/pensionnaire.json (sas_banc/permanence.py : quota un seul,

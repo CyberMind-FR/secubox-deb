@@ -8,7 +8,7 @@
   SecuBox — « Labo d'analyses », page du banc simulateur (#4574, maquette approuvée par le propriétaire le 2026-12-08),
   refondue en « Vivarium en direct » (0.22.0, #4667, maquette « SBX DeviceLab ») : niveaux d'alerte, chaîne d'attaque,
   matrice ATT&CK, alertes détaillées, famille, échanges C2, victime, propositions de permanence et pensionnaire
-  (GET /propositions, /pensionnaire, LECTURE SEULE : l'armement reste `secubox-sas-bancctl permanence-armer` en root,
+  (GET /propositions, /pensionnaire ; depuis 0.24.0, #4674, armer/retirer par POST /pensionnaire, appliqué en root,
   la page n'en affiche que la commande à copier).
   DONNÉES RÉELLES UNIQUEMENT. Lecture (require_lecture) : GET /api/v1/sas-banc/passages, /passages/en-cours,
   /passages/<id>/analyse, /passages/<id>/direct?strace=<n>&sortie=<n> (suite bornée, sondée toutes les 1,5 s pendant un
@@ -163,8 +163,6 @@
   .pension{border:1px solid var(--trait2);border-radius:10px;padding:8px 10px;display:grid;gap:6px}
   .props{display:grid;gap:6px;max-height:360px;overflow:auto}
   .prop{border:1px solid var(--trait);border-radius:10px;padding:6px 10px;display:grid;gap:4px;font-size:.82rem}
-  .cmd{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .cmd code{background:#030713;border:1px solid var(--trait);border-radius:6px;padding:4px 8px;font-size:.76rem;overflow-wrap:anywhere}
-  .cmd button{min-height:32px;font-size:.78rem}
   details.pli{border:1px solid var(--trait);border-radius:12px;background:rgba(10,22,46,.6);min-width:0}
   details.pli>summary{cursor:pointer;list-style:none;padding:10px 12px;display:flex;align-items:center;gap:7px;min-height:44px}
   details.pli>summary::-webkit-details-marker{display:none}
@@ -360,7 +358,12 @@
       <div class="pension" id="pension"></div>
       <div class="sous-t"><span data-i18n="banc.vv.propositions">Propositions de permanence</span><span id="vvN"></span></div>
       <div class="props" id="propositions"></div>
-      <p class="note" data-i18n="banc.vv.note">Lecture seule. Armer un pensionnaire reste un geste root sur le banc : copier la commande et la lancer dans un terminal. La page n'exécute rien.</p>
+      <div class="conf" id="confPension" hidden>
+        <span id="confPensionTxt"></span>
+        <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
+      </div>
+      <div class="note" id="vvDernier"></div>
+      <p class="note" data-i18n="banc.vv.note">Un seul pensionnaire à la fois. Armer ou retirer dépose une demande, appliquée par le service root du banc après confirmation.</p>
     </section>
   </details>
 
@@ -767,20 +770,35 @@
     var ct=el('cTor');ct.textContent=RELAIS?(RELAIS.actif?T("banc.c.tor.actif","🧅 relais Tor actif"):T("banc.c.tor.inactif","🧅 relais Tor inactif")):'🧅 —';ct.className='pas '+(RELAIS?(RELAIS.actif?'p-rouge':'p-vert'):'p-gris');}
   function vivant(){var L=alertesPassage(),c=niveaux(L);alertesD(L);chaine();matrice();famille();victime();puces(ETAT.sel?c:null);hauteur();}
 
-  // ---------- SBX Vivarium : propositions de permanence et pensionnaire, LECTURE SEULE ----------
-  // L'armement reste un geste root (ctl) : la page affiche la commande et la copie, elle ne l'exécute jamais.
-  var VIV={props:null,pens:null,lu:false};
-  function commandeCopiable(txt){var d=h('div','cmd'),c=h('code','mono',txt),b=h('button',null,T("banc.vv.copier","Copier"));b.type='button';
-    b.addEventListener('click',function(){var ok=function(){b.textContent=T("banc.vv.copie","Copié");setTimeout(function(){b.textContent=T("banc.vv.copier","Copier");},1500);};
-      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){erreur(T("banc.vv.copie_ko","Copie impossible : sélectionner la commande à la main."));});
-      else erreur(T("banc.vv.copie_ko","Copie impossible : sélectionner la commande à la main."));});
-    add(d,c,b);return d;}
+  // ---------- SBX Vivarium : propositions de permanence et pensionnaire (#4667) ; armer/retirer (#4674) ----------
+  // Seul geste : POST /pensionnaire (X-SBX-Geste) après confirmation ; le service root applique (quota, audit).
+  var VIV={props:null,pens:null,lu:false,attente:false},GESTE_PENSION=null;
+  function boutonPension(action,id){var b=h('button',action==='armer'?'prim':null,action==='armer'?T("banc.vv.armer","Armer"):T("banc.vv.retirer","Retirer"));
+    b.type='button';b.disabled=DEMO||VIV.attente;b.addEventListener('click',function(){pensionConfirmer(action,id);});return b;}
+  function pensionConfirmer(action,id){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
+    if(!RE_ID.test(id))return;GESTE_PENSION={action:action,id:id};
+    el('confPensionTxt').textContent=action==='armer'?T("banc.vv.conf.armer","Armer {id} en pensionnaire ? Son clone restera vivant au-delà d'un passage, borné en CPU et en mémoire ; un seul pensionnaire à la fois.",{id:id}):T("banc.vv.conf.retirer","Retirer le pensionnaire {id} ? Le vivarium sera de nouveau libre.",{id:id});
+    el('confPension').hidden=false;el('confPensionOui').focus();hauteur();}
+  function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;
+    if(r.demande_en_attente&&n<12){setTimeout(function(){pensionSonder(n+1);},1500);return;}
+    VIV.attente=false;var d=r.dernier;
+    if(r.demande_en_attente)el('vvDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
+    else if(d&&d.ok){el('vvDernier').textContent='';el('pEtat').textContent=T("banc.r.ok","Réglage appliqué");}
+    else if(d){el('vvDernier').textContent='';erreur(T("banc.vv.refus","Geste refusé : {r}",{r:d.raison||'?'}));}
+    vivariumLire();});}
+  el('confPensionNon').addEventListener('click',function(){el('confPension').hidden=true;GESTE_PENSION=null;hauteur();});
+  el('confPensionOui').addEventListener('click',function(){el('confPension').hidden=true;var g=GESTE_PENSION;GESTE_PENSION=null;if(!g||DEMO)return;
+    VIV.attente=true;vivariumRendre();el('vvDernier').textContent=T("banc.r.attente","Demande envoyée, application en cours…");
+    poster(API+'pensionnaire',g).then(function(r){
+      if(r.status===401||r.status===403){VIV.attente=false;vivariumRendre();erreur(T("banc.d.refus","Réservé à l'administrateur."));return;}
+      if(!r.ok){VIV.attente=false;vivariumRendre();el('vvDernier').textContent='';erreur(T("banc.r.echec","Demande refusée ({s}).",{s:r.status}));return;}
+      erreur('');pensionSonder(0);}).catch(function(){VIV.attente=false;vivariumRendre();erreur(T("banc.d.injoignable","API du banc injoignable."));});});
   var RE_ID=/^[0-9]{14}-[0-9a-f]{8}$/;
   function vivariumRendre(){var pe=vide(el('pension')),pr=vide(el('propositions')),P=VIV.props||[],q=VIV.pens;
     if(!VIV.lu){pe.appendChild(h('div','vide','—'));el('vvN').textContent='';return;}
     if(q&&RE_ID.test(q.passage)){var t=h('div');add(t,h('b',null,T("banc.vv.pensionnaire","🦎 Pensionnaire : {id}",{id:q.passage})),h('span','note',' '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(q.passage);});
-      add(pe,t,o,h('div','note',T("banc.vv.retirer","Relâcher (root, sur le banc) :")),commandeCopiable('secubox-sas-bancctl permanence-retirer '+q.passage));}
+      add(pe,t,o,boutonPension('retirer',q.passage));}
     else pe.appendChild(h('div',null,T("banc.vv.aucun","Aucun pensionnaire : le vivarium est vide.")));
     el('vvN').textContent=nb(P.length);el('vvInfo').textContent=q?T("banc.vv.occupe","1 pensionnaire"):T("banc.vv.libre","libre");
     if(!P.length)pr.appendChild(h('div','vide',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));
@@ -789,7 +807,7 @@
       if(x.arch)bd.appendChild(h('span','b',x.arch));(x.c2||[]).forEach(function(c){bd.appendChild(h('span','b orange',c));});
       bd.appendChild(h('span','b'+(x.arme?' rouge':''),x.arme?T("banc.vv.arme","armé"):T("banc.vv.propose","proposé")));
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(x.passage);});
-      add(d,l,bd,o);if(!x.arme&&!(q&&q.passage))d.appendChild(commandeCopiable('secubox-sas-bancctl permanence-armer '+x.passage));pr.appendChild(d);});
+      add(d,l,bd,o);if(!x.arme&&!(q&&q.passage))d.appendChild(boutonPension('armer',x.passage));pr.appendChild(d);});
     plier('propositions',5);
     hauteur();}
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();return;}

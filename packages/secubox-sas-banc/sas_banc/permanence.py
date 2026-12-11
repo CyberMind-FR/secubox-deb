@@ -117,6 +117,10 @@ class Chemins:
         self.run = r / "run/secubox-sas-banc"
         self.pensionnaire = self.run / "pensionnaire.json"
         self.audit = r / "var/log/secubox/audit.log"
+        # #4674 : geste de la page (API) → demande déposée ici, appliquée en root par `permanence-appliquer`.
+        self.demande = self.run / "demande-pensionnaire"
+        self.reglage = r / "run/secubox-sas-banc-reglage"
+        self.resultat = self.reglage / "resultat-pensionnaire.json"
 
 
 def _gid_banc() -> int:
@@ -189,16 +193,17 @@ def _marquer_arme(c: Chemins, passage: str) -> None:
         os.close(verrou)
 
 
-def _journal(c: Chemins, passage: str, raison: str) -> None:
+def _journal(c: Chemins, passage: str, raison: str, acteur: str | None = None) -> None:
     c.audit.parent.mkdir(parents=True, exist_ok=True)
     ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": "banc_passage",
-                        "passage": passage, "raison": raison}, ensure_ascii=False)
+                        "passage": passage, "raison": raison, **({"acteur": acteur} if acteur else {})},
+                       ensure_ascii=False)
     fd = os.open(c.audit, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o640)
     with os.fdopen(fd, "a") as f:
         f.write(ligne + "\n")
 
 
-def armer(c: Chemins, passage: str) -> dict:
+def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
     même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
     Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL."""
@@ -218,18 +223,18 @@ def armer(c: Chemins, passage: str) -> dict:
         finally:
             os.close(verrou)
         _marquer_arme(c, passage)
-        _journal(c, passage, "permanence_armer")
+        _journal(c, passage, "permanence_armer", acteur)
         return {"ok": True, "raison": "armer"}
     except Refus as e:
         raison = str(e.args[0]) if e.args else "refus"
         try:
-            _journal(c, passage or "-", "permanence_refus_" + raison)
+            _journal(c, passage or "-", "permanence_refus_" + raison, acteur)
         except OSError:
             pass
         return {"ok": False, "raison": raison}
 
 
-def retirer(c: Chemins, passage: str) -> dict:
+def retirer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
     """Relâche le pensionnaire si c'est bien ce passage (ou sans condition si l'état est absent). Rend {ok, raison}."""
     try:
         if not ID.fullmatch(passage or ""):
@@ -241,27 +246,124 @@ def retirer(c: Chemins, passage: str) -> dict:
             os.unlink(c.pensionnaire)
         except OSError:
             pass
-        _journal(c, passage, "permanence_retirer")
+        _journal(c, passage, "permanence_retirer", acteur)
         return {"ok": True, "raison": "retirer"}
     except Refus as e:
         raison = str(e.args[0]) if e.args else "refus"
         try:
-            _journal(c, passage or "-", "permanence_refus_" + raison)
+            _journal(c, passage or "-", "permanence_refus_" + raison, acteur)
         except OSError:
             pass
         return {"ok": False, "raison": raison}
 
 
+# ---------------------------------------------------------------- demande de la page (API → ctl root, #4674)
+DEMANDE_MAX = 4096
+ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
+
+
+def demande_valide(corps: bytes) -> dict:
+    """{acteur, action armer|retirer, passage} aux motifs stricts ; sinon Refus("demande_invalide")."""
+    try:
+        d = json.loads(corps)
+    except ValueError:
+        raise Refus("demande_invalide") from None
+    if (not isinstance(d, dict) or set(d) != {"acteur", "action", "passage"} or d["action"] not in ("armer", "retirer")
+            or not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"])
+            or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])):
+        raise Refus("demande_invalide")
+    return d
+
+
+def ecrire_demande(run: Path, acteur: str, action: str, passage: str) -> None:
+    """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne."""
+    corps = json.dumps({"acteur": acteur, "action": action, "passage": passage}).encode()
+    demande_valide(corps)
+    tmp = Path(run) / f".demande-pensionnaire.{os.getpid()}"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "wb") as f:
+        f.write(corps)
+    os.replace(tmp, Path(run) / "demande-pensionnaire")
+
+
+def _lire_demande(c: Chemins) -> dict:
+    try:
+        fd = os.open(c.demande, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        raise Refus("demande_absente") from None
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size > DEMANDE_MAX:
+            raise Refus("demande_invalide")
+        if not c.essai:
+            import pwd  # noqa: PLC0415
+            try:
+                attendu = pwd.getpwnam("secubox-sas-banc").pw_uid
+            except KeyError:
+                raise Refus("compte_absent") from None
+            if st.st_uid != attendu:
+                raise Refus("demande_proprietaire")
+        return demande_valide(f.read(DEMANDE_MAX + 1))
+
+
+def _resultat(c: Chemins, r: dict, acteur: str, action: str | None, passage: str | None) -> dict:
+    out = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": bool(r["ok"]), "raison": r["raison"],
+           "acteur": acteur, "action": action, "passage": passage}
+    c.reglage.mkdir(parents=True, exist_ok=True)
+    tmp = c.reglage / f".resultat-pensionnaire.{os.getpid()}"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "w") as f:
+        json.dump(out, f)
+        if not c.essai:
+            os.fchown(f.fileno(), 0, _gid_banc())
+    os.replace(tmp, c.resultat)
+    return out
+
+
+def appliquer(c: Chemins) -> dict:
+    """Traite la demande déposée par l'API : armer/retirer (audit fait par armer/retirer, acteur compris), résultat
+    déposé pour la page, demande retirée dans tous les cas."""
+    try:
+        try:
+            d = _lire_demande(c)
+        except Refus as e:
+            raison = str(e.args[0]) if e.args else "refus"
+            try:
+                _journal(c, "-", "permanence_refus_" + raison)
+            except OSError:
+                pass
+            return _resultat(c, {"ok": False, "raison": raison}, "inconnu", None, None)
+        if d["action"] == "armer" and not any(p.get("passage") == d["passage"] for p in lire(c.run / "propositions.jsonl", 0)):
+            # La page n'arme qu'une proposition (C2 vivant vu par le puits) ; revérifié ici, en root.
+            r = {"ok": False, "raison": "sans_proposition"}
+            try:
+                _journal(c, d["passage"], "permanence_refus_sans_proposition", d["acteur"])
+            except OSError:
+                pass
+            return _resultat(c, r, d["acteur"], d["action"], d["passage"])
+        geste = armer if d["action"] == "armer" else retirer
+        return _resultat(c, geste(c, d["passage"], d["acteur"]), d["acteur"], d["action"], d["passage"])
+    finally:
+        c.demande.unlink(missing_ok=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="permanence")
-    ap.add_argument("geste", choices=("armer", "retirer"))
-    ap.add_argument("passage")
+    ap.add_argument("geste", choices=("armer", "retirer", "appliquer"))
+    ap.add_argument("passage", nargs="?")
     ap.add_argument("--racine", type=Path, default=None)
     a = ap.parse_args(argv)
     if a.racine is None and os.geteuid() != 0:
         print("root requis", file=sys.stderr)
         return 1
     c = Chemins(a.racine)
-    r = armer(c, a.passage) if a.geste == "armer" else retirer(c, a.passage)
-    print(json.dumps(r))
+    if a.geste == "appliquer":
+        if a.passage is not None:
+            ap.error("appliquer : aucun argument")
+        r = appliquer(c)
+    elif a.passage is None:
+        ap.error("passage requis")
+    else:
+        r = armer(c, a.passage) if a.geste == "armer" else retirer(c, a.passage)
+    print(json.dumps({"ok": r["ok"], "raison": r["raison"]}))
     return 0 if r["ok"] else 1
