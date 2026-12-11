@@ -45,15 +45,17 @@ def test_chemins_configurables_par_environnement():
 
 def test_routes_gardees_en_lecture():
     gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
-    assert require_lecture in gardes["/propositions"] and require_lecture in gardes["/pensionnaire"]
+    assert require_lecture in gardes["/propositions"]
+    lectures = [r for r in main.app.routes if getattr(r, "path", "") == "/pensionnaire" and r.methods == {"GET"}]
+    assert len(lectures) == 1 and require_lecture in [d.call for d in lectures[0].dependant.dependencies]
     meth = {r.path: r.methods for r in main.app.routes if hasattr(r, "methods")}
-    assert meth["/propositions"] == {"GET"} and meth["/pensionnaire"] == {"GET"}
+    assert meth["/propositions"] == {"GET"}
 
 
 def test_absents_vides(api):
     c, _ = api
     assert c.get("/propositions").json() == {"propositions": []}
-    assert c.get("/pensionnaire").json() == {"pensionnaire": None}
+    assert c.get("/pensionnaire").json()["pensionnaire"] is None
 
 
 def test_contenu_plus_recent_d_abord_masque(api):
@@ -69,7 +71,7 @@ def test_contenu_plus_recent_d_abord_masque(api):
     assert [x["passage"] for x in p] == [ID2, ID1]
     assert p[0]["arme"] is True and p[1]["arme"] is False and "inconnu" not in p[1] and "empreinte" not in p[1]
     assert "176.65.148.10" not in json.dumps(p) and "<ip>:5555" in p[1]["c2"]
-    assert c.get("/pensionnaire").json() == {"pensionnaire": {"passage": ID2, "depuis": "2026-12-11T09:05:00Z"}}
+    assert c.get("/pensionnaire").json()["pensionnaire"] == {"passage": ID2, "depuis": "2026-12-11T09:05:00Z"}
 
 
 def test_borne_cinquante(api):
@@ -89,16 +91,16 @@ def test_lien_symbolique_refuse(api):
     autre = tmp / "ailleurs.jsonl"
     autre.write_text(json.dumps({"t": "t", "passage": ID1, "c2": [], "arme": False}) + "\n")
     os.symlink(autre, tmp / "propositions.jsonl")
-    assert c.get("/pensionnaire").json() == {"pensionnaire": None}
+    assert c.get("/pensionnaire").json()["pensionnaire"] is None
     assert c.get("/propositions").json() == {"propositions": []}
 
 
 def test_pensionnaire_invalide_ou_trop_gros(api):
     c, tmp = api
     (tmp / "pensionnaire.json").write_text(json.dumps({"passage": "pas-un-id"}))
-    assert c.get("/pensionnaire").json() == {"pensionnaire": None}
+    assert c.get("/pensionnaire").json()["pensionnaire"] is None
     (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "x": "y" * (70 * 1024)}))
-    assert c.get("/pensionnaire").json() == {"pensionnaire": None}
+    assert c.get("/pensionnaire").json()["pensionnaire"] is None
 
 
 def test_apparmor_lit_propositions_et_pensionnaire():
@@ -124,13 +126,18 @@ def test_page_panneaux_vivarium():
     assert "'🛑'" in PAGE and "c.mode!=='relais_tor'" in PAGE
 
 
-def test_page_aucun_geste_d_armement():
-    # la commande n'est qu'affichée et copiée ; aucune requête vers une route de permanence
-    assert "'secubox-sas-bancctl permanence-armer '+x.passage" in PAGE
-    assert "navigator.clipboard.writeText" in PAGE
+def test_page_seul_geste_d_armement_par_post_pensionnaire():
+    # Décision du propriétaire (11/12, #4674) : armer depuis la page, par le seul POST /pensionnaire (X-SBX-Geste),
+    # après confirmation ; plus aucune commande root affichée ni copiée.
+    assert "poster(API+'pensionnaire',g)" in PAGE
+    assert "x['X-SBX-Geste']='1'" in PAGE  # poster() pose l'en-tête de geste
+    assert len(re.findall(r"poster\(API\+'pensionnaire'", PAGE)) == 1
     assert not re.search(r"(fetch|lire|poster)\([^)]*permanence", PAGE)
-    assert not re.search(r"(fetch|lire|poster)\([^)]*(armer|pensionnaire'\s*,)", PAGE)
-    assert PAGE.count("method:'POST'") == 2  # passer + poster (relais, rejeu) : inchangé
+    assert not re.search(r"(fetch|lire|poster)\([^)]*armer", PAGE)
+    assert "secubox-sas-bancctl" not in PAGE and "navigator.clipboard" not in PAGE
+    assert 'id="confPension"' in PAGE and "pensionConfirmer(action,id)" in PAGE
+    assert "if(!g||DEMO)return;" in PAGE and 'T("banc.demo.geste"' in PAGE  # démonstration : aucun geste
+    assert PAGE.count("method:'POST'") == 2  # passer + poster (relais, rejeu, pensionnaire)
     assert "innerHTML" not in PAGE
 
 

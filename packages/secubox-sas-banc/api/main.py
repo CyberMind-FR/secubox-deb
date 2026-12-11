@@ -35,9 +35,13 @@ Réglage du relais Tor du simulateur de C2 (0.15.0, #4634) :
                              N'ÉCRIT PAS la config (aucun droit sur /etc) ; elle dépose /run/secubox-sas-banc/demande-relais,
                              l'unité .path lance en root `secubox-sas-bancctl relais-appliquer` (double tampon, audit).
                              `depuis_passage` : la destination est lue ICI dans le rapport du passage, jamais envoyée à la page.
-SBX Vivarium, permanence (0.22.0, #4667), LECTURE SEULE (l'armement reste un geste du ctl root) :
+SBX Vivarium, permanence (0.22.0, #4667 ; geste depuis la page en 0.24.0, #4674) :
   GET  /propositions         50 dernières propositions de permanence (propositions.jsonl, require_lecture, masquées)
-  GET  /pensionnaire         pensionnaire courant {passage, depuis} ou null (pensionnaire.json, require_lecture)
+  GET  /pensionnaire         pensionnaire courant {passage, depuis} ou null, demande_en_attente, dernier résultat
+                             (pensionnaire.json, resultat-pensionnaire.json, require_lecture)
+  POST /pensionnaire         {action: armer|retirer, id} (require_jwt, en-tête X-SBX-Geste: 1) : dépose
+                             /run/secubox-sas-banc/demande-pensionnaire ; l'unité .path lance en root
+                             `secubox-sas-bancctl permanence-appliquer` (quota d'un seul pensionnaire, audit).
 Lecture (require_lecture) : toute adresse IPv4 ou IPv6 des textes servis devient « <ip> », les exemples de destinations
 des groupes sont retirés. Aucun chemin ne vient du client : seul un identifiant AAAAMMJJhhmmss-<8 hex> est accepté.
 """
@@ -69,6 +73,8 @@ CONF = Path(os.environ.get("SBX_SAS_BANC_CONF", "/etc/secubox/sas-banc.toml"))
 RESULTAT_RELAIS = Path(os.environ.get("SBX_SAS_BANC_RESULTAT_RELAIS", "/run/secubox-sas-banc-reglage/resultat.json"))
 PROPOSITIONS = Path(os.environ.get("SBX_SAS_BANC_PROPOSITIONS", "/run/secubox-sas-banc/propositions.jsonl"))
 PENSIONNAIRE = Path(os.environ.get("SBX_SAS_BANC_PENSIONNAIRE", "/run/secubox-sas-banc/pensionnaire.json"))
+RESULTAT_PENSIONNAIRE = Path(os.environ.get("SBX_SAS_BANC_RESULTAT_PENSIONNAIRE",
+                                           "/run/secubox-sas-banc-reglage/resultat-pensionnaire.json"))
 PROPOSITIONS_MAX = 50
 PROC_TCP = Path("/proc/net/tcp")
 TORRC_D = Path("/etc/tor/torrc.d")
@@ -561,8 +567,8 @@ class _CheminsLecture:
 
 @app.get("/propositions", dependencies=[Depends(require_lecture)])
 def propositions():
-    """Propositions de permanence, plus récente d'abord. Lecture seule : armer reste `secubox-sas-bancctl
-    permanence-armer <ID>` (root). Lecture bornée par permanence.lire (O_NOFOLLOW, 4 Mio) ; champs connus seulement."""
+    """Propositions de permanence, plus récente d'abord. Armer passe par POST /pensionnaire (demande appliquée en
+    root, #4674). Lecture bornée par permanence.lire (O_NOFOLLOW, 4 Mio) ; champs connus seulement."""
     out = []
     for p in reversed(pm.lire(PROPOSITIONS, PROPOSITIONS_MAX)):
         if not ID.fullmatch(str(p.get("passage") or "")):
@@ -577,6 +583,37 @@ def propositions():
 @app.get("/pensionnaire", dependencies=[Depends(require_lecture)])
 def pensionnaire():
     d = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
-    if d is None:
-        return {"pensionnaire": None}
-    return {"pensionnaire": {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None}}
+    r = _json(RESULTAT_PENSIONNAIRE, 4096)
+    dernier = {k: (r.get(k) if isinstance(r.get(k), (str, bool)) else None)
+               for k in ("t", "ok", "raison", "acteur", "action", "passage")} if isinstance(r, dict) else None
+    if dernier is not None and dernier["passage"] is not None and not ID.fullmatch(dernier["passage"]):
+        dernier["passage"] = None
+    return {"pensionnaire": None if d is None else
+            {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None},
+            "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier}
+
+
+class GestePensionnaire(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: str = Field(..., pattern=r"^(armer|retirer)$")
+    id: str = Field(..., max_length=23)
+
+
+@app.post("/pensionnaire")
+def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=Depends(require_jwt)):
+    """#4674 : seul geste d'armement de la page. L'API n'a aucun droit root : elle dépose une demande, appliquée par
+    `secubox-sas-bancctl permanence-appliquer` (unité .path, quota d'un seul pensionnaire, refus et audit)."""
+    if request.headers.get("x-sbx-geste") != "1":
+        raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
+    if not ID.fullmatch(corps.id):
+        raise HTTPException(400, "identifiant invalide")
+    if corps.action == "armer" and not any(p.get("passage") == corps.id
+                                           for p in pm.lire(PROPOSITIONS, 0)):
+        raise HTTPException(404, "aucune proposition pour ce passage")
+    sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
+    acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    try:
+        pm.ecrire_demande(RUN, acteur, corps.action, corps.id)
+    except OSError:
+        raise HTTPException(503, "banc indisponible") from None
+    return {"etat": "demande"}

@@ -46,6 +46,10 @@ if [ "$1" = "configure" ]; then
       # #4663 : une unité .path tombée en start-limit-hit (dossier du résultat absent) ne se relance pas seule.
       systemctl reset-failed secubox-sas-banc-relais.path secubox-sas-banc-relais.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-banc-relais.path >/dev/null 2>&1 || true
+      # #4674 : armer/retirer le pensionnaire du Vivarium depuis la page (demande déposée, appliquée en root par le ctl).
+      systemctl enable --now secubox-sas-banc-pensionnaire.path >/dev/null 2>&1 || true
+      systemctl reset-failed secubox-sas-banc-pensionnaire.path secubox-sas-banc-pensionnaire.service >/dev/null 2>&1 || true
+      systemctl restart secubox-sas-banc-pensionnaire.path >/dev/null 2>&1 || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
     fi
 fi

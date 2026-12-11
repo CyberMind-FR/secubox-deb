@@ -248,8 +248,9 @@ témoin complet, règle du pare-feu principal pour br-banc.
   | `GET /passages/{id}/flux.pcap` | `require_jwt` | capture brute du passage fini (16 Mio au plus) (0.7.0) |
   | `GET /passages/{id}/rapport.pdf` | `require_jwt` | rapport PDF du passage, 4 pages A4, aucune adresse hors puits (0.10.0) |
   | `GET /alertes` | `require_lecture` | 20 dernières alertes rouge/ambre, une par empreinte, adresses masquées (0.10.0) |
-  | `GET /propositions` | `require_lecture` | 50 dernières propositions de permanence SBX Vivarium (`/run/secubox-sas-banc/propositions.jsonl`), plus récente d'abord ; lecture seule, l'armement reste `secubox-sas-bancctl permanence-armer <ID>` (0.22.0, #4667) |
-  | `GET /pensionnaire` | `require_lecture` | pensionnaire courant `{passage, depuis}` ou `null` (`/run/secubox-sas-banc/pensionnaire.json`) (0.22.0, #4667) |
+  | `GET /propositions` | `require_lecture` | 50 dernières propositions de permanence SBX Vivarium (`/run/secubox-sas-banc/propositions.jsonl`), plus récente d'abord (0.22.0, #4667) ; l'armement passe par `POST /pensionnaire` (0.24.0, #4674) |
+  | `GET /pensionnaire` | `require_lecture` | pensionnaire courant `{passage, depuis}` ou `null` (`/run/secubox-sas-banc/pensionnaire.json`), `demande_en_attente`, `dernier` résultat (0.22.0, #4667 ; 0.24.0, #4674) |
+  | `POST /pensionnaire` | `require_jwt` + `X-SBX-Geste: 1` | `{action: armer\|retirer, id}` : dépose `/run/secubox-sas-banc/demande-pensionnaire`, appliquée en root par `secubox-sas-banc-pensionnaire.path` → `secubox-sas-bancctl permanence-appliquer` (quota d'un seul pensionnaire, audit) (0.24.0, #4674) |
 
 Bac à sable de `secubox-sas-banc-file.service` (#4574, revue finale) : AppArmor ENFORCE `secubox-sas-banc-file`
 (interpréteur `ix` ; `sudo`, `lxc-copy`, `lxc-info`, `lxc-attach`, `newuidmap`/`newgidmap` en `Ux` ; aucun shell ; état
