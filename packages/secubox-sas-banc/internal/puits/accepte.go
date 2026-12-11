@@ -224,18 +224,39 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 		Echange: echange})
 }
 
-// servirAutreUDP : la destination d'origine d'un datagramme redirigé n'est pas disponible (REDIRECT ne la rend pas
-// par getsockopt en UDP) : dest = « inconnu », port = 0, octets = taille du datagramme.
+// servirAutreUDP : la destination d'origine d'un datagramme redirigé n'est pas rendue par getsockopt en UDP ; comme
+// en TFTP, nft la copie dans la marque du paquet (chaîne marque_udp) et SO_RCVMARK la remet (origdst_linux.go). Le
+// PORT d'origine reste perdu (port = 0) ; sans marque, dest = « inconnu ». SBX C2 Catcher (#4661, V2) : un message
+// DHT (KRPC, Mozi) est décodé de façon bornée et journalisé (type, nœud, info_hash) ; AUCUNE réponse n'est envoyée.
 func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 	buf := make([]byte, 65535)
+	oob := make([]byte, 64)
+	uc, _ := pc.(*net.UDPConn)
 	for {
-		n, _, err := pc.ReadFrom(buf)
+		var n int
+		var err error
+		dest := "inconnu"
+		if uc != nil {
+			var on int
+			n, on, _, _, err = uc.ReadMsgUDP(buf, oob)
+			if err == nil {
+				if a, ok := p.OrigUDP(oob[:on]); ok {
+					dest = a.String()
+				}
+			}
+		} else {
+			n, _, err = pc.ReadFrom(buf)
+		}
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
 			}
 			continue
 		}
-		p.Journaliser(p.Passage(), "udp", "inconnu", 0, int64(n), "puits")
+		l := Ligne{Proto: "udp", Dest: dest, Octets: int64(n), Verdict: "puits"}
+		if k, ok := decoderKRPC(buf[:n]); ok && p.adaptateursActifs() {
+			l.Krpc, l.Noeud, l.InfoHash, l.Raison = k.Type, k.Noeud, k.InfoHash, "dht_"+k.Type
+		}
+		p.JournaliserLigne(p.Passage(), l)
 	}
 }

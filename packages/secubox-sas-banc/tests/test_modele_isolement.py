@@ -265,3 +265,15 @@ def test_ctl_umask_fixe_et_clones_traversables():
     ctl = (PKG / "sbin/secubox-sas-bancctl").read_text().splitlines()
     assert "umask 022" in ctl and ctl.index("umask 022") < next(i for i, x in enumerate(ctl) if x.startswith("case "))
     assert 'install -d -m 0751 "$LXCP/sas-banc-clones"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
+
+
+def test_nft_marque_udp_sans_route_ni_ouverture():
+    """#4661 : la marque (adresse d'origine) couvre tout l'UDP du pont sauf le DNS, pour l'acceptant comme pour TFTP.
+    Elle ne fait que marquer : ni accept, ni redirection, ni autre chaîne ; l'entrée reste limitée aux six ports."""
+    m = re.search(r"chain marque_udp \{(.*?)\n\t\}", NFT, re.S)
+    assert m, "chaîne marque_udp absente"
+    regles = [l.strip() for l in m.group(1).splitlines() if l.strip() and not l.strip().startswith("#")]
+    assert regles[0] == "type filter hook prerouting priority -150; policy accept;"
+    assert regles[1:] == ['iifname "br-banc" ip saddr 10.101.0.0/24 udp dport != 53 meta mark set ip daddr']
+    assert "marque_tftp" not in NFT
+    assert not re.search(r"\bip rule\b|fwmark|ct mark", "\n".join(_lignes(NFT)))

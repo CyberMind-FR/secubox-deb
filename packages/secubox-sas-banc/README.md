@@ -78,7 +78,7 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
 - DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
   sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue. TFTP (0.6.2) : UDP ne rend
   pas sa destination d'origine après redirection ; la table nft la copie dans la marque du paquet (chaîne
-  `marque_tftp`, `meta mark set ip daddr`, udp/69 du pont seulement) et le puits la lit (`SO_RCVMARK`, Linux ≥ 5.19) :
+  `marque_udp`, `meta mark set ip daddr`, tout l'UDP du pont sauf 53 depuis 0.19.0) et le puits la lit (`SO_RCVMARK`, Linux ≥ 5.19) :
   une adresse littérale est relayée si elle est publique, refusée sinon (`adresse_non_publique`).
 - Relayés, et eux seuls : GET HTTP (18080, port d'origine conservé s'il est connu, ex. 8080) et HTTPS (18443, TLS
   terminé par un certificat autosigné généré au démarrage, puis HTTPS réel vers l'hôte SNI/Host, certificat distant
@@ -109,7 +109,10 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
 - HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
 - POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
 - Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
-  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP elle n'est pas disponible (`dest` = `inconnu`, port 0).
+  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP l'adresse vient de la marque nft (`marque_udp`,
+  0.19.0), le port d'origine reste perdu (port 0) ; sans marque (noyau < 5.19, DeviceLab) `dest` = `inconnu`.
+  Un datagramme DHT (KRPC bencode, Mozi) est décodé de façon bornée (2 Kio, profondeur 4, 128 éléments) et journalisé
+  (`krpc`, `node_id`, `info_hash`, raison `dht_<type>`) ; aucune réponse (observation, #4661 V2).
 - Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
   `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
   20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de
