@@ -1,3 +1,12 @@
+secubox-sas-banc (0.21.1-1~trixie1) trixie; urgency=medium
+
+  * Relais vers le vrai C2 par Tor jamais appliqué (#4663) : secubox-sas-banc-relais.service échouait en
+    226/NAMESPACE, son ReadWritePaths visant /run/secubox-sas-banc-reglage absent (et /run en lecture seule sous
+    ProtectSystem=strict). Dossier désormais créé par systemd (RuntimeDirectory, 0750, conservé pour l'API) ;
+    postinst relance l'unité .path tombée en start-limit-hit. La demande déjà déposée s'applique à l'installation.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 12:00:00 +0100
+
 secubox-sas-banc (0.21.0-1~trixie1) trixie; urgency=medium
 
   * SBX Vivarium permanence (#4663) : modèle proposer -> armer. Un C2 VIVANT (échange établi, pas un SYN mort :
