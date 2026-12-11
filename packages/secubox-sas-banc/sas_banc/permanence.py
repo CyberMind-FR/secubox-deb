@@ -200,15 +200,23 @@ def _journal(c: Chemins, passage: str, raison: str) -> None:
 
 def armer(c: Chemins, passage: str) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
-    même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root."""
+    même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
+    Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL."""
     try:
         if not ID.fullmatch(passage or ""):
             raise Refus("passage_invalide")
-        actuel = lire_pensionnaire(c)
-        if actuel is not None and actuel.get("passage") != passage:
-            raise Refus("pensionnaire_deja_pris")
-        if actuel is None:
-            _ecrire_pensionnaire(c, {"passage": passage, "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        verrou = os.open(c.pensionnaire.with_name(".pensionnaire.verrou"),
+                         os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+        try:
+            fcntl.flock(verrou, fcntl.LOCK_EX)
+            actuel = lire_pensionnaire(c)
+            if actuel is not None and actuel.get("passage") != passage:
+                raise Refus("pensionnaire_deja_pris")
+            if actuel is None:
+                _ecrire_pensionnaire(c, {"passage": passage,
+                                         "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        finally:
+            os.close(verrou)
         _marquer_arme(c, passage)
         _journal(c, passage, "permanence_armer")
         return {"ok": True, "raison": "armer"}

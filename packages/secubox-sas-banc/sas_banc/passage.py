@@ -96,8 +96,8 @@ def _relayer_alertes_garde(c: Chemins) -> None:
         if typ is not None:
             try:
                 audit("sas_banc_alerte", passage, "vivarium_" + typ)
-            except Exception:  # noqa: BLE001 — un échec de relais ne doit jamais bloquer
-                pass
+            except Exception as e:  # noqa: BLE001 — un échec de relais ne doit jamais bloquer, mais est tracé
+                print(f"vivarium : relais garde {typ} ({passage}) : {type(e).__name__}", file=sys.stderr)
         try:
             f.unlink()
         except OSError:
@@ -1108,8 +1108,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["proposition_erreur"] = type(e).__name__
         try:  # SBX Vivarium (#4663) : relaie les signalements déposés par le puits confiné → audit, puis les consomme
             _relayer_alertes_garde(c)
-        except Exception:  # noqa: BLE001 — jamais bloquant
-            pass
+        except Exception as e:  # noqa: BLE001 — jamais bloquant, mais tracé dans le rapport
+            rapport["signalements_erreur"] = type(e).__name__
         audit("banc_passage", ident, "erreur_" + rapport["erreur"].split(":")[0] if rapport["erreur"] else "fini")
     return dossier
 
