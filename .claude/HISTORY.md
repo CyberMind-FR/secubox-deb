@@ -9,6 +9,42 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-11 — audit.log inscriptible après rotation : ReadWritePaths sur le répertoire, 12 unités (ref #4659)
+
+- Constat (11/12) : banc gk6 en 503 sur `/banc/rapport`. `secubox-sas-analyse-api` ouvrait `audit.log` en EROFS :
+  `ReadWritePaths=/var/log/secubox/audit.log` lie le fichier au démarrage, la rotation de 00:18 (renommage + create)
+  laisse le neuf sous `ProtectSystem=strict`. Contournement : redémarrage de l'API (audité), rapports de nouveau reçus.
+- Correctif (PR #4660) : `ReadWritePaths=/var/log/secubox` dans 12 unités / 10 paquets (garde, sas-telnet ×2, sas-analyse ×2,
+  ad-guard-tri, dns-pieges, webfilter-apply, sensor, metrics-memoire, waf-indices, dns-listes). Le répertoire n'est pas inscriptible
+  par les comptes (ACL) ; pas de `copytruncate` (CSPN). Échecs pytest restants = préexistants sur master.
+- DÉPLOIEMENT : gk2 (core 1.8.65, garde 0.3.17 redémarré à la main, sas-telnet 0.9.4 — embarque 0.9.3 —, sas-analyse 0.1.23,
+  ad-guard 1.33.15, dns-guard 1.5.2, webfilter 0.5.12, metrics 1.34.1, waf-ng 1.76.39), Hub 200. sensor 0.1.2 publié, non installé (absent de gk2).
+- VALIDATION : NON TESTÉE après rotation — vérifier le 12/12 que chaque service écrit encore dans audit.log.
+- Limites : unités root (dns-listes, waf-indices) peuvent écrire tout `/var/log/secubox` (AppArmor borne dns-listes) ;
+  `secubox-sensor` a le même défaut sur `delegation.log`, non corrigé.
+
+## 2026-12-11 — Malware Lab : seconde charge évaluée, relais restreint à la session (ref #4657)
+
+- sas-banc 0.18.0 (PR #4658) : seconde charge annoncée (`Mozi.m`) tirée par le wget du clone vers sa propre adresse, exécutée
+  à part (`s1`, 90 s) et évaluée ; passage 240 s, vie du clone 600 s. Relais direct du puits limité au **chemin exact** des
+  téléchargements nommés dans la session (`relais-autorise.json`), sans chaîne de requête, redirections revérifiées, échec fermé ;
+  le reste au puits (`hors_session`). Aperçu `charge_texte` des scripts relayés.
+- Relecture sécurité : 1 critique (répertoires + requête relayés en clair derrière un nom autorisé) + redirections, corrigés avant fusion.
+  Tests : 302 pytest, `go test -race` OK.
+- DÉPLOIEMENT : gk6. VALIDATION gk6 (passage `20261211065000-6522503d`, Mozi seul) : `i` exécuté, `Mozi.m` (même sha) tiré
+  du clone et exécuté, liste vide → 0 relayé, 1 543 requêtes `hors_session` au puits.
+- Reste : prouver le relais au chemin exact sur une session qui télécharge. Agent « iothunt v0 » (install.sh/agent.sh) analysé
+  hors dépôt (analyses-malware/, privé) : checkin/poll relayés en clair avant ce correctif, aucune tâche reçue.
+
+## 2026-12-11 — DeviceLab : charges servies au clone, exécution et seconde charge évaluées (ref #4655)
+
+- devicelab 0.5.12 (PR #4656) : charge déjà relayée par le banc copiée par root dans le passage (`catalogue-tirer`, lecture par
+  descripteurs sans lien) puis servie au clone ; exécution évaluée par relevé des processus qemu (5 s) ; seconde charge annoncée
+  tirée du clone, première arrêtée (`charge-arreter`), seconde exécutée seule (`seconde-executer`) ; résultats audités.
+  Le relais direct essayé en 0.5.1 est retiré (Mozi l'utilisait vers des tiers) : seules sorties = pont et Tor 9059.
+- DÉPLOIEMENT : gk6. VALIDATION gk6 (passage `20261211060721-46f63170`, session Mozi) : `./i` exécuté, `Mozi.m` exécuté seul,
+  `devlab_hors_pont` = 0 paquet.
+
 ## 2026-12-10 — SBX DeviceLab lot 2 : chaînage C2, rejeu scénarisé, émulation, front multi-service (ref #4650)
 
 - 13 tâches en développement piloté par sous-agents, chacune relue puis corrigée ; relecture finale de la branche propre.
