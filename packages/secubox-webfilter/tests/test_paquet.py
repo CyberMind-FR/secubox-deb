@@ -91,7 +91,7 @@ def test_service_du_controleur_est_root_deplenche_par_fichier_et_bac_a_sable():
     assert "NoNewPrivileges=true" in u and "ProtectSystem=strict" in u and "PrivateTmp=true" in u
     assert "Wants=unbound" not in u and "Requires=unbound" not in u
     rw = [x.lstrip("-") for x in re.search(r"^ReadWritePaths=(.*)$", u, re.M).group(1).split()]
-    assert set(rw) == {"/var/lib/secubox-dns-listes/sources", "/var/lib/secubox/webfilter", "/var/lib/secubox-webfilter-ctl", "/var/log/secubox/audit.log"}
+    assert set(rw) == {"/var/lib/secubox-dns-listes/sources", "/var/lib/secubox/webfilter", "/var/lib/secubox-webfilter-ctl", "/var/log/secubox"}
     assert "AF_INET" not in u and "IPAddressDeny=any" in u and "IPAddressAllow" not in u          # #3205 : plus d'unbound-control, aucun réseau
 
 

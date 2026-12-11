@@ -56,4 +56,5 @@ ProtectKernelTunables=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-ReadWritePaths=/etc/unbound/unbound.conf.d /var/lib/secubox-dns-listes -/var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=/etc/unbound/unbound.conf.d /var/lib/secubox-dns-listes -/var/log/secubox

@@ -27,7 +27,8 @@ RestartSec=5
 MemoryMax=128M
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/run/secubox /var/lib/secubox-sas-analyse/demandes /var/lib/secubox-sas-analyse/banc /var/lib/secubox-sas-analyse/rapports/demandes /var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=/run/secubox /var/lib/secubox-sas-analyse/demandes /var/lib/secubox-sas-analyse/banc /var/lib/secubox-sas-analyse/rapports/demandes /var/log/secubox
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

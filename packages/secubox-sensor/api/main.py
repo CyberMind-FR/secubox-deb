@@ -29,7 +29,7 @@ from secubox_core.auth import require_lecture  # noqa: E402
 
 from api import flux, mesures  # noqa: E402
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 PAS_S = 3.0
 
 router = APIRouter()

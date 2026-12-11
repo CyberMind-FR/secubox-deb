@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.9.4-1~trixie1) trixie; urgency=medium
+
+  * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 07:13:54 +0100
+
 secubox-sas-telnet (0.9.3-1~trixie1) trixie; urgency=medium
 
   * Front multi-service DeviceLab (ref #4650) : map ports_devlab (port → ip . port de l'émulateur), LIVRÉE

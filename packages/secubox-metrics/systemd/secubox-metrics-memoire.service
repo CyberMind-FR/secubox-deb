@@ -18,7 +18,8 @@ Nice=15
 IOSchedulingClass=idle
 StateDirectory=secubox/metrics
 # #3941 : une ligne d'audit quand un conteneur ou un service reste étouffé plus de dix minutes, une à la fin.
-ReadWritePaths=-/var/log/secubox/audit.log
+# audit.log : la rotation (renommage + create) laisse un fichier lié seul en lecture seule ; le répertoire n est pas inscriptible par les comptes (ACL), l écriture reste bornée par les droits du fichier, ses ACL et AppArmor (#4659).
+ReadWritePaths=-/var/log/secubox
 ExecStart=/usr/lib/secubox/tache-fifo --nom secubox-metrics-memoire --attente-max 300 -- /usr/bin/python3 -m api.memoire
 NoNewPrivileges=true
 ProtectSystem=strict

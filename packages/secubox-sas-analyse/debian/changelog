@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.23-1~trixie1) trixie; urgency=medium
+
+  * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 11 Dec 2026 07:13:54 +0100
+
 secubox-sas-analyse (0.1.22-1~trixie1) trixie; urgency=medium
 
   * Signature v2 des sessions (« v2:<sha256> ») : marqueurs par session en fragments collés

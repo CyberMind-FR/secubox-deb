@@ -176,7 +176,7 @@ def test_tache_planifiee_et_unite(cg, tmp_path, capsys):
     assert (tmp_path / memoire.ETAT_ETOUFFEMENT).exists()
     pkg = Path(__file__).resolve().parents[1]
     unite = (pkg / "systemd" / "secubox-metrics-memoire.service").read_text()
-    assert "ReadWritePaths=-/var/log/secubox/audit.log" in unite and "User=secubox" in unite
+    assert "ReadWritePaths=-/var/log/secubox\n" in unite and "ReadWritePaths=-/var/log/secubox/audit.log" not in unite and "User=secubox" in unite
     assert "memoire.etouffes_durables()" in (pkg / "api" / "main.py").read_text()
     code = (pkg / "api" / "memoire.py").read_text()
     assert "subprocess" not in code and "/proc/[" not in code
