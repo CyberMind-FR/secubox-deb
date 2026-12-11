@@ -154,6 +154,7 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return echec(err)
 	}
+	activerMarque(autU) // #4661 : destination d'origine des datagrammes « autres » (marque nft, comme TFTP)
 	if p.CanalC2 > 0 {
 		cl, err := tcp("canal-c2", p.CanalC2)
 		if err != nil {

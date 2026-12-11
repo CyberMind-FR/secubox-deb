@@ -18,6 +18,7 @@
 # [c2]                   # simulateur de C2 du puits (#4634) : toute connexion TCP du clone vers une destination non
 # reponse = "rien"       # servie est acceptée et enregistrée (c2/*.echange.json). Réponse au robot : "rien" (défaut),
 #                        # "echo" (renvoie chaque message reçu) ou "ligne" (une ligne vide par message). Aucun contact réel.
+# adaptateurs = true     # SBX C2 Catcher (#4661) : réponses inertes iothunt et décodage DHT ; false les coupe.
 #
 # [c2.relais_tor]        # relais vers le VRAI C2, PAR TOR SEULEMENT (#4634, niveau 2) — désactivé par défaut.
 # actif = false          # true : la connexion du robot vers `destination` est relayée dans les deux sens par le SOCKS

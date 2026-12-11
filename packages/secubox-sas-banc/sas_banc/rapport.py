@@ -174,6 +174,8 @@ def lire_flux(p: Path) -> list[dict]:
                 continue
             m = {"proto": x.get("proto"), "dest": h.assainir(str(x.get("dest", "")), h.BANC_CHAINE),
                  "port": x.get("port"), "octets": x.get("octets"), "verdict": x.get("verdict")}
+            if m["verdict"] == "emule":  # #4661 : réponse inerte de l'adaptateur, rien relayé ; vocabulaire inchangé
+                m["verdict"] = "puits"
             if m["proto"] in h.BANC_PROTOS and m["verdict"] in h.BANC_VERDICTS and h._entier(m["port"], 0, 65535) \
                     and h._entier(m["octets"], 0, 2**53):
                 out.append(m)

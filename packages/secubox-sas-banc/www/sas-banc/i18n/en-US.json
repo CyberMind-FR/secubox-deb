@@ -208,5 +208,13 @@
  "banc.dlg.mesures": "{r} received from the robot · {e} sent to the robot · {s} s",
  "banc.dlg.robot": "robot → C2",
  "banc.dlg.c2": "C2 → robot",
- "banc.dlg.plus": "and {n} more in the zip"
+ "banc.dlg.plus": "and {n} more in the zip",
+ "banc.p.agents": "Agents seen by the sink",
+ "banc.ag.col.agent": "Agent",
+ "banc.ag.col.appels": "Calls",
+ "banc.ag.col.periode": "Contacts",
+ "banc.ag.note": "Robots recognised by the sink's adapters (iothunt, Mozi DHT): inert answers, nothing relayed. Addresses masked.",
+ "banc.ag.info": "{n} agents",
+ "banc.ag.vide": "No agent recognised in this run.",
+ "banc.ag.periode": "{p} → {d} · {n} contacts · every {i} s"
 }

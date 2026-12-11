@@ -78,7 +78,7 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
 - DNS (15353) : toute question A → 10.101.0.1 ; AAAA et autres : NOERROR vide. Le dernier nom demandé par un clone
   sert de cible FTP/TFTP quand la destination d'origine est le puits lui-même ou inconnue. TFTP (0.6.2) : UDP ne rend
   pas sa destination d'origine après redirection ; la table nft la copie dans la marque du paquet (chaîne
-  `marque_tftp`, `meta mark set ip daddr`, udp/69 du pont seulement) et le puits la lit (`SO_RCVMARK`, Linux ≥ 5.19) :
+  `marque_udp`, `meta mark set ip daddr`, tout l'UDP du pont sauf 53 depuis 0.19.0) et le puits la lit (`SO_RCVMARK`, Linux ≥ 5.19) :
   une adresse littérale est relayée si elle est publique, refusée sinon (`adresse_non_publique`).
 - Relayés, et eux seuls : GET HTTP (18080, port d'origine conservé s'il est connu, ex. 8080) et HTTPS (18443, TLS
   terminé par un certificat autosigné généré au démarrage, puis HTTPS réel vers l'hôte SNI/Host, certificat distant
@@ -109,7 +109,10 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
 - HTTP et HTTPS, comme FTP, DNS TCP et 19999 : 256 connexions simultanées au plus par écouteur.
 - POST/PUT/… et toute requête à corps : réponse factice `OK`, journalisés `puits`, jamais relayés.
 - Tout autre flux (19999 tcp+udp, WRQ TFTP, STOR/PORT FTP) : accepté, compté, journalisé `puits`, jamais relayé.
-  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP elle n'est pas disponible (`dest` = `inconnu`, port 0).
+  Destination d'origine : `SO_ORIGINAL_DST` en TCP ; en UDP l'adresse vient de la marque nft (`marque_udp`,
+  0.19.0), le port d'origine reste perdu (port 0) ; sans marque (noyau < 5.19, DeviceLab) `dest` = `inconnu`.
+  Un datagramme DHT (KRPC bencode, Mozi) est décodé de façon bornée (2 Kio, profondeur 4, 128 éléments) et journalisé
+  (`krpc`, `node_id`, `info_hash`, raison `dht_<type>`) ; aucune réponse (observation, #4661 V2).
 - Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
   `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
   20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de
@@ -319,6 +322,26 @@ passage), joignabilité de :8799 de gk2 depuis gk6.
   d'analyse, échantillons seulement) ; le prochain tour de file le rejoue. Depuis une box sans `sas-analyse` (gk6), la
   page indique que la mise en file se fait depuis la box d'analyse.
 - `/passages/{id}/analyse` et `/direct` portent `c2_conversations` (50 × 40 lignes, masquées) : section « Dialogue avec le C2 ».
+
+## SBX C2 Catcher : adaptateurs du puits (0.19.0, #4661)
+
+Spécification : `docs/superpowers/specs/2026-12-11-c2-catcher-adaptateurs-design.md`. Garder les robots vivants dans
+leur clone et observer ce qu'ils demandent, sans route nouvelle : un adaptateur n'appelle jamais `composer` ni le
+relais, ne renvoie jamais de commande, borne et journalise tout ce qu'il reçoit. Actifs par défaut ;
+`[c2] adaptateurs = false` (sas-banc.toml → `c2.json`) les coupe pour les passages suivants.
+
+- iothunt (`internal/puits/c2_iothunt.go`) : `GET|POST /agent/checkin|poll|result` non autorisé par la session, avec
+  `agent_id` hexadécimal, reçoit 200 `OK 60` / vide / vide au lieu du 404 ; ligne `verdict: "emule"`,
+  `raison: "c2_iothunt_<verbe>"`, champs `agent_id`, `arch`, `ver`, `task` (`[a-z0-9_]`), `rc` (-1..255), `jeton`
+  (12 hex de SHA-256, jamais en clair ; la requête est retirée de `dest`). Corps de `result` : 64 Kio dans
+  `c2/<n>-….bin` (plafond `C2FichiersMax`). `install`/`agent.sh` inchangés (catalogue ou 404). Dans `banc_rapport`
+  la ligne compte comme `puits`.
+- DHT de Mozi (`internal/puits/c2_dht.go`) : voir l'acceptant UDP plus haut ; observation seule, aucune réponse.
+- `rapport.json` → `agents_c2` (`sas_banc/agents.py`) : par agent iothunt ou nœud DHT, `premier`, `dernier`,
+  `duree_s`, `intervalle_s` (médian), `appels` par verbe, `destinations` (16), `info_hash` (DHT), `arch` ; 100 agents
+  au plus. API `/passages/{id}/analyse` (masqué) et panneau « Agents observés par le puits » de la page labo.
+- Limites : port d'origine UDP inconnu (la marque ne porte que l'adresse) ; DeviceLab garde sa propre table nft
+  (`marque_tftp`), donc `dest` UDP = `inconnu` hors TFTP ; aucune réponse DHT ni tâche leurre (étapes suivantes).
 
 ## Canal C2 du puits pour DeviceLab (0.16.0-0.17.0, #4650)
 

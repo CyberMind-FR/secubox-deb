@@ -117,6 +117,7 @@ def test_passage_nominal_invite_qemu_strace(banc):
     dossier = passage.passer(banc.echantillon, 90, banc.c)
     r = json.loads((dossier / "rapport.json").read_text())
     assert r["arch"] == "arm" and r["code_sortie"] == 0 and r["sha256"] == hashlib.sha256(ELF_ARM).hexdigest()
+    assert r["agents_c2"] == [] and r["c2_reglage"]["adaptateurs"] is True  # #4661 : agrégat toujours présent
     nom = "banc-" + r["id"]
     s = banc.sudo()
     assert s.index(["deposer", nom]) < s.index(["executer", nom, "arm", "invite"]) < s.index(["tuer", nom, "invite"])

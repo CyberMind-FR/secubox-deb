@@ -34,6 +34,7 @@ from .clone import Chemins, Clone, ErreurBanc, ctl, lire_c2, lire_compte, orphel
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
+from . import agents as ag
 from . import analyste
 from . import apercu as ap
 from . import conversations as cv
@@ -919,8 +920,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                      "duree": duree, "compte": compte, "debut": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "echeance": False,
                      "code_sortie": None, "strace": None, "pcap": False, "fichiers": [], "couche_haute_tronquee": None,
                      "erreur": None, "contacts": [], "c2": [], "catalogue": [], "contacts_total": 0,
-                     "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "persistance": [], "textes": [],
-                     "executions": [], "traces_enfants": [], "relances": [], "execution_charge": None,
+                     "contacts_groupes": [], "c2_total": 0, "c2_groupes": [], "agents_c2": [], "persistance": [],
+                     "textes": [], "executions": [], "traces_enfants": [], "relances": [], "execution_charge": None,
                      "secondes_charges": [], "execution_seconde": None, "relais_autorise": []}
     if info is not None:
         rapport["rejeu"] = {"session": info.get("session"), "decor": info.get("decor"), "etapes": len(info["commandes"]),
@@ -943,6 +944,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         # #4634 : réglage du simulateur de C2 (et du relais Tor, coupé par défaut) lu par le puits pour ce passage.
         reglage_c2 = lire_c2()
         rapport["c2_reglage"] = {"reponse": reglage_c2["reponse"], "relais_tor": bool(reglage_c2.get("relais")),
+                                 "adaptateurs": reglage_c2.get("adaptateurs", True),
                                  "relais_refus": reglage_c2.get("relais_refus")}
         _ecrire_atomique(c.run / "c2.json", json.dumps(reglage_c2) + "\n")
         # #4657 : téléchargements de la session, seuls relayés par le puits (écrit AVANT le passage courant).
@@ -1039,6 +1041,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["c2"] = [f for f in flux if f.get("fichier")]
             rapport["c2_groupes"], total = lire_c2_groupes(dossier)
             rapport["c2_total"] = max(total or 0, len(rapport["c2"]))
+            rapport["agents_c2"] = ag.agreger(flux)  # #4661 : chronologie par agent (iothunt, DHT)
             if info is not None:
                 sc = rj.scenario(info, sorties, flux, repere)
                 rapport["rejeu"]["interrompu_a"] = sc["interrompu_a"]
