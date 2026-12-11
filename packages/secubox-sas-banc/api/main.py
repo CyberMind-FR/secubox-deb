@@ -31,7 +31,7 @@ Réglage du relais Tor du simulateur de C2 (0.15.0, #4634) :
                              sous-système tor en lecture seule (SOCKS dédié à l'écoute, drop-in posé), demande en
                              attente, dernier résultat du ctl ; avec ?passage= : destination suggérée par le C2 du
                              rapport (masquée aussi)
-  POST /relais               {actif, destination?|depuis_passage?} (require_jwt, en-tête X-SBX-Geste: 1) : l'API
+  POST /relais               {actif, destination?|depuis_passage?, mode?} (#4671 : mode « passage » sans destination) (require_jwt, en-tête X-SBX-Geste: 1) : l'API
                              N'ÉCRIT PAS la config (aucun droit sur /etc) ; elle dépose /run/secubox-sas-banc/demande-relais,
                              l'unité .path lance en root `secubox-sas-bancctl relais-appliquer` (double tampon, audit).
                              `depuis_passage` : la destination est lue ICI dans le rapport du passage, jamais envoyée à la page.
@@ -51,7 +51,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from secubox_core.auth import require_jwt, require_lecture
 
@@ -496,6 +496,7 @@ class ReglageRelais(BaseModel):
     actif: bool
     destination: str | None = None
     depuis_passage: str | None = None
+    mode: str | None = Field(None, pattern=r"^(fixe|passage)$")  # #4671 : « passage » = C2 propres à chaque échantillon
 
 
 def _suggestion(ident: str) -> str | None:
@@ -509,11 +510,11 @@ def _suggestion(ident: str) -> str | None:
 def relais(passage: str | None = Query(None, max_length=64)):
     e = reglage.lire(CONF)
     dernier = _json(RESULTAT_RELAIS, 4096)
-    out = {"actif": e["actif"], "valide": e["valide"], "destination_masquee": e["destination_masquee"],
+    out = {"actif": e["actif"], "mode": e["mode"], "valide": e["valide"], "destination_masquee": e["destination_masquee"],
            "socks_local": e["socks_local"], "duree_max": e["duree_max"], "octets_max": e["octets_max"],
            "tor": reglage.tor_etat(PROC_TCP, TORRC_D), "demande_en_attente": (RUN / "demande-relais").exists(),
            "dernier": {k: (dernier.get(k) if isinstance(dernier.get(k), (str, bool)) else None)
-                       for k in ("t", "ok", "raison", "acteur", "actif", "destination")} if isinstance(dernier, dict) else None}
+                       for k in ("t", "ok", "raison", "acteur", "actif", "destination", "mode")} if isinstance(dernier, dict) else None}
     if passage is not None:
         dest = _suggestion(passage)
         out["suggestion"] = {"disponible": dest is not None, "destination_masquee": reglage.masquer_destination(dest)}
@@ -525,7 +526,10 @@ def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(re
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     dest = None
-    if corps.actif:
+    if corps.actif and corps.mode == "passage":
+        if corps.destination or corps.depuis_passage:
+            raise HTTPException(400, "mode passage : aucune destination (C2 de chaque échantillon)")
+    elif corps.actif:
         if corps.destination:
             dest = reglage.valider_destination(corps.destination)
             if dest is None:
@@ -534,12 +538,14 @@ def regler_relais(corps: ReglageRelais, request: Request, utilisateur=Depends(re
             dest = _suggestion(corps.depuis_passage)
             if dest is None:
                 raise HTTPException(404, "aucun C2 exploitable dans ce passage")
-        elif not reglage.lire(CONF)["destination"]:
-            raise HTTPException(400, "destination requise")
+        else:
+            actuel = reglage.lire(CONF)
+            if not actuel["destination"] and not (corps.mode is None and actuel["mode"] == "passage"):
+                raise HTTPException(400, "destination requise")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
     try:
-        reglage.ecrire_demande(RUN, acteur, corps.actif, dest)
+        reglage.ecrire_demande(RUN, acteur, corps.actif, dest, corps.mode)
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}

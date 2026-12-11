@@ -144,9 +144,10 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
             d["relais"] = rel
         elif geste == "vivant-desarmer":
             d.pop("vivant", None)
-            # coupe le relais si aucune destination simple (le mode vivant était sa seule raison d'être)
+            # coupe le relais si aucune destination simple ni liste du passage (#4671) : le mode vivant était sa seule
+            # raison d'être
             rel = d.get("relais")
-            if isinstance(rel, dict) and not rel.get("destination"):
+            if isinstance(rel, dict) and not rel.get("destination") and not rel.get("destinations"):
                 rel["actif"] = False
         elif geste == "v4-armer":
             d["v4"] = True

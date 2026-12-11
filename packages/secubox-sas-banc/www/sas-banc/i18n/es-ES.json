@@ -176,7 +176,6 @@
  "banc.r.b.desactiver": "Desactivar el relé",
  "banc.rejeu.b": "Repetir este paso",
  "banc.rejeu.titre": "Volver a poner esta muestra en la cola de la caja de análisis: la próxima ronda la repite (administrador)",
- "banc.r.b.activer": "Activar el relé",
  "banc.r.etat.actif": "Relé ACTIVO",
  "banc.r.etat.inactif": "Relé inactivo",
  "banc.r.dest": "Destino: {d}",
@@ -188,7 +187,6 @@
  "banc.r.suggestion.aucune": "Ningún C2 utilizable en el paso elegido.",
  "banc.r.attente": "Solicitud enviada, aplicándose…",
  "banc.r.dernier": "Último ajuste: {r} · {a} · {t}",
- "banc.r.b.activer_passage": "Activar hacia el C2 de este paso",
  "banc.r.delai": "Solicitud depositada, aún no aplicada por el servicio root.",
  "banc.r.ok": "Ajuste aplicado",
  "banc.r.refus": "Ajuste rechazado: {r}",
@@ -295,5 +293,9 @@
  "banc.pli.ports": "Ataques de la carga, contactos por puerto y ficheros",
  "banc.pli.relais.b": "Mostrar el ajuste del relé",
  "banc.plier.tout": "Ver todo ({n})",
- "banc.plier.reduire": "Reducir"
+ "banc.plier.reduire": "Reducir",
+ "banc.r.b.activer_mode": "Activar el relé por paso",
+ "banc.r.b.fixe": "Fijar en el C2 de este paso",
+ "banc.r.fixe.aucun": "Ningún C2 detectado para este paso.",
+ "banc.r.conf.passage": "¿Activar el relé por paso? Cada paso se retransmitirá por Tor solo hacia los C2 ya conocidos para su muestra (4 como máximo); sin C2 conocido, responde el simulador. El C2 real verá las respuestas del bot."
 }

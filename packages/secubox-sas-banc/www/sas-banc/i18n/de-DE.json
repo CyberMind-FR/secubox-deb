@@ -176,7 +176,6 @@
  "banc.r.b.desactiver": "Relais ausschalten",
  "banc.rejeu.b": "Diesen Durchlauf wiederholen",
  "banc.rejeu.titre": "Dieses Muster wieder in die Warteschlange der Analysebox stellen: die nächste Runde spielt es erneut ab (Administrator)",
- "banc.r.b.activer": "Relais einschalten",
  "banc.r.etat.actif": "Relais AKTIV",
  "banc.r.etat.inactif": "Relais aus",
  "banc.r.dest": "Ziel: {d}",
@@ -188,7 +187,6 @@
  "banc.r.suggestion.aucune": "Kein verwertbarer C2 im gewählten Durchlauf.",
  "banc.r.attente": "Anfrage gesendet, wird angewendet…",
  "banc.r.dernier": "Letzte Einstellung: {r} · {a} · {t}",
- "banc.r.b.activer_passage": "Zum C2 dieses Durchlaufs einschalten",
  "banc.r.delai": "Anfrage hinterlegt, vom Root-Dienst noch nicht angewendet.",
  "banc.r.ok": "Einstellung angewendet",
  "banc.r.refus": "Einstellung abgelehnt: {r}",
@@ -295,5 +293,9 @@
  "banc.pli.ports": "Angriffe der Nutzlast, Kontakte nach Port und Dateien",
  "banc.pli.relais.b": "Relais-Einstellung anzeigen",
  "banc.plier.tout": "Alle anzeigen ({n})",
- "banc.plier.reduire": "Einklappen"
+ "banc.plier.reduire": "Einklappen",
+ "banc.r.b.activer_mode": "Relais pro Durchlauf aktivieren",
+ "banc.r.b.fixe": "Auf den C2 dieses Durchlaufs festlegen",
+ "banc.r.fixe.aucun": "Kein C2 für diesen Durchlauf erkannt.",
+ "banc.r.conf.passage": "Relais pro Durchlauf aktivieren? Jeder Durchlauf wird über Tor nur zu den für seine Probe bereits bekannten C2 weitergeleitet (höchstens 4); ohne bekannten C2 antwortet der Simulator. Der echte C2 sieht die Antworten des Bots."
 }
