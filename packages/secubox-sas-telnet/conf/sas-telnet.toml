@@ -6,8 +6,10 @@
 # Configuration du sas telnet (#4393). Lue à chaque battement par sbx-sas-hote ; changée par secubox-sas-telnetctl
 # (double tampon, audit). Aucun secret ici.
 
-# arret | observation | actif. observation : capture, IoC PROPOSÉS seulement, aucun ban nouveau.
-mode = "observation"
+# arret | observation | actif | banzai. ACTIF par défaut (protection, décision du propriétaire du 11/12, #4681).
+# actif et observation bannissent tous deux la source à la fin de sa session ; seul banzai saute ce ban.
+# Bascule actif/observation : page Captures (interrupteur Protection) ou secubox-sas-telnetctl protection on|off.
+mode = "actif"
 # Redirection du port 23 du WAN vers le sas. ACTIVE par défaut (décision du propriétaire du 06/12), mais posée
 # SEULEMENT si l'isolement a été prouvé il y a moins de 2 h (secubox-sas-telnetctl preuve-isolement, minuterie
 # horaire) ; une preuve en échec la coupe. Retour arrière : secubox-sas-telnetctl redirection off.

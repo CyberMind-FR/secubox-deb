@@ -7,6 +7,7 @@
   GET /health                      vivacité (publique)
   GET /status                      état, compteurs, preuve d'isolement — SANS aucune adresse (require_lecture)
   GET /modules                     catalogue des modules du leurre et leur état (require_lecture)
+  POST /protection                 geste : {"actif": bool} = mode actif | observation (#4681, require_jwt)
   POST /module/<nom>               geste : {"actif": bool} pour un module du catalogue (require_jwt)
   GET /arriere-plans               simulé actif ; réel et hybride VERROUILLÉS (require_lecture)
   GET /sessions                    résumé des sessions, adresses comprises (require_jwt)
@@ -572,7 +573,7 @@ def preuve_ok(p: dict | None) -> bool:
         return False
 
 
-async def _geste(request: Request, cle: str, utilisateur) -> dict:
+async def _geste(request: Request, cle: str, utilisateur, preuve_requise: bool = True) -> dict:
     import asyncio
     import secrets
     import tempfile
@@ -585,7 +586,7 @@ async def _geste(request: Request, cle: str, utilisateur) -> dict:
     if not isinstance(corps, dict) or not isinstance(corps.get("actif"), bool):
         raise HTTPException(status_code=422, detail="corps attendu : {\"actif\": true|false}")
     actif = corps["actif"]
-    if actif and not preuve_ok(_json(PREUVE, None, 64 * 1024)):
+    if actif and preuve_requise and not preuve_ok(_json(PREUVE, None, 64 * 1024)):
         raise HTTPException(status_code=409, detail="isolement non prouvé : activation refusée")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (ACTEUR.sub("", str(sub or "admin")) or "admin")[:64]
@@ -658,6 +659,12 @@ async def redirection(request: Request, utilisateur=Depends(require_jwt)):
 async def banzai(request: Request, utilisateur=Depends(require_jwt)):
     """Banzaï (#4428) : plusieurs ports telnet, identifiants courants au premier essai, pas de ban de fin de session."""
     return await _geste(request, "banzai", utilisateur)
+
+
+@app.post("/protection")
+async def protection(request: Request, utilisateur=Depends(require_jwt)):
+    """Protection (#4681) : actif (ban de fin de session) ou observation. N'ouvre rien : pas de preuve d'isolement."""
+    return await _geste(request, "protection", utilisateur, preuve_requise=False)
 
 
 @app.post("/collecte")

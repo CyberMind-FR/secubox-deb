@@ -1908,7 +1908,7 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "porte {p} · credenziali comuni accettate · nessun ban a fine sessione",
   "captures.sw.conf.banzai": "Passare in banzai? Porte {p}, credenziali comuni accettate, nessun ban a fine sessione; la chiusa si riavvia e viene di nuovo provata.",
-  "captures.sw.conf.banzai.off": "Uscire da banzai (ritorno a osservazione)? La chiusa si riavvia.",
+  "captures.sw.conf.banzai.off": "Uscire dal banzai (ritorno alla protezione, modalità attiva)? Il sas si riavvia.",
   "captures.ech.test": "prova",
   "captures.ech.reels": "{n} reale/i, prove escluse",
   "captures.p.signatures": "Firme",
@@ -2079,5 +2079,9 @@
   "captures.p.synthese": "Cosa attacca, per campagna",
   "captures.rap.archives": "Archivi",
   "captures.t.collecte": "Raccolta dei payload",
-  "captures.vivarium": "Vivarium (banco gk6)"
+  "captures.vivarium": "Vivarium (banco gk6)",
+  "captures.sw.protection": "Protezione",
+  "captures.protection.inerte": "nessun effetto in banzai o da fermo",
+  "captures.sw.conf.protection": "Passare alla protezione (modalità attiva)? Ogni sorgente viene bannata alla fine della sessione.",
+  "captures.sw.conf.protection.off": "Tornare all'osservazione?"
 }

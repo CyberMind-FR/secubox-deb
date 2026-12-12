@@ -61,7 +61,8 @@ def test_gardes(env, monkeypatch):
 def test_seuls_gestes_redirection_et_collecte():
     # #4399 : gestes énumérés (décision du 06/12) ; #4525 ajoute le geste par module du catalogue (/module/{nom}).
     posts = sorted(r.path for r in main.app.routes if "POST" in getattr(r, "methods", set()))
-    assert posts == ["/banzai", "/collecte", "/module/{nom}", "/redirection"]
+    # #4681 ajoute /protection (actif | observation).
+    assert posts == ["/banzai", "/collecte", "/module/{nom}", "/protection", "/redirection"]
 
 
 def test_status_sans_adresse(env):

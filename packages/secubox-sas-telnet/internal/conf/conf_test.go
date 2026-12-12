@@ -12,7 +12,7 @@ import (
 
 func TestDefautSur(t *testing.T) {
 	c := Defaut()
-	if c.RedirectionWAN || c.Mode != ModeObservation || c.ArrierePlan != "simule" {
+	if c.RedirectionWAN || c.Mode != ModeActif || c.ArrierePlan != "simule" {
 		t.Fatalf("défaut non sûr : %+v", c)
 	}
 }

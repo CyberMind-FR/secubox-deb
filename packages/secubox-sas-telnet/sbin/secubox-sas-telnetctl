@@ -7,6 +7,7 @@
 # secubox-sas-telnetctl — pilotage ROOT du sas telnet (#4396). Hors sudoers.
 #   statut                      état publié par sbx-sas-hote, conteneur, compteurs nft
 #   mode arret|observation|actif
+#   protection on|off       (actif | observation, #4681)
 #   redirection on|off          redirection du port 23 du WAN (décision du propriétaire)
 #   ssh on|off                  faux SSH (#4509) : 22 du WAN, sources publiques, vers le sas ; on = 22 public jeté si
 #                               le sas tombe (jamais le vrai sshd) ; off = la table ne touche plus au 22
@@ -30,7 +31,7 @@ readonly LXCP=/run/secubox-sas-telnet-lxc
 
 _audit() { # $1 action, $2 resultat, $3 valeur (énumérée)
     printf '{"ts":"%s","module":"sas-telnet","action":"%s","resultat":"%s","valeur":"%s"}\n' \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT_LOG" 2>/dev/null \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "${3//\"/}" >> "$AUDIT_LOG" 2>/dev/null \
         || echo "avertissement : audit.log non écrit ($1)" >&2
 }
 
@@ -88,8 +89,19 @@ _bascule() { # $1 redirection|collecte|banzai|ssh, $2 on|off
             _changer mode '"banzai"' && _relancer_sas ;;
           off)
             [[ $(_mode_courant) == banzai ]] || { echo "pas en banzaï : rien à faire"; return 0; }
-            _changer mode '"observation"' && _relancer_sas ;;
+            _changer mode '"actif"' && _relancer_sas ;;
           *) echo "banzai on|off" >&2; return 2 ;;
+        esac
+        return
+    fi
+    # Protection (#4681) : on = mode actif (ban de fin de session), off = observation. Ne pose aucune redirection :
+    # pas de preuve d'isolement exigée. Refusée en banzaï (le quitter d'abord) et à l'arrêt (choix de la console).
+    if [[ $1 == protection ]]; then
+        case "$(_mode_courant)" in banzai|arret) echo "refusé : mode $(_mode_courant), à changer d'abord" >&2; return 3 ;; esac
+        case "$2" in
+          on) _changer mode '"actif"' ;;
+          off) _changer mode '"observation"' ;;
+          *) echo "protection on|off" >&2; return 2 ;;
         esac
         return
     fi
@@ -132,7 +144,7 @@ case "${1:-}" in
         [[ $avant == *banzai* ]] && _relancer_sas ;;
       *) echo "mode arret|observation|actif|banzai" >&2; exit 2 ;;
     esac ;;
-  redirection|collecte|banzai|ssh)
+  redirection|collecte|banzai|ssh|protection)
     rc=0; _bascule "$1" "${2:-}" || rc=$?
     exit $rc ;;
   geste)
@@ -154,7 +166,7 @@ try:
     assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= 4096
     assert st.st_uid == pwd.getpwnam("secubox-sas-telnet").pw_uid
     v = json.loads(os.read(fd, 4096))
-    assert v["cle"] in ("redirection", "collecte", "banzai", "ssh") and v["valeur"] in ("on", "off")
+    assert v["cle"] in ("redirection", "collecte", "banzai", "ssh", "protection") and v["valeur"] in ("on", "off")
     assert re.fullmatch(r"[0-9a-f]{32}", v["id"]) and re.fullmatch(r"[A-Za-z0-9._@-]{1,64}", v["acteur"])
     print(v["id"], v["cle"], v["valeur"], v["acteur"])
 except Exception:

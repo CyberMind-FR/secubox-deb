@@ -67,7 +67,7 @@ def test_defaut_redirection_gardee_par_la_preuve():
     assert re.search(r"(?m)^redirection_wan = true$", TOML)
     hote = (RACINE / "cmd/sbx-sas-hote/main.go").read_text()
     assert "if !preuveFraiche() {" in hote and "2*time.Hour" in hote
-    assert re.search(r'(?m)^mode = "observation"$', TOML)
+    assert re.search(r'(?m)^mode = "actif"$', TOML)
 
 
 def test_service_hote_non_root():

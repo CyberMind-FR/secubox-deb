@@ -1,3 +1,14 @@
+secubox-sas-telnet (0.10.0-1~trixie1) trixie; urgency=medium
+
+  * Protection par défaut (#4681) : mode actif livré et par défaut (conf.go) ; commentaire du TOML corrigé
+    (observation bannit aussi, seul banzai saute le ban).
+  * Geste webui « protection » on|off (actif | observation) : POST /protection (require_jwt + X-SBX-Geste),
+    appliqué par le ctl root ; refusé en banzai et à l arret. Quitter banzai revient en actif.
+  * Audit du ctl : la valeur du mode n est plus entourée de guillemets (ligne JSON valide).
+  * Conffile : une box restée sur le TOML livré passe en actif à la mise à jour ; une box modifiée garde son mode.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 05:16:43 +0100
+
 secubox-sas-telnet (0.9.4-1~trixie1) trixie; urgency=medium
 
   * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).

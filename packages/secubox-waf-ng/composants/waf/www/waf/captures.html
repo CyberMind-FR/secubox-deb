@@ -139,7 +139,7 @@
   <!-- 6. Commandes du sas et collecte des charges : à leur place, repliées. -->
   <details class="pan" id="sasCmd"><summary><span aria-hidden="true">⚙️</span> <span data-i18n="captures.p.commandes">Commandes du sas et collecte</span> <i id="cmdResume"></i></summary>
     <div class="tuiles cmd">
-      <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button></div>
+      <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button> <button type="button" class="inter" id="swProtection" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.protection" aria-label="Protection">—</button></div>
       <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div><button type="button" class="inter" id="swRedir" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.redir" aria-label="Redirection du port 23">—</button></div>
       <div class="tuile" id="tCollecte"><div class="l"><span aria-hidden="true">📦</span> <span data-i18n="captures.t.collecte">Collecte des charges</span></div><div class="v" id="vCollecte">—</div><div class="s" id="collecteEtat">—</div><button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></div>
     </div>
@@ -262,7 +262,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
   function geste(route,actif,question){
     // Confirmation dans les deux sens (décision du propriétaire du 06/12) : activer comme couper.
-    var q=route==='banzai'?(actif?T("captures.sw.conf.banzai","Passer en banzaï ? Ports {p}, identifiants courants acceptés, pas de ban de fin de session ; le sas redémarre et se prouve de nouveau.",{p:'23, 2323, 23231'}):T("captures.sw.conf.banzai.off","Quitter le banzaï (retour en observation) ? Le sas redémarre.")):actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
+    var q=route==='banzai'?(actif?T("captures.sw.conf.banzai","Passer en banzaï ? Ports {p}, identifiants courants acceptés, pas de ban de fin de session ; le sas redémarre et se prouve de nouveau.",{p:'23, 2323, 23231'}):T("captures.sw.conf.banzai.off","Quitter le banzaï (retour en protection, mode actif) ? Le sas redémarre.")):actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
       :(route==='redirection'?T("captures.sw.conf.redir.off","Couper la redirection du port 23 ? Les robots retomberont sur le leurre."):T("captures.sw.conf.collecte.off","Couper la collecte des charges ?"));
     if(question)q=question;
     if(!confirm(q))return;
@@ -279,7 +279,11 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     el('vRedir').textContent=ra?T("captures.redir.active","Active"):rd?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive");
     el('sRedir').textContent=prouve?T("captures.redir.s2","interrupteur ci-dessous ; chaque changement est audité"):T("captures.redir.refus","activation impossible : isolement non prouvé");
     el('tRedir').className='tuile'+(rd&&!ra?' chaud':'');
-    inter(el('swRedir'),rd,prouve);inter(el('swBanzai'),bz,prouve);inter(el('swCollecte'),!!(s.collecte&&s.collecte.demandee),prouve);
+    // Protection (#4681) : actif ⇄ observation, sans preuve (n'ouvre rien) ; inerte en banzaï et à l'arrêt.
+    var sp=el('swProtection'),pa=s.mode==='actif';sp.setAttribute('aria-checked',String(pa));
+    sp.textContent=T("captures.sw.protection","Protection")+' : '+(pa?T("captures.sw.on","activé"):T("captures.sw.off","coupé"));
+    sp.disabled=s.mode!=='actif'&&s.mode!=='observation';sp.title=sp.disabled?T("captures.protection.inerte","sans effet en banzaï ou à l'arrêt"):'';
+        inter(el('swRedir'),rd,prouve);inter(el('swBanzai'),bz,prouve);inter(el('swCollecte'),!!(s.collecte&&s.collecte.demandee),prouve);
     var c=s.collecte;el('vCollecte').textContent=c?(c.active?T("captures.redir.active","Active"):T("captures.redir.inactive","Inactive")):INCONNU();
     el('collecteEtat').textContent=c?(c.active?T("captures.collecte.active","collecte active · sondes {b}/{n} bloquées",{b:nb(c.sondes_bloquees),n:nb(c.sondes)}):T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison||'—'})):'—';
     el('cmdResume').textContent=(MODES[s.mode]||s.mode||'—')+' · '+T("captures.t.collecte","Collecte des charges")+' : '+el('vCollecte').textContent;
@@ -612,6 +616,8 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     ANA.etat=r[0];ANA.lu=!!r[1];ANA.resultats=(r[1]&&r[1].resultats)||{};ANA.suivi=r[2];
     rapportsTab(r[3]);services();chargeurs();chiffres();tableau();});}
   el('swRedir').addEventListener('click',function(){geste('redirection',this.getAttribute('aria-checked')!=='true');});
+  el('swProtection').addEventListener('click',function(){var a=this.getAttribute('aria-checked')!=='true';
+    geste('protection',a,a?T("captures.sw.conf.protection","Passer en protection (mode actif) ? Chaque source est bannie à la fin de sa session."):T("captures.sw.conf.protection.off","Repasser en observation ?"));});
   el('swBanzai').addEventListener('click',function(){geste('banzai',this.getAttribute('aria-checked')!=='true');});
   el('swCollecte').addEventListener('click',function(){geste('collecte',this.getAttribute('aria-checked')!=='true');});
   ['defenses','sasCmd'].forEach(function(i){el(i).addEventListener('toggle',hauteur);});
