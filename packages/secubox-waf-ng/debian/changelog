@@ -1,3 +1,13 @@
+secubox-waf-ng (1.76.44-1~trixie1) trixie; urgency=medium
+
+  * Leurres et page hôte du WAF en cartes-bandeau (#4666, idiome .bv de Captures) : une carte repliée par leurre
+    (touches, mode, ce qu'il capte, attaquants de la mémoire) et par attaquant (adresse masquée, leurres, essais,
+    mesures), dépliable sur le détail complet (fiche, couples, gestes, visites) ; « Tout déplier / Tout replier ».
+    Page hôte : un événement de sécurité = une carte (geste bannir/lever sur le bandeau), panneaux Catégories et
+    Détections repliés par défaut avec résumé agrégé. Aucune API changée ; i18n complété (5 catalogues).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 10:30:00 +0100
+
 secubox-waf-ng (1.76.43-1~trixie1) trixie; urgency=medium
 
   * Captures : chaque campagne devient une carte-bandeau compacte (idiome .bv) repliée par défaut, dépliable sur

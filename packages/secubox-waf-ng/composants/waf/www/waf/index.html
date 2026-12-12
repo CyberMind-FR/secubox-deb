@@ -90,6 +90,22 @@
         .det{border:1px solid var(--trait);border-left:3px solid var(--faible);border-radius:10px;padding:8px 10px;background:rgba(8,18,38,.7);min-width:0} .det.on{border-left-color:var(--cyan)}
         .det b{font-size:.84rem} .det p{margin:3px 0;font-size:.72rem;color:var(--doux)} .det small{color:var(--faible);font-size:.66rem;display:block;overflow-wrap:anywhere}
         .det .cl{display:inline-block;font-size:.62rem;padding:0 6px;margin:2px 4px 2px 0;border:1px solid var(--trait);border-radius:999px;color:var(--faible)}
+        /* Cartes-bandeau (#4666, idiome .bv de captures.html) : un événement = une carte repliée ; panneaux lourds repliés par défaut. */
+        .barreCartes{display:flex;gap:6px;align-items:center;margin-left:auto}
+        .cartes{display:grid;gap:8px;min-width:0}
+        details.bv{border:1px solid var(--trait2);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden;min-width:0}
+        details.bv[open]{border-color:var(--cyan)} details.bv.ban{border-left:3px solid var(--rouge)} details.bv.alerte{border-left:3px solid var(--orange)}
+        details.bv>summary{list-style:none;cursor:pointer;padding:9px 12px;display:grid;gap:5px;min-height:40px}
+        details.bv>summary::-webkit-details-marker{display:none}
+        details.bv .l1{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap} details.bv .l1 h3{margin:0}
+        details.bv .l1 .droite{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.8rem}
+        details.bv .lf{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:.78rem;align-items:center;color:var(--texte)}
+        details.bv .lf .k{color:var(--doux)} details.bv .lf .dot{color:var(--doux);opacity:.55}
+        details.bv .ouvre{color:var(--doux);font-size:.72rem;opacity:.75}
+        details.bv .ouvre .fermer{display:none} details.bv[open] .ouvre .ouvrir{display:none} details.bv[open] .ouvre .fermer{display:inline}
+        details.bv>.corps{border-top:1px solid rgba(86,150,255,.18);padding:10px 12px;background:rgba(6,13,27,.5);font-size:.78rem}
+        .dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:3px 10px} .dl>span:nth-child(odd){color:var(--doux)} .dl span{overflow-wrap:anywhere}
+        details.pan.bv{padding:0} details.pan.bv>summary{padding:10px 12px}
         .toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,12px);background:rgba(8,18,38,.96);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:.8rem;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
         .toast.show{opacity:1;transform:translate(-50%,0)}
     </style>
@@ -159,18 +175,22 @@
         <div id="pageCard" hidden><iframe id="pageFrame" title="SBXWAF" style="height:1200px"></iframe></div>
 
         <div id="configCard" hidden style="display:grid;gap:10px">
-            <div class="pan"><h3><span data-i18n="index.ev.titre">Événements de sécurité</span> <i id="nEv"></i></h3>
-                <div class="tab"><table><thead><tr><th data-i18n="index.ev.col.type">Type</th><th data-i18n="index.ev.col.pays">Pays</th><th data-i18n="index.ev.col.adresse">Adresse</th><th data-i18n="index.ev.col.categorie">Catégorie</th><th data-i18n="index.ev.col.gravite">Gravité</th><th data-i18n="index.ev.col.action">Action</th></tr></thead><tbody id="eventsTable"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="index.ev.titre">Événements de sécurité</span> <i id="nEv"></i>
+                <span class="barreCartes"><button class="btn sm" type="button" id="toutDeplier" data-i18n="index.cartes.deplier">Tout déplier</button><button class="btn sm" type="button" id="toutReplier" data-i18n="index.cartes.replier">Tout replier</button></span></h3>
+                <!-- #4666 : une carte-bandeau repliée par événement ; le geste (bannir / lever) reste sur le bandeau. -->
+                <div class="cartes" id="eventsTable"></div>
                 <p class="note" data-i18n="index.ev.note">Alertes agrégées par adresse et bannissements actifs, du plus récent au plus ancien (15 lignes). Bannir pose un ban de 4 h ; une adresse déjà écartée se lève.</p>
             </div>
             <div class="grille">
-                <div class="pan"><h3><span data-i18n="index.cats.titre">Catégories de protection</span> <i id="nCats"></i></h3>
-                    <div class="cats" id="categoryPills"></div>
-                    <p class="note" data-i18n="index.cats.note">Un clic active ou désactive la catégorie (POST /category/…/toggle). Désactiver demande une confirmation.</p>
-                </div>
-                <div class="pan"><h3><span data-i18n="index.dets.titre">Détections comportementales</span> <i data-i18n="index.dets.sous">celles qui ne tiennent pas dans un fichier de motifs</i></h3>
-                    <div class="dets" id="detections"></div>
-                </div>
+                <details class="pan bv" id="panCats"><summary><div class="l1"><h3><span data-i18n="index.cats.titre">Catégories de protection</span> <i id="nCats"></i></h3></div>
+                    <div class="lf" id="resCats">—</div><div class="ouvre"><span class="ouvrir">▾ <span data-i18n="index.cartes.ouvrir">ouvrir le détail</span></span><span class="fermer">▴ <span data-i18n="index.cartes.fermer">replier le détail</span></span></div></summary>
+                    <div class="corps"><div class="cats" id="categoryPills"></div>
+                    <p class="note" data-i18n="index.cats.note">Un clic active ou désactive la catégorie (POST /category/…/toggle). Désactiver demande une confirmation.</p></div>
+                </details>
+                <details class="pan bv" id="panDets"><summary><div class="l1"><h3><span data-i18n="index.dets.titre">Détections comportementales</span> <i data-i18n="index.dets.sous">celles qui ne tiennent pas dans un fichier de motifs</i></h3></div>
+                    <div class="lf" id="resDets">—</div><div class="ouvre"><span class="ouvrir">▾ <span data-i18n="index.cartes.ouvrir">ouvrir le détail</span></span><span class="fermer">▴ <span data-i18n="index.cartes.fermer">replier le détail</span></span></div></summary>
+                    <div class="corps"><div class="dets" id="detections"></div></div>
+                </details>
             </div>
         </div>
         </div>
@@ -266,7 +286,7 @@
             const ev = [];
             ((ALERTS && ALERTS.alerts) || []).forEach(a => {
                 const cats = Array.isArray(a.categories) && a.categories.length ? a.categories[0] + (a.categories.length > 1 ? ' +' + (a.categories.length - 1) : '') : (a.category || a.scenario || '—');
-                ev.push({ type: 'alert', ip: a.client_ip || a.value, country: a.country, category: cats, severity: String(a.max_severity || a.severity || 'medium').toLowerCase(), dejaBanni: !!a.currently_banned, ts: a.timestamp || a.created_at, count: a.count || 1 });
+                ev.push({ type: 'alert', ip: a.client_ip || a.value, country: a.country, category: cats, toutes: Array.isArray(a.categories) ? a.categories.map(String) : [], severity: String(a.max_severity || a.severity || 'medium').toLowerCase(), dejaBanni: !!a.currently_banned, ts: a.timestamp || a.created_at, count: a.count || 1 });
             });
             ((BANS && BANS.bans) || []).forEach(b => ev.push({ type: 'ban', ip: b.value || b.ip, country: b.country, category: b.scenario || b.reason || T("index.ev.ban_manuel", "ban manuel"), severity: 'critical', ts: b.created_at, count: 1 }));
             ev.sort((a, b) => (b.ts ? new Date(b.ts).getTime() : 0) - (a.ts ? new Date(a.ts).getTime() : 0));
@@ -310,21 +330,36 @@
 
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
+        const OUVERTS = {};   // #4666 : cartes d'événement ouvertes, gardées d'un relevé à l'autre (clé = type + adresse)
+        function ouvre() { const o = el('div', 'ouvre'); o.append(el('span', 'ouvrir', '▾ ' + T("index.cartes.ouvrir", "ouvrir le détail")), el('span', 'fermer', '▴ ' + T("index.cartes.fermer", "replier le détail"))); return o; }
         function rendreEvenements(ev) {
-            const tb = $('eventsTable'); tb.replaceChildren();
+            const z = $('eventsTable'); z.replaceChildren();
             $('nEv').textContent = ev.length ? (ev.length > 1 ? T("index.ev.n", "{n} événements", { n: ev.length }) : T("index.ev.un", "{n} événement", { n: ev.length })) : '';
-            if (!ev.length) { const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? T("index.ev.aucun", "Aucun événement de sécurité") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!ev.length) { z.appendChild(el('div', 'vide', SESSION_OK ? T("index.ev.aucun", "Aucun événement de sécurité") : '—')); return; }
             ev.slice(0, 15).forEach(e => {
-                const banni = e.type === 'ban' || e.dejaBanni, tr = el('tr');
-                const t0 = el('td'); t0.appendChild(el('span', 'pill ' + (banni ? 'ban' : 'alerte'), banni ? T("index.ev.banni", "BANNI") : T("index.ev.alerte", "ALERTE"))); tr.appendChild(t0);
-                tr.appendChild(el('td', '', drapeau(e.country)));
-                const ti = el('td', 'mono', e.ip + (e.count > 1 ? ' (' + e.count + '×)' : '')); tr.appendChild(ti);
-                tr.appendChild(el('td', '', e.category));
-                const ts = el('td'); ts.appendChild(el('span', 'pill ' + e.severity, e.severity.toUpperCase())); tr.appendChild(ts);
-                const ta = el('td');
-                if (banni) ta.appendChild(btn(T("index.ev.lever", "Lever le ban"), 'ok', () => demander('unban', e.ip, T("index.conf.lever", "Lever le bannissement de {ip} ?", { ip: e.ip }))));
-                else ta.appendChild(btn(T("index.ev.bannir", "Bannir"), 'danger', () => demander('ban', e.ip, T("index.conf.bannir", "Bannir {ip} pendant 4 h ? Toute requête de cette adresse sera écartée par le pare-feu.", { ip: e.ip }))));
-                tr.appendChild(ta); tb.appendChild(tr);
+                const banni = e.type === 'ban' || e.dejaBanni, cle = e.type + ':' + e.ip;
+                const d = el('details', 'bv ' + (banni ? 'ban' : 'alerte')), s = el('summary'); d.open = !!OUVERTS[cle];
+                // Ligne 1 : état, pays, adresse (déjà affichée par l'ancienne table), gravité et geste à droite.
+                const l1 = el('div', 'l1'), dr = el('div', 'droite');
+                l1.append(el('span', 'pill ' + (banni ? 'ban' : 'alerte'), banni ? T("index.ev.banni", "BANNI") : T("index.ev.alerte", "ALERTE")), drapeau(e.country), el('b', 'mono', e.ip));
+                dr.appendChild(el('span', 'pill ' + e.severity, e.severity.toUpperCase()));
+                const g = banni ? btn(T("index.ev.lever", "Lever le ban"), 'ok', () => demander('unban', e.ip, T("index.conf.lever", "Lever le bannissement de {ip} ?", { ip: e.ip })))
+                                : btn(T("index.ev.bannir", "Bannir"), 'danger', () => demander('ban', e.ip, T("index.conf.bannir", "Bannir {ip} pendant 4 h ? Toute requête de cette adresse sera écartée par le pare-feu.", { ip: e.ip })));
+                g.addEventListener('click', x => x.preventDefault());   // le geste ne replie ni ne déplie la carte
+                dr.appendChild(g); l1.appendChild(dr);
+                // Ligne 2 : catégorie, occurrences, ancienneté.
+                const l2 = el('div', 'lf'); l2.append(el('span', 'k', T("index.ev.col.categorie", "Catégorie") + ' :'), el('b', '', e.category));
+                if (e.count > 1) l2.append(el('span', 'dot', '·'), T("index.ev.carte.fois", "{n} fois", { n: nb(e.count) }));
+                const il = ilYa(e.ts); if (il) l2.append(el('span', 'dot', '·'), il);
+                s.append(l1, l2, ouvre());
+                const c = el('div', 'corps'), dl = el('div', 'dl');
+                [[T("index.ev.col.type", "Type"), banni ? T("index.ev.banni", "BANNI") : T("index.ev.alerte", "ALERTE")], [T("index.ev.col.pays", "Pays"), (e.country || '—')],
+                 [T("index.ev.col.categorie", "Catégorie"), (e.toutes && e.toutes.length ? e.toutes.join(', ') : e.category)], [T("index.ev.col.gravite", "Gravité"), e.severity.toUpperCase()],
+                 [T("index.ev.carte.horodatage", "Horodatage"), e.ts ? new Date(typeof e.ts === 'string' ? e.ts : e.ts * 1000).toLocaleString(LOCALE()) : '—'], [T("index.ev.carte.occurrences", "Occurrences"), nb(e.count)]]
+                    .forEach(([k, v]) => dl.append(el('span', '', k), el('span', '', v)));
+                c.appendChild(dl); d.append(s, c);
+                d.addEventListener('toggle', () => { if (d.open) OUVERTS[cle] = 1; else delete OUVERTS[cle]; annoncer(); });
+                z.appendChild(d);
             });
         }
 
@@ -333,6 +368,8 @@
             const z = $('categoryPills'); z.replaceChildren();
             const c = CATS && CATS.categories ? Object.entries(CATS.categories).sort((a, b) => (b[1].rules_count || 0) - (a[1].rules_count || 0)) : [];
             $('nCats').textContent = c.length ? T("index.cats.n", "{n} catégories", { n: c.length }) : '';
+            const act = c.filter(([, x]) => x.enabled !== false), regles = act.reduce((v, [, x]) => v + (+x.rules_count || 0), 0);
+            $('resCats').textContent = c.length ? T("index.cats.resume", "{a} actives sur {n} · {r} règles actives · {d} désactivée(s)", { a: nb(act.length), n: nb(c.length), r: nb(regles), d: nb(c.length - act.length) }) : '—';
             if (!c.length) { z.appendChild(el('div', 'vide', SESSION_OK ? T("index.cats.aucune", "Aucune catégorie chargée") : '—')); return; }
             c.forEach(([id, cat]) => {
                 const on = cat.enabled !== false, b = el('button', 'cat ' + (on ? 'on' : 'off')); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on));
@@ -346,6 +383,8 @@
         function rendreDets() {
             const z = $('detections'); z.replaceChildren();
             const l = (DETS && DETS.detections) || [];
+            const na = l.filter(x => x.actif).length;
+            $('resDets').textContent = l.length ? T("index.dets.resume", "{a} actives sur {n} · {i}", { a: nb(na), n: nb(l.length), i: l.filter(x => x.actif).map(x => tiret(x.nom)).slice(0, 3).join(', ') || '—' }) : '—';
             if (!l.length) { z.appendChild(el('div', 'vide', SESSION_OK ? T("index.dets.indispo", "Indisponible") : '—')); return; }
             l.forEach(x => {
                 const d = el('div', 'det' + (x.actif ? ' on' : ''));
@@ -415,6 +454,9 @@
             demander('clear', '', T("index.conf.vider", "Lever tous les bannissements actifs ? Toutes les adresses écartées pourront de nouveau se connecter."));
         });
         $('btnExport').addEventListener('click', exporter);
+        $('toutDeplier').addEventListener('click', () => $('eventsTable').querySelectorAll('details.bv').forEach(d => { d.open = true; }));
+        $('toutReplier').addEventListener('click', () => $('eventsTable').querySelectorAll('details.bv').forEach(d => { d.open = false; }));
+        ['panCats', 'panDets'].forEach(i => $(i).addEventListener('toggle', annoncer));
         $('rafraichir').addEventListener('click', () => { charger(); rechargerCadre(); });
 
         // ----- Onglets : pages autonomes encadrées (même origine) -----
