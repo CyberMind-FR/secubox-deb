@@ -34,7 +34,11 @@ SITES = Path("/etc/nginx/sites-enabled")
 ROUTES_WAF = Path("/etc/secubox/waf/haproxy-routes.json")
 A_LA_DEMANDE = Path("/etc/secubox/waf/on-demand-vhosts.json")
 PERIODE_S = 600
-DELAI_S = 5.0
+# #4683 : la poignée TLS passe souvent par le relais de gk2, chargé. 5 s en rafale de 5 sondes : abandon en pleine
+# poignée, « SSL handshake failure » dans haproxy de gk2. Connexion 15 s, 2 sondes à la fois au plus.
+DELAI_S = 20.0
+DELAI_CONNEXION_S = 15.0
+SONDES_SIMULTANEES = 2
 
 _etat: dict = {"locaux": [], "t": 0.0}
 _SN = re.compile(r"^\s*server_name\s+([^;]+);", re.M)
@@ -122,7 +126,8 @@ def repond(code: int) -> bool:
 async def _joignable(nom: str) -> bool:
     import httpx
     try:
-        async with httpx.AsyncClient(timeout=DELAI_S, verify=False, follow_redirects=False) as cli:
+        delai = httpx.Timeout(DELAI_S, connect=DELAI_CONNEXION_S)
+        async with httpx.AsyncClient(timeout=delai, verify=False, follow_redirects=False) as cli:
             r = await cli.get(f"https://{nom}/", headers={"User-Agent": "secubox-webos-hotes"})
             return repond(r.status_code)
     except Exception:
@@ -142,7 +147,12 @@ async def recalculer(domaine: str) -> list[str]:
     # réveillait le module endormi par le 502 → waker et rafraîchissait son signal sbxwaf : gitea ne dormait plus sur gk2.
     # Il est servi par cette box (sbxwaf rend la page de réveil puis le service) : compté local sans requête.
     dormeurs = a_la_demande()
-    oks = await asyncio.gather(*(_vrai() if n in dormeurs else _joignable(n) for n in noms))
+    borne = asyncio.Semaphore(SONDES_SIMULTANEES)                # #4683 : jamais de rafale vers le relais
+
+    async def sonder(n: str) -> bool:
+        async with borne:
+            return await _joignable(n)
+    oks = await asyncio.gather(*(_vrai() if n in dormeurs else sonder(n) for n in noms))
     _etat["locaux"] = [n for n, ok in zip(noms, oks) if ok]
     _etat["t"] = time.time()
     return _etat["locaux"]
