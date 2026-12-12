@@ -86,7 +86,7 @@ func (c Config) DecorFixe() string {
 // Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
 func Defaut() Config {
 	return Config{
-		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: InterfaceAuto, ArrierePlan: "simule", Decor: "auto",
+		Mode: ModeActif, RedirectionWAN: false, InterfaceWAN: InterfaceAuto, ArrierePlan: "simule", Decor: "auto",
 		SessionsMax: 32, SessionsParSource: 2, DureeMax: 300 * time.Second, Inactivite: 60 * time.Second,
 		CommandesMax: 500, PortsBanzai: []int{23, 2323, 23231},
 	}

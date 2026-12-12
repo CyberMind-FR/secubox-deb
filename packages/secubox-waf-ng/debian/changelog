@@ -1,3 +1,10 @@
+secubox-waf-ng (1.76.41-1~trixie1) trixie; urgency=medium
+
+  * Captures : interrupteur Protection (mode actif | observation) du sas telnet (#4681) ; quitter banzai
+    annonce le retour en protection.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 05:16:43 +0100
+
 secubox-waf-ng (1.76.40-1~trixie1) trixie; urgency=medium
 
   * feat(waf) : captures du sas refondue en synthèse agrégée (ref #4666). Bandeau de six chiffres 24 h (sessions,

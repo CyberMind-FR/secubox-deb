@@ -1908,7 +1908,7 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "puertos {p} · credenciales comunes aceptadas · sin bloqueo al final de la sesión",
   "captures.sw.conf.banzai": "¿Pasar a banzai? Puertos {p}, credenciales comunes aceptadas, sin bloqueo al final de la sesión; la esclusa se reinicia y se vuelve a probar.",
-  "captures.sw.conf.banzai.off": "¿Salir de banzai (volver a observación)? La esclusa se reinicia.",
+  "captures.sw.conf.banzai.off": "¿Salir de banzai (vuelta a protección, modo activo)? El sas se reinicia.",
   "captures.ech.test": "prueba",
   "captures.ech.reels": "{n} real(es), pruebas excluidas",
   "captures.p.signatures": "Firmas",
@@ -2079,5 +2079,9 @@
   "captures.p.synthese": "Qué ataca, por campaña",
   "captures.rap.archives": "Archivos",
   "captures.t.collecte": "Recogida de cargas",
-  "captures.vivarium": "Vivarium (banco gk6)"
+  "captures.vivarium": "Vivarium (banco gk6)",
+  "captures.sw.protection": "Protección",
+  "captures.protection.inerte": "sin efecto en banzai o detenido",
+  "captures.sw.conf.protection": "¿Pasar a protección (modo activo)? Cada origen se bloquea al final de su sesión.",
+  "captures.sw.conf.protection.off": "¿Volver a observación?"
 }

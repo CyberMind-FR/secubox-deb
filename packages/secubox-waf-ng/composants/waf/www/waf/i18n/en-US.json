@@ -1908,7 +1908,7 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "ports {p} · common credentials accepted · no end-of-session ban",
   "captures.sw.conf.banzai": "Switch to banzai? Ports {p}, common credentials accepted, no end-of-session ban; the sas restarts and proves itself again.",
-  "captures.sw.conf.banzai.off": "Leave banzai (back to observation)? The sas restarts.",
+  "captures.sw.conf.banzai.off": "Leave banzai (back to protection, active mode)? The sas restarts.",
   "captures.ech.test": "test",
   "captures.ech.reels": "{n} real, tests excluded",
   "captures.p.signatures": "Signatures",
@@ -2079,5 +2079,9 @@
   "captures.p.synthese": "What is attacking, by campaign",
   "captures.rap.archives": "Archives",
   "captures.t.collecte": "Payload collection",
-  "captures.vivarium": "Vivarium (gk6 test bench)"
+  "captures.vivarium": "Vivarium (gk6 test bench)",
+  "captures.sw.protection": "Protection",
+  "captures.protection.inerte": "no effect in banzai or when stopped",
+  "captures.sw.conf.protection": "Switch to protection (active mode)? Each source is banned at the end of its session.",
+  "captures.sw.conf.protection.off": "Switch back to observation?"
 }
