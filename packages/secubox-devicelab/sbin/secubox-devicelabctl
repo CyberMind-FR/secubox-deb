@@ -83,6 +83,15 @@ AUDIT=$R/var/log/secubox/audit.log
 LXCP=$R/data/lxc
 CL=$LXCP/devicelab-clones
 IMAGES=$R/data/devicelab/images
+# Garde gk6 (#4685) : la détonation (seconde-executer, et plus tard le fetch de loader) n'est permise que si le
+# marqueur de banc est posé — fichier régulier root /etc/secubox/devicelab/banc, JAMAIS créé par le postinst,
+# posé à la main sur le seul banc (gk6). gk2 (prod) ne détone jamais.
+BANC=$R/etc/secubox/devicelab/banc
+banc_ok() {
+  [ -f "$BANC" ] && [ ! -L "$BANC" ] || return 1
+  [ -n "$R" ] && return 0
+  [ "$(stat -c %u "$BANC")" = 0 ]
+}
 # Bibliothèque du banc, réutilisée sans copie (diff de la couche haute, destruction par descripteurs).
 LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
@@ -302,6 +311,7 @@ PY
     # (jamais un lien), sha256 revérifié sur ces octets, 20 Mo au plus. Audité. Aucun réseau ouvert.
     [ $# -eq 4 ] && nom_ok "$1" && id_ok "$2" && [ "$1" = "devlab-$2" ] && sha_ok "$3" && charge_ok "$4" || usage
     clone_ok "$1"
+    banc_ok || refus "$2" hors_banc
     journal devicelab_seconde "$2" "$3"
     # Relecture #4655 : passage → secondes → SHA ouverts par descripteurs, chaque composant sans lien suivi (le
     # dossier est écrit par secubox-devicelab : aucun test shell séparé de l'ouverture, pas de TOCTOU).

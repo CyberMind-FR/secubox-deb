@@ -1,0 +1,13 @@
+{
+ "_spdx": "SPDX-License-Identifier: LicenseRef-CMSD-1.0 — Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>",
+ "format": "secubox-sas-banc/devices/1",
+ "regle": "Modèle DeviceLab à armer pour un exploit (#4685). 'defaut' = device générique (détone la charge tirée). 'familles' = modèle FIDÈLE visé par famille d'exploit ; il n'est choisi que s'il est RÉELLEMENT présent dans DeviceLab (sinon repli sur le générique). Ajouter une famille ici n'a d'effet que si le modèle existe.",
+ "defaut": "generique",
+ "familles": {
+  "upnp-soap-wanipconn": "routeur-upnp-realtek",
+  "realtek-miniigd-picsdesc": "routeur-upnp-realtek",
+  "huawei-hg532-deviceupgrade": "routeur-upnp-realtek",
+  "dasan-gpon-diag-form": "box-gpon",
+  "tr064-ud-act": "modem-tr064"
+ }
+}

@@ -1,3 +1,11 @@
+secubox-devicelab (0.6.0-1~trixie1) trixie; urgency=medium
+
+  * Garde gk6 (#4685) : seconde-executer (détonation) refusée sauf marqueur /etc/secubox/devicelab/banc (fichier
+    régulier root, JAMAIS créé par le postinst, posé à la main sur le seul banc). Refus audité devicelab_refus hors_banc.
+    gk2 (prod) ne détone jamais.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 06:57:48 +0100
+
 secubox-devicelab (0.5.12-1~trixie1) trixie; urgency=medium
 
   * Relecture sécurité (#4655) : catalogue-tirer parcourt banc/<n>/catalogue par descripteurs (O_DIRECTORY |

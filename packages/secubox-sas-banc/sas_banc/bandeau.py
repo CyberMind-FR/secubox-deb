@@ -54,6 +54,7 @@ RAPPORT_MAX = 8 << 20        # rapport.json, comme api/main.py
 SEGMENTS_LUS = 16            # segments « recu » décodés par échange (le texte émis par l'échantillon)
 TEXTE_MAX = 8192             # texte décodé gardé par échange pour l'analyse de requête / commandes
 CMD_MAX = 6                  # commandes relevées par échange
+LOADERS_MAX = 4              # URL de loader relevées par échange (#4685)
 ALERTES_MAX = 24             # alertes horodatées dans le flux
 SECONDES_MAX = 256           # entrées de rapport.json["secondes_charges"] parcourues (borne alignée sur le reste)
 
@@ -66,6 +67,14 @@ _SOAP = re.compile(r"<(NewInternalClient|NewNTPServer|NewStatusURL|NewDownloadUR
 # Verbe de charge : téléchargement, interpréteur, binaire déposé.
 _TOKEN = re.compile(r"\b(?:wget|curl|tftp|ftpget|busybox|chmod)\b|/bin/|\./[A-Za-z0-9._-]+", re.IGNORECASE)
 _TELECHARGE = re.compile(r"\b(?:wget|curl|tftp|ftpget)\b", re.IGNORECASE)
+# URL de loader (#4685) : ce que l'attaque irait CHERCHER (wget/curl http(s)/ftp/tftp, ou tftp busybox -r NOM HOTE).
+# RELEVÉE, jamais atteinte ; l'hôte ne tire rien (le clone contenu le fera, boucle gk6). Masquée pour l'affichage.
+_URL = re.compile(r"(?:https?|ftp|tftp)://[^\s'\";|&)<>]{1,300}", re.IGNORECASE)
+# Découpe schéma://[userinfo@]hôte[:port][/chemin] : l'HÔTE (quelle que soit sa forme — point-décimal, IPv6,
+# entier décimal/hexadécimal accepté par busybox, ou nom de domaine C2) est TOUJOURS réduit à « <ip> » ; seuls
+# le schéma, le port et le chemin restent. Ferme la fuite d'hôte réel dans le champ loaders (lisible par tous).
+_URL_PARTS = re.compile(r"(?P<schema>https?|ftp|tftp)://(?:[^/@\s]*@)?(?:\[[^\]]{1,60}\]|[^/:\s]{1,255})(?P<reste>[:/][^\s'\";|&)<>]{0,290})?", re.IGNORECASE)
+_TFTP_R = re.compile(r"\btftp\b[^\n;|&]*?-[a-z]*r[a-z]*\s+(\S{1,80})[^\n;|&]*?\s(\d{1,3}(?:\.\d{1,3}){3}|\[[0-9A-Fa-f:]{2,45}\]|[A-Za-z0-9.-]{1,80})", re.IGNORECASE)
 
 
 def _lire_octets(p: Path, maxi: int) -> bytes | None:
@@ -154,6 +163,34 @@ def _commandes(texte: str) -> list[str]:
     return out[:CMD_MAX]
 
 
+def _loaders(texte: str) -> list[str]:
+    """URL de loader RELEVÉES (jamais atteintes), masquées (hôte → « <ip> »). Dédupliquées, bornées à LOADERS_MAX.
+    Alimente la boucle de détonation (le clone contenu tire, pas l'hôte ; gk6 seulement) sans jamais exposer l'IP réelle."""
+    out: list[str] = []
+    vus: set[str] = set()
+
+    def ajouter(u: str) -> None:
+        u = u.replace("\r", " ").replace("\n", " ").strip().rstrip(".,'\"")
+        m = _URL_PARTS.match(u)
+        if not m:
+            return
+        # Hôte jeté, port + chemin gardés ; masquer en plus le résultat (une IP littérale dans le chemin passerait sinon).
+        u = analyste.masquer(f"{m.group('schema').lower()}://<ip>{m.group('reste') or ''}")
+        if u and u not in vus:
+            vus.add(u)
+            out.append(u)
+
+    for u in _URL.findall(texte):
+        ajouter(u)
+        if len(out) >= LOADERS_MAX:
+            return out[:LOADERS_MAX]
+    for nom, hote in _TFTP_R.findall(texte):
+        ajouter(f"tftp://{hote}/{nom}")
+        if len(out) >= LOADERS_MAX:
+            break
+    return out[:LOADERS_MAX]
+
+
 def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | None:
     m = _NOM.fullmatch(nom)
     if not m or not isinstance(e, dict) or e.get("format") != conversations.FORMAT:
@@ -175,7 +212,8 @@ def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | N
             "recus": _entier(e.get("recus")), "envoyes": _entier(e.get("envoyes")),
             "segments": len(e.get("segments") or []) + _entier(e.get("segments_omis")),
             "debut": analyste.masquer(str(e.get("debut") or ""))[:32] or None,
-            "requete": requete, "exploit": exploit, "commandes": _commandes(texte)}
+            "requete": requete, "exploit": exploit, "commandes": _commandes(texte),
+            "loaders": _loaders(texte)}
 
 
 def _lire_echanges_bruts(dossier: Path, kb: dict) -> list[tuple]:
