@@ -1,3 +1,11 @@
+secubox-waf-ng (1.76.43-1~trixie1) trixie; urgency=medium
+
+  * Captures : chaque campagne devient une carte-bandeau compacte (idiome .bv) repliée par défaut, dépliable sur
+    tout le détail d'analyse (exploits/CVE/KEV, dialogue C2, échantillons, défenses, banc) — la grande table de
+    campagnes est remplacée ; boutons « Tout déplier / Tout replier » ; i18n complété (5 catalogues). Mock-up validé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 08:55:00 +0100
+
 secubox-waf-ng (1.76.42-1~trixie1) trixie; urgency=medium
 
   * Captures : bandeau de synthèse compact en tête (#4666, idiome .bv du vivarium) — mode/protection, confinement

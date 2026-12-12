@@ -126,13 +126,18 @@ def test_structure_synthese_agregee_4666():
     for h in ("hSess", "hSrc", "hEch", "hBanc"):
         assert f'id="{h}" aria-hidden="true"' in html, h
     assert 'id="maitrise"' in html
-    # 2. un seul tableau agrégé, filtres en une ligne au-dessus, trié par activité récente
-    assert html.count("<table") == 5 and 'id="agreg"' in html and 'id="filtres"' in html
-    assert html.index('id="chiffres"') < html.index('id="agreg"') < html.index('id="rapports"') < html.index('id="defenses"')
+    # 2. une carte-bandeau <details> repliée par campagne (#4690), filtres en une ligne au-dessus, triées par activité récente
+    assert html.count("<table") == 4 and 'id="cartes"' in html and 'id="filtres"' in html
+    assert '<div class="cartes" id="cartes">' in html
+    assert html.index('id="chiffres"') < html.index('id="cartes"') < html.index('id="rapports"') < html.index('id="defenses"')
     assert "q.derniere" in _section("function groupes(", "var VUE=")
-    # 3. détail au clic : le rejeu n'est lu qu'au clic (aucun appel sessions/<id> au chargement)
-    lg = _section("function ligneGroupe(", "function rafraichir(")
-    assert "addEventListener('click',basculer)" in lg and "rejeu(ETAT.sel)" in lg and "'Enter'" in lg
+    # boutons tout déplier / tout replier agissant sur les cartes de la page
+    assert 'id="toutDeplier"' in html and 'id="toutReplier"' in html
+    # 3. détail au clic : carte <details> native (ouverture clavier gratuite), rejeu lu seulement à l'ouverture
+    lg = _section("function ligneGroupe(", "function corpsRemplir(")
+    assert "cree('details','bv'" in lg and "addEventListener('toggle'" in lg and "corpsRemplir(det,corps,x,true)" in lg
+    cr = _section("function corpsRemplir(", "// ── 3.")
+    assert "rejeu(ETAT.sel)" in cr and "ETAT.detailDet=det" in cr
     ch = _section("function charger(){", "function chargerAnalyse(")
     assert "ETAT.ouvert" in ch and "rejeu(ETAT.sel)" in ch
     assert "jget('sessions/'" in _section("function rejeu(", "// ── 5.")
