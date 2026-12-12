@@ -1,3 +1,10 @@
+secubox-webos (1.21.18-1~trixie1) trixie; urgency=medium
+
+  * Hôtes servis (#4683) : sondes bornées à 2 simultanées, connexion 15 s (total 20 s). Fini les rafales
+    abandonnées en pleine poignée TLS par le relais de gk2 chargé (SSL handshake failure dans haproxy).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 05:35:42 +0100
+
 secubox-webos (1.21.17-1~trixie1) trixie; urgency=medium
 
   * Hall : le voile « module en veille » ne floute plus la carte, il la grise seulement ;
