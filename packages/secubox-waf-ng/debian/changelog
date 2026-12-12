@@ -1,3 +1,11 @@
+secubox-waf-ng (1.76.42-1~trixie1) trixie; urgency=medium
+
+  * Captures : bandeau de synthèse compact en tête (#4666, idiome .bv du vivarium) — mode/protection, confinement
+    prouvé, campagnes/familles/bans/passages banc, sorties réelles en rouge ; lien DeviceLab ; auto-maj conservée.
+    Premier jet de la vue synthèse ; le détail existant reste en dessous.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 08:10:30 +0100
+
 secubox-waf-ng (1.76.41-1~trixie1) trixie; urgency=medium
 
   * Captures : interrupteur Protection (mode actif | observation) du sas telnet (#4681) ; quitter banzai

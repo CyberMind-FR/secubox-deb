@@ -280,5 +280,15 @@
   "captures.sw.protection": "Protection",
   "captures.protection.inerte": "no effect in banzai or when stopped",
   "captures.sw.conf.protection": "Switch to protection (active mode)? Each source is banned at the end of its session.",
-  "captures.sw.conf.protection.off": "Switch back to observation?"
+  "captures.sw.conf.protection.off": "Switch back to observation?",
+  "captures.devicelab": "DeviceLab",
+  "captures.synth.titre": "Live: what's attacking",
+  "captures.synth.contenu": "confined (proven)",
+  "captures.synth.noncontenu": "containment NOT proven",
+  "captures.synth.sorties": "{n} real outbound",
+  "captures.synth.camp": "{n} campaign(s) 24 h",
+  "captures.synth.fam": "{n} family(ies)",
+  "captures.synth.prot": "{n} banned",
+  "captures.synth.banc": "{n} bench run(s) 24 h",
+  "captures.synth.detail": "detail: DeviceLab · Vivarium →"
 }
