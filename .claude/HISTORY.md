@@ -9,6 +9,20 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-12 — Pont Vivarium→DeviceLab (lot B), pages compactes (ref #4685, #4666, #4674)
+
+- waf-ng 1.76.43 (`e131da5a4`) : Captures du WAF en une carte-bandeau repliée par attaque ; installé gk2 et gk6.
+- sas-banc 0.28.0 / devicelab 0.7.0 (`1d2ac38e0`) : pont lot B ; armer un pensionnaire lance l'écrivain par
+  `systemd-run` (sandbox ProtectSystem=strict) ; garde gk6 = marqueur `/etc/secubox/devicelab/banc` (absent sur gk2, vérifié).
+- sas-banc 0.28.1 (`47817ad74`) : Vivarium compact, une carte par passage. 0.28.2 (`1e351fd4c`) : « vivant »
+  seulement si armé, geste Armer/Retirer toujours visible en tête (le « KO » signalé était l'affichage, les POST étaient 200 et audités).
+- sas-banc 0.28.3 (`b389253c6`) : la demande passe en forme DeviceLab ordinaire `{acteur, modele, session}`
+  (modèle par défaut `iot-telnet-busybox`), session sas-telnet reconstruite depuis `rejeu`, 0640 root:secubox-devicelab.
+  Tests : 23 sas-banc + 22 devicelab passés.
+- VALIDATION gk6 : passage 20261212054413-15ac51a3 armé → `devicelab_demande` accepté → passage complet
+  (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
+  dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
+
 ## 2026-12-11 — Vivarium : armer/retirer le pensionnaire depuis la page (ref #4674)
 
 - `POST /pensionnaire {action,id}` (require_jwt + X-SBX-Geste) dépose `/run/secubox-sas-banc/demande-pensionnaire` ; unité
