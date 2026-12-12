@@ -1,3 +1,10 @@
+secubox-devicelab (0.7.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium→DeviceLab lot B : l'orchestrateur de demande accepte l'acteur « vivarium » (mode emule) déposé par le
+    pont sas-banc ; aucune détonation possible hors banc gk6 (garde banc_ok existante). Test d'intégration ajouté.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 09:15:00 +0100
+
 secubox-devicelab (0.6.0-1~trixie1) trixie; urgency=medium
 
   * Garde gk6 (#4685) : seconde-executer (détonation) refusée sauf marqueur /etc/secubox/devicelab/banc (fichier

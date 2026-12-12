@@ -21,9 +21,14 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
+
+# Lot B : écrivain root du pont Vivarium → DeviceLab, déclenché APRÈS un armement réussi. Il porte sa PROPRE garde gk6
+# (marqueur /etc/secubox/devicelab/banc) : sur gk2 il n'écrit rien. Jamais bloquant pour l'armement.
+PONT_DEVICELAB = "/usr/sbin/secubox-sas-banc-pont-devicelab"
 
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 LIGNES_MAX = 500
@@ -203,6 +208,38 @@ def _journal(c: Chemins, passage: str, raison: str, acteur: str | None = None) -
         f.write(ligne + "\n")
 
 
+def declencher_pont(c: Chemins) -> None:
+    """Lance l'écrivain root du pont DeviceLab (Lot B) après un armement réussi : il lit pensionnaire.json, et
+    n'écrit la demande QUE sur le banc gk6 (sa propre garde). Jamais bloquant ni fatal pour l'armement : toute erreur
+    est avalée (une box sans DeviceLab, ou gk2, continue normalement). En essai, ne tourne que si SBX_SAS_BANC_PONT
+    désigne l'écrivain (sinon no-op, pour ne pas perturber les tests purs de permanence)."""
+    if c.essai:
+        pont = os.environ.get("SBX_SAS_BANC_PONT")
+        if not pont:
+            return
+        env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8",
+               "SECUBOX_SAS_BANC_ESSAI": str(c.racine)}
+        lib = os.environ.get("SBX_SAS_BANC_LIB")
+        if lib:
+            env["SBX_SAS_BANC_LIB"] = lib
+        argv = [sys.executable, "-I", pont]
+    else:
+        pont = PONT_DEVICELAB
+        if not os.path.isfile(pont):
+            return
+        env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+        # Le service pensionnaire tourne en ProtectSystem=strict : l'écrivain doit écrire /run/secubox-devicelab et
+        # /var/lib/secubox-devicelab-sessions (appartenant à secubox-devicelab, hors de NOTRE bac à sable).
+        # systemd-run le lance dans le contexte de PID 1, hors du namespace durci (patron MODULE-COMPLIANCE :
+        # system-driving op depuis un service strict → systemd-run, jamais subprocess/sudo simple).
+        argv = ["/usr/bin/systemd-run", "--wait", "--pipe", "--collect", "--quiet", pont]
+    try:
+        subprocess.run(argv, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
     même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
@@ -224,6 +261,7 @@ def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
             os.close(verrou)
         _marquer_arme(c, passage)
         _journal(c, passage, "permanence_armer", acteur)
+        declencher_pont(c)  # Lot B : construire la demande DeviceLab (gardé gk6 côté écrivain), jamais bloquant
         return {"ok": True, "raison": "armer"}
     except Refus as e:
         raison = str(e.args[0]) if e.args else "refus"

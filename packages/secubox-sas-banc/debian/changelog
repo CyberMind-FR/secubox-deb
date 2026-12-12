@@ -1,3 +1,13 @@
+secubox-sas-banc (0.28.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium→DeviceLab lot B (pont) : armer un pensionnaire déclenche, sur gk6 UNIQUEMENT (garde par le marqueur
+    /etc/secubox/devicelab/banc, contrôle réel sans suivre de lien), l'écriture d'une demande DeviceLab (modèle
+    résolu de l'exploit, générique par défaut) et l'export root-only de la session ; l'URL réelle du loader n'est
+    jamais journalisée ni mise dans la demande-file. L'écrivain est lancé par systemd-run (hors bac à sable du
+    service pensionnaire ProtectSystem=strict). Détonation bornée 300 s (vie du clone). TDD ; revue sécurité passée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 09:15:00 +0100
+
 secubox-sas-banc (0.27.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium↔DeviceLab lot A (#4685) : champ « loader » de premier ordre par échange dans le bandeau

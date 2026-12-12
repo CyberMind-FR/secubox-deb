@@ -400,6 +400,8 @@ PY
     # SBX Vivarium (#4663) : pensionnaire UNIQUE par <run>/pensionnaire.json (sas_banc/permanence.py : quota un seul,
     # double tampon, marque la proposition, audit). permanence-armer ID | permanence-retirer ID. La survie effective
     # du clone (keepalive au-delà de DUREE_MAX, bornes cgroup) est opérée sur accord, hors de ce verbe de registre.
+    # Lot B : sur un armement RÉUSSI, permanence.py déclenche l'écrivain root secubox-sas-banc-pont-devicelab, qui ne
+    # construit la demande DeviceLab que sur le banc gk6 (marqueur /etc/secubox/devicelab/banc). Jamais sur gk2.
     { [ $# -eq 1 ] && id_ok "$1"; } || usage
     case "$verbe" in permanence-armer) g=armer ;; permanence-retirer) g=retirer ;; esac
     if [ -z "$R" ] && [ "$(id -u)" -ne 0 ]; then echo "root requis" >&2; exit 1; fi
