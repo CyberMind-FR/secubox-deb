@@ -2,8 +2,9 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""Lot B (vivarium → DeviceLab) — l'orchestrateur root accepte une demande `acteur=vivarium, mode=emule` dont la
-session a été exportée par le pont du banc ; la refuse proprement (`session_absente`) sinon. Mode essai (refusé root)."""
+"""Lot B (vivarium → DeviceLab) — l'orchestrateur root accepte la demande LOT 1 `{acteur: vivarium, modele, session}`
+du pont du banc (passage ordinaire : rejeu de la session, aucun mode C2) ; la refuse proprement (`session_absente`) si
+la session n'a pas été exportée. Mode essai (refusé root)."""
 import json
 import os
 import shutil
@@ -16,7 +17,6 @@ import pytest
 PKG = Path(__file__).resolve().parents[1]
 OUTIL = PKG / "sbin" / "secubox-devicelab-demande"
 SESSION = "20261211120000-0123abcd"  # = passage du vivarium (session = passage)
-CATALOGUE = "vivarium/upnp-soap-wanipconn"
 pytestmark = pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
 
 
@@ -36,7 +36,8 @@ def racine(tmp_path):
 
 def _exporter_session(r):
     (r / "var/lib/secubox-devicelab-sessions" / f"{SESSION}.jsonl").write_text(
-        json.dumps({"type": "debut", "session": SESSION, "origine": "vivarium", "passage": SESSION}) + "\n")
+        json.dumps({"type": "debut", "session": "20261211T110844Z-b5d620e25890", "origine": "vivarium"}) + "\n"
+        + json.dumps({"type": "commande", "session": "20261211T110844Z-b5d620e25890", "commande": "sh"}) + "\n")
 
 
 def _deposer(r, demande):
@@ -57,8 +58,7 @@ def _audit(r):
     return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
 
 
-VIVARIUM = {"acteur": "vivarium", "modele": "camera-arm-openipc", "session": SESSION,
-            "mode": "emule", "passage": SESSION, "catalogue": CATALOGUE}
+VIVARIUM = {"acteur": "vivarium", "modele": "camera-arm-openipc", "session": SESSION}
 
 
 def test_demande_vivarium_acceptee(racine):
@@ -68,12 +68,11 @@ def test_demande_vivarium_acceptee(racine):
     assert p.returncode == 0, p.stderr
     assert not (racine / "run/secubox-devicelab/demande-file").exists()  # consommée une fois
     lignes = sortie.read_text().splitlines()
-    # passer MODELE SESSION emule PASSAGE scenario|- catalogue|-
-    assert lignes[0] == (f"camera-arm-openipc {racine}/var/lib/secubox-devicelab-sessions/{SESSION}.jsonl "
-                         f"emule {SESSION} - {CATALOGUE}")
+    # passer MODELE SESSION (lot 1 : aucun mode C2, aucun catalogue émulé)
+    assert lignes[0] == f"camera-arm-openipc {racine}/var/lib/secubox-devicelab-sessions/{SESSION}.jsonl"
     ev = json.loads(lignes[1])  # audité AVANT le lancement
     assert ev["event"] == "devicelab_demande" and ev["acteur"] == "vivarium"
-    assert ev["mode"] == "emule" and ev["passage"] == SESSION
+    assert "mode" not in ev and ev["session"] == SESSION
 
 
 def test_session_vivarium_absente_refus(racine):

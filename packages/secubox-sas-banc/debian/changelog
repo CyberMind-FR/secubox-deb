@@ -1,3 +1,13 @@
+secubox-sas-banc (0.28.3-1~trixie1) trixie; urgency=medium
+
+  * Pont Vivarium→DeviceLab (lot B) : la demande devient un passage DeviceLab ORDINAIRE (lot 1, {acteur, modele,
+    session}) au lieu du mode C2 émulé, qui n'aurait jamais rejoué l'attaque. La session sas-telnet du passage est
+    reconstruite depuis rapport.rejeu (chaîne comprise) et exportée root:secubox-devicelab 0640, comme les sessions
+    existantes (le passage tourne sous secubox-devicelab). Modèle par défaut : iot-telnet-busybox (présent sur gk6).
+    Le C2 reste au puits : la sortie Tor reste le geste administrateur « Relais C2 ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 11:00:00 +0100
+
 secubox-sas-banc (0.28.2-1~trixie1) trixie; urgency=medium
 
   * Vivarium : « vivant » n'est plus affiché sans pensionnaire armé (le bandeau dit alors « Vivarium libre — dernier

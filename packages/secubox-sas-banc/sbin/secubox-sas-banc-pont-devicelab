@@ -10,12 +10,12 @@ Lancé en root APRÈS un armement réussi (par sas_banc/permanence.py, lui-même
      lien). C'est le contrôle gk6 : sur gk2 (prod) ce fichier n'existe pas → rien n'est écrit, la page reste en lecture.
   2. lit le pensionnaire armé (/run/secubox-sas-banc/pensionnaire.json) → le passage ; session = passage.
   3. lit le rapport du passage (passages/<id>/rapport.json), sans suivre de lien, taille bornée, propriétaire vérifié.
-  4. construit la demande via sas_banc.pont_devicelab.demande_pour (modèles présents = modeles.d de DeviceLab) ; rien
-     à détoner (pas de charge collectée) → aucune écriture.
-  5. exporte la session du vivarium (root-only, 0600) sous /var/lib/secubox-devicelab-sessions/<session>.jsonl :
-     SEUL endroit où l'URL RÉELLE du loader (hôte non masqué, pont_devicelab.loader_reel) est déposée.
+  4. construit la demande LOT 1 {acteur, modele, session} via sas_banc.pont_devicelab.demande_pour (modèles présents
+     = modeles.d de DeviceLab) ; pas de charge collectée ou session non rejouable → aucune écriture.
+  5. exporte la session sas-telnet reconstruite du passage (pont_devicelab.session_rejouable) sous
+     /var/lib/secubox-devicelab-sessions/<session>.jsonl, root:secubox-devicelab 0640 comme les sessions existantes.
   6. dépose atomiquement (umask 0027, tmp + rename, propriétaire secubox-devicelab, 0640)
-     /run/secubox-devicelab/demande-file — qui ne porte JAMAIS l'URL réelle.
+     /run/secubox-devicelab/demande-file — qui ne porte aucune URL.
   7. écrit une ligne d'audit « banc_pont_devicelab » (raison fermée [a-z_], jamais l'URL ni le contenu refusé).
 
 Essai (tests) : SECUBOX_SAS_BANC_ESSAI=<racine> préfixe les chemins, propriétaire attendu = l'appelant ; refusé sous
@@ -185,15 +185,13 @@ def _ecrire_atomique(chemin: str, contenu: bytes, mode: int, uid: int, gid: int)
             pass
 
 
-def _exporter_session(session: str, passage: str, loader: str | None) -> None:
-    """Session du vivarium pour l'orchestrateur DeviceLab, root-only (0600) : SEUL fichier où l'URL réelle du loader
-    (hôte non masqué) est déposée, pour que le CLONE (jamais l'hôte) la tire via le relais."""
-    lignes = [{"type": "debut", "session": session, "origine": "vivarium", "passage": passage,
-               "t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}]
-    if loader:
-        lignes.append({"type": "loader", "url": loader})
-    corps = ("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lignes)).encode()
-    _ecrire_atomique(SESSIONS + "/" + session + ".jsonl", corps, 0o600, 0, _gid("root") if not R else os.getgid())
+def _exporter_session(session: str, lignes: list[dict]) -> None:
+    """Session sas-telnet reconstruite du passage, au format et aux droits des sessions DeviceLab existantes :
+    root:secubox-devicelab 0640 (le passage tourne sous secubox-devicelab et doit la lire ; jamais lisible par tous)."""
+    t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    corps = ("".join(json.dumps(dict(x, t=t), ensure_ascii=False) + "\n" for x in lignes)).encode()
+    _ecrire_atomique(SESSIONS + "/" + session + ".jsonl", corps, 0o640, 0,
+                     _gid("secubox-devicelab") if not R else os.getgid())
 
 
 def main() -> int:
@@ -214,7 +212,7 @@ def main() -> int:
         return 0
     os.umask(0o027)
     try:
-        _exporter_session(demande["session"], passage, pont_devicelab.loader_reel(r))
+        _exporter_session(demande["session"], pont_devicelab.session_rejouable(r) or [])
     except OSError:
         journal("session_echec", passage)
         return 1
