@@ -86,6 +86,12 @@
   .actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .pages{display:flex;gap:8px;align-items:center;justify-content:center}
   .tuiles.cmd{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .synth{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;border:1px solid var(--cyan);background:rgba(41,182,246,.1);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:.92rem}
+  .synth.chaud{border-color:var(--orange);background:rgba(255,159,28,.1)}
+  .synth.ko{border-color:var(--rouge);background:rgba(255,77,94,.12)}
+  .synth .t{font-weight:600} .synth .sep{opacity:.35}
+  .synth a.ref{margin-left:auto;color:var(--cyan);text-decoration:none;white-space:nowrap}
+  .synth a.ref:hover{text-decoration:underline}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   @media (max-width:600px){.cadre{padding:8px}.liste{max-height:none}
     .liste button.sess{grid-template-columns:4.8em minmax(0,1fr) 1.6em}.liste button.sess>:nth-child(2),.liste button.sess>:nth-child(4){display:none}
@@ -96,10 +102,13 @@
   <div class="tete">
     <b data-i18n="captures.titre">Sas telnet — interception des robots</b>
     <small data-i18n="captures.sous_titre">Pseudo-telnet réactif · aucun binaire exécuté · toute sortie consignée puis simulée</small>
-    <span class="droite"><a href="../sas-banc/" target="_top" id="vivarium" hidden><span aria-hidden="true">🧪</span> <span data-i18n="captures.vivarium">Vivarium (banc gk6)</span></a><span id="maj">—</span></span>
+    <span class="droite"><a href="../devicelab/" target="_top" id="devlabLien" hidden><span aria-hidden="true">🧬</span> <span data-i18n="captures.devicelab">DeviceLab</span></a> <a href="../sas-banc/" target="_top" id="vivarium" hidden><span aria-hidden="true">🧪</span> <span data-i18n="captures.vivarium">Vivarium (banc gk6)</span></a><span id="maj">—</span></span>
   </div>
   <p class="bandeau err" id="session" hidden data-i18n="captures.session">Session d'administrateur requise pour lire les sessions capturées.</p>
   <p class="bandeau err" id="erreur" hidden></p>
+
+  <!-- 0. Bandeau de synthèse (idiome .bv du vivarium #4677) : l'essentiel en une ligne, le détail suit replié. -->
+  <div class="synth" id="synthBandeau" aria-live="polite" hidden></div>
 
   <!-- 1. Bandeau de chiffres 24 h : chaque chiffre vient d'une mesure de l'API ; absent = « inconnu ». -->
   <div class="tuiles" id="chiffres">
@@ -246,6 +255,26 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       el('vBanc').textContent=nb(tb.length);el('sBanc').textContent=T("captures.c.banc.s","{n} échantillon(s) en file",{n:nb(file)});histo(el('hBanc'),serie24(tb));}
     else{el('vBanc').textContent=INCONNU();el('sBanc').textContent='—';vide(el('hBanc'));}
   }
+  // ── 0. Bandeau de synthèse (idiome .bv) : mode/protection, confinement, campagnes, familles, banc, sorties réelles.
+  function synthBandeau(){var box=vide(el('synthBandeau')),s=ETAT.status;box.hidden=false;
+    if(!s){box.className='synth ko';add(box,cree('span','t',T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?).")));return;}
+    function sep(){return cree('span','sep','·');}
+    var p=s.preuve_isolement,ok=!!(p&&p.prouve&&p.fuites===0),sr=s.sorties_reelles;
+    var camp=(ETAT.campagnes||[]).length,fam=s.familles_24h?Object.keys(s.familles_24h).length:0;
+    var sv=ANA.suivi,prot=sv?(sv.campagnes||[]).filter(function(c){return c.etat==='protegee';}).length:null;
+    var banc=0;if(ANA.lu)Object.keys(ANA.resultats).forEach(function(k){if(dans24((ANA.resultats[k].banc||{}).t))banc++;});
+    box.className='synth'+(sr>0?' ko':(fam?' chaud':''));
+    add(box,cree('span','t',T("captures.synth.titre","Ce qui attaque, en direct")));
+    add(box,sep(),avec(s.mode==='banzai'?'banzai':'observation',MODES[s.mode]||s.mode||'—'));
+    add(box,sep(),avec('isolement',ok?T("captures.synth.contenu","confiné (prouvé)"):T("captures.synth.noncontenu","confinement NON prouvé")));
+    if(sr>0)add(box,sep(),cree('span',null,T("captures.synth.sorties","{n} sortie(s) réelle(s)",{n:nb(sr)})));
+    add(box,sep(),avec('campagnes',T("captures.synth.camp","{n} campagne(s) 24 h",{n:nb(camp)})));
+    if(fam)add(box,sep(),avec(cleFamille(Object.keys(s.familles_24h)[0]),T("captures.synth.fam","{n} famille(s)",{n:nb(fam)})));
+    if(prot!=null)add(box,sep(),avec('isolement',T("captures.synth.prot","{n} au ban",{n:nb(prot)})));
+    if(banc)add(box,sep(),avec('test',T("captures.synth.banc","{n} passage(s) banc 24 h",{n:nb(banc)})));
+    var a=cree('a','ref',T("captures.synth.detail","détail : DeviceLab · Vivarium →"));a.href='../devicelab/';a.target='_top';add(box,a);
+    el('maj').textContent=T("captures.maj","relevé {d}",{d:date(s.maj)});}
+
   // Ligne de maîtrise : isolement prouvé, sorties réelles, mode, redirection — la réponse à « est-ce maîtrisé ? ».
   function maitrise(){var box=vide(el('maitrise')),s=ETAT.status;
     if(!s){add(box,cree('span','puce ko',T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?).")));return;}
@@ -604,7 +633,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function resumeDefenses(){el('defResume').textContent=T("captures.def.resume","{s} signature(s) · {i} indicateur(s) proposé(s) · {d} décor(s)",{s:nb(DEF.sig),i:nb(DEF.ind),d:nb(DEF.dec)});}
   function charger(){
     Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=2000'),jget('campagnes'),jget('indicateurs'),jget('echantillons'),jget('signatures'),jget('decors'),jget('modules')]).then(function(r){
-      ETAT.status=r[0];statut(r[0]);maitrise();arriere(r[1]);modulesTab(r[8]);
+      ETAT.status=r[0];statut(r[0]);maitrise();synthBandeau();arriere(r[1]);modulesTab(r[8]);
       ETAT.sessionsLues=!!r[2];ETAT.sessions=(r[2]&&r[2].sessions)||[];ETAT.campagnes=(r[3]&&r[3].campagnes)||[];ETAT.echantillons=r[5];
       echantillonsTab(r[5]);DEF.sig=signatures(r[6]);DEF.ind=indicateurs(r[4]);DEF.dec=decorsTab(r[7]);resumeDefenses();
       chiffres();tableau();
@@ -614,7 +643,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   }
   function chargerAnalyse(){Promise.all([aget('etat'),aget('resultats'),aget('campagnes'),aget('rapports')]).then(function(r){
     ANA.etat=r[0];ANA.lu=!!r[1];ANA.resultats=(r[1]&&r[1].resultats)||{};ANA.suivi=r[2];
-    rapportsTab(r[3]);services();chargeurs();chiffres();tableau();});}
+    rapportsTab(r[3]);services();chargeurs();chiffres();tableau();synthBandeau();});}
   el('swRedir').addEventListener('click',function(){geste('redirection',this.getAttribute('aria-checked')!=='true');});
   el('swProtection').addEventListener('click',function(){var a=this.getAttribute('aria-checked')!=='true';
     geste('protection',a,a?T("captures.sw.conf.protection","Passer en protection (mode actif) ? Chaque source est bannie à la fin de sa session."):T("captures.sw.conf.protection.off","Repasser en observation ?"));});
@@ -628,6 +657,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   chargerAnalyse();setInterval(function(){if(!document.hidden)chargerAnalyse();},120000);
 })();
 </script>
-<script>(function(){var a=document.getElementById('vivarium');if(!a)return;fetch('../sas-banc/',{method:'HEAD',credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)a.hidden=false;}).catch(function(){});})();</script>
+<script>(function(){var a=document.getElementById('vivarium');if(!a)return;fetch('../sas-banc/',{method:'HEAD',credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)a.hidden=false;}).catch(function(){});})();
+(function(){var a=document.getElementById('devlabLien');if(!a)return;fetch('../devicelab/',{method:'HEAD',credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)a.hidden=false;}).catch(function(){});})();</script>
 </body>
 </html>

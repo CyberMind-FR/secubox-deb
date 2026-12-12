@@ -2083,5 +2083,15 @@
   "captures.sw.protection": "Schutz",
   "captures.protection.inerte": "ohne Wirkung im Banzai-Modus oder im Stillstand",
   "captures.sw.conf.protection": "In den Schutz (aktiver Modus) wechseln? Jede Quelle wird am Ende ihrer Sitzung gesperrt.",
-  "captures.sw.conf.protection.off": "Zurück zur Beobachtung?"
+  "captures.sw.conf.protection.off": "Zurück zur Beobachtung?",
+  "captures.devicelab": "DeviceLab",
+  "captures.synth.titre": "Live: Was angreift",
+  "captures.synth.contenu": "eingedämmt (bewiesen)",
+  "captures.synth.noncontenu": "Eindämmung NICHT bewiesen",
+  "captures.synth.sorties": "{n} echte Ausgänge",
+  "captures.synth.camp": "{n} Kampagne(n) 24 h",
+  "captures.synth.fam": "{n} Familie(n)",
+  "captures.synth.prot": "{n} gesperrt",
+  "captures.synth.banc": "{n} Prüfstandläufe 24 h",
+  "captures.synth.detail": "Detail: DeviceLab · Vivarium →"
 }

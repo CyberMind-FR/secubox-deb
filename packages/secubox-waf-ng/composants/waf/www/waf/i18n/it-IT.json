@@ -2083,5 +2083,15 @@
   "captures.sw.protection": "Protezione",
   "captures.protection.inerte": "nessun effetto in banzai o da fermo",
   "captures.sw.conf.protection": "Passare alla protezione (modalità attiva)? Ogni sorgente viene bannata alla fine della sessione.",
-  "captures.sw.conf.protection.off": "Tornare all'osservazione?"
+  "captures.sw.conf.protection.off": "Tornare all'osservazione?",
+  "captures.devicelab": "DeviceLab",
+  "captures.synth.titre": "In diretta: cosa attacca",
+  "captures.synth.contenu": "confinato (provato)",
+  "captures.synth.noncontenu": "confinamento NON provato",
+  "captures.synth.sorties": "{n} uscite reali",
+  "captures.synth.camp": "{n} campagna/e 24 h",
+  "captures.synth.fam": "{n} famiglia/e",
+  "captures.synth.prot": "{n} bannate",
+  "captures.synth.banc": "{n} passaggi banco 24 h",
+  "captures.synth.detail": "dettaglio: DeviceLab · Vivarium →"
 }
