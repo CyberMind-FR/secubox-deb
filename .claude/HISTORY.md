@@ -23,6 +23,15 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
   dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
 
+## 2026-12-12 (suite) — Cartes compactes Leurres/WAF, baux DHCP fixes (ref #4666)
+
+- waf-ng 1.76.44 (`02f6e6fc6`) : Leurres (une carte par leurre et par attaquant) et vue WAF principale (événements en cartes,
+  catégories/détections repliées) ; 477 tests passés (1 échec préexistant i18n metrics) ; installé gk2 et gk6, pages 200.
+- netmodes 1.10.0 (`1b9565be9`) : baux DHCP fixes du LAN (`/etc/secubox/netmodes/baux-fixes.toml` → `dhcp.d/baux-fixes.conf`,
+  `dnsmasq --test` + retour arrière, audit, API `/routeur/baux-fixes`, carte routeur.html, « 📌 Fixer » dans clients.html) ;
+  867 tests ; relecteur-securite : 0 bloquant, 3 mineurs ; installé gk2 (`baux-etat` OK, DHCP actif, page 200).
+  Chaque changement relance le DHCP (~1 s). VALIDATION : aucun bail réel encore posé.
+
 ## 2026-12-11 — Vivarium : armer/retirer le pensionnaire depuis la page (ref #4674)
 
 - `POST /pensionnaire {action,id}` (require_jwt + X-SBX-Geste) dépose `/run/secubox-sas-banc/demande-pensionnaire` ; unité
