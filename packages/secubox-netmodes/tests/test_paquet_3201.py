@@ -41,12 +41,14 @@ def test_sudoers_verbes_exacts():
     grants = [c.strip() for c in commandes.split(",")]
     verbes = {g.split()[1] for g in grants}
     assert verbes == {"routeur-etat", "routeur-appliquer", "routeur-confirmer", "routeur-retour", "port-couper",
-                      "port-retablir", "port-isoler", "port-rattacher"}
-    assert len(grants) == 8
+                      "port-retablir", "port-isoler", "port-rattacher", "baux-etat", "baux-ajouter", "baux-modifier",
+                      "baux-retirer"}
+    assert len(grants) == 12
     for g in grants:
         assert g.startswith("/usr/sbin/netmodesctl ")
-        assert g.count("*") == (0 if g.endswith("routeur-etat") else 1)       # un seul joker, final
-        assert g.endswith("*") or g.endswith("routeur-etat")
+        sans_argument = g.endswith(("routeur-etat", "baux-etat"))
+        assert g.count("*") == (0 if sans_argument else 1)                      # un seul joker, final
+        assert g.endswith("*") or sans_argument
     assert "/usr/sbin/netmodesctl port-isoler *" in grants
     assert "/usr/sbin/netmodesctl port-rattacher *" in grants
 

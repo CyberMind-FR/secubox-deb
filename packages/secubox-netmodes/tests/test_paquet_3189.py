@@ -205,7 +205,9 @@ LIGNE_SUDOERS = ("secubox-netmodes ALL=(root) NOPASSWD: /usr/sbin/netmodesctl ro
                  "/usr/sbin/netmodesctl routeur-appliquer *, /usr/sbin/netmodesctl routeur-confirmer *, "
                  "/usr/sbin/netmodesctl routeur-retour *, "
                  "/usr/sbin/netmodesctl port-couper *, /usr/sbin/netmodesctl port-retablir *, "
-                 "/usr/sbin/netmodesctl port-isoler *, /usr/sbin/netmodesctl port-rattacher *")    # #3190, #3201
+                 "/usr/sbin/netmodesctl port-isoler *, /usr/sbin/netmodesctl port-rattacher *, "
+                 "/usr/sbin/netmodesctl baux-etat, /usr/sbin/netmodesctl baux-ajouter *, "
+                 "/usr/sbin/netmodesctl baux-modifier *, /usr/sbin/netmodesctl baux-retirer *")   # #3190, #3201, baux
 
 
 def regles_sudoers() -> list[str]:
@@ -289,7 +291,7 @@ def test_sudoers_conforme_aux_appels_de_l_api(monkeypatch, tmp_path):
     avec_port = verbes_du_controleur("AVEC_PORT")                         # #3190 : <port> <acteur>
     assert avec_port == {"port-couper", "port-retablir", "port-isoler", "port-rattacher"} and not avec_acteur & avec_port
     assert etoiles == avec_acteur | avec_port
-    assert sans_acteur == {"routeur-etat"} and "routeur-retour-demarrage" not in sans_acteur | etoiles
+    assert sans_acteur == {"routeur-etat", "baux-etat"} and "routeur-retour-demarrage" not in sans_acteur | etoiles
 
     main.app.dependency_overrides[require_jwt] = lambda: {"sub": "alice"}
     main.app.dependency_overrides[require_lecture] = lambda: {"sub": "alice"}
@@ -298,7 +300,8 @@ def test_sudoers_conforme_aux_appels_de_l_api(monkeypatch, tmp_path):
     pont.mkdir()
     monkeypatch.setattr(ports_api, "PONT_SYS", pont)                     # br-lan présent : l'anti-coupure lit
     etat = {"etat": "actif", "adresses_pont": ["192.168.42.1/24"]}
-    faux = Faux([(0, etat), (0, etat), (0, {}), (0, {}), (0, {}), (0, {}), (0, {}), (0, {}), (0, {})])
+    faux = Faux([(0, etat), (0, etat), (0, {}), (0, {}), (0, {}), (0, {}), (0, {}), (0, {}), (0, {}),
+                 (0, {"baux": []}), (0, {"baux": []}), (0, {"baux": []}), (0, {"baux": []})])
     monkeypatch.setattr(routeur_api.subprocess, "run", faux)
     routeur_api._reinitialiser()
 
@@ -322,10 +325,14 @@ def test_sudoers_conforme_aux_appels_de_l_api(monkeypatch, tmp_path):
         client.post("/ports/lan2/retablir", json={"confirmer": "lan2"})
         client.post("/ports/lan3/isoler", json={"confirmer": "lan3"})        # #3201
         client.post("/ports/lan3/rattacher", json={"confirmer": "lan3"})
+        client.get("/routeur/baux-fixes")                                 # baux DHCP fixes
+        bail = {"mac": "aa:bb:cc:dd:ee:01", "ip": "192.168.42.50"}
+        for op in ("ajouter", "modifier", "retirer"):
+            client.post(f"/routeur/baux-fixes/{op}", json=bail)
     finally:
         main.app.dependency_overrides.clear()
         routeur_api._reinitialiser()
-    assert len(faux.appels) == 9 and faux.reponses == []
+    assert len(faux.appels) == 13 and faux.reponses == []
     assert faux.lectures == [list(Faux.LECTURES[0])] * 2                 # couper puis isoler : poste sans voisin, pas de table de pont
     verbes = set()
     for argv in faux.appels:

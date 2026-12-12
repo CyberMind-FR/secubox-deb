@@ -14,6 +14,10 @@
   port-retablir <port> <acteur>   en tout mode : le rend au pont (mode routeur actif) ou le relève
   port-isoler <port> <acteur>     sort un port du pont vers son propre /24, Internet seul (mode routeur actif, #3201)
   port-rattacher <port> <acteur>  en tout mode, « Rendre au LAN » : au pont (mode routeur actif) ou relevé
+  baux-etat                       baux DHCP fixes du LAN, réseau du LAN
+  baux-ajouter <acteur>           bail fixe JSON {mac, ip, nom, note} sur l'entrée standard
+  baux-modifier <acteur>          idem, le bail de cette MAC remplacé
+  baux-retirer <acteur>           {mac} sur l'entrée standard
 
 Sortie standard : toujours un JSON (l'état, ou {"erreur": "…"}). Codes : 0 succès, 2 usage, port ou acteur invalide,
 3 refus (configuration ou garde), 4 occupé, 1 autre échec."""
@@ -25,14 +29,15 @@ import traceback
 from pathlib import Path
 
 INSTALLE = Path("/usr/lib/secubox/netmodes")
-AVEC_ACTEUR = ("routeur-appliquer", "routeur-confirmer", "routeur-retour")
+AVEC_ACTEUR = ("routeur-appliquer", "routeur-confirmer", "routeur-retour", "baux-ajouter", "baux-modifier", "baux-retirer")
 AVEC_PORT = ("port-couper", "port-retablir", "port-isoler", "port-rattacher")    # <port> <acteur>
-SANS_ACTEUR = ("routeur-etat", "routeur-retour-demarrage")
+SANS_ACTEUR = ("routeur-etat", "routeur-retour-demarrage", "baux-etat")
 PORTS = ("lan0", "lan1", "lan2", "lan3")                    # PORTS_LAN : seuls actionnables, jamais eth* ni br-lan
 ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 ENTREE_MAX = 64 * 1024
-USAGE = ("usage : netmodesctl routeur-etat | routeur-retour-demarrage"
+USAGE = ("usage : netmodesctl routeur-etat | routeur-retour-demarrage | baux-etat"
          " | {routeur-appliquer|routeur-confirmer|routeur-retour} <acteur>"
+         " | {baux-ajouter|baux-modifier|baux-retirer} <acteur>"
          " | {port-couper|port-retablir|port-isoler|port-rattacher} <port> <acteur>")
 
 
@@ -103,6 +108,10 @@ def main(argv=None, ctx=None, entree=None):
             resultat = rc.port_isoler(ctx, port, acteur)
         elif verbe == "port-rattacher":
             resultat = rc.port_rattacher(ctx, port, acteur)
+        elif verbe == "baux-etat":
+            resultat = rc.baux_fixes_etat(ctx)
+        elif verbe.startswith("baux-"):
+            resultat = rc.baux_fixes_agir(ctx, verbe[5:], _config(entree or sys.stdin.buffer, rc), acteur)
         else:
             resultat = rc.appliquer(ctx, _config(entree or sys.stdin.buffer, rc), acteur)
     except rc.Occupe as exc:

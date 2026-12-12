@@ -121,6 +121,18 @@
   ul.notes{margin:0;padding-left:18px;color:var(--doux);font-size:.76rem;line-height:1.5} ul.notes li{margin:0 0 6px} ul.notes b{color:var(--texte)}
   code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;color:#cfe8ff;overflow-wrap:anywhere}
   .note{color:var(--faible);font-size:.7rem;margin-top:8px;line-height:1.45}
+  /* Baux fixes : carte repliée par défaut (idiome .bv), table compacte */
+  details.bv{border:1px solid var(--trait);border-radius:12px;background:rgba(10,22,46,.6);min-width:0}
+  details.bv[open]{border-color:var(--cyan)}
+  details.bv>summary{list-style:none;cursor:pointer;padding:9px 12px;font-size:.88rem;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:38px}
+  details.bv>summary::-webkit-details-marker{display:none}
+  details.bv>summary:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+  details.bv>summary i{font-style:normal;font-weight:500;color:var(--faible);font-size:.68rem;margin-left:auto}
+  details.bv>.corps{border-top:1px solid rgba(86,150,255,.18);padding:10px 12px}
+  table.baux{width:100%;border-collapse:collapse;font-size:.76rem} table.baux th{text-align:left;color:var(--faible);font-weight:500;padding:3px 6px}
+  table.baux td{padding:4px 6px;border-top:1px solid rgba(86,150,255,.12);overflow-wrap:anywhere} table.baux td.act{white-space:nowrap;text-align:right}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  table.baux tr.hors td{color:var(--orange)} table.baux .btn{min-height:28px;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -195,6 +207,29 @@
         <div class="resultat" id="resultatConfig" role="status" hidden></div>
         <div id="apercu"></div>
       </div>
+
+      <details class="bv" id="panBaux">
+        <summary><span aria-hidden="true">📌</span> <span data-i18n="rt.bx.titre">Baux fixes</span> <i id="bxResume">—</i></summary>
+        <div class="corps">
+          <div class="alerte att" id="bxAlerte" hidden></div>
+          <table class="baux"><thead><tr><th scope="col">MAC</th><th scope="col">IP</th><th scope="col" data-i18n="rt.bx.nom">Nom</th><th scope="col" data-i18n="rt.bx.note">Note</th><th scope="col"><span class="sr" data-i18n="rt.bx.actions">Actions</span></th></tr></thead>
+            <tbody id="bxListe"><tr><td colspan="5" class="vide" data-i18n="c.lecture_min">lecture…</td></tr></tbody></table>
+          <form id="bxForm" novalidate autocomplete="off">
+            <div class="champs">
+              <div class="champ"><label for="bxMac">MAC</label><input id="bxMac" type="text" spellcheck="false" autocapitalize="off" placeholder="aa:bb:cc:dd:ee:ff" maxlength="17"></div>
+              <div class="champ"><label for="bxIp">IP</label><input id="bxIp" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.50" maxlength="15"></div>
+              <div class="champ"><label for="bxNom" data-i18n="rt.bx.nom">Nom</label><input id="bxNom" type="text" spellcheck="false" autocapitalize="off" maxlength="63" placeholder="imprimante"><span class="aide" data-i18n="rt.bx.nom.aide">facultatif : minuscules, chiffres, tiret</span></div>
+              <div class="champ"><label for="bxNote" data-i18n="rt.bx.note">Note</label><input id="bxNote" type="text" maxlength="80"></div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="btn ok" id="bxEnvoyer" data-i18n="rt.bx.ajouter">＋ Fixer ce bail</button>
+              <button type="button" class="btn" id="bxAnnuler" hidden data-i18n="c.annuler">Annuler</button>
+            </div>
+          </form>
+          <div class="resultat" id="bxResultat" role="status" hidden></div>
+          <p class="note" data-i18n="rt.bx.note_aide">Une MAC reçoit toujours la même adresse du LAN, dans ou hors de la plage dynamique. Chaque changement relance le DHCP du LAN (une seconde environ) ; dnsmasq vérifie la configuration d'abord, sinon rien n'est changé.</p>
+        </div>
+      </details>
     </div>
 
     <div class="col">
@@ -878,6 +913,107 @@
   addEventListener("resize", hauteur); addEventListener("load", hauteur);
   if (window.ResizeObserver) { new ResizeObserver(hauteur).observe(document.body); }
   (window.sbxI18n ? window.sbxI18n.charger("netmodes") : Promise.resolve()).then(function () { sources(); boutons(); charge().then(planifier); }, function () { sources(); boutons(); charge().then(planifier); });
+})();
+</script>
+<script>
+"use strict";
+// Baux DHCP fixes du LAN : GET /routeur/baux-fixes, POST /routeur/baux-fixes/{ajouter,modifier,retirer} (administrateur).
+// Pré-remplissage depuis l'onglet Clients : ?fixer=1&mac=…&ip=…&nom=…
+(function () {
+  var Q = new URLSearchParams(location.search), DEMO = Q.has("demo"), BASE = "/api/v1/netmodes/routeur/baux-fixes";
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt != null) { e.textContent = txt; } return e; }
+  function jeton() { try { return localStorage.getItem("sbx_token") || ""; } catch (e) { return ""; } }
+  function entetes(json) { var hd = { Accept: "application/json" }, t = jeton(); if (json) { hd["Content-Type"] = "application/json"; } if (t) { hd.Authorization = "Bearer " + t; } return hd; }
+  function hauteur() {
+    if (window.parent === window) { return; }
+    try { window.parent.postMessage({ sbxVue: Math.ceil($("cadre").getBoundingClientRect().bottom + window.scrollY), onglet: "routeur" }, location.origin); } catch (e) { /* hôte inaccessible */ }
+  }
+  var DEMO_ETAT = { baux: [{ mac: "00:00:5e:00:53:a1", ip: "198.51.100.150", nom: "imprimante-demo", note: "bureau", valide: true }], reseau: "198.51.100.0/24", box: "198.51.100.1", max: 256, dhcp_actif: true };
+  var etat = null, edition = null, occupe = false;
+
+  function annonce(txt, ko) { var z = $("bxResultat"); z.hidden = !txt; z.className = "resultat" + (ko ? " ko" : ""); z.textContent = txt || ""; hauteur(); }
+  function lire() {
+    if (DEMO) { etat = DEMO_ETAT; rendre(); return Promise.resolve(); }
+    return fetch(BASE, { headers: entetes(false), credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: null }; }); })
+      .then(function (r) {
+        if (r.s === 401 || r.s === 403) { etat = null; panne(T("c.session_min", "session requise")); return; }
+        if (r.s !== 200 || !r.j || !Array.isArray(r.j.baux)) { etat = null; panne(T("c.source_en_panne", "source en panne") + (r.j && typeof r.j.detail === "string" ? " : " + r.j.detail : "")); return; }
+        etat = r.j; rendre();
+      }, function () { etat = null; panne(T("c.injoignable", "injoignable")); });
+  }
+  function panne(txt) { var tb = $("bxListe"); tb.textContent = ""; var tr = h("tr"), td = h("td", "vide", txt); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); $("bxResume").textContent = "—"; hauteur(); }
+  function rendre() {
+    var tb = $("bxListe"), baux = etat.baux.filter(function (b) { return b && typeof b === "object"; });
+    tb.textContent = "";
+    $("bxResume").textContent = T("rt.bx.resume", "{n} / {m} · réseau {r}", { n: baux.length, m: etat.max || 256, r: etat.reseau || "—" });
+    var al = $("bxAlerte");
+    al.hidden = !!etat.reseau && !etat.erreur;
+    al.textContent = etat.erreur || T("rt.bx.sans_routeur", "Mode routeur non configuré : réseau du LAN inconnu, aucun bail ne peut être fixé.");
+    if (!baux.length) { var tr0 = h("tr"), td0 = h("td", "vide", T("rt.bx.aucun", "Aucun bail fixe.")); td0.colSpan = 5; tr0.appendChild(td0); tb.appendChild(tr0); }
+    baux.forEach(function (b) {
+      var tr = h("tr", b.valide === false ? "hors" : "");
+      if (b.valide === false) { tr.title = T("rt.bx.invalide", "Non appliqué : {m}", { m: b.motif || "" }); }
+      tr.appendChild(h("td", "mono", b.mac || "—")); tr.appendChild(h("td", "mono", b.ip || "—"));
+      tr.appendChild(h("td", "", b.nom || "")); tr.appendChild(h("td", "", b.note || ""));
+      var td = h("td", "act");
+      var m = h("button", "btn", "✎"); m.type = "button"; m.title = T("rt.bx.modifier", "Modifier"); m.setAttribute("aria-label", m.title + " " + b.mac);
+      m.addEventListener("click", function () { remplir(b, true); });
+      var x = h("button", "btn danger", "✕"); x.type = "button"; x.title = T("rt.bx.retirer", "Retirer"); x.setAttribute("aria-label", x.title + " " + b.mac);
+      x.addEventListener("click", function () {
+        if (!window.confirm(T("rt.bx.retirer_q", "Retirer le bail fixe de {m} ? Le DHCP du LAN sera relancé.", { m: b.mac }))) { return; }
+        envoyer("retirer", { mac: b.mac });
+      });
+      td.appendChild(m); td.appendChild(document.createTextNode(" ")); td.appendChild(x); tr.appendChild(td); tb.appendChild(tr);
+    });
+    hauteur();
+  }
+  function remplir(b, modifier) {
+    $("bxMac").value = b.mac || ""; $("bxIp").value = b.ip || ""; $("bxNom").value = b.nom || ""; $("bxNote").value = b.note || "";
+    edition = modifier ? b.mac : null;
+    $("bxMac").readOnly = !!modifier; $("bxAnnuler").hidden = !modifier;
+    $("bxEnvoyer").textContent = modifier ? T("rt.bx.enregistrer", "✓ Enregistrer") : T("rt.bx.ajouter", "＋ Fixer ce bail");
+    $("panBaux").open = true; $("bxIp").focus(); hauteur();
+  }
+  function vider() { remplir({}, false); $("bxMac").focus(); }
+  function envoyer(op, corps) {
+    if (occupe) { return; }
+    if (DEMO) { annonce(T("rt.demo_prefixe", "Démonstration (rien n'est envoyé) : ") + op); return; }
+    occupe = true; $("bxEnvoyer").disabled = true;
+    fetch(BASE + "/" + op, { method: "POST", headers: entetes(true), credentials: "same-origin", cache: "no-store", body: JSON.stringify(corps) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: null }; }); })
+      .then(function (r) {
+        if (r.s === 200 && r.j && Array.isArray(r.j.baux)) {
+          etat = r.j; rendre(); vider();
+          annonce(T("rt.bx.fait", "Fait : {m} ({o}).", { m: corps.mac, o: T("rt.bx.op." + op, op) }));
+        } else {
+          var d = r.j && r.j.detail != null ? (typeof r.j.detail === "string" ? r.j.detail : JSON.stringify(r.j.detail)) : "";
+          annonce(r.s === 401 || r.s === 403 ? T("rt.session_admin", "Session d'administrateur requise (HTTP {n}) : se connecter.", { n: r.s }) : T("c.refuse", "Refusé (HTTP {n}) : {d}", { n: r.s, d: d }), true);
+        }
+      }, function () { annonce(T("rt.box_injoignable", "Box injoignable : rien ne prouve que la demande soit arrivée."), true); })
+      .then(function () { occupe = false; $("bxEnvoyer").disabled = false; });
+  }
+  function demarrer() {
+    $("panBaux").addEventListener("toggle", hauteur);
+    $("bxAnnuler").addEventListener("click", vider);
+    $("bxForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var corps = { mac: $("bxMac").value.trim().toLowerCase(), ip: $("bxIp").value.trim(), nom: $("bxNom").value.trim(), note: $("bxNote").value.trim() };
+      if (!/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/.test(corps.mac)) { annonce(T("rt.bx.mac_invalide", "MAC invalide : attendu aa:bb:cc:dd:ee:ff."), true); return; }
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(corps.ip)) { annonce(T("rt.bx.ip_invalide", "Adresse IPv4 invalide."), true); return; }
+      if (corps.nom && !/^[a-z0-9-]{1,63}$/.test(corps.nom)) { annonce(T("rt.bx.nom_invalide", "Nom invalide : minuscules, chiffres et tiret, 63 au plus."), true); return; }
+      envoyer(edition ? "modifier" : "ajouter", corps);
+    });
+    if (Q.has("fixer")) {
+      var nom = (Q.get("nom") || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 63);
+      remplir({ mac: (Q.get("mac") || "").toLowerCase(), ip: Q.get("ip") || "", nom: nom }, false);
+      $("panBaux").scrollIntoView({ block: "nearest" });
+    }
+    lire();
+  }
+  (window.sbxI18n ? window.sbxI18n.charger("netmodes") : Promise.resolve()).then(demarrer, demarrer);
 })();
 </script>
 </body>

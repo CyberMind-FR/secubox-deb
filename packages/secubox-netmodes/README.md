@@ -298,6 +298,33 @@ Gardes qui l'accompagnent, imposées par `Breaks: secubox-hardening (<< 1.6.2~),
 backends fermés depuis br-lan comme depuis eth2 (secubox-hardening 1.6.2), zones IoT et Invités limitées à DNS et
 DHCP vers la box (secubox-nac 3.9.5). Les ports isolés (`lanN`, 1.6.0) ne sont pas br-lan : ils restent Internet seul.
 
+## Baux DHCP fixes (1.10.0)
+
+Une MAC reçoit toujours la même adresse du LAN (dans ou hors de la plage dynamique). Carte « 📌 Baux fixes »
+(repliée) de `routeur.html` ; bouton « 📌 Fixer » par appareil dans `clients.html` (pré-remplit la carte).
+
+- Stockage : `/etc/secubox/netmodes/baux-fixes.toml` (0640, `[[bail]]` `mac`, `ip`, `nom`, `note`), à côté de
+  `routeur.toml` mais hors de lui : un retour arrière du mode routeur ne défait pas les baux.
+- Rendu : `/var/lib/secubox-netmodes/dhcp.d/baux-fixes.conf` (arbre root seul), un `dhcp-host=<mac>,<ip>[,<nom>]` par
+  bail, trié par adresse ; jamais réécrit s'il est identique (le DHCP n'est alors pas relancé).
+- Validation : MAC `aa:bb:cc:dd:ee:ff` (minuscules, ni multidiffusion ni diffusion), IP dans le réseau du LAN (ni
+  réseau, ni diffusion, ni adresse de la box), nom `[a-z0-9-]{1,63}` facultatif, note ≤ 80 sans caractère de contrôle ;
+  MAC, IP et nom uniques ; 256 baux au plus. Un bail devenu hors réseau (LAN changé) est gardé, signalé
+  (`valide: false`, `motif`) et non rendu.
+- Application (`netmodesctl`, root, verrou du contrôleur) : écriture atomique, `dnsmasq --test`, `systemctl restart
+  secubox-lan-dhcp` s'il tourne (relu actif) ; tout échec remet les fichiers d'avant et relance le DHCP sur eux. Une
+  ligne d'audit par action (`bail-fixe-<op>`, `-refus`, `-echec`). `dhcp-hostsfile` (relu sur SIGHUP) est écarté :
+  dnsmasq le relit après sa descente vers `dnsmasq`, qui ne traverse pas l'arbre root seul.
+
+| Méthode | Route | Garde | Verbe `netmodesctl` |
+|---|---|---|---|
+| GET | `/api/v1/netmodes/routeur/baux-fixes` | `require_lecture` | `baux-etat` (lecteur non administrateur : `{nombre, max}` seul, cache 5 s) |
+| POST | `/api/v1/netmodes/routeur/baux-fixes/ajouter` | `require_jwt` | `baux-ajouter <acteur>` (`{mac, ip, nom, note}` sur l'entrée standard) |
+| POST | `/api/v1/netmodes/routeur/baux-fixes/modifier` | `require_jwt` | `baux-modifier <acteur>` (bail de cette MAC remplacé) |
+| POST | `/api/v1/netmodes/routeur/baux-fixes/retirer` | `require_jwt` | `baux-retirer <acteur>` (`{mac}`) |
+
+Refus du contrôleur : 409 ; corps mal formé : 400 avant tout sudo ; pendant une bascule : 409.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
