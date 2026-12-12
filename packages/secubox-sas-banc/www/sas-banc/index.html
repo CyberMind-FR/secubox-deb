@@ -171,6 +171,8 @@
   details.bv{border:1px solid var(--trait2);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden;min-width:0}
   details.bv[open]{border-color:var(--cyan)} details.bv.sel{box-shadow:0 0 0 1px var(--cyan) inset;background:linear-gradient(160deg,rgba(41,182,246,.16),rgba(8,18,38,.55))}
   details.bv.inerte{opacity:.8}
+  .bv-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 0;font-size:.85rem}
+  .bv-action .etat{color:var(--doux)} .bv-action .etat b{color:var(--texte)}
   details.bv>summary{list-style:none;cursor:pointer;padding:9px 12px;display:grid;gap:4px;min-height:44px}
   details.bv>summary::-webkit-details-marker{display:none}
   details.bv .l1{display:flex;align-items:center;justify-content:flex-start;gap:6px 10px;flex-wrap:wrap;font-size:.88rem;color:var(--texte)}
@@ -264,6 +266,8 @@
 
   <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
   <details class="bv" id="bandeauVivant" hidden></details>
+  <!-- État du vivarium + geste Armer/Retirer, TOUJOURS visible (hors du repli « Vivarium ») -->
+  <div class="bv-action" id="bvAction" hidden></div>
 
   <!-- #4690 : panneaux lourds en <details class="pan">, FERMÉS par défaut ; ids internes inchangés -->
   <details class="pan" id="pChaine">
@@ -907,7 +911,22 @@
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(x.passage);});
       add(d,l,bd,o);if(!x.arme&&!(q&&q.passage))d.appendChild(boutonPension('armer',x.passage));pr.appendChild(d);});
     plier('propositions',5);
-    hauteur();}
+    actionRendre();hauteur();}
+  // Barre d'état + geste, toujours visible sous le bandeau : un seul endroit où lire « armé / libre » et agir.
+  // Armer n'est proposé que si le vivarium est libre ; la cible est le passage du bandeau s'il est une proposition
+  // non armée, sinon la proposition la plus récente. Mêmes confirmation, POST et audit que le repli « Vivarium ».
+  var BV_DERNIER=null;
+  function actionRendre(){var a=el('bvAction');if(!a)return;vide(a);
+    if(!VIV.lu){a.hidden=true;return;}a.hidden=false;var q=VIV.pens,P=(VIV.props||[]).filter(function(x){return RE_ID.test(x.passage);});
+    if(VIV.attente){a.appendChild(h('span','etat',T("banc.r.attente","Demande envoyée, application en cours…")));return;}
+    if(q&&RE_ID.test(q.passage)){var s=h('span','etat');add(s,document.createTextNode('🦎 '+T("banc.bv.act.arme","Armé :")+' '),h('b','mono',q.passage),
+        document.createTextNode(' · '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));add(a,s,boutonPension('retirer',q.passage));return;}
+    var cible=null,bp=BV_DERNIER&&BV_DERNIER.passage;
+    P.forEach(function(x){if(!cible&&!x.arme&&x.passage===bp)cible=x.passage;});
+    if(!cible)P.forEach(function(x){if(!cible&&!x.arme)cible=x.passage;});
+    add(a,h('span','etat',T("banc.bv.act.libre","Vivarium libre")));
+    if(cible){var b=boutonPension('armer',cible);b.textContent=T("banc.bv.act.armer","Armer {id}",{id:cible});a.appendChild(b);}
+    else a.appendChild(h('span','etat',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));}
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();bvLire();return;}
     Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
       if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
@@ -928,17 +947,20 @@
   // #4690 : en tête, un <details class="bv"> dont le résumé condensé (4-5 lignes) donne types d'attaque, types
   // d'infection et mesures agrégées du dernier passage ; détail par C2 et flux d'alertes au dépli, fermé par défaut.
   // L'élément est permanent (seul son contenu est refait) : un rafraîchissement ne referme pas ce qui a été ouvert.
-  function bvRendre(d){var c=el('bandeauVivant');vide(c);
+  function bvRendre(d){var c=el('bandeauVivant');vide(c);BV_DERNIER=d&&d.present?d:null;actionRendre();
     if(!d||!d.present){c.hidden=true;return;}
-    c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};c.className='bv'+(e.vivant?'':' inerte');
+    c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};
+    // « vivant » n'est affiché QUE pour un pensionnaire armé : sans pensionnaire, le bandeau montre le dernier passage
+    // à C2 vu (historique), jamais un clone vivant — sinon « vivant » et « Armer » cohabitent (retour propriétaire 12/12).
+    var arme=d.source==='pensionnaire',vit=arme&&e.vivant;c.className='bv'+(vit?'':' inerte');
     var grp=d.c2||[],ems=[],noms={},cves={},al=d.alertes||[];
     grp.forEach(function(g){(g.echanges||[]).forEach(function(x){if(x.exploit){ems.push(x.exploit);if(!noms[x.exploit.nom])noms[x.exploit.nom]=x.exploit;(x.exploit.cve||[]).forEach(function(v){cves[v]=1;});}});});
     var sum=h('summary'),l1=h('div','l1');
-    add(l1,h('span','fam','🦎 '+T("banc.bv.titre","Bandeau vivant du pensionnaire")));
+    add(l1,h('span','fam','🦎 '+(arme?T("banc.bv.titre.pens","Pensionnaire armé"):T("banc.bv.titre.libre","Vivarium libre — dernier passage à C2 vu"))));
     var dr=h('span','droite');
-    dr.appendChild(h('span','bqe '+(d.source==='pensionnaire'?'cyan':''),d.source==='pensionnaire'?T("banc.bv.src.pens","pensionnaire armé"):T("banc.bv.src.dernier","dernier passage à C2 vivant")));
-    // état BRUT (pas une note) : vivant/éteint + fraîcheur
-    dr.appendChild(h('span','bqe '+(e.vivant?'cyan':''),(e.vivant?'🫀 '+T("banc.bv.vivant","vivant"):'💤 '+T("banc.bv.eteint","éteint"))+' · '+bvAge(e.fraicheur_s)));
+    // état BRUT (pas une note) : vivant/éteint seulement si armé ; sinon simple ancienneté du dernier C2 vu
+    if(arme)dr.appendChild(h('span','bqe '+(vit?'cyan':''),(vit?'🫀 '+T("banc.bv.vivant","vivant"):'💤 '+T("banc.bv.eteint","éteint"))+' · '+bvAge(e.fraicheur_s)));
+    else dr.appendChild(h('span','bqe',T("banc.bv.vu","C2 vu {a}",{a:bvAge(e.fraicheur_s)})));
     var dt=h('span','bqe',T("banc.bv.l.dernier","dernier passage · {t}",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'}));
     dt.title=T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'});dr.appendChild(dt);
     add(sum,add(l1,dr));
