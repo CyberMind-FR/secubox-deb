@@ -1,3 +1,10 @@
+secubox-sas-banc (0.33.3-1~trixie1) trixie; urgency=medium
+
+  * #4666 : AppArmor de l'API — lecture des clés publiques `sas-analyse` (/etc/secubox-comptes-service/sas-analyse/*.pub) ;
+    sans elle, la relance tirée par gk2 était refusée 401 « clé inconnue » (constaté sur gk6).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 09:50:00 +0100
+
 secubox-sas-banc (0.33.2-1~trixie1) trixie; urgency=medium
 
   * #4666 : « Rejouer ce passage » rejoue SUR LE BANC l'échantillon gardé par le passage (`POST /rejouer`,

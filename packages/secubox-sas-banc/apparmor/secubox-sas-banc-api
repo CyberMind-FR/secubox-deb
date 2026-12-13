@@ -26,6 +26,10 @@ profile secubox-sas-banc-api {
   /etc/secubox/auth.toml r,
   deny /etc/secubox/secrets/** rwklx,
   deny /etc/secubox-comptes-service-prive/** rwklx,
+  # #4666 : clés PUBLIQUES du compte de service `sas-analyse` (jeton Ed25519 de la box d'analyse), lecture seule.
+  /etc/secubox-comptes-service/ r,
+  /etc/secubox-comptes-service/sas-analyse/ r,
+  /etc/secubox-comptes-service/sas-analyse/*.pub r,
   /var/lib/secubox/auth/ r,
   /var/lib/secubox/auth/sessions.json r,
   /var/lib/dpkg/info/ r,
