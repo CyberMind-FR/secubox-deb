@@ -134,6 +134,12 @@ attacher() {
   fi
   exec "$@"
 }
+# #4666 : contrôle « un seul clone vivant » et démarrage sous le même verrou (aucune course entre deux démarrages).
+verrou_clone() {
+  install -d -m 0700 "$ETAT"
+  exec 9>"$ETAT/clone.verrou"
+  flock -w 60 9 || { echo "verrou des clones occupé" >&2; exit 1; }
+}
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
   printf '{"ts":"%s","event":"%s","passage":"%s","raison":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT"
@@ -331,8 +337,11 @@ PY
     [ "$verbe" = demarrer ] && a=start || a=stop
     # #4666 : un seul clone VIVANT sur br-banc (adresse fixe 10.101.0.2 partagée) : jamais un clone de passage pendant
     # que le pensionnaire vit.
-    if [ "$a" = start ] && systemctl is-active --quiet 'secubox-sas-banc-pensionnaire@*.service'; then
-      echo "pensionnaire vivant : refus" >&2; exit 1
+    if [ "$a" = start ]; then
+      verrou_clone
+      if systemctl is-active --quiet 'secubox-sas-banc-pensionnaire@*.service'; then
+        echo "pensionnaire vivant : refus" >&2; exit 1
+      fi
     fi
     systemctl "$a" "secubox-sas-banc@$1.service"
     [ "$a" = start ] || systemctl stop "secubox-sas-banc-pensionnaire@$1.service" 2>/dev/null || true
@@ -343,6 +352,22 @@ PY
     [ $# -eq 1 ] && nom_ok "$1" || usage
     if [ "$verbe" = demarrer-pensionnaire ]; then
       clone_ok "$1"
+      id=${1#banc-}
+      # Marqueur du banc (gk6) : fichier régulier à root, jamais un lien ; sinon refus audité (jamais gk2).
+      m=$R/etc/secubox/devicelab/banc
+      if [ ! -f "$m" ] || [ -L "$m" ] || [ "$(stat -c %u "$m")" != "$(id -u)" ]; then
+        journal banc_refus "$id" pensionnaire_hors_banc; echo "hors banc : refus" >&2; exit 1
+      fi
+      # NOM = celui du pensionnaire enregistré (pensionnaire.json relu ici, en root), jamais un autre clone.
+      pj=$RUNP/pensionnaire.json
+      p=""
+      if [ -f "$pj" ] && [ ! -L "$pj" ]; then
+        p=$(sed -n 's/.*"passage": *"\([0-9]\{14\}-[0-9a-f]\{8\}\)".*/\1/p' "$pj" | head -n 1)
+      fi
+      if [ "$p" != "$id" ]; then
+        journal banc_refus "$id" pensionnaire_non_enregistre; echo "pas le pensionnaire : refus" >&2; exit 1
+      fi
+      verrou_clone
       if systemctl is-active --quiet 'secubox-sas-banc@*.service'; then echo "clone de passage actif : refus" >&2; exit 1; fi
       systemctl start "secubox-sas-banc-pensionnaire@$1.service"
     else

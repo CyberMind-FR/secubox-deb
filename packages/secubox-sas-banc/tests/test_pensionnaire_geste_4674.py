@@ -163,7 +163,9 @@ def test_appliquer_refuse_un_lien_symbolique(tmp_path):
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
 def _armable(racine, ident):
-    """#4666 : clone gardé en sursis et présent (essai : dossier du clone sous la racine)."""
+    """#4666 : clone gardé en sursis et présent (essai : dossier du clone sous la racine), sur le banc (marqueur)."""
+    (racine / "etc/secubox/devicelab").mkdir(parents=True, exist_ok=True)
+    (racine / "etc/secubox/devicelab/banc").write_text("1\n")
     (racine / "data/lxc/sas-banc-clones" / f"banc-{ident}").mkdir(parents=True, exist_ok=True)
     d = racine / "run/secubox-sas-banc/sursis"
     d.mkdir(parents=True, exist_ok=True)
@@ -233,7 +235,7 @@ def test_dht_depose_la_demande_pour_le_pensionnaire(api):
     assert r.status_code == 200
     assert json.loads((tmp / "demande-pensionnaire").read_text())["action"] == "dht-armer"
     assert c.get("/pensionnaire").json()["dht_arme"] is False
-    (tmp / "c2.json").write_text(json.dumps({"reponse": "rien", "v5": True}))
+    (tmp / "pensionnaire-c2.json").write_text(json.dumps({"passage": ID1, "v5": True}))
     assert c.get("/pensionnaire").json()["dht_arme"] is True
 
 
@@ -271,8 +273,8 @@ def test_collecte_depose_la_demande_pour_le_pensionnaire(api):
     assert r.status_code == 200
     assert json.loads((tmp / "demande-pensionnaire").read_text())["action"] == "collecte-armer"
     assert c.get("/pensionnaire").json()["collecte_armee"] is False
-    (tmp / "c2.json").write_text(json.dumps({"reponse": "rien",
-                                              "relais": {"actif": True, "mode": "transparent"}}))
+    (tmp / "pensionnaire-c2.json").write_text(json.dumps({"passage": ID1,
+                                                           "relais": {"actif": True, "mode": "transparent"}}))
     assert c.get("/pensionnaire").json()["collecte_armee"] is True
 
 

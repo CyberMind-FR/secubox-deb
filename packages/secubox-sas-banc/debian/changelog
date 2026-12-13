@@ -14,6 +14,12 @@ secubox-sas-banc (0.34.0-1~trixie1) trixie; urgency=medium
     sien : jamais le passage suivant armé.
   * Isolement : tous les clones ont 10.101.0.2 ; le ctl refuse un clone de passage pendant un pensionnaire vivant et
     inversement (un seul clone vivant sur br-banc).
+  * Relecture sécurité : marqueur du banc vérifié (fichier régulier à root, sans lien) par armer, la vie, le ctl
+    `demarrer-pensionnaire` (refus audité, NOM = pensionnaire relu en root) et les gestes v5/collecte ; contrôle
+    « un seul clone » sous verrou flock ; c2.json écrit seulement pour le passage qui tourne ; v5/collecte refusés
+    pour un autre passage tant qu'un pensionnaire vit ; fin de vie : registre effacé et sursis échu AVANT la
+    destruction, TimeoutStopSec 200 ; prerm `remove` détruit sursis et pensionnaire ; l'API lit v5/collecte dans
+    pensionnaire-c2.json.
 secubox-sas-banc (0.33.4-1~trixie1) trixie; urgency=medium
 
   * #4666 : rejeu local — l'échantillon gardé est `passages/<ID>/echantillon/<sha>.zip` (zip AES) et non un fichier

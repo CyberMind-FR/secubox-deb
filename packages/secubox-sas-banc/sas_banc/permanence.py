@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 from . import sursis as su
+from .marqueur import marqueur_ok
 
 # Lot B : écrivain root du pont Vivarium → DeviceLab, déclenché APRÈS un armement réussi. Il porte sa PROPRE garde gk6
 # (marqueur /etc/secubox/devicelab/banc) : sur gk2 il n'écrit rien. Jamais bloquant pour l'armement.
@@ -290,6 +291,8 @@ def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | Non
             if actuel is not None and actuel.get("passage") != passage:
                 raise Refus("pensionnaire_deja_pris")
             # #4666 : on n'arme qu'un clone VIVANT gardé en sursis (C2 vivant, 30 min), jamais un clone détruit.
+            if not marqueur_ok(c.racine, c.essai):
+                raise Refus("hors_banc")  # #4666 : un pensionnaire ne vit que sur le banc (gk6), jamais gk2
             if actuel is None and not (su.valide(c.run, passage) and clone_present(c, passage)):
                 raise Refus("clone_absent")
             if actuel is None:

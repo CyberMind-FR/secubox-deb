@@ -98,7 +98,13 @@ def test_nettoyer_epargne_le_sursis_et_detruit_les_orphelins(tmp_path, monkeypat
 
 
 # ------------------------------------------------------------------ armer / retirer
+def _marqueur(tmp_path):
+    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "etc/secubox/devicelab/banc").write_text("1\n")
+
+
 def _pm(tmp_path):
+    _marqueur(tmp_path)
     c = pm.Chemins(tmp_path)
     c.run.mkdir(parents=True, exist_ok=True)
     return c
@@ -139,8 +145,7 @@ def test_retirer_rend_le_clone_a_la_destruction(tmp_path):
 
 # ------------------------------------------------------------------ réglage persistant
 def _banc(tmp_path):
-    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True)
-    (tmp_path / "etc/secubox/devicelab/banc").write_text("1\n")
+    _marqueur(tmp_path)
     c = vv.Chemins(tmp_path)
     c.run.mkdir(parents=True, exist_ok=True)
     (c.run / "pensionnaire.json").write_text(json.dumps({"passage": ID1}))
@@ -210,6 +215,7 @@ class _FauxCtl:
 
 
 def _vie(tmp_path, monkeypatch, mort_apres=3):
+    _marqueur(tmp_path)
     c = Chemins(tmp_path)
     c.run.mkdir(parents=True)
     (c.run / "pensionnaire.json").write_text(json.dumps({"passage": ID1}))
@@ -237,7 +243,7 @@ def test_vie_tient_le_verrou_ecrit_son_passage_et_detruit_a_la_mort(tmp_path, mo
 
     def dormir(_):
         vus.setdefault("c2", json.loads((c.run / "c2.json").read_text()))
-    assert vie.vivre(c, dormir=dormir) == "clone_mort"
+    assert vie.vivre(c, dormir=dormir, racine=tmp_path, essai=True) == "clone_mort"
     assert f.verrou_tenu is True  # aucun passage ne peut démarrer un second clone
     assert vus["c2"] == {"reponse": "echo", "v5": True}  # relais du TOML retiré, réglage du pensionnaire réappliqué
     assert copies == [b"\x7fELF-faux"] and execs == [("arm", "invite")]
@@ -252,14 +258,14 @@ def test_vie_s_arrete_au_retrait(tmp_path, monkeypatch):
 
     def dormir(_):
         (c.run / "pensionnaire.json").unlink(missing_ok=True)
-    assert vie.vivre(c, dormir=dormir) == "retire"
+    assert vie.vivre(c, dormir=dormir, racine=tmp_path, essai=True) == "retire"
     assert ("detruire", "banc-" + ID1) in f.appels and not c.passage_courant.exists()
 
 
 def test_vie_clone_absent_sans_demarrage(tmp_path, monkeypatch):
     c, f, _, _ = _vie(tmp_path, monkeypatch)
     monkeypatch.setattr(vie, "clone_present", lambda nom: False)
-    assert vie.vivre(c) == "clone_absent"
+    assert vie.vivre(c, racine=tmp_path, essai=True) == "clone_absent"
     assert not any(a[0] == "demarrer-pensionnaire" for a in f.appels)
     assert not (c.run / "pensionnaire.json").exists()
 
@@ -303,3 +309,85 @@ def test_paquet_installe_la_vie_et_le_sudoers():
         assert x in r
     assert "demarrer-pensionnaire banc-*" in (PKG / "debian/secubox-sas-banc.sudoers").read_text()
     assert "secubox-sas-banc-sursis.timer" in (PKG / "debian/postinst").read_text()
+
+
+# ------------------------------------------------------------------ relecture sécurité 263c61e9b
+def test_marqueur_lien_ou_absent_refuse(tmp_path):
+    from sas_banc.marqueur import marqueur_ok
+
+    assert not marqueur_ok(tmp_path, True)
+    (tmp_path / "ailleurs").write_text("1\n")
+    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True)
+    os.symlink(tmp_path / "ailleurs", tmp_path / "etc/secubox/devicelab/banc")
+    assert not marqueur_ok(tmp_path, True)
+    os.unlink(tmp_path / "etc/secubox/devicelab/banc")
+    (tmp_path / "etc/secubox/devicelab/banc").mkdir()
+    assert not marqueur_ok(tmp_path, True)
+    os.rmdir(tmp_path / "etc/secubox/devicelab/banc")
+    _marqueur(tmp_path)
+    assert marqueur_ok(tmp_path, True) and not marqueur_ok(tmp_path, False)  # hors essai : root exigé
+
+
+def test_armer_refuse_hors_banc(tmp_path):
+    c = pm.Chemins(tmp_path)
+    c.run.mkdir(parents=True)
+    su.poser(c.run, ID1, lambda n: True)
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID1}").mkdir(parents=True)
+    assert pm.armer(c, ID1)["raison"] == "hors_banc"
+
+
+def test_v5_et_collecte_refuses_pour_un_autre_passage_quand_le_pensionnaire_vit(tmp_path):
+    c = _banc(tmp_path)
+    (c.run / "passage").write_text(ID1 + "\n")
+    for g in ("v5-armer", "collecte-armer"):
+        assert vv.appliquer(c, g, ID2) == {"ok": False, "raison": "pensionnaire_vivant"}
+    assert not (c.run / "c2.json").exists()
+
+
+def test_vie_hors_banc_purge_v5_et_relais(tmp_path, monkeypatch):
+    c, f, _, _ = _vie(tmp_path, monkeypatch)
+    (c.run / "pensionnaire-c2.json").write_text(json.dumps(
+        {"passage": ID1, "v5": True, "v4": True, "relais": {"actif": True, "mode": "transparent"}}))
+    os.unlink(tmp_path / "etc/secubox/devicelab/banc")
+    assert vie.vivre(c, racine=tmp_path, essai=True) == "hors_banc"
+    assert vie.lire_reglage(c.run, ID1) == {"v4": True}
+    assert not any(a[0] == "demarrer-pensionnaire" for a in f.appels)
+
+
+def test_terminer_rend_le_clone_au_sursis_avant_detruire(tmp_path, monkeypatch):
+    c, f, _, _ = _vie(tmp_path, monkeypatch)
+    vus = {}
+
+    def detruire(self):
+        vus["pens"] = (c.run / "pensionnaire.json").exists()
+        vus["sursis"] = [e["passage"] for e in su.entrees(c.run)]
+        return False  # destruction ratée : le sursis échu reste pour la passe suivante
+    monkeypatch.setattr(vie.Clone, "detruire", detruire)
+    assert vie.vivre(c, dormir=lambda _: None, racine=tmp_path, essai=True) == "clone_mort"
+    assert vus == {"pens": False, "sursis": [ID1]}
+    assert [e["passage"] for e in su.entrees(c.run)] == [ID1]
+
+
+def _ctl(racine, *args):
+    env = dict(os.environ, SECUBOX_SAS_BANC_ESSAI=str(racine))
+    return subprocess.run([str(CTL), *args], capture_output=True, text=True, env=env)
+
+
+def test_ctl_demarrer_pensionnaire_exige_marqueur_et_nom(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID1}").mkdir(parents=True)
+    run = _run(tmp_path)
+    r = _ctl(tmp_path, "demarrer-pensionnaire", f"banc-{ID1}")
+    assert r.returncode == 1 and "hors banc" in r.stderr
+    _marqueur(tmp_path)
+    (run / "pensionnaire.json").write_text(json.dumps({"passage": ID2}))
+    r = _ctl(tmp_path, "demarrer-pensionnaire", f"banc-{ID1}")
+    assert r.returncode == 1 and "pas le pensionnaire" in r.stderr
+    audit = (tmp_path / "var/log/secubox/audit.log").read_text()
+    assert "pensionnaire_hors_banc" in audit and "pensionnaire_non_enregistre" in audit
+
+
+def test_unites_et_prerm_relecture():
+    assert "TimeoutStopSec=200" in (PKG / "systemd/secubox-sas-banc-vie.service").read_text()
+    s = CTL.read_text()
+    assert "verrou_clone" in s and "flock -w 60 9" in s
+    assert '[ "$1" = remove ]' in (PKG / "debian/prerm").read_text()

@@ -35,6 +35,8 @@ import sys
 import time
 from pathlib import Path
 
+from .marqueur import MARQUEUR_BANC, marqueur_ok  # noqa: F401 — MARQUEUR_BANC réexporté
+
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
 SOCKS_DEFAUT = "127.0.0.1:9058"
@@ -45,7 +47,6 @@ GESTES = ("vivant-armer", "vivant-desarmer", "v4-armer", "v4-desarmer", "v5-arme
 MODE_TRANSPARENT = "transparent"
 RELAIS_DUREE_DEFAUT, RELAIS_OCTETS_DEFAUT = 120, 256 * 1024
 # gk6 : l'adhésion réelle à la DHT (v5) n'est armée que là où le marqueur de banc existe (jamais gk2).
-MARQUEUR_BANC = "etc/secubox/devicelab/banc"
 
 
 class Refus(Exception):
@@ -211,6 +212,9 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
         # c2.json n'est touché que s'il est bien le sien (<run>/passage), jamais celui d'un autre passage.
         pens = _pensionnaire(c)
         le_sien = _courant(c) == passage
+        # Un pensionnaire vit : aucune adhésion ni collecte pour un autre passage (le seul clone vivant est le sien).
+        if pens is not None and pens != passage and geste in ("v5-armer", "collecte-armer"):
+            raise Refus("pensionnaire_vivant")
         if pens == passage and not le_sien:
             d = {"reponse": "rien", **_reglage(c, passage)}
         else:
@@ -233,13 +237,13 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
         elif geste == "v4-desarmer":
             d.pop("v4", None)
         elif geste == "v5-armer":
-            if not (c.racine / MARQUEUR_BANC).exists():
+            if not marqueur_ok(c.racine, c.essai):
                 raise Refus("hors_banc")  # gk2 ne rejoint JAMAIS la vraie DHT
             d["v5"] = True
         elif geste == "v5-desarmer":
             d.pop("v5", None)
         elif geste == "collecte-armer":
-            if not (c.racine / MARQUEUR_BANC).exists():
+            if not marqueur_ok(c.racine, c.essai):
                 raise Refus("hors_banc")  # gk2 ne relaie jamais une collecte réelle
             rel = d.get("relais") if isinstance(d.get("relais"), dict) else None
             # Validation POSITIVE (pas une négation) : seul un relais déjà transparent peut être réarmé sans refus ;
@@ -256,7 +260,7 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
             d.pop("relais", None)
         if pens == passage:
             _ecrire_reglage(c, passage, d)
-        if pens != passage or le_sien:
+        if le_sien:  # c2.json n'est écrit que pour le passage qui tourne (jamais le suivant armé)
             ecrire_c2(c, d)
         _journal(c, passage, "vivarium_" + geste)
         return {"ok": True, "raison": geste}

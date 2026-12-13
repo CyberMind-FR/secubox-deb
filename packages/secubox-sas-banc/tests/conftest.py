@@ -25,3 +25,4 @@ def _clone_armable(request, monkeypatch):
 
     monkeypatch.setattr(pm.su, "valide", lambda *a, **k: True)
     monkeypatch.setattr(pm, "clone_present", lambda *a, **k: True)
+    monkeypatch.setattr(pm, "marqueur_ok", lambda *a, **k: True)

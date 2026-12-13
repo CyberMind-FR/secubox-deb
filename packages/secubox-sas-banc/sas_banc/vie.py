@@ -32,6 +32,7 @@ from types import SimpleNamespace
 from . import permanence as pm
 from . import sursis as su
 from . import zipae
+from .marqueur import marqueur_ok
 from .clone import Chemins, Clone, ErreurBanc, ctl, lire_c2
 
 REGLAGE = "pensionnaire-c2.json"
@@ -66,13 +67,27 @@ def lire_reglage(run: Path, passage: str) -> dict:
     return {k: d[k] for k in CLES_REGLAGE if k in d}
 
 
-def c2_pensionnaire(run: Path, passage: str, base: dict | None = None) -> dict:
-    """Réglage du puits pendant la vie : TOML sans relais + réglage persistant du pensionnaire."""
+def c2_pensionnaire(run: Path, passage: str, base: dict | None = None, banc: bool = True) -> dict:
+    """Réglage du puits pendant la vie : TOML sans relais + réglage persistant du pensionnaire (sans v5 ni relais
+    hors banc)."""
     d = dict(lire_c2() if base is None else base)
     d.pop("relais", None)
     d.pop("relais_refus", None)
-    d.update(lire_reglage(run, passage))
+    reg = lire_reglage(run, passage)
+    if not banc:
+        reg.pop("v5", None)
+        reg.pop("relais", None)
+    d.update(reg)
     return d
+
+
+def purger_hors_banc(run: Path, passage: str) -> None:
+    """Marqueur absent : v5 et relais retirés du réglage persistant (jamais réappliqués hors gk6)."""
+    reg = lire_reglage(run, passage)
+    if "v5" in reg or "relais" in reg:
+        reg.pop("v5", None)
+        reg.pop("relais", None)
+        _ecrire(Path(run) / REGLAGE, json.dumps({"passage": passage, **reg}) + "\n")
 
 
 def _ecrire(p: Path, texte: str) -> None:
@@ -139,11 +154,15 @@ def _relancer(c: Chemins, clone: Clone, ident: str):
                           stderr=subprocess.DEVNULL)
 
 
-def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic) -> str:
+def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic, racine: Path | None = None, essai: bool = False) -> str:
     """Vie du pensionnaire armé, jusqu'au retrait, à la mort du clone ou à VIE_MAX. Rend la raison de fin."""
     ident = _pensionnaire(c)
     if ident is None:
         return "sans_pensionnaire"
+    if not marqueur_ok(racine, essai):
+        purger_hors_banc(c.run, ident)
+        _audit(ident, "pensionnaire_refus_hors_banc")
+        return "hors_banc"
     clone = Clone(c, "banc-" + ident)
     c.run.mkdir(parents=True, exist_ok=True)
     fd = os.open(c.verrou, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
@@ -152,11 +171,13 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic) -> str:
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)  # attend la fin d'un passage en cours (≤ 10 min)
         if _pensionnaire(c) != ident:
-            return "retire"
+            fin = "retire"
+            return fin
         if not clone_present(clone.nom):
             _audit(ident, "pensionnaire_clone_absent")
             (c.run / "pensionnaire.json").unlink(missing_ok=True)
-            return "clone_absent"
+            fin = "clone_absent"
+            return fin
         su.lever(c.run, ident)
         _ecrire(c.run / "c2.json", json.dumps(c2_pensionnaire(c.run, ident)) + "\n")
         _ecrire(c.passage_courant, ident + "\n")
@@ -181,6 +202,9 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic) -> str:
                     fin = "clone_mort"
                     break
                 dormir(PAS)
+        except SystemExit:
+            fin = "arret"  # SIGTERM (retrait du paquet, arrêt de l'unité)
+            raise
         except ErreurBanc as e:
             fin = e.raison
         except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive
@@ -194,20 +218,33 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic) -> str:
 
 
 def _terminer(c: Chemins, clone: Clone, ident: str, fin: str) -> None:
+    if _ARRET["vu"]:
+        fin = "arret"
     if fin == "clone_absent" or (fin == "retire" and not clone_present(clone.nom)):
         return
+    # Registre d'abord : si la destruction échoue ou est tuée, le clone reste rendu à la passe de fin des sursis.
+    if _pensionnaire(c) == ident:
+        (c.run / "pensionnaire.json").unlink(missing_ok=True)
+    su.echoir(c.run, ident)
     ctl("arreter-pensionnaire", clone.nom, delai=40)
-    clone.detruire()
+    if clone.detruire():
+        su.lever(c.run, ident)
     try:
         if c.passage_courant.read_text().strip() == ident:
             c.passage_courant.unlink()
             (c.run / "c2.json").unlink(missing_ok=True)
     except OSError:
         pass
-    if _pensionnaire(c) == ident:  # mort ou échu : le pensionnaire n'existe plus
-        (c.run / "pensionnaire.json").unlink(missing_ok=True)
     (c.run / REGLAGE).unlink(missing_ok=True)
     _audit(ident, "pensionnaire_fin_" + fin.split(":")[0])
+
+
+_ARRET = {"vu": False}
+
+
+def _arret(*_):
+    _ARRET["vu"] = True
+    sys.exit(0)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -219,6 +256,6 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"detruits": expirer(c)}))
         return 0
     # Arrêt de l'unité (retrait, mise à jour) : SIGTERM → SystemExit, pour que le `finally` détruise le clone.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    print(json.dumps({"fin": vivre(c)}))
+    signal.signal(signal.SIGTERM, _arret)
+    print(json.dumps({"fin": vivre(c, racine=Path("/"))}))
     return 0

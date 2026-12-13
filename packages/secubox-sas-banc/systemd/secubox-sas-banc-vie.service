@@ -22,7 +22,8 @@ Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/sbin/sbx-banc-vie vivre
 # Au-delà de la vie du clone (6 h) + l'attente du verrou d'un passage en cours (10 min).
 RuntimeMaxSec=22500
-TimeoutStopSec=90
+# arrêt du clone (40 s) + destruction (120 s) + marge.
+TimeoutStopSec=200
 KillMode=mixed
 Nice=10
 AppArmorProfile=secubox-sas-banc-file
