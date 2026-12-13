@@ -502,7 +502,22 @@
   if(EMB)document.body.classList.add('emb');
   if(EMB||DEMO)document.body.classList.add('sm');
   else{var lk=document.createElement('link');lk.rel='stylesheet';lk.href='/shared/sidebar-light.css';document.head.appendChild(lk);
-    var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);}
+    var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);
+    caler();}
+  // #4666 : calage sur la coque RÉELLE — menu latéral (220 px déplié, rail étroit replié) et barre du haut mesurés,
+  // au lieu de 220 px / 48 px fixes (colonne vide à gauche, bande vide en haut). Embarqué : la coque fixe 0 (!important).
+  function caler(){
+    function mesure(){var pg=document.querySelector('.page');if(!pg)return;
+      var s=document.querySelector('.sidebar'),g=document.querySelector('.global-menu-bar');
+      var vis=function(e){if(!e)return null;var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return null;return e.getBoundingClientRect();};
+      var rs=vis(s),rg=vis(g);
+      pg.style.marginLeft=(rs&&rs.right>0&&window.innerWidth>900?Math.round(rs.right):0)+'px';
+      pg.style.paddingTop=(rg&&rg.height>0?Math.round(rg.bottom):0)+'px';}
+    var vus=0,t=setInterval(function(){mesure();if(++vus>40)clearInterval(t);},250);  // coque chargée en différé
+    window.addEventListener('resize',mesure);
+    if(window.ResizeObserver){var ro=new ResizeObserver(mesure),lier=setInterval(function(){var s=document.querySelector('.sidebar');
+      if(s){ro.observe(s);clearInterval(lier);}},300);setTimeout(function(){clearInterval(lier);},15000);}
+    document.addEventListener('transitionend',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('sidebar'))mesure();});}
   function T(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});}
   function LG(){return (window.sbxI18n&&window.sbxI18n.langue&&window.sbxI18n.langue())||'fr-FR';}
   var STRACE_DOM=256*1024;   // texte de strace gardé dans la page (le reste reste dans le zip)
