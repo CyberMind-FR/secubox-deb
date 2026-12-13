@@ -1,3 +1,13 @@
+secubox-sas-analyse (0.1.25-1~trixie1) trixie; urgency=medium
+
+  * #4666 : file du banc à jour. Constat du 13/12 : curseur bloqué au 12/12 11:52, 10 306 sessions d'arriéré, file
+    de 20 pleine de sessions d'hier (chargeurs sans charge, 0 contact) ; les échantillons frais n'y entraient plus.
+    Fraîcheur `banc_auto_fraicheur_h` (6 h, 0 = sans limite) : l'arriéré est sauté (audit sas_banc_arriere_saute),
+    les sessions automatiques périmées retirées de la file (sas_banc_file_perimee). Les échantillons ne sont plus
+    bornés par la place des sessions. Un rattrapage demandé ignore la limite.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:45:00 +0100
+
 secubox-sas-analyse (0.1.24-1~trixie1) trixie; urgency=medium
 
   * #4666 : relance d'une charge collectée par le banc pendant un rejeu. Cette box TIRE du banc, par le maillage

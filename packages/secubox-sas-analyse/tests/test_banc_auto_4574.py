@@ -61,7 +61,7 @@ def env(tmp_path, monkeypatch):
 
 
 def alimenter(banc, auditer, ech=None, **conf):
-    c = {"banc_auto": True, "banc_auto_en_file": 20, "banc_auto_expiration_h": 48} | conf
+    c = {"banc_auto": True, "banc_auto_en_file": 20, "banc_auto_expiration_h": 48, "banc_auto_fraicheur_h": 0} | conf
     return banc_auto.alimenter(banc, ech or {}, c, auditer, moteur.lire_json, moteur.ecrire_json, MAINTENANT)
 
 
@@ -306,7 +306,7 @@ def test_sessions_et_echantillons_des_sites_gardent_leur_origine(env, tmp_path):
     p = sites / "gk1" / "sessions" / f"{S1}.jsonl"
     p.write_text(session(S1, ["wget http://198.51.100.7/x.mips"]))
     os.utime(p, (VIEUX, VIEUX))
-    b = banc_auto.alimenter(banc, {SHA_ELF: "x"}, {"banc_auto": True}, auditer, moteur.lire_json, moteur.ecrire_json,
+    b = banc_auto.alimenter(banc, {SHA_ELF: "x"}, {"banc_auto": True, "banc_auto_fraicheur_h": 0}, auditer, moteur.lire_json, moteur.ecrire_json,
                             MAINTENANT, sites=sites, origines={SHA_ELF: "gk1"})
     assert b["sessions"] == 1 and b["echantillons"] == 1
     reduit = (banc / "sessions" / f"{S1}.jsonl").read_text()
@@ -320,7 +320,7 @@ def test_sessions_et_echantillons_des_sites_gardent_leur_origine(env, tmp_path):
     p0 = sites / "gk1" / "sessions" / f"{S2.replace('20261201', '20261130')}.jsonl"
     p0.write_text(session("x", ["echo tard"]))
     os.utime(p0, (VIEUX, VIEUX))
-    b = banc_auto.alimenter(banc, {}, {"banc_auto": True}, auditer, moteur.lire_json, moteur.ecrire_json,
+    b = banc_auto.alimenter(banc, {}, {"banc_auto": True, "banc_auto_fraicheur_h": 0}, auditer, moteur.lire_json, moteur.ecrire_json,
                             MAINTENANT, sites=sites)
     assert b["sessions"] == 1
 

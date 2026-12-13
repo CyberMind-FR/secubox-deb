@@ -200,6 +200,31 @@ def expirer(banc: Path, maintenant: float, delai_s: int, auditer) -> int:
     return n
 
 
+def seuil_fraicheur(maintenant: float, heures: float) -> str:
+    """Identifiant de session (horodatage UTC) en deçà duquel une session est trop ancienne pour le banc."""
+    return time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(maintenant - heures * 3600))
+
+
+def perimer(banc: Path, seuil: str, auditer) -> int:
+    """#4666 : retire de la file les sessions AUTOMATIQUES capturées avant le seuil de fraîcheur — le banc rejoue
+    l'actualité, pas l'arriéré d'hier. Un échantillon et une mise en file manuelle ne sont jamais retirés."""
+    n = 0
+    for cle in en_file(banc):
+        if not cle.startswith(PREFIXE_SESSION) or cle[2:] >= seuil:
+            continue
+        p = banc / "file" / cle
+        if _lire(p, 16) != b"auto":
+            continue
+        try:
+            auditer("sas_banc_file_perimee", cle=cle)
+        except OSError:
+            break
+        p.unlink(missing_ok=True)
+        (banc / "sessions" / f"{cle[2:]}.jsonl").unlink(missing_ok=True)
+        n += 1
+    return n
+
+
 def _cmds_reduits(banc: Path, ident: str) -> list[dict]:
     brut = _lire(banc / "sessions" / f"{ident}.jsonl", SESSION_MAX)
     return commandes(brut)[1] if brut else []
@@ -269,8 +294,23 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
     (banc / "sessions").mkdir(mode=0o750, exist_ok=True)
     bilan["expires"] = expirer(banc, maintenant, int(conf.get("banc_auto_expiration_h") or 48) * 3600, auditer)
     bilan["doublons_retires"] = purger_doublons(banc, etat["signatures"], auditer)
+    # #4666 : fraîcheur — au-delà de `banc_auto_fraicheur_h` (6 h par défaut, 0 = sans limite), une session est de
+    # l'arriéré : sautée, et retirée de la file si elle y attend. Un rattrapage DEMANDÉ ignore la limite.
+    heures = conf.get("banc_auto_fraicheur_h", 6)
+    heures = float(heures) if isinstance(heures, (int, float)) and not isinstance(heures, bool) and heures > 0 else 0
+    seuil = seuil_fraicheur(maintenant, heures) if heures and not etat.get("rattrapage") else ""
+    if seuil:
+        bilan["perimees"] = perimer(banc, seuil, auditer)
+        if etat["curseur"] < seuil:
+            try:
+                auditer("sas_banc_arriere_saute", de=etat["curseur"] or "-", a=seuil)
+                etat["curseur"] = seuil
+            except OSError:
+                pass
     cibles = max(1, min(int(conf.get("banc_auto_en_file") or 20), BANC_FILE_MAX))
     place = cibles - len(en_file(banc))
+    # Les échantillons ne sont pas bornés par la place des sessions (une file pleine de sessions ne les bloque plus).
+    place_ech = BANC_FILE_MAX - len(en_file(banc))
     vus = set(etat["echantillons"])
 
     def auditer_ou_arreter(**champs) -> bool:
@@ -282,7 +322,7 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
 
     # 1. Échantillons, le plus ancien d'abord (première vue), jamais deux fois.
     for sha in sorted(echantillons, key=lambda s: (echantillons[s], s)):
-        if place <= 0:
+        if place_ech <= 0:
             break
         if sha in vus:
             continue
@@ -292,7 +332,7 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
             continue
         site = (origines or {}).get(sha)
         if not auditer_ou_arreter(sha256=sha, type="echantillon", site=site):
-            place = 0
+            place = place_ech = 0
             break
         try:
             _creer(banc / "file" / sha, b"auto")
@@ -301,7 +341,7 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
         vus.add(sha)
         if site:
             etat["origines"][sha] = site
-        place -= 1
+        place_ech -= 1
         bilan["echantillons"] += 1
     etat["echantillons"] = sorted(vus)
 
@@ -323,6 +363,8 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
         vus_site = set(etat["sites"].get(site, [])) if site else None
 
         def vu(ident: str) -> bool:
+            if seuil and ident < seuil:
+                return True  # arriéré : jamais mis en file
             return ident in vus_site if site else ident <= etat["curseur"]
 
         def marquer(ident: str) -> None:
