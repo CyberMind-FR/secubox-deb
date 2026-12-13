@@ -193,6 +193,20 @@ def _loaders(texte: str) -> list[str]:
     return out[:LOADERS_MAX]
 
 
+APERCU_MAX = 64
+
+
+def _apercu(texte: str) -> str | None:
+    """Aperçu lisible de ce que l'échantillon a émis quand ce n'est PAS une requête HTTP reconnue (balise binaire d'un
+    bot, p. ex. « XOR\\x00 » sur 25565) : ASCII imprimable gardé, le reste en \\xNN, borné, adresses masquées. Sans
+    lui, l'échange s'affichait « — » alors que le bot a bien parlé."""
+    if not texte:
+        return None
+    sortie = "".join(c if 32 <= ord(c) < 127 else f"\\x{ord(c):02x}" if ord(c) < 256 else "\\ufffd"
+                     for c in texte[:APERCU_MAX])
+    return analyste.masquer(sortie)[:APERCU_MAX * 4] or None
+
+
 def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | None:
     m = _NOM.fullmatch(nom)
     if not m or not isinstance(e, dict) or e.get("format") != conversations.FORMAT:
@@ -214,7 +228,8 @@ def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | N
             "recus": _entier(e.get("recus")), "envoyes": _entier(e.get("envoyes")),
             "segments": len(e.get("segments") or []) + _entier(e.get("segments_omis")),
             "debut": analyste.masquer(str(e.get("debut") or ""))[:32] or None,
-            "requete": requete, "exploit": exploit, "commandes": _commandes(texte),
+            "requete": requete, "apercu": None if requete else _apercu(texte),
+            "exploit": exploit, "commandes": _commandes(texte),
             "loaders": _loaders(texte)}
 
 

@@ -1,3 +1,11 @@
+secubox-sas-banc (0.32.2-1~trixie1) trixie; urgency=medium
+
+  * Bandeau vivant : un échange C2 qui n'est pas une requête HTTP reconnue (balise binaire d'un bot, p. ex. « XOR\\x00 »
+    émis vers 25565) s'affichait « — » alors que le bot avait bien parlé. Nouveau champ `apercu` (ASCII imprimable,
+    le reste en \\xNN, borné, adresses masquées) affiché à la place du tiret.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 08:40:00 +0100
+
 secubox-sas-banc (0.32.1-1~trixie1) trixie; urgency=medium
 
   * Vivarium, geste « Adhésion DHT » dans la page (#4666, Partie B) : bouton Activer / Couper l'adhésion DHT dans la

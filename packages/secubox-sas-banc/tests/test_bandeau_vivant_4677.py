@@ -362,3 +362,13 @@ def test_adhesion_stats_pairs_et_maitre(tmp_path):
 def test_adhesion_stats_aucune_adhesion(tmp_path):
     (tmp_path / "flux.jsonl").write_text(json.dumps({"proto": "udp", "raison": "dht_q_ping"}) + "\n")
     assert bandeau._adhesion_stats(tmp_path) is None
+
+
+def test_apercu_binaire_quand_pas_une_requete_http():
+    # Balise binaire d'un bot (« XOR\0 » sur 25565) : l'échange n'est plus affiché « — ».
+    assert bandeau._apercu("XOR\x00") == "XOR\\x00"
+    assert bandeau._apercu("") is None
+    e = {"format": conversations.FORMAT, "mode": "simulateur", "recus": 4, "envoyes": 0,
+         "segments": [{"sens": "recu", "donnees": base64.b64encode(b"XOR\x00").decode()}]}
+    x = bandeau._echange("001-85.11.167.109_25565.echange.json", e, {})
+    assert x is not None and x["requete"] is None and x["apercu"] == "XOR\\x00"

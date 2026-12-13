@@ -1073,7 +1073,7 @@
     grp.forEach(function(g){var gc=h('div','bv-c2');
       var th=h('div','badges');add(th,h('span','b',bvDest(g)),h('span','b',(g.proto||'tcp')));gc.appendChild(th);
       (g.echanges||[]).forEach(function(x){var ev=h('div','bv-e');
-        var r1=h('div','req');r1.appendChild(h('span','mono',masque(x.requete||'—')));ev.appendChild(r1);
+        var r1=h('div','req');r1.appendChild(h('span','mono',masque(x.requete||x.apercu||'—')));ev.appendChild(r1);
         var bd=h('div','badges');bd.appendChild(h('span','b',x.mode==='relais_tor'?T("banc.bv.mode.relais","relais Tor"):T("banc.bv.mode.sim","simulateur")));
         if(x.exploit)bd.appendChild(h('span','b rouge',(x.exploit.emoji?x.exploit.emoji+' ':'')+x.exploit.nom));
         ev.appendChild(bd);(x.commandes||[]).forEach(function(cmd){ev.appendChild(h('span','bv-cmd','⛔ '+masque(cmd)));});gc.appendChild(ev);});
