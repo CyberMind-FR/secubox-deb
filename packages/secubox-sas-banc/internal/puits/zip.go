@@ -106,6 +106,7 @@ type charge struct {
 	sha    string
 	garder bool   // charge du catalogue : fichier fermé, jamais effacé
 	nom    string // nom dans le catalogue
+	connue bool   // charges/<sha>.zip existait déjà (même contenu déjà rangé dans ce passage)
 }
 
 func (c *charge) fermer() {
@@ -129,7 +130,15 @@ func (p *Puits) relayer(ctx context.Context, id string, e *etatPassage, telechar
 		return nil, ctx.Err()
 	}
 	defer func() { <-e.seul }()
-	ctx, annule := context.WithTimeout(ctx, DelaiRelais)
+	return p.ranger(ctx, id, e, DelaiRelais, telecharger)
+}
+
+// ranger : télécharge EN FLUX (débit du passage) dans un fichier temporaire de charges/, range charges/<sha256>.zip
+// (zip AES, atomique) et rend la charge en clair temporaire (à fermer par l'appelant). Sans sémaphore : l'appelant
+// borne la simultanéité (relayer : un à la fois ; hors session Tor : HorsSessionSimultanesMax).
+func (p *Puits) ranger(ctx context.Context, id string, e *etatPassage, delai time.Duration,
+	telecharger func(context.Context, io.Writer) error) (*charge, error) {
+	ctx, annule := context.WithTimeout(ctx, delai)
 	defer annule()
 	d := filepath.Join(p.dossier(id), "charges")
 	if err := os.MkdirAll(d, 0o750); err != nil {
@@ -156,6 +165,9 @@ func (p *Puits) relayer(ctx context.Context, id string, e *etatPassage, telechar
 	err = zipper(z, c.sha, f, c.taille)
 	if e2 := z.Close(); err == nil {
 		err = e2
+	}
+	if _, e := os.Lstat(filepath.Join(d, c.sha+".zip")); e == nil {
+		c.connue = true
 	}
 	if err == nil {
 		err = os.Rename(z.Name(), filepath.Join(d, c.sha+".zip"))

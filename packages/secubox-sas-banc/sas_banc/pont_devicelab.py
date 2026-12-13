@@ -46,9 +46,10 @@ def _exploit_id(rapport: dict) -> str | None:
 
 
 def _charge_collectee(rapport: dict) -> bool:
-    """Au moins une seconde charge a été COLLECTÉE (statut « tiree » : sha256 + taille, #4657)."""
+    """Au moins une seconde charge a été COLLECTÉE (statut « tiree » : sha256 + taille, #4657) PAR LA SESSION : une
+    charge collectée hors session par Tor (#4666, origine « hors_session_tor ») ne rend pas la session rejouable."""
     for s in rapport.get("secondes_charges") or []:
-        if isinstance(s, dict) and s.get("statut") == "tiree":
+        if isinstance(s, dict) and s.get("statut") == "tiree" and s.get("origine") != "hors_session_tor":
             return True
     return False
 

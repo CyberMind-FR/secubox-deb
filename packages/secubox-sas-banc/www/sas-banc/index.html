@@ -1116,6 +1116,7 @@
     var fam=d.famille||{},inf=lfLigne('inf',T("banc.carte.infection","Infection"),fam.nature?(fam.emoji?fam.emoji+' ':'')+fam.nature+(fam.categorie?' · '+fam.categorie:''):'—');
     if(d.arch)add(inf,dot(),document.createTextNode(T("banc.bv.arch","arch. {a}",{a:masque(d.arch)})));
     var nc=0,nn=0;grp.forEach(function(g){(g.charges||[]).forEach(function(ch){if(ch.collectee)nc++;else nn++;});});
+    (d.charges_non_rattachees||[]).forEach(function(ch){if(ch.collectee)nc++;else nn++;}); // #4666 : hors session (Tor)
     if(nc||nn)add(inf,dot(),document.createTextNode(T("banc.bv.charges","{c} charge(s) collectée(s) · {n} non collectée(s)",{c:nb(nc),n:nb(nn)})));
     var no=al.filter(function(a){return a.type==='telechargement';}).length;
     if(no)add(inf,dot(),document.createTextNode('⛔ '+T("banc.bv.ordres","{n} ordre(s) de téléchargement relevé(s), non exécuté(s)",{n:nb(no)})));

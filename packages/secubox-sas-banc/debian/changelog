@@ -1,3 +1,21 @@
+secubox-sas-banc (0.36.0-1~trixie1) trixie; urgency=medium
+
+  * #4666 : collecte hors session PAR TOR. Constat gk6 13/12 (pensionnaire Mozi c5e3dfdd, collecte armée) :
+    0 charge collectée, 21 non collectées, 3 437 requêtes HTTP du clone en `puits`/`hors_session` : les
+    téléchargements vers d'autres nœuds Mozi infectés, absents de la session d'origine. Décision du propriétaire :
+    les collecter par Tor seulement. Collecte armée (mode transparent) + banc (marqueur) : GET HTTP hors session
+    vers l'IPv4 publique visée, par le SOCKS de Tor (circuit isolé par destination), jamais en clair ; bornes 8
+    par passage, 2 à la fois, 16 Mio, 60 s, 4 destinations ; refus journalisés. Charge rangée en zip AES,
+    dédoublonnée par sha256, non remise au clone. Versée dans `secondes_charges`, auditée
+    (`banc_collecte_hors_session`, destination masquée, entrée sudoers) et comptée par le bandeau vivant.
+    HTTP seulement (TFTP en UDP, FTP non fait).
+  * #4666 : `tirer` audite le vrai code de wget. Constat gk6 13/12 : Mozi écoute sur un port aléatoire (38859),
+    le 8088 de ses ordres est fermé dans le clone, et l'audit disait `tirer_8088_echec_coupe` : sous `set -eu`,
+    l'échec de wget avortait le groupe avant l'écriture du code. Code capté par `|| rc_=$?` ; `coupe` réservé à
+    la sortie réellement coupée par head.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 18:00:00 +0100
+
 secubox-sas-banc (0.35.4-1~trixie1) trixie; urgency=medium
 
   * #4666 : relance du sursis allumé réparée. Constat gk6 13/12 (passage Mozi be6af9c9) : `deposer` faisait

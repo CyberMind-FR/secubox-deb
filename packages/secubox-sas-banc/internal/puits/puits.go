@@ -146,12 +146,17 @@ type etatPassage struct {
 	// AdhesionPairsMax) et datagrammes relayés sortants (plafond AdhesionDatagrammesMax) ; bornes par passage.
 	adhesionPairs       map[netip.AddrPort]bool
 	adhesionDatagrammes int
-	modules             int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
-	alertes             map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
-	nAlertes            int                  // alertes écrites (#4663 ; plafond : AlertesMax)
-	seul                chan struct{}        // un relais à la fois
-	debit               *debit
-	jmu                 sync.Mutex
+	// Collecte hors session par Tor (#4666, hors_session_tor.go) : tentatives (HorsSessionMax), en cours
+	// (HorsSessionSimultanesMax), destinations distinctes (HorsSessionDestMax).
+	hsTentatives int
+	hsEnCours    int
+	hsDest       map[netip.AddrPort]bool
+	modules      int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
+	alertes      map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
+	nAlertes     int                  // alertes écrites (#4663 ; plafond : AlertesMax)
+	seul         chan struct{}        // un relais à la fois
+	debit        *debit
+	jmu          sync.Mutex
 }
 
 var (

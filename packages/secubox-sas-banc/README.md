@@ -102,6 +102,23 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   nom si présente, sinon réponse locale du puits (verdict `puits`, raison `hors_session` ; HTTP 404, FTP 550, erreur
   TFTP), jamais relayé, aucune place de quota prise. Liste absente, lien, non régulière, > 64 Kio, malformée ou
   d'un autre format : **rien n'est relayé** (échec fermé). Un échantillon seul (sans session) ne relaie rien.
+- **Collecte hors session par Tor (0.36.0, #4666)** : constat gk6 du 13/12 (pensionnaire Mozi c5e3dfdd, collecte
+  armée) : 0 charge collectée, 21 non collectées, 3 437 GET du clone en `puits`/`hors_session` (téléchargements vers
+  d'autres nœuds Mozi infectés). Quand la collecte est **armée pour ce passage** (`collecte-armer`, ou
+  `[c2.relais_tor]` en mode `transparent` : relais actif `mode = "transparent"` dans `c2.json`), **sur le banc
+  seulement** (marqueur `/etc/secubox/devicelab/banc`) et avec l'autorisation root du passage si DeviceLab la pose, un
+  GET HTTP hors session (sans requête ni fragment, nom de charge valide) vers l'**IPv4 publique** que le robot a visée
+  (SO_ORIGINAL_DST) part **par le SOCKS de Tor du relais**, circuit isolé par destination, sans redirection suivie.
+  Tor en échec : connexion coupée, **jamais de repli en clair**. Bornes (constantes de `hors_session_tor.go`,
+  testées) : 8 tentatives par passage, 2 à la fois, 16 Mio par charge, 60 s par charge, 4 destinations distinctes ;
+  au-delà, refus journalisé (`refuse` / `hors_session_tor_borne_*`). Charge rangée comme les autres
+  (`charges/<sha256>.zip` AES, jamais en clair), **non remise au clone** (404) ; ligne `relaye`,
+  raison `hors_session_tor;<nom>` (`hors_session_tor_deja_connue;<nom>` si déjà rangée). L'orchestrateur la verse
+  dans `secondes_charges` (`origine = "hors_session_tor"`, dédoublonnée par sha256, `deja_connue` si identique à
+  l'échantillon), audite chaque charge collectée (`banc_collecte_hors_session <ID> <a>.x.x.x:<port>:<sha256>`) ; le
+  bandeau vivant relit `flux.jsonl` et compte ces charges (« N charge(s) collectée(s) »). Le pont DeviceLab ne les
+  prend pas pour une charge de session. **HTTP seulement** : TFTP est en UDP (Tor ne le porte pas), FTP exigerait un
+  second circuit pour la voie de données (non fait). nftables inchangé.
 - **Risque résiduel accepté** : seule l'URL exacte nommée par la session part à l'amont (aucun répertoire ni
   requête choisis par le malware) ; chaque redirection (5 au plus) est revérifiée contre la liste et vers une
   adresse publique ; le nom résolu va jusqu'au serveur DNS autoritaire. Borné à 5 places × 6 requêtes par passage

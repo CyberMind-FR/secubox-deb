@@ -196,6 +196,10 @@ func (p *Puits) gestionnaire(schema string) http.Handler {
 				remettre(RaisonHorsSession)
 				return
 			}
+			// #4666 : collecte armée sur le banc — le téléchargement hors session part PAR TOR (jamais en clair).
+			if schema == "http" && !requete && p.collecterHorsSession(w, r, id, hote, dest, origAP, origOk) {
+				return
+			}
 			p.JournaliserLigne(id, Ligne{Proto: schema, Dest: dest, Port: portOrig, Verdict: "puits", Raison: RaisonHorsSession})
 			http.Error(w, "introuvable", http.StatusNotFound)
 			return
