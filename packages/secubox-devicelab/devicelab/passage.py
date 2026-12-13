@@ -32,6 +32,7 @@ from pathlib import Path
 
 from sas_banc import rejeu as rj
 from sas_banc import traces
+from sas_banc import zipae
 from sas_banc.contacts import analyser_pcap, lire_c2_groupes
 from sas_banc.diff import persistant
 
@@ -605,6 +606,41 @@ def _charges_de_session(info: dict) -> list[tuple[str, int, str]]:
             if (hote, p, nom) not in vus:
                 vus.append((hote, p, nom))
     return vus[:CATALOGUE_TIRE_MAX]
+
+
+BANC_PASSAGES = Path(os.environ.get("SBX_SAS_BANC_PASSAGES", "/var/lib/secubox-sas-banc/passages"))
+CHARGE_COLLECTEE_MAX = 20 << 20
+_RE_SHA = re.compile(r"[0-9a-f]{64}")
+
+
+def charge_collectee(sha: str, banc: Path | None = None) -> bytes | None:
+    """#4666 Partie C : octets BRUTS d'une charge COLLECTÉE (charges/<sha>.zip du banc, WinZip-AES « infected »,
+    entrée nommée <sha>), par son sha256. Parcourt les passages du banc (bornés 400, 20 Mio/charge), déchiffre via
+    sas_banc.zipae, REVÉRIFIE le sha du contenu brut. Rien si introuvable / trop gros / sha non concordant. Aucune
+    exécution ici : les octets sont seulement rendus (le ctl root les posera dans le catalogue hors-ligne du clone)."""
+    if not _RE_SHA.fullmatch(sha or ""):
+        return None
+    base = banc or BANC_PASSAGES
+    try:
+        ids = sorted((n for n in os.listdir(base) if len(n) == 23), reverse=True)[:400]
+    except OSError:
+        return None
+    for n in ids:
+        f = base / n / "charges" / (sha + ".zip")
+        try:
+            st = os.lstat(f)
+            if not stat.S_ISREG(st.st_mode) or st.st_size > CHARGE_COLLECTEE_MAX + (1 << 16):
+                continue
+            donnees = f.read_bytes()
+        except OSError:
+            continue
+        try:
+            _, brut = zipae.lire(donnees)
+        except (zipae.ZipInvalide, ValueError, OSError):
+            continue
+        if len(brut) <= CHARGE_COLLECTEE_MAX and hashlib.sha256(brut).hexdigest() == sha:
+            return brut
+    return None
 
 
 def _tirer_catalogue(info: dict, ident: str) -> list[dict]:
