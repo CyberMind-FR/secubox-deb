@@ -403,5 +403,6 @@
   "banc.fi.charge": "payload {n} {sha}…",
   "banc.rejeu.sans": "Questo passaggio non conserva alcun campione rieseguibile.",
   "banc.bv.l.choisi": "passaggio del {t}",
-  "banc.bv.choisi.note": "Stato registrato del passaggio scelto ({t}) — non in tempo reale."
+  "banc.bv.choisi.note": "Stato registrato del passaggio scelto ({t}) — non in tempo reale.",
+  "banc.vv3.fiche": "Scheda del passaggio"
 }

@@ -403,5 +403,6 @@
   "banc.fi.charge": "Nutzlast {n} {sha}…",
   "banc.rejeu.sans": "Dieser Durchlauf bewahrt keine abspielbare Probe auf.",
   "banc.bv.l.choisi": "Durchlauf vom {t}",
-  "banc.bv.choisi.note": "Gespeicherter Zustand des gewählten Durchlaufs ({t}) — nicht in Echtzeit."
+  "banc.bv.choisi.note": "Gespeicherter Zustand des gewählten Durchlaufs ({t}) — nicht in Echtzeit.",
+  "banc.vv3.fiche": "Durchlaufblatt"
 }

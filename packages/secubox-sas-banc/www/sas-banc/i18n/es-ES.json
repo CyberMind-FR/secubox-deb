@@ -403,5 +403,6 @@
   "banc.fi.charge": "carga {n} {sha}…",
   "banc.rejeu.sans": "Este pase no guarda ninguna muestra reproducible.",
   "banc.bv.l.choisi": "pase del {t}",
-  "banc.bv.choisi.note": "Estado registrado del pase elegido ({t}) — no en tiempo real."
+  "banc.bv.choisi.note": "Estado registrado del pase elegido ({t}) — no en tiempo real.",
+  "banc.vv3.fiche": "Ficha del pase"
 }

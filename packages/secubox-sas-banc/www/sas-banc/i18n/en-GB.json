@@ -42,5 +42,6 @@
   "banc.rejeu.ok": "Replay requested: the bench starts it as soon as it is free",
   "banc.rejeu.sans": "This run keeps no replayable sample.",
   "banc.bv.l.choisi": "run of {t}",
-  "banc.bv.choisi.note": "Recorded state of the chosen run ({t}) — not real time."
+  "banc.bv.choisi.note": "Recorded state of the chosen run ({t}) — not real time.",
+  "banc.vv3.fiche": "Run sheet"
 }

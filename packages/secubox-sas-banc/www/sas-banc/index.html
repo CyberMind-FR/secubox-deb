@@ -222,7 +222,7 @@
   /* 0.33.0 (#4666) : fiche menace en trois colonnes ; se replie en une colonne sur un écran étroit */
   .vv3{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:10px}
   .vv-g{flex:1 1 300px;max-width:400px;min-width:0;display:grid;gap:10px}
-  .vv-c{flex:999 1 560px;min-width:0;display:grid;gap:10px;align-content:start;margin:0;padding:0;min-height:0;max-width:none}
+  .vv-c{flex:999 1 560px;min-width:0;display:grid;gap:10px;align-content:start}
   .vv-d{flex:1 1 280px;max-width:380px;min-width:0;display:grid;gap:10px}
   .vv-g .liste{max-height:none}
   .cherche{display:grid;gap:4px;font-size:.76rem;color:var(--doux);margin:6px 0}
@@ -245,7 +245,7 @@
 <nav class="sidebar" id="sidebar"></nav>
 <div class="page">
 <div class="cadre" id="cadre">
-<div class="app">
+<main class="app">
   <div class="tete">
     <span class="marque"><span><b id="titre">—</b><small id="marque">SBX Vivarium</small></span></span>
     <span class="pas p-gris" id="pEtat">—</span>
@@ -284,7 +284,9 @@
       <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
     </section>
   </nav>
-  <main class="vv-c">
+  <!-- #4666 : la colonne centrale n'est plus <main> : /shared/etat-module.js insère son bandeau en tête du
+       premier <main>, ce qui creusait un vide au-dessus de l'origine ; il tombe désormais en tête de la page. -->
+  <section class="vv-c" data-i18n-attr="aria-label:banc.vv3.fiche" aria-label="Fiche du passage">
     <div class="fiche-origine" id="ficheOrigine" hidden></div>
   <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
   <details class="bv" id="bandeauVivant" hidden></details>
@@ -446,7 +448,7 @@
   </details>
 
     </div>
-  </main>
+  </section>
   <aside class="vv-d" data-i18n-attr="aria-label:banc.vv3.vivarium" aria-label="Vivarium et DeviceLab">
     <section class="pan">
       <h3 data-i18n="banc.vv3.pens">Pensionnaire et DeviceLab</h3>
@@ -489,7 +491,7 @@
   </details>
   </aside>
   </div>
-</div>
+</main>
 </div>
 </div>
 <script src="/shared/i18n.js"></script>
