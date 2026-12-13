@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil ENFORCE de la relance de charges du banc (#4666) : lit sa clé remise par systemd, parle TCP au banc
+# (le filtrage d'adresse est dans l'unité : maillage seul), n'écrit que les demandes/résultats, le site « banc »
+# des échantillons et audit.log. Seul exécutable admis : file (type du clair, sur l'entrée standard).
+#include <tunables/global>
+
+profile secubox-sas-relance /usr/sbin/sbx-sas-relance {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network unix stream,
+
+  /usr/sbin/sbx-sas-relance r,
+  /usr/bin/python3* rix,
+  /usr/bin/file rix,
+  /usr/lib/secubox/sas-analyse/ r,
+  /usr/lib/secubox/sas-analyse/** r,
+  deny /usr/lib/secubox/sas-analyse/** w,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/lib/python3.*/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /usr/lib/file/magic.mgc r,
+  /usr/share/file/** r,
+  /usr/share/misc/magic* r,
+  /etc/magic r,
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/secubox/sas-analyse.toml r,
+  /etc/secubox/secubox.conf r,
+  /etc/hostname r,
+  deny /etc/secubox/secrets/** rwklx,
+  deny /etc/secubox-comptes-service-prive/** rwklx,
+  /run/credentials/secubox-sas-relance.service/ r,
+  /run/credentials/secubox-sas-relance.service/cle r,
+
+  /data/secubox/sas/echantillons/ r,
+  /data/secubox/sas/echantillons/*.zip r,
+  /data/secubox/sas/sites/ r,
+  /data/secubox/sas/sites/*/ r,
+  /data/secubox/sas/sites/*/echantillons/ r,
+  /data/secubox/sas/sites/*/echantillons/*.zip r,
+  /data/secubox/sas/sites/banc/echantillons/*.zip rwl,
+  /data/secubox/sas/sites/banc/echantillons/.*.tmp rwl,
+  /data/secubox/sas/sites/banc/echantillons.json rw,
+  /data/secubox/sas/sites/banc/.echantillons.json.*.tmp rw,
+  /var/lib/secubox-sas-analyse/ r,
+  /var/lib/secubox-sas-analyse/banc/ r,
+  /var/lib/secubox-sas-analyse/banc/relances/ r,
+  /var/lib/secubox-sas-analyse/banc/relances/* rw,
+  /var/lib/secubox-sas-analyse/banc/relances-faites/ r,
+  /var/lib/secubox-sas-analyse/banc/relances-faites/* rw,
+  /var/log/secubox/audit.log w,
+  deny /data/** x,
+  owner /tmp/** rw,
+  @{PROC}/@{pid}/** r,
+}

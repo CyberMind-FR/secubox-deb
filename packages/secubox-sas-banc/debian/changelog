@@ -1,3 +1,38 @@
+secubox-sas-banc (0.33.4-1~trixie1) trixie; urgency=medium
+
+  * #4666 : rejeu local — l'échantillon gardé est `passages/<ID>/echantillon/<sha>.zip` (zip AES) et non un fichier
+    brut : lu par descripteurs sans lien, déchiffré, empreinte du clair = nom exigée. La route ne répond plus 409 à tort
+    (« ne garde pas d'échantillon ») ; AppArmor de l'API : liste du dossier `echantillon/`.
+  * Colonne centrale : marge et remplissage hérités de la coque neutralisés (vide au-dessus de l'origine).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:05:00 +0100
+
+secubox-sas-banc (0.33.3-1~trixie1) trixie; urgency=medium
+
+  * #4666 : AppArmor de l'API — lecture des clés publiques `sas-analyse` (/etc/secubox-comptes-service/sas-analyse/*.pub) ;
+    sans elle, la relance tirée par gk2 était refusée 401 « clé inconnue » (constaté sur gk6).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 09:50:00 +0100
+
+secubox-sas-banc (0.33.2-1~trixie1) trixie; urgency=medium
+
+  * #4666 : « Rejouer ce passage » rejoue SUR LE BANC l'échantillon gardé par le passage (`POST /rejouer`,
+    administrateur, geste) : la demande de tour nomme le passage, le tour root relit `passages/<ID>/echantillon`
+    (O_NOFOLLOW, borné) et le rejoue dans un clone jetable, sans tirer ni renvoyer à la box d'analyse. Fini le
+    404 de l'ancien appel à la file de gk2 depuis gk6. Session telnet sans échantillon : 409.
+  * Bandeau : « passage choisi » (état enregistré) au lieu de « DERNIER passage » quand un passage est choisi.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 22:00:00 +0100
+
+secubox-sas-banc (0.33.1-1~trixie1) trixie; urgency=medium
+
+  * #4666 : `GET /banc/charge-session/{passage}/{sha}.zip`, gardée par le compte de service `sas-analyse`
+    (jeton Ed25519 de la box d'analyse, route unique). Identifiant et empreinte revalidés, lecture O_NOFOLLOW
+    bornée, zip servi tel quel (jamais déchiffré). Joignable par le maillage :8799 seulement
+    (`/etc/nginx/secubox-mesh.d/sas-banc.conf`). Dépend de secubox-core >= 1.8.66.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:30:00 +0100
+
 secubox-sas-banc (0.33.0-1~trixie1) trixie; urgency=medium
 
   * Refonte de la page Vivarium en « fiche menace » trois colonnes (repliées

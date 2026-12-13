@@ -56,6 +56,10 @@ profile secubox-sas-analyse-api {
   # #4574 : file et rapports du banc simulateur ; clés PUBLIQUES du compte de service sas-banc (jamais de privée).
   /var/lib/secubox-sas-analyse/banc/ r,
   /var/lib/secubox-sas-analyse/banc/file/ r,
+  /var/lib/secubox-sas-analyse/banc/relances/ r,            # #4666 : demandes de relance (fichiers vides)
+  /var/lib/secubox-sas-analyse/banc/relances/* w,
+  /var/lib/secubox-sas-analyse/banc/relances-faites/ r,
+  /var/lib/secubox-sas-analyse/banc/relances-faites/*.json r,
   /var/lib/secubox-sas-analyse/banc/file/* rw,
   /var/lib/secubox-sas-analyse/banc/rapports/ r,
   /var/lib/secubox-sas-analyse/banc/rapports/* rw,

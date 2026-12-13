@@ -365,7 +365,7 @@ PAGE = (PKG / "www/sas-banc/index.html").read_text(encoding="utf-8")
 def test_page_bouton_relais_et_rejeu():
     for ident in ('id="bRelais"', 'id="relais"', 'id="rActif"', 'id="rEtat"', 'id="rTor"', 'id="bRejouer"'):
         assert ident in PAGE, ident
-    assert "API+'relais'" in PAGE and "mettre-en-file" in PAGE
+    assert "API+'relais'" in PAGE and "API+'rejouer'" in PAGE and "mettre-en-file" not in PAGE
     # la page n'affiche ni ne manipule jamais l'adresse du C2 : le serveur la résout depuis le passage
     assert "depuis_passage" in PAGE
     assert PAGE.count("method:'POST'") == 2 and PAGE.count("'X-SBX-Geste'") >= 1

@@ -25,7 +25,7 @@ ID = "20261208100000-0123abcd"
 def test_api_gardes():
     gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
     assert require_lecture in gardes["/passages"] and require_lecture in gardes["/passages/{ident}"]
-    assert require_jwt in gardes["/passages/{ident}.zip"] and require_jwt in gardes["/passer"]
+    assert require_jwt in gardes["/passages/{ident}.zip"] and require_jwt in gardes["/passer"] and require_jwt in gardes["/rejouer"]
     assert require_lecture in gardes["/passages/en-cours"] and require_lecture in gardes["/passages/{ident}/analyse"]
     assert require_lecture in gardes["/passages/{ident}/direct"] and require_jwt in gardes["/passages/{ident}/flux.pcap"]
     assert require_lecture in gardes["/pensionnaire/vivant"]  # #4677 : bandeau vivant, lecture seule
@@ -33,7 +33,8 @@ def test_api_gardes():
     assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
-                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges"}
+                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges",
+                                         "/banc/charge-session/{ident}/{sha}.zip", "/rejouer"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
 
 

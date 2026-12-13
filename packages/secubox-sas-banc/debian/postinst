@@ -52,6 +52,17 @@ if [ "$1" = "configure" ]; then
       systemctl restart secubox-sas-banc-pensionnaire.path >/dev/null 2>&1 || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx >/dev/null 2>&1 || true; fi
     fi
+    # #4666 : route maillée (charge tirée par la box d'analyse) sur l'écouteur :8799 de secubox-annuaire. Sans annuaire
+    # ni maillage : rien n'est posé. Refusée par nginx -t : retirée.
+    if [ -d /etc/nginx/secubox-mesh.d ] && [ ! -L /etc/nginx/secubox-mesh.d ]; then
+      install -m 0644 -o root -g root /usr/share/secubox-sas-banc/sas-banc-maillage.conf /etc/nginx/secubox-mesh.d/sas-banc.conf
+      if command -v nginx >/dev/null 2>&1 && ! nginx -t >/dev/null 2>&1; then
+        rm -f /etc/nginx/secubox-mesh.d/sas-banc.conf
+        echo "secubox-sas-banc : route maillée refusée par nginx -t, retirée" >&2
+      elif [ -d /run/systemd/system ]; then
+        systemctl reload nginx >/dev/null 2>&1 || true
+      fi
+    fi
 fi
 #DEBHELPER#
 exit 0

@@ -17,6 +17,7 @@ override_dh_auto_install:
 	install -m 0644 sas_analyse/*.py $(R)/usr/lib/secubox/sas-analyse/sas_analyse/
 	install -m 0644 sas_analyse/exploits.json $(R)/usr/lib/secubox/sas-analyse/sas_analyse/exploits.json
 	install -D -m 0755 sbin/sbx-sas-rapports $(R)/usr/sbin/sbx-sas-rapports
+	install -D -m 0755 sbin/sbx-sas-relance $(R)/usr/sbin/sbx-sas-relance
 	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-analyse/api/
 	install -D -m 0644 schema/honeyevent-1.schema.json $(R)/usr/share/secubox/sas-analyse/honeyevent-1.schema.json
 	install -D -m 0640 conf/sas-analyse.toml $(R)/etc/secubox/sas-analyse.toml
@@ -25,7 +26,9 @@ override_dh_auto_install:
 	install -D -m 0644 apparmor/secubox-sas-analyse $(R)/etc/apparmor.d/secubox-sas-analyse
 	install -D -m 0644 apparmor/secubox-sas-analyse-api $(R)/etc/apparmor.d/secubox-sas-analyse-api
 	install -D -m 0644 apparmor/secubox-sas-rapports $(R)/etc/apparmor.d/secubox-sas-rapports
-	for u in secubox-sas-rapports.service secubox-sas-rapports.path secubox-sas-rapports-planifie.service secubox-sas-rapports-planifie.timer; do \
+	install -D -m 0644 apparmor/secubox-sas-relance $(R)/etc/apparmor.d/secubox-sas-relance
+	for u in secubox-sas-rapports.service secubox-sas-rapports.path secubox-sas-rapports-planifie.service secubox-sas-rapports-planifie.timer \
+	  secubox-sas-relance.service secubox-sas-relance.path; do \
 	  install -D -m 0644 systemd/$$u $(R)/lib/systemd/system/$$u; done
 	install -D -m 0644 systemd/secubox-sas-analyse.service $(R)/lib/systemd/system/secubox-sas-analyse.service
 	install -D -m 0644 systemd/secubox-sas-analyse.timer $(R)/lib/systemd/system/secubox-sas-analyse.timer

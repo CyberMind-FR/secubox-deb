@@ -6,6 +6,12 @@
 """secubox-sas-analysectl (ROOT), banc simulateur (#4574) :
   banc-autoriser FICHIER|-   reconnaît la clé publique Ed25519 du banc (compte de service sas-banc), écrite
                              atomiquement dans /etc/secubox-comptes-service/sas-banc/<kid>.pub, auditée.
+  banc-relancer PASSAGE SHA  #4666 : demande la relance d'une charge collectée par le banc pendant un rejeu (tirée
+                             du banc par secubox-sas-relance.service, compte de service sas-analyse).
+  cle-banc                   #4666 : crée si besoin la clé Ed25519 du compte sas-analyse
+                             (/etc/secubox-comptes-service-prive/sas-analyse/sas-analyse.pem, 0600 root, lue par
+                             LoadCredential seulement) et imprime sa clé PUBLIQUE, à poser sur le banc dans
+                             /etc/secubox-comptes-service/sas-analyse/<kid>.pub.
   banc-rattrapage            rejoue TOUTES les attaques archivées (sessions avec commandes, échantillons), de la plus
                              ancienne : demande auditée, exécutée par le passage d'analyse (file bornée, rechargée au
                              fil des passages, rapports déjà reçus sautés).
@@ -14,11 +20,14 @@ import os
 import pwd
 import subprocess
 import sys
+from pathlib import Path
 
 sys.path.insert(0, "/usr/lib/secubox/sas-analyse")
-from sas_analyse import cle_banc, rattrapage  # noqa: E402
+from sas_analyse import cle_banc, rattrapage, relance  # noqa: E402
 
-USAGE = "usage : secubox-sas-analysectl banc-autoriser FICHIER|- | banc-rattrapage"
+USAGE = ("usage : secubox-sas-analysectl banc-autoriser FICHIER|- | banc-rattrapage | banc-relancer PASSAGE SHA"
+         " | cle-banc")
+ARITE = {"banc-autoriser": 2, "banc-rattrapage": 1, "banc-relancer": 3, "cle-banc": 1}
 
 
 def _rattrapage(racine: str, essai: bool) -> int:
@@ -44,9 +53,76 @@ def _rattrapage(racine: str, essai: bool) -> int:
     return 0
 
 
+def _relancer(racine: str, passage: str, sha: str, essai: bool) -> int:
+    try:
+        r = relance.demander(Path(racine, "var/lib/secubox-sas-analyse"), passage, sha)
+    except relance.Refus as e:
+        r = "refus_" + str(e)
+    if not essai:
+        try:
+            from sas_analyse import moteur  # noqa: PLC0415
+            moteur.auditer("sas_charge_relance_demandee", passage=passage, sha256=sha, utilisateur="ctl", resultat=r)
+        except OSError:
+            pass
+    if r.startswith("refus_"):
+        print(f"refusé : {r[6:]}", file=sys.stderr)
+        return 1
+    print("relance déjà demandée" if r == "deja_demande" else
+          "relance demandée : résultat dans /var/lib/secubox-sas-analyse/banc/relances-faites/")
+    return 0
+
+
+def _cle_banc(racine: str, essai: bool) -> int:
+    """Clé privée créée O_EXCL 0600 (jamais réécrite ni affichée) ; seule la clé publique est imprimée."""
+    from cryptography.hazmat.primitives import serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: PLC0415
+    base = Path(racine, "etc/secubox-comptes-service-prive")
+    d = base / "sas-analyse"
+    if essai:
+        base.parent.mkdir(parents=True, exist_ok=True)
+    for rep, mode in ((base, 0o755), (d, 0o700)):
+        try:
+            os.mkdir(rep, mode)
+        except FileExistsError:
+            pass
+        if rep.is_symlink() or not rep.is_dir():
+            print(f"refusé : {rep} n'est pas un dossier", file=sys.stderr)
+            return 1
+    pem_p = d / "sas-analyse.pem"
+    try:
+        fd = os.open(pem_p, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except FileExistsError:
+        fd = None
+    if fd is not None:
+        cle = Ed25519PrivateKey.generate()
+        with os.fdopen(fd, "wb") as f:
+            f.write(cle.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                      serialization.NoEncryption()))
+        etat = "generee"
+    else:
+        try:
+            with open(os.open(pem_p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC), "rb") as f:
+                cle = serialization.load_pem_private_key(f.read(4096), None)
+        except (OSError, ValueError):
+            print(f"refusé : {pem_p} illisible (lien symbolique ou clé invalide)", file=sys.stderr)
+            return 1
+        etat = "existante"
+    pub = cle.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    kid, _ = cle_banc.recoder(pub)
+    if not essai:
+        try:
+            from sas_analyse import moteur  # noqa: PLC0415
+            moteur.auditer("sas_cle_banc", compte="sas-analyse", kid=kid, etat=etat)
+        except OSError:
+            pass
+    sys.stdout.write(pub.decode())
+    print(f"# kid {kid} ({etat}) : à poser sur le banc dans /etc/secubox-comptes-service/sas-analyse/{kid}.pub",
+          file=sys.stderr)
+    return 0
+
+
 def main(argv):
-    if not argv or argv[0] not in ("banc-autoriser", "banc-rattrapage") \
-            or len(argv) != (2 if argv[0] == "banc-autoriser" else 1):
+    if not argv or ARITE.get(argv[0]) != len(argv):
         print(USAGE, file=sys.stderr)
         return 2
     racine, uid = "/", 0
@@ -61,6 +137,10 @@ def main(argv):
         return 1
     if argv[0] == "banc-rattrapage":
         return _rattrapage(racine, bool(essai))
+    if argv[0] == "banc-relancer":
+        return _relancer(racine, argv[1], argv[2], bool(essai))
+    if argv[0] == "cle-banc":
+        return _cle_banc(racine, bool(essai))
     try:
         if argv[1] == "-":
             pem = sys.stdin.buffer.read(cle_banc.TAILLE_MAX + 1)

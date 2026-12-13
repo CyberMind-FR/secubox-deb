@@ -1,3 +1,12 @@
+secubox-core (1.8.66-1~trixie1) trixie; urgency=medium
+
+  * Comptes de service (#4666) : nouveau compte fermé `sas-analyse` — la box d'analyse (gk2) TIRE du banc (gk6) une
+    charge déjà collectée dans un passage (`GET /banc/charge-session/<passage>/<sha256>.zip`, seule route permise,
+    chemin exact, GET seulement), pour la relancer comme échantillon vivant. Garde `require_sas_analyse`.
+    `TAILLE_MAX_CORPS` inchangée (16 Kio) : la charge voyage dans la RÉPONSE.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:00:00 +0100
+
 secubox-core (1.8.65-1~trixie1) trixie; urgency=medium
 
   * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).

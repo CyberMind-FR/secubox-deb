@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""sbx-sas-relance demandes (#4666) : tire du banc les charges demandées (unité secubox-sas-relance.path)."""
+import logging
+import os
+import sys
+
+sys.path.insert(0, "/usr/lib/secubox/sas-analyse")
+from sas_analyse import moteur, relance  # noqa: E402
+
+
+def main(args: list[str]) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s", stream=sys.stderr)
+    os.umask(0o027)
+    if args != ["demandes"]:
+        print("usage : sbx-sas-relance demandes", file=sys.stderr)
+        return 2
+    try:
+        cle = relance.cle_credential()
+    except (relance.Refus, OSError) as e:
+        print(f"clé privée sas-analyse absente : {e}", file=sys.stderr)
+        return 1
+    print(relance.resume(relance.traiter_demandes(moteur.ETAT, cle)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

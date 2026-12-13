@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4666 : tire du banc (maillage :8799 seulement) une charge collectée pendant un rejeu, jeton Ed25519 du compte
+# sas-analyse (clé privée en credential), et la range dans le site « banc » des échantillons.
+[Unit]
+Description=SecuBox sas — relance d'une charge collectée par le banc
+ConditionPathExists=/etc/secubox-comptes-service-prive/sas-analyse/sas-analyse.pem
+
+[Service]
+Type=oneshot
+User=secubox-sas-analyse
+Group=secubox-sas-analyse
+SupplementaryGroups=secubox-sas-telnet
+AppArmorProfile=secubox-sas-relance
+LoadCredential=cle:/etc/secubox-comptes-service-prive/sas-analyse/sas-analyse.pem
+Environment=PYTHONDONTWRITEBYTECODE=1
+Nice=10
+MemoryMax=400M
+TimeoutStartSec=10min
+ExecStart=/usr/sbin/sbx-sas-relance demandes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox-sas-analyse/banc /data/secubox/sas/sites/banc /var/log/secubox
+NoExecPaths=/data /var/lib/secubox-sas-analyse
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+IPAddressDeny=any
+IPAddressAllow=10.10.0.0/24
+RestrictAddressFamilies=AF_INET AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027

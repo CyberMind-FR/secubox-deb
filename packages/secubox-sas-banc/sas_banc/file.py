@@ -36,6 +36,7 @@ import logging
 import os
 import re
 import socket
+import stat
 import sys
 import time
 import tomllib
@@ -368,13 +369,18 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
     if passer is None:
         from .passage import passer  # noqa: PLC0415
     c.run.mkdir(parents=True, exist_ok=True)
-    (c.run / "demande-file").unlink(missing_ok=True)
+    rejouer, acteur = _rejeu_demande(c)
+    if not rejouer:
+        (c.run / "demande-file").unlink(missing_ok=True)
     fd = os.open(c.run / "file.verrou", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return {"etat": "occupe"}
+        if rejouer:  # demande retirée seulement verrou tenu : un banc occupé ne la perd pas
+            (c.run / "demande-file").unlink(missing_ok=True)
+            return _tour_local(c, site, passer, rejouer, acteur, {"etat": "vide", "renvoyes": 0, "sha256": None})
         bilan = {"etat": "vide", "renvoyes": renvoyer(c, t), "sha256": None}
         refuses = _refuses(c)
         absents = _absents(c)
@@ -399,6 +405,91 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
         return dict(bilan, sautes=sautes) if sautes else bilan
     finally:
         os.close(fd)
+
+
+ID_PASSAGE = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+
+
+def _rejeu_demande(c: Chemins) -> tuple[str | None, str]:
+    """#4666 : `demande-file` peut nommer un passage du banc à rejouer LOCALEMENT (`{"rejouer": ID}`, déposé par
+    l'API). Sans ce champ, ou illisible : tour de file ordinaire."""
+    try:
+        fd = os.open(c.run / "demande-file", os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            d = json.loads(f.read(4096) or b"{}")
+    except (OSError, ValueError):
+        return None, "-"
+    if not isinstance(d, dict):
+        return None, "-"
+    r, a = d.get("rejouer"), d.get("acteur")
+    a = (re.sub(r"[^A-Za-z0-9._@-]", "", a) or "-")[:64] if isinstance(a, str) else "-"
+    return (r if isinstance(r, str) and ID_PASSAGE.fullmatch(r) else None), a
+
+
+ZIP_GARDE = re.compile(r"[0-9a-f]{64}\.zip")
+
+
+def _ouvrir_echantillon(c: Chemins, ident: str) -> bytes | None:
+    """Échantillon gardé par le passage : `passages/<ID>/echantillon/<sha>.zip` (zip AES, une entrée), écrit par
+    passage.py. Chaque composant ouvert SANS suivre de lien (le puits peut écrire sous `passages/`), sans bloquer sur
+    un FIFO, fichier régulier exigé ; le clair doit avoir l'empreinte du nom. None : absent ou refusé."""
+    fds: list[int] = []
+    try:
+        drap = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        fds.append(os.open(c.passages, drap))
+        fds.append(os.open(ident, drap, dir_fd=fds[-1]))
+        fds.append(os.open("echantillon", drap, dir_fd=fds[-1]))
+        noms = [n for n in os.listdir(fds[-1]) if ZIP_GARDE.fullmatch(n)]
+        if len(noms) != 1:
+            return None
+        fd = os.open(noms[0], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fds[-1])
+        fds.append(fd)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return None
+        bouts, n = [], 0
+        while n <= ZIP_MAX:
+            b = os.read(fd, 1 << 20)
+            if not b:
+                break
+            bouts.append(b)
+            n += len(b)
+        z = b"".join(bouts)
+        if n > ZIP_MAX:
+            return None
+        _, clair = zipae.lire(z)
+        return clair if hashlib.sha256(clair).hexdigest() == noms[0][:64] else None
+    except (OSError, zipae.ZipInvalide):
+        return None
+    finally:
+        for f in fds:
+            os.close(f)
+
+
+def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: dict) -> dict:
+    """Rejoue l'échantillon GARDÉ par un passage du banc (`passages/<ID>/echantillon`), sans la box d'analyse :
+    rien n'est tiré ni renvoyé, aucun contact avec elle pendant ce tour (elle ne l'attend pas en file ; `envoye` posé d'office)."""
+    from .passage import audit  # noqa: PLC0415
+    bilan["rejeu_local"] = ident
+    clair = _ouvrir_echantillon(c, ident)
+    if not clair or len(clair) > ZIP_MAX:
+        raison = "echantillon_absent" if clair is None else "echantillon_taille"
+        audit("banc_rejeu_refuse", ident, f"{acteur}:{raison}")
+        return dict(bilan, etat="refuse", raison=raison)
+    sha = hashlib.sha256(clair).hexdigest()
+    bilan["sha256"] = sha
+    audit("banc_rejeu", ident, f"{acteur}:{sha}")
+    entrant = _ecrire_entrant(c, sha, clair)
+    del clair
+    try:
+        dossier = passer(entrant, chemins=c)
+    except ErreurBanc as e:
+        return dict(bilan, etat="reporte" if e.raison not in ("arch_inconnue", "echantillon_taille",
+                                                              "echantillon_invalide") else "refuse", raison=e.raison)
+    finally:
+        entrant.unlink(missing_ok=True)
+    rapport.ecrire(Path(dossier), site)
+    (Path(dossier) / "envoye").touch()
+    return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
 def _tour_echantillon(c: Chemins, t: Transport, site: str, passer, sha: str, bilan: dict) -> dict:

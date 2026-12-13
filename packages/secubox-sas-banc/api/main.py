@@ -68,6 +68,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from secubox_core.auth import require_jwt, require_lecture
+from secubox_core.compte_service import require_sas_analyse
 
 from sas_banc import alerte, analyste, bandeau, reglage
 from sas_banc import permanence as pm
@@ -508,6 +509,24 @@ def passage_zip(ident: str):
         "X-Avertissement": "fichiers malveillants, zip chiffre (mot de passe infected)"})
 
 
+_SHA = re.compile(r"[0-9a-f]{64}")
+
+
+@app.get("/banc/charge-session/{ident}/{sha}.zip", dependencies=[Depends(require_sas_analyse)])
+def charge_session(ident: str, sha: str):
+    """#4666 : la box d'analyse (compte de service `sas-analyse`, écouteur maillé :8799 seulement) tire une charge déjà
+    collectée dans un passage, pour la relancer comme échantillon vivant. Zip AES « infected » servi tel quel, jamais
+    déchiffré ici ; l'empreinte du contenu est revérifiée par la box d'analyse."""
+    if not ID.fullmatch(ident) or not _SHA.fullmatch(sha):
+        raise HTTPException(400, "identifiant invalide")
+    b = _lire(PASSAGES / ident / "charges" / f"{sha}.zip", ZIP_MAX)
+    if b is None:
+        raise HTTPException(404, "charge absente")
+    return Response(b, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{sha}.zip"',
+        "X-Avertissement": "fichier malveillant, zip chiffre (mot de passe infected)"})
+
+
 @app.get("/passages/{ident}/rapport.pdf", dependencies=[Depends(require_jwt)])
 def passage_pdf(ident: str):
     if not ID.fullmatch(ident):
@@ -551,8 +570,7 @@ def passage(ident: str):
     return r
 
 
-@app.post("/passer")
-def passer(request: Request, utilisateur=Depends(require_jwt)):
+def _demander_tour(request: Request, utilisateur, extra: dict | None = None) -> dict:
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
@@ -561,11 +579,33 @@ def passer(request: Request, utilisateur=Depends(require_jwt)):
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
         with os.fdopen(fd, "w") as f:
-            json.dump({"acteur": acteur}, f)
+            json.dump({"acteur": acteur, **(extra or {})}, f)
         os.replace(tmp, RUN / "demande-file")
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
-    return {"etat": "demande"}
+    return {"etat": "demande", **(extra or {})}
+
+
+@app.post("/passer")
+def passer(request: Request, utilisateur=Depends(require_jwt)):
+    return _demander_tour(request, utilisateur)
+
+
+class Rejeu(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    passage: str = Field(pattern=r"^[0-9]{14}-[0-9a-f]{8}$")
+
+
+@app.post("/rejouer")
+def rejouer(d: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
+    """#4666 : rejoue SUR LE BANC l'échantillon gardé par un passage, sans passer par la box d'analyse (le tour
+    root le relit dans `passages/<ID>/echantillon`). Une session telnet rejouée n'a pas d'échantillon : 409."""
+    if not (PASSAGES / d.passage).is_dir():
+        raise HTTPException(404, "passage inconnu")
+    ech = PASSAGES / d.passage / "echantillon"
+    if not (ech.is_dir() and any(re.fullmatch(r"[0-9a-f]{64}\.zip", x.name) for x in ech.iterdir())):
+        raise HTTPException(409, "ce passage ne garde pas d'échantillon rejouable")
+    return _demander_tour(request, utilisateur, {"rejouer": d.passage})
 
 
 # ---------------------------------------------------------------- relais Tor du simulateur de C2 (0.15.0, #4634)
