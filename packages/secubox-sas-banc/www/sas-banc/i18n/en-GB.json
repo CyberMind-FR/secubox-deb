@@ -35,5 +35,12 @@
   "banc.fi.leurre": "Telnet decoy",
   "banc.fi.rejeu": "replayed on the bench · decor {d} · {n} step(s)",
   "banc.fi.echantillon": "sample",
-  "banc.fi.charge": "payload {n} {sha}…"
+  "banc.fi.charge": "payload {n} {sha}…",
+  "banc.rejeu.conf": "Replay this sample on the bench? It is read back from the run's archive and replayed in a disposable clone as soon as the bench is free, without going through the analysis box.",
+  "banc.rejeu.titre": "Replay on the bench the sample kept by this run, in a disposable clone (administrator)",
+  "banc.rejeu.indispo": "Replay not possible ({s}).",
+  "banc.rejeu.ok": "Replay requested: the bench starts it as soon as it is free",
+  "banc.rejeu.sans": "This run keeps no replayable sample.",
+  "banc.bv.l.choisi": "run of {t}",
+  "banc.bv.choisi.note": "Recorded state of the chosen run ({t}) — not real time."
 }

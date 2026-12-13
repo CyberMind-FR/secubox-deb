@@ -570,8 +570,7 @@ def passage(ident: str):
     return r
 
 
-@app.post("/passer")
-def passer(request: Request, utilisateur=Depends(require_jwt)):
+def _demander_tour(request: Request, utilisateur, extra: dict | None = None) -> dict:
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
@@ -580,11 +579,32 @@ def passer(request: Request, utilisateur=Depends(require_jwt)):
     try:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
         with os.fdopen(fd, "w") as f:
-            json.dump({"acteur": acteur}, f)
+            json.dump({"acteur": acteur, **(extra or {})}, f)
         os.replace(tmp, RUN / "demande-file")
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
-    return {"etat": "demande"}
+    return {"etat": "demande", **(extra or {})}
+
+
+@app.post("/passer")
+def passer(request: Request, utilisateur=Depends(require_jwt)):
+    return _demander_tour(request, utilisateur)
+
+
+class Rejeu(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    passage: str = Field(pattern=r"^[0-9]{14}-[0-9a-f]{8}$")
+
+
+@app.post("/rejouer")
+def rejouer(d: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
+    """#4666 : rejoue SUR LE BANC l'échantillon gardé par un passage, sans passer par la box d'analyse (le tour
+    root le relit dans `passages/<ID>/echantillon`). Une session telnet rejouée n'a pas d'échantillon : 409."""
+    if not (PASSAGES / d.passage).is_dir():
+        raise HTTPException(404, "passage inconnu")
+    if not (PASSAGES / d.passage / "echantillon").is_file():
+        raise HTTPException(409, "ce passage ne garde pas d'échantillon rejouable")
+    return _demander_tour(request, utilisateur, {"rejouer": d.passage})
 
 
 # ---------------------------------------------------------------- relais Tor du simulateur de C2 (0.15.0, #4634)

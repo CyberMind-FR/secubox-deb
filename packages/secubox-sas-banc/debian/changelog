@@ -1,3 +1,13 @@
+secubox-sas-banc (0.33.2-1~trixie1) trixie; urgency=medium
+
+  * #4666 : « Rejouer ce passage » rejoue SUR LE BANC l'échantillon gardé par le passage (`POST /rejouer`,
+    administrateur, geste) : la demande de tour nomme le passage, le tour root relit `passages/<ID>/echantillon`
+    (O_NOFOLLOW, borné) et le rejoue dans un clone jetable, sans tirer ni renvoyer à la box d'analyse. Fini le
+    404 de l'ancien appel à la file de gk2 depuis gk6. Session telnet sans échantillon : 409.
+  * Bandeau : « passage choisi » (état enregistré) au lieu de « DERNIER passage » quand un passage est choisi.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 22:00:00 +0100
+
 secubox-sas-banc (0.33.1-1~trixie1) trixie; urgency=medium
 
   * #4666 : `GET /banc/charge-session/{passage}/{sha}.zip`, gardée par le compte de service `sas-analyse`

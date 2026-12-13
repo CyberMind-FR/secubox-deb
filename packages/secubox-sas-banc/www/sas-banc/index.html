@@ -289,14 +289,14 @@
   <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
   <details class="bv" id="bandeauVivant" hidden></details>
     <div class="fiche-actions" id="ficheActions" role="group" data-i18n-attr="aria-label:banc.fi.actions" aria-label="Actions sur ce passage">
-            <button id="bRejouer" class="prim" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
+            <button id="bRejouer" class="prim" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Rejouer sur le banc l'échantillon gardé par ce passage, dans un clone jetable (administrateur)">Rejouer ce passage</button>
             <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
             <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
             <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
             <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
     </div>
   <div class="conf" id="confRejeu" hidden>
-    <span data-i18n="banc.rejeu.conf">Remettre cet échantillon en file de la box d'analyse ? Le prochain tour de file le rejouera dans un clone jetable ; rien n'est lancé maintenant.</span>
+    <span data-i18n="banc.rejeu.conf">Rejouer cet échantillon sur le banc ? Il est relu dans l'archive du passage et rejoué dans un clone jetable dès que le banc est libre, sans passer par la box d'analyse.</span>
     <div class="actions"><button class="prim" id="confRejeuOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRejeuNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
       <section class="impact" id="pImpact" hidden>
@@ -1067,6 +1067,10 @@
     var vus={},cs=[];(d.c2||[]).forEach(function(g){cs=cs.concat(g.charges||[]);});cs=cs.concat(d.charges_non_rattachees||[]);
     [cs].forEach(function(g){g.forEach(function(c){if(c&&c.collectee&&c.sha256&&!vus[c.sha256]){vus[c.sha256]=1;
       add(o,f(),p(T("banc.fi.charge","charge {n} {sha}…",{n:c.nom||'',sha:String(c.sha256).slice(0,8)}),'ch mono'));}});});}
+  function bvT(d){return d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—';}
+  // Note d'état : « passage choisi » (enregistré) ou « dernier passage » ; jamais « DERNIER » pour un passage choisi.
+  function bvNote(d){return d.source==='choisi'?T("banc.bv.choisi.note","État enregistré du passage choisi ({t}) — pas de temps réel.",{t:bvT(d)})
+    :T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:bvT(d)});}
   function bvRendre(d){var c=el('bandeauVivant');vide(c);BV_DERNIER=d&&d.present?d:null;actionRendre();origineRendre(d);
     if(!d||!d.present){c.hidden=true;return;}
     c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};
@@ -1083,8 +1087,8 @@
     // état BRUT (pas une note) : vivant/éteint seulement si armé ; sinon simple ancienneté du dernier C2 vu
     if(arme)dr.appendChild(h('span','bqe '+(vit?'cyan':''),(vit?'🫀 '+T("banc.bv.vivant","vivant"):'💤 '+T("banc.bv.eteint","éteint"))+' · '+bvAge(e.fraicheur_s)));
     else dr.appendChild(h('span','bqe',T("banc.bv.vu","C2 vu {a}",{a:bvAge(e.fraicheur_s)})));
-    var dt=h('span','bqe',T("banc.bv.l.dernier","dernier passage · {t}",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'}));
-    dt.title=T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'});dr.appendChild(dt);
+    var dt=h('span','bqe',d.source==='choisi'?T("banc.bv.l.choisi","passage du {t}",{t:bvT(d)}):T("banc.bv.l.dernier","dernier passage · {t}",{t:bvT(d)}));
+    dt.title=bvNote(d);dr.appendChild(dt);
     add(sum,add(l1,dr));
     // types d'attaque : exploits nommés par signature (distincts), CVE relevées
     var K=Object.keys(noms),att=lfLigne('att',T("banc.carte.attaque","Attaque"),K.length?(noms[K[0]].emoji?noms[K[0]].emoji+' ':'')+K[0]:T("banc.bv.sans_exploit","aucun exploit reconnu"));
@@ -1118,7 +1122,7 @@
     c.appendChild(sum);
     // ---- corps : restitution détaillée (inchangée) ----
     var co=h('div','corps');c.appendChild(co);
-    co.appendChild(h('div','note',T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'})));
+    co.appendChild(h('div','note',bvNote(d)));
     var f=h('div','bv-faits');
     if(fam.nature)f.appendChild(h('span','b',(fam.emoji?fam.emoji+' ':'')+fam.nature+(fam.categorie?' · '+fam.categorie:'')));
     if(d.arch)f.appendChild(h('span','b',T("banc.bv.arch","arch. {a}",{a:masque(d.arch)})));
@@ -1301,11 +1305,13 @@
   el('confRejeuNon').addEventListener('click',function(){el('confRejeu').hidden=true;hauteur();});
   el('confRejeuOui').addEventListener('click',function(){el('confRejeu').hidden=true;
     var p=(ETAT.liste||[]).filter(function(x){return x.id===ETAT.sel;})[0];if(!p||p.type!=='echantillon'||!/^[0-9a-f]{64}$/.test(p.sha256||''))return;
-    poster('/api/v1/sas-analyse/banc/mettre-en-file',{sha256:p.sha256}).then(function(r){
+    // #4666 : rejeu LOCAL au banc (échantillon gardé par le passage) ; plus d'appel à la box d'analyse (404 ici)
+    poster(API+'rejouer',{passage:p.id}).then(function(r){
       if(r.status===401||r.status===403){erreur(T("banc.d.refus","Réservé à l'administrateur."));return;}
-      if(!r.ok){erreur(T("banc.rejeu.indispo","File de la box d'analyse indisponible depuis cette page ({s}) : à faire depuis la box d'analyse.",{s:r.status}));return;}
-      return r.json().then(function(j){erreur('');el('pEtat').textContent=j&&j.etat==='deja_en_file'?T("banc.rejeu.deja","Déjà en file"):T("banc.rejeu.ok","Remis en file : le prochain tour de file le rejouera");});
-    }).catch(function(){erreur(T("banc.rejeu.indispo","File de la box d'analyse indisponible depuis cette page ({s}) : à faire depuis la box d'analyse.",{s:'?'}));});});
+      if(r.status===409){erreur(T("banc.rejeu.sans","Ce passage ne garde pas d'échantillon rejouable."));return;}
+      if(!r.ok){erreur(T("banc.rejeu.indispo","Rejeu impossible ({s}).",{s:r.status}));return;}
+      erreur('');el('pEtat').textContent=T("banc.rejeu.ok","Rejeu demandé : le banc le lance dès qu'il est libre");
+    }).catch(function(){erreur(T("banc.rejeu.indispo","Rejeu impossible ({s}).",{s:'?'}));});});
 
   // ---------- démonstration ----------
   var DEMO_STRACE='17 openat(AT_FDCWD,"/tmp/.rejeu/1.out",O_WRONLY|O_CREAT|O_TRUNC,0666) = 3\n17 dup2(3,1) = 1\n'+

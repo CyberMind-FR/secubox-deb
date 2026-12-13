@@ -368,6 +368,7 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
     if passer is None:
         from .passage import passer  # noqa: PLC0415
     c.run.mkdir(parents=True, exist_ok=True)
+    rejouer = _rejeu_demande(c)
     (c.run / "demande-file").unlink(missing_ok=True)
     fd = os.open(c.run / "file.verrou", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
@@ -376,6 +377,8 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
         except BlockingIOError:
             return {"etat": "occupe"}
         bilan = {"etat": "vide", "renvoyes": renvoyer(c, t), "sha256": None}
+        if rejouer:
+            return _tour_local(c, site, passer, rejouer, bilan)
         refuses = _refuses(c)
         absents = _absents(c)
         sautes: list[str] = []
@@ -399,6 +402,53 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
         return dict(bilan, sautes=sautes) if sautes else bilan
     finally:
         os.close(fd)
+
+
+ID_PASSAGE = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+
+
+def _rejeu_demande(c: Chemins) -> str | None:
+    """#4666 : `demande-file` peut nommer un passage du banc à rejouer LOCALEMENT (`{"rejouer": ID}`, déposé par
+    l'API). Sans ce champ, ou illisible : tour de file ordinaire."""
+    try:
+        fd = os.open(c.run / "demande-file", os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            d = json.loads(f.read(4096) or b"{}")
+    except (OSError, ValueError):
+        return None
+    r = d.get("rejouer") if isinstance(d, dict) else None
+    return r if isinstance(r, str) and ID_PASSAGE.fullmatch(r) else None
+
+
+def _tour_local(c: Chemins, site: str, passer, ident: str, bilan: dict) -> dict:
+    """Rejoue l'échantillon GARDÉ par un passage du banc (`passages/<ID>/echantillon`), sans la box d'analyse :
+    rien n'est tiré, rien n'est renvoyé (elle ne l'attend pas en file ; `envoye` posé d'office)."""
+    bilan["rejeu_local"] = ident
+    src = c.passages / ident / "echantillon"
+    try:
+        fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as f:
+            if not os.path.isfile(src):
+                return dict(bilan, etat="refuse", raison="echantillon_absent")
+            clair = f.read(ZIP_MAX + 1)
+    except OSError:
+        return dict(bilan, etat="refuse", raison="echantillon_absent")
+    if not clair or len(clair) > ZIP_MAX:
+        return dict(bilan, etat="refuse", raison="echantillon_taille")
+    sha = hashlib.sha256(clair).hexdigest()
+    bilan["sha256"] = sha
+    entrant = _ecrire_entrant(c, sha, clair)
+    del clair
+    try:
+        dossier = passer(entrant, chemins=c)
+    except ErreurBanc as e:
+        return dict(bilan, etat="reporte" if e.raison not in ("arch_inconnue", "echantillon_taille",
+                                                              "echantillon_invalide") else "refuse", raison=e.raison)
+    finally:
+        entrant.unlink(missing_ok=True)
+    rapport.ecrire(Path(dossier), site)
+    (Path(dossier) / "envoye").touch()
+    return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
 def _tour_echantillon(c: Chemins, t: Transport, site: str, passer, sha: str, bilan: dict) -> dict:
