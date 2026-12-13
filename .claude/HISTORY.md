@@ -23,6 +23,15 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
   dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
 
+## 2026-12-13 — Flux Vivarium : propagation ≠ C2, repli ×N (ref #4666)
+
+- sas-banc 0.28.4 (`bf0764439`) : une connexion sortante vers un port de service exploité est étiquetée PROPAGATION
+  (🎯, Mozi est un ver P2P sans C2 central), plus « Nouveau C2 » ; contacts de contrôle sans exploit = « C2 / pair » ;
+  répétitions de la boucle de balayage repliées en une ligne par identité avec ×N. 3 clés i18n mortes retirées, clé
+  banc.bv.al.propagation ajoutée (4 catalogues). 425 tests + node + ruff OK ; installé gk6, page 200. gk2 non concerné.
+- Conception écrite (go/no-go) : collecteur d'ordres DHT Mozi — docs/superpowers/specs/2026-12-13-mozi-ordres-dht-design.md
+  (décodeur de config signée greffé sur le KRPC existant du puits ; observe seulement, gk6, Tor par geste, audit `ordre_dht`).
+
 ## 2026-12-12 (suite) — Cartes compactes Leurres/WAF, baux DHCP fixes (ref #4666)
 
 - waf-ng 1.76.44 (`02f6e6fc6`) : Leurres (une carte par leurre et par attaquant) et vue WAF principale (événements en cartes,
