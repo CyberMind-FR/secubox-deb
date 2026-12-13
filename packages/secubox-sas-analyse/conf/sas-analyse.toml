@@ -32,3 +32,9 @@ banc_auto = true
 banc_auto_en_file = 20
 # Un élément automatique non traité après ce délai (heures) est retiré de la file (refusé par le banc, banc arrêté).
 banc_auto_expiration_h = 48
+
+# #4666 : banc simulateur d'où cette box TIRE les charges collectées pendant un rejeu (relance), par le maillage
+# seulement (adresse dans 10.10.0.0/24). nom = nom de la box du banc (audience du jeton sas-analyse).
+# [banc]
+# nom = "gk6"
+# adresse = "10.10.0.11"

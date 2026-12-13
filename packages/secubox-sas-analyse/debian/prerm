@@ -6,7 +6,7 @@
 set -e
 case "$1" in
   remove|upgrade|deconfigure)
-    systemctl stop secubox-sas-analyse.timer secubox-sas-analyse.service secubox-sas-analyse-api.service \
+    systemctl stop secubox-sas-analyse.timer secubox-sas-analyse.service secubox-sas-analyse-api.service secubox-sas-relance.path secubox-sas-relance.service \
       secubox-sas-rapports.path secubox-sas-rapports.service secubox-sas-rapports-planifie.timer \
       secubox-sas-rapports-planifie.service >/dev/null 2>&1 || true
     ;;

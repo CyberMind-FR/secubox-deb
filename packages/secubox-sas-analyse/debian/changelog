@@ -1,3 +1,19 @@
+secubox-sas-analyse (0.1.24-1~trixie1) trixie; urgency=medium
+
+  * #4666 : relance d'une charge collectée par le banc pendant un rejeu. Cette box TIRE du banc, par le maillage
+    seul, `GET /api/v1/sas-banc/banc/charge-session/<passage>/<sha>.zip` (jeton Ed25519 du compte de service
+    `sas-analyse`, clé privée en LoadCredential), ouvre le zip en mémoire (zipae), vérifie que le SHA-256 du clair
+    égale <sha>, puis le range tel quel dans le site « banc » (`/data/secubox/sas/sites/banc/`, O_EXCL + link, jamais
+    d'écrasement ; « deja_connu » si l'échantillon existe) avec sa fiche typée : le moteur l'analyse et le banc
+    automatique le reprend. Audit `sas_charge_relancee`.
+  * `POST /banc/relancer` (require_jwt + X-SBX-Geste: 1) : dépose seulement une demande, traitée par
+    secubox-sas-relance.path/.service (utilisateur dédié, AppArmor enforce, IP 10.10.0.0/24 seulement).
+  * secubox-sas-analysectl `banc-relancer PASSAGE SHA` et `cle-banc` (crée la clé, imprime la clé publique et
+    son kid, à poser sur le banc dans /etc/secubox-comptes-service/sas-analyse/). Section `[banc]` du TOML.
+  * Dépend de secubox-core >= 1.8.66 (compte de service sas-analyse).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:45:00 +0100
+
 secubox-sas-analyse (0.1.23-1~trixie1) trixie; urgency=medium
 
   * fix(systemd) : ReadWritePaths pointe sur /var/log/secubox au lieu du seul audit.log, pour que le journal reste inscriptible après la rotation (fichier lié recréé) (ref #4659).

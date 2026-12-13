@@ -51,7 +51,7 @@ from pydantic import BaseModel
 from secubox_core.auth import require_jwt, require_lecture
 from secubox_core.compte_service import garde_compte_service
 
-from sas_analyse import banc_auto, honeyevent, rapports_depot, rapports_pdf
+from sas_analyse import banc_auto, honeyevent, rapports_depot, rapports_pdf, relance
 
 #: #4574 : le banc simulateur tire la file et renvoie ses rapports par le maillage.
 require_sas_banc = garde_compte_service("sas-banc")
@@ -382,6 +382,30 @@ def banc_mettre_en_file(d: MiseEnFile, request: Request, utilisateur=Depends(req
     except FileExistsError:
         return {"etat": "deja_en_file"}
     return {"etat": "en_file"}
+
+
+class Relance(BaseModel):
+    passage: str
+    sha256: str
+
+
+@app.post("/banc/relancer")
+def banc_relancer(d: Relance, request: Request, utilisateur=Depends(require_jwt)):
+    """#4666 : demande que cette box TIRE du banc une charge collectée pendant le passage, et l'admette comme
+    échantillon (site « banc »). Dépose seulement une demande ; secubox-sas-relance.path la traite."""
+    nom = utilisateur.get("sub") if isinstance(utilisateur, dict) else str(utilisateur)
+    if request.headers.get("X-SBX-Geste") != "1":
+        raise HTTPException(400, "geste requis")
+    if not relance.ID.fullmatch(d.passage) or not SHA.fullmatch(d.sha256):
+        raise HTTPException(400, "identifiant invalide")
+    if _connu(d.sha256) is not None:
+        return {"etat": "deja_connu"}
+    _auditer("sas_charge_relance_demandee", passage=d.passage, sha256=d.sha256, utilisateur=nom)
+    try:
+        r = relance.demander(ETAT, d.passage, d.sha256)
+    except relance.Refus as e:
+        raise HTTPException(409 if str(e) == "file_pleine" else 503, str(e)) from None
+    return {"etat": r}
 
 
 @app.get("/banc/file", dependencies=[Depends(require_sas_banc)])

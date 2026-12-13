@@ -25,6 +25,14 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/banc \
       /var/lib/secubox-sas-analyse/banc/file /var/lib/secubox-sas-analyse/banc/rapports \
       /var/lib/secubox-sas-analyse/banc/sessions
+    # #4666 : relances de charges tirées du banc (demandes, résultats) et site « banc » des échantillons (#4489),
+    # seul dépôt où cette box écrit un zip (lu par le moteur comme tout site remonté).
+    install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/banc/relances \
+      /var/lib/secubox-sas-analyse/banc/relances-faites
+    if [ -d /data/secubox/sas/sites ] && [ ! -L /data/secubox/sas/sites/banc ]; then
+      install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-telnet /data/secubox/sas/sites/banc \
+        /data/secubox/sas/sites/banc/echantillons
+    fi
     # #4574 : rapports PDF (fiches, rapports d'acteur) et demandes de l'API, traitées par sbx-sas-rapports.
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/rapports \
       /var/lib/secubox-sas-analyse/rapports/jour /var/lib/secubox-sas-analyse/rapports/semaine \
@@ -49,11 +57,12 @@ case "$1" in
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse || echo "secubox-sas-analyse : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse-api || echo "secubox-sas-analyse : profil de l'API non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-rapports || echo "secubox-sas-analyse : profil des rapports non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-relance || echo "secubox-sas-analyse : profil de la relance non chargé" >&2
     fi
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
       systemctl enable --now secubox-sas-analyse.timer >/dev/null 2>&1 || true
-      systemctl enable --now secubox-sas-rapports.path secubox-sas-rapports-planifie.timer >/dev/null 2>&1 || true
+      systemctl enable --now secubox-sas-rapports.path secubox-sas-rapports-planifie.timer secubox-sas-relance.path >/dev/null 2>&1 || true
       systemctl enable secubox-sas-analyse-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-analyse-api.service || echo "secubox-sas-analyse : API non démarrée" >&2
       # Premier passage en tâche de fond : jamais bloquant pour dpkg.
