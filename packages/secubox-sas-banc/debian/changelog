@@ -11,8 +11,15 @@ secubox-sas-banc (0.32.0-1~trixie1) trixie; urgency=medium
     nft : chaîne `adhesion` (tproxy de l'UDP « autre » vers 10.101.0.1:19999, marque 0x1) + `marque_udp` restreinte au
     TFTP ; prep : route locale fwmark 0x1 → table 100. Nouveau verbe ctl `v5-armer|v5-desarmer` (sudoers), flag `v5` du
     réglage c2.json. V5 absent = comportement V4/#4661 inchangé.
+  * Vivarium, bandeau — activité d'adhésion (#4666, Partie B) : le bandeau vivant montre les nouvelles mesures de
+    l'adhésion réelle : nombre de PAIRS réels joints, requêtes DHT relayées (par type get_peers/find_node/ping), et
+    ACTIVITÉ DU MAÎTRE (ordres reçus via la vraie DHT : DDoS/mise à jour/config, dernier horodatage). Calcul
+    `_adhesion_stats` (bandeau.py) sur flux.jsonl, adresses déjà masquées ; clés i18n `banc.bv.adh.*` (6 langues).
+  * Relecture sécurité (#4666, Partie B) : défense en profondeur — le puits refuse l'adhésion si le marqueur de banc
+    est absent (`SurBanc`), indépendamment de l'armement c2.json ; la chaîne nft `entree` accepte le flux tproxy marqué
+    0x1 (qui garde son dport d'origine) AVANT le drop du pont, sinon l'adhésion serait inopérante.
 
- -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:30:43 +0100
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:45:00 +0100
 
 secubox-sas-banc (0.31.0-1~trixie1) trixie; urgency=medium
 

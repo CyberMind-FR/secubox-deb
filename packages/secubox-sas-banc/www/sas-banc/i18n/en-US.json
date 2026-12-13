@@ -357,5 +357,13 @@
   "banc.bv.al.ordre.maj": "DHT order — update {u}",
   "banc.bv.al.ordre.config": "DHT order — configuration {d}",
   "banc.bv.al.ordre.nonsigne": "(unsigned)",
-  "banc.bv.al.ordre.sigdet": "(signature detected, not verified)"
+  "banc.bv.al.ordre.sigdet": "(signature detected, not verified)",
+  "banc.bv.adh": "DHT membership",
+  "banc.bv.adh.pairs": "{p} real peer(s)",
+  "banc.bv.adh.req": "{n} relayed query(ies)",
+  "banc.bv.adh.maitre": "master: {n} order(s) received",
+  "banc.bv.adh.atk": "{n} DDoS order(s)",
+  "banc.bv.adh.maj": "{n} update(s)",
+  "banc.bv.adh.config": "{n} config",
+  "banc.bv.adh.dernier": "last order · {t}"
 }

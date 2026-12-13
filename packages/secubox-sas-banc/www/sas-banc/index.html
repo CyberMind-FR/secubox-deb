@@ -1024,6 +1024,16 @@
     add(mes,dot(),document.createTextNode(T("banc.bv.etabli","échanges établis : {e}",{e:nb(d.echanges_etablis||0)})));
     add(mes,dot(),document.createTextNode(T("banc.bv.n_alertes","{n} alerte(s) C2",{n:nb(al.length)})));
     sum.appendChild(mes);
+    // #4666 Partie B : adhésion RÉELLE à la DHT (V5) — pairs réels joints et activité du maître (ordres reçus).
+    var ad=d.adhesion;
+    if(ad&&(ad.requetes||ad.ordres)){
+      var adl=lfLigne('adh','📡 '+T("banc.bv.adh","Adhésion DHT"),T("banc.bv.adh.pairs","{p} pair(s) réel(s)",{p:nb(ad.pairs||0)}));
+      add(adl,dot(),document.createTextNode(T("banc.bv.adh.req","{n} requête(s) relayée(s)",{n:nb(ad.requetes||0)})));
+      var pt=ad.par_type||{};var det=['get_peers','find_node','ping'].filter(function(k){return pt[k];}).map(function(k){return k+' '+nb(pt[k]);}).join(' · ');
+      if(det)add(adl,dot(),h('span','note',det));
+      if(ad.ordres)add(adl,dot(),document.createTextNode('🛰 '+T("banc.bv.adh.maitre","maître : {n} ordre(s) reçu(s)",{n:nb(ad.ordres)})));
+      sum.appendChild(adl);
+    }
     add(sum,add(h('div','ouvre'),h('span','ouvrir','▾ '+T("banc.carte.ouvrir","ouvrir l'analyse")),h('span','fermer','▴ '+T("banc.carte.fermer","replier l'analyse"))));
     c.appendChild(sum);
     // ---- corps : restitution détaillée (inchangée) ----
@@ -1036,6 +1046,17 @@
     f.appendChild(h('span','b',T("banc.bv.etabli","échanges établis : {e}",{e:nb(d.echanges_etablis||0)})));
     if(ems[0])f.appendChild(h('span','b rouge',T("banc.bv.exploit","Exploit : {n}",{n:ems[0].nom+(ems[0].cve&&ems[0].cve.length?' ('+ems[0].cve.join(', ')+')':'')})));
     co.appendChild(f);
+    // #4666 Partie B : adhésion DHT réelle — restitution brute (pairs, requêtes par type, activité du maître).
+    if(ad&&(ad.requetes||ad.ordres)){var af=h('div','bv-faits');
+      add(af,h('b',null,'📡 '+T("banc.bv.adh","Adhésion DHT")+' :'),
+          h('span','b',T("banc.bv.adh.pairs","{p} pair(s) réel(s)",{p:nb(ad.pairs||0)})),
+          h('span','b',T("banc.bv.adh.req","{n} requête(s) relayée(s)",{n:nb(ad.requetes||0)})));
+      var ot=ad.ordres_par_type||{};
+      if(ot.atk)add(af,h('span','b rouge','⛔ '+T("banc.bv.adh.atk","{n} ordre(s) DDoS",{n:nb(ot.atk)})));
+      if(ot.maj)add(af,h('span','b','⛔ '+T("banc.bv.adh.maj","{n} mise(s) à jour",{n:nb(ot.maj)})));
+      if(ot.config)add(af,h('span','b',T("banc.bv.adh.config","{n} config",{n:nb(ot.config)})));
+      if(ad.dernier_ordre)add(af,h('span','note',T("banc.bv.adh.dernier","dernier ordre · {t}",{t:jour(ad.dernier_ordre)+' '+heure(ad.dernier_ordre)})));
+      co.appendChild(af);}
     var ordre=null;al.forEach(function(a){if(a.type==='telechargement'&&!ordre)ordre=a.commande;});
     if(ordre){var od=h('div','bv-faits');add(od,h('b',null,T("banc.bv.ordre","Ordre relevé")+' :'),h('span','bv-cmd','⛔ '+masque(ordre)),h('span','note',T("banc.bv.nonexec","non exécuté")));co.appendChild(od);}
     // Restitution regroupée PAR C2 distinct : échanges décodés + charges liées (collectée ou demandée non collectée).

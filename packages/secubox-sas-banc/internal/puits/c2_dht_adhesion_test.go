@@ -39,6 +39,7 @@ func fauxNoeudDHT(t *testing.T, reponse string) netip.AddrPort {
 func armerV5(t *testing.T, passage string, noeud netip.AddrPort) *banc {
 	t.Helper()
 	return nouveauBancAvec(t, passage, func(b *banc) {
+		b.p.SurBanc = true             // gk6 : marqueur de banc présent (le dépôt de test n'en a pas)
 		b.p.Garde = boucleLocaleAdmise // 127.0.0.1 = le faux nœud « public »
 		b.p.OrigUDPPort = func([]byte) (netip.AddrPort, bool) { return noeud, true }
 		// Pas d'usurpation de source en test (CAP_NET_ADMIN absent) : réponse rendue en clair depuis le puits.
@@ -87,6 +88,22 @@ func TestV5AnnouncePeerJamaisRelaye(t *testing.T) {
 	}
 }
 
+// Défense en profondeur : hors banc (SurBanc faux), même V5 armé ne relaie rien — gk2 ne rejoint jamais la vraie DHT.
+func TestV5HorsBancPasDeRelai(t *testing.T) {
+	noeud := fauxNoeudDHT(t, "d1:rd2:id20:"+noeudTest+"e1:t2:aa1:y1:re")
+	b := nouveauBancAvec(t, "p-v5h", func(b *banc) {
+		b.p.SurBanc = false // hors banc
+		b.p.Garde = boucleLocaleAdmise
+		b.p.OrigUDPPort = func([]byte) (netip.AddrPort, bool) { return noeud, true }
+		os.WriteFile(filepath.Join(b.p.Run, FichierReglageC2), []byte(`{"v5":true}`), 0o644)
+	})
+	pkt := "d1:ad2:id20:" + noeudTest + "9:info_hash20:" + hashTest + "e1:q9:get_peers1:t2:aa1:y1:qe"
+	dialoguerDHT(t, b, pkt)
+	if b.sorties.Load() != 0 {
+		t.Fatalf("sortie réelle hors banc : %d", b.sorties.Load())
+	}
+}
+
 // V5 non armé (défaut) : rien n'est relayé, observation seule.
 func TestV5NonArmePasDeRelai(t *testing.T) {
 	noeud := fauxNoeudDHT(t, "d1:rd2:id20:"+noeudTest+"e1:t2:aa1:y1:re")
@@ -107,6 +124,7 @@ func TestV5NonArmePasDeRelai(t *testing.T) {
 func TestV5JamaisVersPrive(t *testing.T) {
 	prive := netip.MustParseAddrPort("10.101.0.2:6881")
 	b := nouveauBancAvec(t, "p-v5c", func(b *banc) {
+		b.p.SurBanc = true
 		b.p.OrigUDPPort = func([]byte) (netip.AddrPort, bool) { return prive, true }
 		os.WriteFile(filepath.Join(b.p.Run, FichierReglageC2), []byte(`{"v5":true}`), 0o644)
 	})

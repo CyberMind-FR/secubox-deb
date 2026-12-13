@@ -99,6 +99,11 @@ func (p *Puits) adhesionAutorise(id string, dest netip.AddrPort) bool {
 // ou nil. `dest` DOIT être publique (Permise) ; sinon aucune sortie. La sortie passe par ComposerUDP (seule sortie UDP
 // du puits), un délai court la borne. Jamais appelée pour announce_peer (voir adhesionRelayable).
 func (p *Puits) relayerDHT(id string, dest netip.AddrPort, requete []byte) []byte {
+	// Défense en profondeur (gk6) : le puits refuse l'adhésion réelle si le marqueur de banc est absent, même si un
+	// c2.json portait v5:true (état copié, régression). Indépendant de la grille d'armement de vivarium.py.
+	if !p.SurBanc {
+		return nil
+	}
 	if !p.Garde(dest.Addr()) || dest.Port() == 0 || len(requete) == 0 || len(requete) > krpcOctetsMax {
 		return nil
 	}

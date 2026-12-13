@@ -357,5 +357,13 @@
   "banc.bv.al.ordre.maj": "DHT-Befehl — Aktualisierung {u}",
   "banc.bv.al.ordre.config": "DHT-Befehl — Konfiguration {d}",
   "banc.bv.al.ordre.nonsigne": "(nicht signiert)",
-  "banc.bv.al.ordre.sigdet": "(Signatur erkannt, nicht geprüft)"
+  "banc.bv.al.ordre.sigdet": "(Signatur erkannt, nicht geprüft)",
+  "banc.bv.adh": "DHT-Beitritt",
+  "banc.bv.adh.pairs": "{p} echte(r) Peer(s)",
+  "banc.bv.adh.req": "{n} weitergeleitete Anfrage(n)",
+  "banc.bv.adh.maitre": "Master: {n} Befehl(e) empfangen",
+  "banc.bv.adh.atk": "{n} DDoS-Befehl(e)",
+  "banc.bv.adh.maj": "{n} Aktualisierung(en)",
+  "banc.bv.adh.config": "{n} Konfiguration",
+  "banc.bv.adh.dernier": "letzter Befehl · {t}"
 }

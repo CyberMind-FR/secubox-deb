@@ -332,3 +332,33 @@ def test_c2_actifs_compte_les_c2_du_puits_pas_les_contacts(tmp_path):
     (d / "rapport.json").write_text(json.dumps(r))
     out = bandeau.vivant(d, ID1, "pensionnaire")
     assert out["c2_actifs"] == 1 and out["etat"]["c2_actifs"] == 1
+
+
+def test_adhesion_stats_pairs_et_maitre(tmp_path):
+    # #4666 Partie B : flux.jsonl avec requêtes DHT relayées (adhésion) + ordres reçus de la vraie DHT.
+    d = tmp_path
+    lignes = [
+        {"proto": "udp", "krpc": "q_get_peers", "verdict": "relaye", "raison": "dht_q_get_peers_adhesion",
+         "dest": "<hote>:6881"},
+        {"proto": "udp", "krpc": "q_find_node", "verdict": "relaye", "raison": "dht_q_find_node_adhesion",
+         "dest": "<hote>:51413"},
+        {"proto": "udp", "krpc": "q_get_peers", "verdict": "relaye", "raison": "dht_q_get_peers_adhesion",
+         "dest": "<hote>:6881"},  # même port : un seul pair distinct de plus
+        {"proto": "udp", "verdict": "puits", "raison": "ordre_dht", "t": "2026-12-13T07:00:00Z",
+         "ordre_dht": [{"tag": "atk", "valeur": "x"}]},
+        {"proto": "udp", "verdict": "puits", "raison": "ordre_dht", "t": "2026-12-13T07:05:00Z",
+         "ordre_dht": [{"tag": "ss", "valeur": "y"}]},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes) + "\n")
+    s = bandeau._adhesion_stats(d)
+    assert s is not None
+    assert s["requetes"] == 3
+    assert s["par_type"] == {"get_peers": 2, "find_node": 1}
+    assert s["pairs"] == 2  # ports distincts 6881 et 51413
+    assert s["ordres"] == 2 and s["ordres_par_type"]["atk"] == 1 and s["ordres_par_type"]["config"] == 1
+    assert s["dernier_ordre"] == "2026-12-13T07:05:00Z"
+
+
+def test_adhesion_stats_aucune_adhesion(tmp_path):
+    (tmp_path / "flux.jsonl").write_text(json.dumps({"proto": "udp", "raison": "dht_q_ping"}) + "\n")
+    assert bandeau._adhesion_stats(tmp_path) is None

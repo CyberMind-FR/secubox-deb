@@ -26,6 +26,10 @@ table inet secubox_sas_banc {
 		type filter hook input priority -200; policy accept;
 		iifname "br-banc" ip saddr 10.101.0.0/24 ip daddr 10.101.0.1 udp dport { 15353, 16969, 19999 } accept
 		iifname "br-banc" ip saddr 10.101.0.0/24 ip daddr 10.101.0.1 tcp dport { 12121, 15353, 18080, 18443, 19999 } accept
+		# #4666 Partie B : l'UDP « autre » est livré par TPROXY (chain adhesion) à la socket du puits en GARDANT son dport
+		# d'origine (ex. 6881) ; marqué 0x1. Sans cette règle, il serait jeté ici avant d'atteindre la socket. Le flux reste
+		# borné au puits (la socket transparente lie 10.101.0.1:19999) ; aucune autre ouverture.
+		iifname "br-banc" ip saddr 10.101.0.0/24 meta mark 0x1 meta l4proto udp accept
 		iifname "br-banc" counter drop
 	}
 

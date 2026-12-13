@@ -99,6 +99,9 @@ type Puits struct {
 	ComposerTor func(ctx context.Context, socks string, dest netip.AddrPort, isolation string) (net.Conn, error)
 	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
 	OrigDst func(net.Conn) (netip.AddrPort, error)
+	// SurBanc (#4666, Partie B) : vrai seulement là où le marqueur de banc existe (gk6). Gate l'adhésion DHT réelle (V5)
+	// côté puits, en plus de la grille d'armement (vivarium.py) : défense en profondeur. Posé par Nouveau ; tests.
+	SurBanc bool
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 	// OrigUDPPort (#4666, Partie B) : destination d'origine COMPLÈTE (IP:port) d'un datagramme de l'écouteur « autre »,
@@ -157,9 +160,18 @@ var (
 )
 
 // Nouveau : puits avec les valeurs du banc.
+// MarqueurBanc : présent (gk6) seulement, il autorise l'adhésion DHT réelle (V5) ; absent (gk2…) elle est refusée.
+const MarqueurBanc = "/etc/secubox/devicelab/banc"
+
 func Nouveau(adresse, etat, run string) *Puits {
-	return &Puits{Adresse: adresse, Ports: PortsBanc, Etat: etat, Run: run, Debit: DebitMax,
+	return &Puits{Adresse: adresse, Ports: PortsBanc, Etat: etat, Run: run, Debit: DebitMax, SurBanc: surBanc(),
 		PortsAmont: map[string]int{"http": 80, "https": 443, "ftp": 21, "tftp": 69}}
+}
+
+// surBanc : vrai si le marqueur de banc existe (gk6). Défense en profondeur de l'adhésion DHT réelle (V5).
+func surBanc() bool {
+	_, err := os.Stat(MarqueurBanc)
+	return err == nil
 }
 
 func (p *Puits) init() {

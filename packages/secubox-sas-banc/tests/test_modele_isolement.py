@@ -300,3 +300,9 @@ def test_nft_adhesion_tproxy_borne():
     # la route locale vit dans le prep (fwmark 0x1 → table 100), jamais une route vers Internet
     prep = (PKG / "sbin" / "secubox-sas-banc-prep").read_text()
     assert "fwmark 0x1 lookup 100" in prep and "ip route replace local 0.0.0.0/0 dev lo table 100" in prep
+    # L'UDP tproxy garde son dport d'origine : la chaîne entree doit l'accepter (marque 0x1) AVANT le drop du pont,
+    # sinon il serait jeté avant d'atteindre la socket. L'accept précède le drop final.
+    entree = re.search(r"chain entree \{(.*?)\n\t\}", NFT, re.S).group(1)
+    lignes_e = [l.strip() for l in entree.splitlines() if l.strip().startswith("iifname")]
+    assert any("meta mark 0x1" in l and "accept" in l for l in lignes_e)
+    assert "drop" in lignes_e[-1] and "meta mark 0x1" not in lignes_e[-1]

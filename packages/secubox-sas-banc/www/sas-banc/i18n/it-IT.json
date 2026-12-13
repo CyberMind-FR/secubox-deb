@@ -357,5 +357,13 @@
   "banc.bv.al.ordre.maj": "Ordine DHT — aggiornamento {u}",
   "banc.bv.al.ordre.config": "Ordine DHT — configurazione {d}",
   "banc.bv.al.ordre.nonsigne": "(non firmato)",
-  "banc.bv.al.ordre.sigdet": "(firma rilevata, non verificata)"
+  "banc.bv.al.ordre.sigdet": "(firma rilevata, non verificata)",
+  "banc.bv.adh": "Adesione DHT",
+  "banc.bv.adh.pairs": "{p} peer reale/i",
+  "banc.bv.adh.req": "{n} richiesta/e inoltrata/e",
+  "banc.bv.adh.maitre": "master: {n} ordine/i ricevuto/i",
+  "banc.bv.adh.atk": "{n} ordine/i DDoS",
+  "banc.bv.adh.maj": "{n} aggiornamento/i",
+  "banc.bv.adh.config": "{n} config",
+  "banc.bv.adh.dernier": "ultimo ordine · {t}"
 }

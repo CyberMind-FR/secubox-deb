@@ -426,6 +426,50 @@ def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
     return out
 
 
+def _adhesion_stats(dossier: Path) -> dict | None:
+    """#4666 Partie B — statistiques de l'ADHÉSION RÉELLE à la DHT (V5) pour le bandeau : requêtes de lecture RELAYÉES
+    au vrai réseau Mozi (lignes `dht_q_*_adhesion`, verdict `relaye`, écrites par le puits), par type KRPC, nombre de
+    pairs réels distincts (ports de destination, adresses déjà masquées par le puits), et activité du MAÎTRE (ordres
+    reçus via la vraie DHT : atk/maj/config, dernier horodatage). Rien (None) si aucune adhésion relayée. Lecture bornée.
+    Ne lève jamais : un flux illisible rend None."""
+    b = _lire_octets(Path(dossier) / "flux.jsonl", FLUX_MAX)
+    if not b:
+        return None
+    par_type: dict[str, int] = {}
+    ports: set[str] = set()
+    requetes = 0
+    ordres = {"atk": 0, "maj": 0, "config": 0}
+    dernier_ordre = None
+    for ligne in b.splitlines()[:ORDRES_DHT_MAX]:
+        if b"_adhesion" not in ligne and b"ordre_dht" not in ligne:
+            continue
+        try:
+            x = json.loads(ligne)
+        except ValueError:
+            continue
+        raison = x.get("raison") if isinstance(x.get("raison"), str) else ""
+        if raison.endswith("_adhesion") and x.get("verdict") == "relaye":
+            requetes += 1
+            krpc = x.get("krpc") if isinstance(x.get("krpc"), str) else ""
+            typ = krpc[2:] if krpc.startswith("q_") else (krpc or "autre")
+            par_type[typ] = par_type.get(typ, 0) + 1
+            dest = x.get("dest") if isinstance(x.get("dest"), str) else ""
+            if ":" in dest:
+                ports.add(dest.rsplit(":", 1)[1])
+        secs = x.get("ordre_dht")
+        if isinstance(secs, list) and secs:
+            tags = {s.get("tag") for s in secs if isinstance(s, dict)}
+            cle = "atk" if "atk" in tags else "maj" if (tags & {"idp", "dip"}) else "config"
+            ordres[cle] += 1
+            if isinstance(x.get("t"), str):
+                dernier_ordre = x["t"]
+    total_ordres = sum(ordres.values())
+    if requetes == 0 and total_ordres == 0:
+        return None
+    return {"requetes": requetes, "par_type": par_type, "pairs": len(ports),
+            "ordres": total_ordres, "ordres_par_type": ordres, "dernier_ordre": dernier_ordre}
+
+
 _HOTE_TOKEN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,254})")
 
 
@@ -482,5 +526,7 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
                                + _ordres_dht(Path(dossier), analyste.masquer(str(horo or ""))[:32] or None))[:ALERTES_MAX],
                 # Réservé à l'étape 2 (#4677, clone résident) : évolution du pensionnaire dans le temps. NON implémenté
                 # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
-                evolution=None, version_kb=kb.get("version"))
+                evolution=None, version_kb=kb.get("version"),
+                # #4666 Partie B : activité d'adhésion réelle à la DHT (pairs, maître) ; None si V5 jamais relayé.
+                adhesion=_adhesion_stats(Path(dossier)))
     return base
