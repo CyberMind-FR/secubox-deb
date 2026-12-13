@@ -23,6 +23,19 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
   dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
 
+## 2026-12-13 (suite) — Collecteur d'ordres DHT Mozi (ref #4666)
+
+- sas-banc 0.29.0 (`2f4173c4b`, correctifs relecture `76cbcf5f1`) : le puits décode la CONFIG Mozi livrée par la DHT
+  (sections [atk]/[idp]/[dip]/[ver]/[ss]…) — là où vit le tasking réel (DDoS, mise à jour), pas dans l'enveloppe KRPC.
+  Décodeur Go borné, pur, sans dépendance ; journalisé dans flux.jsonl (ordre_dht/ordre_actif/ordre_signe). OBSERVE
+  seulement : jamais exécuté ni relayé (vérifié relecteur). Nouveau type d'alerte Vivarium « ordre_dht » (📡 DDoS →
+  cible / mise à jour <url>), cibles+URL et NOMS d'hôte masqués, replié ×N. Signature ECDSA DÉTECTÉE, PAS vérifiée
+  (réserve toujours affichée) — vérif contre la clé de l'échantillon = v2.
+- Relecteur : 0 bloquant, 1 important (réserve de signature inversée) + 2 mineurs, tous corrigés.
+- Tests : décodeur Go (signé/non-tag/hors-borne/bornes) + puits ; Python _ordres_dht (masquage IP+hôte, repli ×N) ;
+  427 Python + node + ruff OK. Installé gk6 (puits+api running, page 200). gk2 non concerné.
+- Conception v1/v2 : docs/superpowers/specs/2026-12-13-mozi-ordres-dht-design.md.
+
 ## 2026-12-13 — Flux Vivarium : propagation ≠ C2, repli ×N (ref #4666)
 
 - sas-banc 0.28.4 (`bf0764439`) : une connexion sortante vers un port de service exploité est étiquetée PROPAGATION
