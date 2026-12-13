@@ -42,9 +42,33 @@ def test_rejeu_local_refuse_lien_absent_ou_id_invalide(c):
     (c.run / "demande-file").write_text(json.dumps({"rejouer": SRC}))
     appels = []
     assert fb.tour(c, FauxTransport([]), "gk6", faux_passer(c, appels))["raison"] == "echantillon_absent"
+    # lien sur le DOSSIER du passage, puis FIFO : refusés sans suivre ni bloquer
+    autre = c.passages.parent / "ailleurs"
+    autre.mkdir()
+    (autre / "echantillon").write_bytes(ELF)
+    os.symlink(autre, c.passages / "20261201000000-00000002")
+    (c.run / "demande-file").write_text(json.dumps({"rejouer": "20261201000000-00000002"}))
+    assert fb.tour(c, FauxTransport([]), "gk6", faux_passer(c, appels))["raison"] == "echantillon_absent"
+    (c.passages / "20261201000000-00000003").mkdir()
+    os.mkfifo(c.passages / "20261201000000-00000003" / "echantillon")
+    (c.run / "demande-file").write_text(json.dumps({"rejouer": "20261201000000-00000003"}))
+    assert fb.tour(c, FauxTransport([]), "gk6", faux_passer(c, appels))["raison"] == "echantillon_absent"
     (c.run / "demande-file").write_text(json.dumps({"rejouer": "../../etc"}))
     assert fb.tour(c, FauxTransport([]), "gk6", faux_passer(c, appels))["etat"] == "vide"  # tour ordinaire
     assert appels == []
+
+
+def test_rejeu_garde_si_banc_occupe(c):
+    import fcntl
+    _garder(c)
+    (c.run / "demande-file").write_text(json.dumps({"rejouer": SRC}))
+    fd = os.open(c.run / "file.verrou", os.O_RDWR | os.O_CREAT)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    try:
+        assert fb.tour(c, FauxTransport([]), "gk6", faux_passer(c, []))["etat"] == "occupe"
+    finally:
+        os.close(fd)
+    assert (c.run / "demande-file").exists()
 
 
 def test_route_rejouer(client):
