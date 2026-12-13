@@ -69,10 +69,36 @@ l'agent sas-banc en cours.
 - Tunnel UDP anonymisant (WireGuard/VPN) : écarté par le propriétaire pour l'instant (UDP direct
   gk6 retenu) ; réévaluable si l'exposition d'IP pose problème.
 
+## Partie C — Console de détonation sur la device map (demande propriétaire 13/12)
+
+La page DeviceLab (« device map ») devient la CONSOLE : le collecteur y est visible, et l'opérateur
+détone à la main pour voir ce qui se passe.
+
+### Ce qui se construit (devicelab)
+- **Collecteur visible** : lister les charges/fichiers collectés (nom, SHA-256, taille, famille,
+  passage/origine), lecture depuis le magasin de charges — adresses masquées.
+- **Geste « faire péter »** : on CHOISIT un device (modèle, p.ex. le MIPS OpenWrt ou le telnet ARM),
+  on CHOISIT une charge collectée, et on lance un passage de détonation de CETTE charge dans un clone
+  de CE modèle. Résultat rendu : chaîne d'attaque, processus lancés, fichiers posés, contacts
+  tentés (gardés au puits), niveaux — « ce qui se passe ».
+- **Endpoint** : `POST /detoner {modele, charge}` (require_jwt, X-SBX-Geste) — place la charge dans
+  le catalogue du clone du modèle choisi et lance le passage ; l'API ne lance rien elle-même (verbe
+  root, comme /passer). Confinement inchangé : gk6, clone LXC jetable, C2 au puits, sortie Tor.
+- **Frontière** : l'exécution reste le geste EXPLICITE (jamais automatique) ; la collecte (Partie A)
+  reste, elle, systématique.
+
+### Boucle LOCALE par défaut (arbitrage 13/12)
+La détonation tourne en BOUCLE LOCALE FERMÉE : le puits répond localement au C2 ET à la DHT du clone
+(simulateur + répondeur DHT privé V4 déjà en place). Le bot détoné est donc ACTIF et RÉPOND, déroule
+sa chaîne, et on observe « ce qui se passe » — SANS aucune sortie Internet, sans la vraie DHT. C'est
+le défaut, le plus sûr. L'adhésion à la vraie DHT (Partie B) est un mode SÉPARÉ, réservé à la
+collecte de VRAIS ordres entrants ; la détonation n'en a pas besoin.
+
 ## Ordre de construction
 1. Exposer `modele` dans `pensionnaire/vivant` (débloque le badge de la device map, devicelab 0.8.0).
 2. Partie A (collecte systématique).
-3. Partie B (adhésion DHT UDP directe), en observation, relecture sécurité avant activation.
+3. Partie C (console de détonation : collecteur visible + geste « faire péter » device × charge).
+4. Partie B (adhésion DHT UDP directe), en observation, relecture sécurité avant activation.
 
 ## Hors périmètre
 - Vérification ECDSA des ordres (v2 du collecteur, specs 2026-12-13-mozi-ordres-dht).
