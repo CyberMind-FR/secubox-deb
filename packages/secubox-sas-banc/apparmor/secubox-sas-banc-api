@@ -42,6 +42,7 @@ profile secubox-sas-banc-api {
   /etc/secubox/sas-banc.toml r,
   # #4666 Partie B : l'état de l'adhésion DHT (drapeau v5) se lit dans c2.json, en lecture seule.
   /run/secubox-sas-banc/c2.json r,
+  /run/secubox-sas-banc/pensionnaire-c2.json r,   # #4666 : état DHT/collecte du pensionnaire (lecture seule)
   /run/secubox-sas-banc/demande-relais rw,
   /run/secubox-sas-banc/.demande-relais.* rw,
   /run/secubox-sas-banc-reglage/resultat.json r,

@@ -38,6 +38,7 @@ profile secubox-sas-banc-file {
   /usr/lib/@{multiarch}/** mr,
 
   /etc/secubox/sas-banc.toml r,
+  /etc/secubox/devicelab/banc r,   # #4666 : marqueur gk6 vérifié par la vie du pensionnaire (sbx-banc-vie)
   deny /etc/secubox/secrets/** rwklx,
   @{run}/credentials/secubox-sas-banc-file.service/ r,
   @{run}/credentials/secubox-sas-banc-file.service/cle r,
