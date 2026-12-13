@@ -1,3 +1,18 @@
+secubox-devicelab (0.10.0-1~trixie1) trixie; urgency=medium
+
+  * Console de détonation (#4666, Partie C) : depuis le collecteur de la device map, on CHOISIT un device (modèle) et
+    une charge collectée, et on la « fait péter » dans un clone de ce modèle, en BOUCLE LOCALE fermée (puits en
+    simulateur « rien » : C2 + répondeur DHT locaux, AUCUN relais, aucune sortie Internet) — on observe la chaîne
+    d'attaque, les processus, les fichiers, les contacts tentés (gardés au puits), les niveaux. Chaîne : API
+    `POST /detoner {modele, charge}` (require_jwt, X-SBX-Geste) → demande (mode detonation, sans session) → consommée
+    en root → `secubox-devicelab-passer … detonation` → `passer_detonation`, qui synthétise une session chargeur et
+    réutilise `_passer_verrouille`. La charge (chiffrée dans charges/<sha>.zip du banc) est déchiffrée et posée
+    hors-ligne dans le catalogue du clone par le verbe root `detonation-poser` (gk6 UNIQUEMENT, marqueur de banc ;
+    gk2 refuse). L'exécution reste un geste EXPLICITE ; la collecte (Partie A) reste systématique. Fondation
+    `charge_collectee` (déchiffrement + revérification du sha). Sudoers étroit, audit root. Tests + i18n (6 langues).
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:10:00 +0000
+
 secubox-devicelab (0.9.0-1~trixie1) trixie; urgency=medium
 
   * Collecteur visible (#4666, Partie C, étape 1) : la page DeviceLab affiche une section « Collecteur — charges

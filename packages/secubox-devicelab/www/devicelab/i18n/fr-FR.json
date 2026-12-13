@@ -19,6 +19,8 @@
  "dl.col.taille": "Taille",
  "dl.col.sha": "sha256",
  "dl.col.passage": "Passage : {p}",
+ "dl.col.detoner": "💥 Faire péter",
+ "dl.col.conf": "Détoner cette charge dans un clone de {m} ? Boucle LOCALE fermée (aucune sortie Internet) ; on observe la chaîne.",
  "dl.col.survit": "Survit",
  "dl.col.technique": "Technique",
  "dl.col.verdict": "Dernier verdict",

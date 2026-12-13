@@ -19,6 +19,8 @@
  "dl.col.taille": "Größe",
  "dl.col.sha": "sha256",
  "dl.col.passage": "Durchlauf: {p}",
+ "dl.col.detoner": "💥 Zünden",
+ "dl.col.conf": "Diese Nutzlast in einem {m}-Klon zünden? Geschlossene LOKALE Schleife (kein Internet-Ausgang); die Kette wird beobachtet.",
  "dl.col.survit": "Überlebt",
  "dl.col.technique": "Technik",
  "dl.col.verdict": "Letztes Ergebnis",

@@ -19,6 +19,8 @@
  "dl.col.taille": "Dimensione",
  "dl.col.sha": "sha256",
  "dl.col.passage": "Passaggio: {p}",
+ "dl.col.detoner": "💥 Far esplodere",
+ "dl.col.conf": "Far esplodere questo payload in un clone di {m}? Anello LOCALE chiuso (nessuna uscita Internet); la catena è osservata.",
  "dl.col.survit": "Sopravvive",
  "dl.col.technique": "Tecnica",
  "dl.col.verdict": "Ultimo verdetto",

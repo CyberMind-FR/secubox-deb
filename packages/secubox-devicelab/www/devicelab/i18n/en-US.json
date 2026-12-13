@@ -19,6 +19,8 @@
  "dl.col.taille": "Size",
  "dl.col.sha": "sha256",
  "dl.col.passage": "Run: {p}",
+ "dl.col.detoner": "💥 Detonate",
+ "dl.col.conf": "Detonate this payload in a {m} clone? Closed LOCAL loop (no Internet egress); the chain is observed.",
  "dl.col.survit": "Survives",
  "dl.col.technique": "Technique",
  "dl.col.verdict": "Latest verdict",

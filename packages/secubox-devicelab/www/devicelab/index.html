@@ -112,6 +112,8 @@
   .bqe{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:2px 9px;border:1px solid var(--trait2);font-size:.78rem;color:var(--doux);background:rgba(12,24,48,.6);white-space:nowrap}
   .bqe.prot{border-color:rgba(46,204,113,.5);color:var(--vert)}
   .bvcorps{padding:8px 12px;border-top:1px solid var(--trait);display:grid;gap:4px;font-size:.84rem;color:var(--doux)}
+  .bvcorps .bv-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+  .bvcorps .sel-modele{background:#0b1627;color:var(--texte);border:1px solid var(--trait);border-radius:7px;padding:4px 8px;font:inherit;max-width:100%}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
@@ -364,6 +366,16 @@
         var corps=h('div','bvcorps');
         add(corps,h('div','',T("dl.col.sha","SHA-256 : {s}",{s:c.sha256})),
                   h('div','',T("dl.col.passage","Passage : {p}",{p:c.passage||'—'})));
+        // Geste de détonation (administrateur) : choisir un device, « faire péter » la charge en BOUCLE LOCALE.
+        if(jeton()&&ETAT.modeles.length){
+          var ligne=h('div','bv-action'),sel=h('select','sel-modele'),sha=c.sha256;
+          ETAT.modeles.forEach(function(m){var o=h('option','',(m.emoji||'')+' '+m.nom);o.value=m.nom;
+            if(c.arch&&m.arch===c.arch)o.selected=true;sel.appendChild(o);});
+          var b=h('button','prim',T("dl.col.detoner","💥 Faire péter"));b.type='button';
+          b.addEventListener('click',function(){
+            c2Confirmer(T("dl.col.conf","Détoner cette charge dans un clone de {m} ? Boucle LOCALE fermée (aucune sortie Internet) ; on observe la chaîne.",{m:sel.value}),
+                        'detoner',{modele:sel.value,charge:sha});});
+          add(ligne,sel,b);corps.appendChild(ligne);}
         d.appendChild(corps);box.appendChild(d);});
       hauteur();}).catch(function(){});}
 
