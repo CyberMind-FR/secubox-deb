@@ -426,14 +426,23 @@ def _rejeu_demande(c: Chemins) -> tuple[str | None, str]:
     return (r if isinstance(r, str) and ID_PASSAGE.fullmatch(r) else None), a
 
 
+ZIP_GARDE = re.compile(r"[0-9a-f]{64}\.zip")
+
+
 def _ouvrir_echantillon(c: Chemins, ident: str) -> bytes | None:
-    """Chaque composant ouvert SANS suivre de lien (le puits peut écrire sous `passages/`), sans bloquer sur un
-    FIFO, et le descripteur obtenu doit être un fichier régulier. None : absent ou refusé."""
+    """Échantillon gardé par le passage : `passages/<ID>/echantillon/<sha>.zip` (zip AES, une entrée), écrit par
+    passage.py. Chaque composant ouvert SANS suivre de lien (le puits peut écrire sous `passages/`), sans bloquer sur
+    un FIFO, fichier régulier exigé ; le clair doit avoir l'empreinte du nom. None : absent ou refusé."""
     fds: list[int] = []
     try:
-        fds.append(os.open(c.passages, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))
-        fds.append(os.open(ident, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fds[-1]))
-        fd = os.open("echantillon", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fds[-1])
+        drap = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        fds.append(os.open(c.passages, drap))
+        fds.append(os.open(ident, drap, dir_fd=fds[-1]))
+        fds.append(os.open("echantillon", drap, dir_fd=fds[-1]))
+        noms = [n for n in os.listdir(fds[-1]) if ZIP_GARDE.fullmatch(n)]
+        if len(noms) != 1:
+            return None
+        fd = os.open(noms[0], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fds[-1])
         fds.append(fd)
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             return None
@@ -444,8 +453,12 @@ def _ouvrir_echantillon(c: Chemins, ident: str) -> bytes | None:
                 break
             bouts.append(b)
             n += len(b)
-        return b"".join(bouts)
-    except OSError:
+        z = b"".join(bouts)
+        if n > ZIP_MAX:
+            return None
+        _, clair = zipae.lire(z)
+        return clair if hashlib.sha256(clair).hexdigest() == noms[0][:64] else None
+    except (OSError, zipae.ZipInvalide):
         return None
     finally:
         for f in fds:

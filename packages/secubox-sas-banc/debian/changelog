@@ -1,3 +1,12 @@
+secubox-sas-banc (0.33.4-1~trixie1) trixie; urgency=medium
+
+  * #4666 : rejeu local — l'échantillon gardé est `passages/<ID>/echantillon/<sha>.zip` (zip AES) et non un fichier
+    brut : lu par descripteurs sans lien, déchiffré, empreinte du clair = nom exigée. La route ne répond plus 409 à tort
+    (« ne garde pas d'échantillon ») ; AppArmor de l'API : liste du dossier `echantillon/`.
+  * Colonne centrale : marge et remplissage hérités de la coque neutralisés (vide au-dessus de l'origine).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:05:00 +0100
+
 secubox-sas-banc (0.33.3-1~trixie1) trixie; urgency=medium
 
   * #4666 : AppArmor de l'API — lecture des clés publiques `sas-analyse` (/etc/secubox-comptes-service/sas-analyse/*.pub) ;

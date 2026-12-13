@@ -602,7 +602,8 @@ def rejouer(d: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
     root le relit dans `passages/<ID>/echantillon`). Une session telnet rejouée n'a pas d'échantillon : 409."""
     if not (PASSAGES / d.passage).is_dir():
         raise HTTPException(404, "passage inconnu")
-    if not (PASSAGES / d.passage / "echantillon").is_file():
+    ech = PASSAGES / d.passage / "echantillon"
+    if not (ech.is_dir() and any(re.fullmatch(r"[0-9a-f]{64}\.zip", x.name) for x in ech.iterdir())):
         raise HTTPException(409, "ce passage ne garde pas d'échantillon rejouable")
     return _demander_tour(request, utilisateur, {"rejouer": d.passage})
 
