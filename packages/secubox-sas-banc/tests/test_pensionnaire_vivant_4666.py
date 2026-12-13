@@ -192,12 +192,14 @@ def test_c2_pensionnaire_retire_le_relais_du_toml_et_reapplique_le_sien(tmp_path
 
 # ------------------------------------------------------------------ vie : un seul clone vivant, journal sous SON passage
 class _FauxCtl:
-    def __init__(self, c, mort_apres=3):
+    def __init__(self, c, mort_apres=3, allume=False):
         self.c, self.appels, self.n, self.mort_apres, self.verrou_tenu = c, [], 0, mort_apres, None
+        self.demarre = allume  # 0.35.0 : clone resté allumé en sursis = déjà RUNNING avant la vie
 
     def __call__(self, verbe, *args, delai=60):
         self.appels.append((verbe, *args))
         if verbe == "demarrer-pensionnaire":
+            self.demarre = True
             fd = os.open(self.c.verrou, os.O_RDWR)
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -208,13 +210,15 @@ class _FauxCtl:
                 os.close(fd)
             assert self.c.passage_courant.read_text().strip() == ID1
         out = ""
-        if verbe == "etat":
+        if verbe == "etat" and not self.demarre:
+            out = "STOPPED\n"
+        elif verbe == "etat":
             self.n += 1
             out = "RUNNING\n" if self.n <= self.mort_apres else "STOPPED\n"
         return subprocess.CompletedProcess(args, 0, out, "")
 
 
-def _vie(tmp_path, monkeypatch, mort_apres=3):
+def _vie(tmp_path, monkeypatch, mort_apres=3, allume=False):
     _marqueur(tmp_path)
     c = Chemins(tmp_path)
     c.run.mkdir(parents=True)
@@ -226,7 +230,7 @@ def _vie(tmp_path, monkeypatch, mort_apres=3):
     sha = "a" * 64
     (d / f"{sha}.zip").write_bytes(zipae.ecrire([(sha, b"\x7fELF-faux")]))
     (c.passages / ID1 / "rapport.json").write_text(json.dumps({"arch": "arm", "sha256": sha, "compte": "invite"}))
-    f = _FauxCtl(c, mort_apres)
+    f = _FauxCtl(c, mort_apres, allume)
     monkeypatch.setattr(vie, "ctl", f)
     monkeypatch.setattr(vie, "lire_c2", lambda: {"reponse": "echo", "relais": {"actif": True, "mode": "fixe"}})
     copies, execs = [], []

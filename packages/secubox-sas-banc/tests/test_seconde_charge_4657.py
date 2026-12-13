@@ -246,7 +246,7 @@ def test_ctl_tirer_processus_refus(tmp_path):
 def test_sudoers_et_unites_4657():
     s = (PKG / "debian/secubox-sas-banc.sudoers").read_text()
     assert "bancctl processus banc-*" in s and "bancctl tirer banc-* * *" in s
-    assert "RuntimeMaxSec=600" in (PKG / "systemd/secubox-sas-banc@.service").read_text()
+    assert "RuntimeMaxSec=22800" in (PKG / "systemd/secubox-sas-banc@.service").read_text()
     assert passage.VIE_CLONE == 600 and passage.DUREE_MAX == 240
     # aucune règle nft ouverte pour la seconde charge : trafic local au clone
     assert "10.101.0.2" not in (PKG / "nft/secubox-sas-banc.nft").read_text()

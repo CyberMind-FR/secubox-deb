@@ -25,8 +25,12 @@ ExecStart=/usr/bin/lxc-start -F -P /data/lxc/sas-banc-clones -n %i -f /run/secub
 ExecStop=/usr/bin/lxc-stop -k -P /data/lxc/sas-banc-clones -n %i
 ExecStopPost=+/bin/rm -f /run/secubox-sas-banc-verifie/%i.conf
 TimeoutStopSec=15
-# Borne absolue : un clone survit au plus 600 s (durée max 240 s + relances 2 × 60 s + seconde charge 90 s au plus
-# (#4657) + démarrage, relevés, marges), même si l'orchestrateur est tué. = VIE_CLONE de sas_banc/passage.py.
-RuntimeMaxSec=600
+# Bornes (0.35.1, #4666) : `systemctl set-property RuntimeMaxSec=` est refusé par le systemd de trixie (constat gk6).
+# La borne RÉELLE est une minuterie transitoire par clone posée par le ctl AVANT le démarrage (`demarrer` : 600 s =
+# VIE_CLONE de sas_banc/passage.py, durée max 240 s + relances + seconde charge + marges ; sans elle, pas de clone),
+# remplacée par `prolonger NOM sursis` (1200 s) ou `prolonger NOM vie` (22800 s), retirée à l'arrêt (ExecStopPost).
+# Plafond fixe ci-dessous = la plus longue vie possible, même si la minuterie disparaît.
+ExecStopPost=+-/bin/systemctl --no-block stop sbx-banc-borne-%i.timer
+RuntimeMaxSec=22800
 PrivateTmp=yes
 ProtectHome=yes

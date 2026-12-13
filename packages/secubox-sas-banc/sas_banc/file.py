@@ -44,6 +44,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import sursis as su
 from . import rapport, zipae
 from .clone import Chemins, ErreurBanc
 
@@ -378,6 +379,10 @@ def tour(c: Chemins, t: Transport, site: str, passer=None) -> dict:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return {"etat": "occupe"}
+        # 0.35.0 (#4666) : clone gardé ALLUMÉ en sursis (C2 vivant) : la file attend, rien n'est tiré ni perdu
+        # (la demande de rejeu reste déposée). La minuterie des sursis le libère à l'échéance.
+        if su.allume(c.run):
+            return {"etat": "sursis"}
         if rejouer:  # demande retirée seulement verrou tenu : un banc occupé ne la perd pas
             (c.run / "demande-file").unlink(missing_ok=True)
             return _tour_local(c, site, passer, rejouer, acteur, {"etat": "vide", "renvoyes": 0, "sha256": None})
