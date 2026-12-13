@@ -9,9 +9,10 @@
 #                              aucun masquerade/snat, br-banc porte 10.101.0.1, puits-pret présent (sinon rc 1 + audit)
 #   demarrer NOM | arreter NOM unité secubox-sas-banc@NOM (vérification root de la config, copie lue par lxc-start)
 #   demarrer-pensionnaire NOM | arreter-pensionnaire NOM  unité secubox-sas-banc-pensionnaire@NOM (#4666, vie longue)
-#   prolonger NOM sursis|vie   (#4666, 0.35.0) RuntimeMaxSec de secubox-sas-banc@NOM porté à 1200 s (sursis allumé :
-#                              600 s de passage + 600 s de sursis) ou 22800 s (vie du pensionnaire adoptée : marqueur
-#                              du banc + NOM = pensionnaire relu en root) ; unité active exigée, chaque décision auditée
+#   prolonger NOM sursis|vie   (#4666, 0.35.1) borne du clone (minuterie transitoire sbx-banc-borne-NOM) reposée à
+#                              1200 s (sursis allumé) ou 22800 s (vie adoptée : marqueur du banc, NOM = pensionnaire
+#                              relu en root, sursis allumé non échu) ; unité active exigée, chaque décision auditée.
+#                              set-property RuntimeMaxSec refusé par le systemd de trixie (gk6) : jamais utilisé
 #   detruire NOM               arrêt par l'unité, copie vérifiée retirée, puis suppression par descripteurs
 #                              (secubox-sas-banc-detruire) : jamais lxc-destroy (lxc.hook.destroy, rootfs.path sans effet)
 # Depuis 0.4.2, lxc-copy/lxc-info/lxc-attach tournent en root ICI : la config d'un clone est écrite par root (lxc-copy)
@@ -161,6 +162,17 @@ exiger_pensionnaire() {
       if [ "$p" != "$id" ]; then
         journal banc_refus "$id" pensionnaire_non_enregistre; echo "pas le pensionnaire : refus" >&2; exit 1
       fi
+}
+# 0.35.1 : borne réelle d'un clone de passage = minuterie transitoire qui arrête son unité (plafond fixe de l'unité :
+# 22800 s). borne_poser NOM SECONDES remplace la minuterie ; rc ≠ 0 si elle n'a pas pu être posée.
+borne_poser() {
+  systemctl stop "sbx-banc-borne-$1.timer" "sbx-banc-borne-$1.service" 2>/dev/null || true
+  systemctl reset-failed "sbx-banc-borne-$1.timer" "sbx-banc-borne-$1.service" 2>/dev/null || true
+  systemd-run --quiet --unit="sbx-banc-borne-$1" --on-active="$2" \
+    /bin/systemctl stop "secubox-sas-banc@$1.service"
+}
+borne_retirer() {
+  systemctl stop "sbx-banc-borne-$1.timer" 2>/dev/null || true
 }
 journal() {
   install -d -m 0755 "$(dirname "$AUDIT")"
@@ -368,9 +380,16 @@ PY
       if systemctl is-active --quiet 'secubox-sas-banc@*.service'; then
         journal banc_refus "${1#banc-}" clone_actif; echo "clone en sursis allumé actif : refus" >&2; exit 1
       fi
+      # 0.35.1 : borne de passage (600 s) posée AVANT le démarrage ; sans elle, pas de clone.
+      if ! borne_poser "$1" 600; then
+        journal banc_refus "${1#banc-}" borne_echec; echo "borne du clone impossible : refus" >&2; exit 1
+      fi
+      systemctl start "secubox-sas-banc@$1.service" || { borne_retirer "$1"; exit 1; }
+      exit 0
     fi
-    systemctl "$a" "secubox-sas-banc@$1.service"
-    [ "$a" = start ] || systemctl stop "secubox-sas-banc-pensionnaire@$1.service" 2>/dev/null || true
+    systemctl stop "secubox-sas-banc@$1.service"
+    borne_retirer "$1"
+    systemctl stop "secubox-sas-banc-pensionnaire@$1.service" 2>/dev/null || true
     ;;
   demarrer-pensionnaire|arreter-pensionnaire)
     # #4666 : vie longue du pensionnaire (secubox-sas-banc-pensionnaire@, RuntimeMaxSec 6 h, MemoryMax/CPUQuota) ;
@@ -407,16 +426,19 @@ sys.exit(0 if ok else 1)' "$sf" "${1#banc-}" 2>/dev/null; then
     if ! systemctl is-active --quiet "secubox-sas-banc@$1.service"; then
       journal banc_refus "${1#banc-}" "prolonger_$2_inactif"; echo "clone $1 inactif : refus" >&2; exit 1
     fi
-    if systemctl set-property --runtime "secubox-sas-banc@$1.service" "RuntimeMaxSec=$s"; then
+    if borne_poser "$1" "$s"; then
       journal banc_passage "${1#banc-}" "prolonger_$2"
     else
-      journal banc_refus "${1#banc-}" "prolonger_$2_echec"; exit 1
+      # L'ancienne borne est déjà retirée : jamais un clone sans borne, il est arrêté.
+      systemctl stop "secubox-sas-banc@$1.service" || true
+      journal banc_refus "${1#banc-}" "prolonger_$2_echec_clone_arrete"; exit 1
     fi
     ;;
   detruire)
     [ $# -eq 1 ] && nom_ok "$1" || usage
     systemctl stop "secubox-sas-banc@$1.service" 2>/dev/null || true
     systemctl stop "secubox-sas-banc-pensionnaire@$1.service" 2>/dev/null || true
+    borne_retirer "$1"
     rm -f "$VERIF/$1.conf"
     if systemctl is-active --quiet "secubox-sas-banc@$1.service" \
        || systemctl is-active --quiet "secubox-sas-banc-pensionnaire@$1.service"; then echo "clone $1 encore actif" >&2; exit 1; fi

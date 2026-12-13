@@ -458,7 +458,7 @@ def test_prep_retire_repertoires_ouverts_a_tous(tmp_path):
 
 def test_unite_runtime_max_et_captures_orphelines(banc):
     unite = (PKG / "systemd" / "secubox-sas-banc@.service").read_text()
-    assert "RuntimeMaxSec=600" in unite
+    assert "RuntimeMaxSec=22800" in unite and "sbx-banc-borne-%i.timer" in unite  # 0.35.1 : borne par minuterie
     passage.passer(banc.echantillon, 90, banc.c)
     s = banc.sudo()
     assert s.index(["captures-orphelines"]) < s.index(["preuve"])

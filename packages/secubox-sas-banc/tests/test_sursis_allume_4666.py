@@ -218,11 +218,12 @@ def test_fin_de_vie_wait_en_echec_audite_apres_terminer(tmp_path, monkeypatch):
 def test_ctl_prolonger_et_un_seul_clone():
     s = CTL.read_text()
     assert "clone en sursis allumé actif : refus" in s
-    assert 'systemctl set-property --runtime "secubox-sas-banc@$1.service" "RuntimeMaxSec=$s"' in s
+    assert "set-property" not in s.split("jamais utilisé")[1]  # 0.35.1 : refusé par le systemd de trixie
+    assert 'systemd-run --quiet --unit="sbx-banc-borne-$1" --on-active="$2"' in s
     assert "sursis) s=1200 ;; vie) s=22800 ;;" in s
     sud = (PKG / "debian/secubox-sas-banc.sudoers").read_text()
     assert "secubox-sas-bancctl prolonger banc-* sursis" in sud and "secubox-sas-bancctl prolonger banc-* vie" in sud
-    assert "RuntimeMaxSec=600" in (PKG / "systemd/secubox-sas-banc@.service").read_text()
+    assert "RuntimeMaxSec=22800" in (PKG / "systemd/secubox-sas-banc@.service").read_text()
 
 
 def test_ctl_prolonger_refus(tmp_path):
@@ -238,6 +239,9 @@ def _systemctl_factice(tmp_path, actifs: str):
     """`systemctl is-active` répond 0 pour les motifs listés (sinon 1) ; tout autre appel est noté et réussit."""
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
+    (b / "systemd-run").write_text("#!/bin/sh\necho \"run $*\" >> \"" + str(tmp_path / "systemctl.log") + "\"\n"
+                                   "exit ${BORNE_RC:-0}\n")
+    (b / "systemd-run").chmod(0o755)
     s = b / "systemctl"
     s.write_text("#!/bin/sh\necho \"$*\" >> \"" + str(tmp_path / "systemctl.log") + "\"\n"
                  "if [ \"$1\" = is-active ]; then for a in " + actifs + "; do\n"
@@ -255,7 +259,9 @@ def test_ctl_demarrer_refuse_un_second_clone_avec_systemctl_factice(tmp_path):
     assert "clone_actif" in (tmp_path / "var/log/secubox/audit.log").read_text()
     env = _systemctl_factice(tmp_path, "aucun")
     r = subprocess.run([str(CTL), "demarrer", f"banc-{ID2}"], capture_output=True, text=True, env=env)
-    assert r.returncode == 0 and f"start secubox-sas-banc@banc-{ID2}.service" in (tmp_path / "systemctl.log").read_text()
+    log = (tmp_path / "systemctl.log").read_text()
+    assert r.returncode == 0 and f"start secubox-sas-banc@banc-{ID2}.service" in log
+    assert log.index("--on-active=600 ") < log.index(f"start secubox-sas-banc@banc-{ID2}")  # borne AVANT le clone
 
 
 def test_ctl_prolonger_vie_exige_un_sursis_allume_non_echu(tmp_path):
@@ -281,4 +287,34 @@ def test_ctl_prolonger_vie_exige_un_sursis_allume_non_echu(tmp_path):
     assert not log.exists() or "set-property" not in log.read_text()
     su.poser(run, ID1, lambda n: True, allume=True)
     assert prolonger().returncode == 0
-    assert "RuntimeMaxSec=22800" in (tmp_path / "systemctl.log").read_text()
+    log = (tmp_path / "systemctl.log").read_text()
+    assert f"run --quiet --unit=sbx-banc-borne-banc-{ID1} --on-active=22800" in log
+    assert log.index(f"stop sbx-banc-borne-banc-{ID1}.timer") < log.index("--on-active=22800")
+
+
+def test_ctl_demarrer_sans_borne_pas_de_clone(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID2}").mkdir(parents=True)
+    env = dict(_systemctl_factice(tmp_path, "aucun"), BORNE_RC="1")
+    r = subprocess.run([str(CTL), "demarrer", f"banc-{ID2}"], capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and "borne du clone impossible" in r.stderr
+    assert "start secubox-sas-banc@" not in (tmp_path / "systemctl.log").read_text()
+    assert "borne_echec" in (tmp_path / "var/log/secubox/audit.log").read_text()
+
+
+def test_ctl_prolonger_echec_arrete_le_clone(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID1}").mkdir(parents=True)
+    env = dict(_systemctl_factice(tmp_path, f"secubox-sas-banc@banc-{ID1}.service"), BORNE_RC="1")
+    r = subprocess.run([str(CTL), "prolonger", f"banc-{ID1}", "sursis"], capture_output=True, text=True, env=env)
+    assert r.returncode == 1
+    assert f"stop secubox-sas-banc@banc-{ID1}.service" in (tmp_path / "systemctl.log").read_text()
+    assert "prolonger_sursis_echec_clone_arrete" in (tmp_path / "var/log/secubox/audit.log").read_text()
+
+
+def test_ctl_arreter_et_detruire_retirent_la_borne(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID1}").mkdir(parents=True)
+    env = _systemctl_factice(tmp_path, "aucun")
+    subprocess.run([str(CTL), "arreter", f"banc-{ID1}"], capture_output=True, text=True, env=env)
+    assert f"stop sbx-banc-borne-banc-{ID1}.timer" in (tmp_path / "systemctl.log").read_text()
+    s = CTL.read_text()
+    i = s.index("  detruire)")
+    assert 'borne_retirer "$1"' in s[i:i + 600]
