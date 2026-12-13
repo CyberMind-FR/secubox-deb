@@ -1,3 +1,12 @@
+secubox-sas-banc (0.35.2-1~trixie1) trixie; urgency=medium
+
+  * #4666 : HTTPS du puits ouvert aux clients TLS anciens des robots. Constat gk6 13/12 : « no cipher suite supported
+    by both client and server » en rafale depuis le clone — le puits n'avait qu'un certificat ECDSA et les suites par
+    défaut de Go. Second certificat RSA 2048 (Go choisit selon le ClientHello) et toutes les suites servables, héritées
+    comprises (échange RSA, CBC, 3DES), TLS 1.0 au moins : puits de banc seulement, aucun secret servi.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 12:10:00 +0100
+
 secubox-sas-banc (0.35.1-1~trixie1) trixie; urgency=medium
 
   * #4666 : constat gk6 — `systemctl set-property --runtime … RuntimeMaxSec=` est refusé par le systemd de trixie

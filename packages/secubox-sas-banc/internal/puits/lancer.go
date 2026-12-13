@@ -9,6 +9,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -29,11 +30,39 @@ func certificatAutosigne() (tls.Certificate, error) {
 	if err != nil {
 		return tls.Certificate{}, err
 	}
+	return certificatPour(cle, &cle.PublicKey, x509.KeyUsageDigitalSignature)
+}
+
+// certificatAutosigneRSA (#4666) : second certificat, RSA 2048. Les clients TLS anciens des robots (wget/curl de
+// busybox, libs embarquées) ne proposent souvent que des suites à échange RSA ou ECDHE-RSA : sans certificat RSA,
+// « no cipher suite supported by both client and server » et le téléchargement n'est jamais vu.
+func certificatAutosigneRSA() (tls.Certificate, error) {
+	cle, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	return certificatPour(cle, &cle.PublicKey, x509.KeyUsageDigitalSignature|x509.KeyUsageKeyEncipherment)
+}
+
+// suitesHeritees (#4666) : puits du banc seulement (aucun secret servi, clone sans racine) — on accepte TOUTES les
+// suites que Go sait servir, y compris les héritées (échange RSA, CBC, 3DES), pour voir ce que le robot télécharge.
+func suitesHeritees() []uint16 {
+	var ids []uint16
+	for _, s := range tls.CipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	for _, s := range tls.InsecureCipherSuites() {
+		ids = append(ids, s.ID)
+	}
+	return ids
+}
+
+func certificatPour(cle any, pub any, usage x509.KeyUsage) (tls.Certificate, error) {
 	sn, _ := rand.Int(rand.Reader, big.NewInt(1<<62))
 	modele := &x509.Certificate{SerialNumber: sn, Subject: pkix.Name{CommonName: "puits"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(365 * 24 * time.Hour),
-		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
-	der, err := x509.CreateCertificate(rand.Reader, modele, modele, &cle.PublicKey, cle)
+		KeyUsage: usage, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	der, err := x509.CreateCertificate(rand.Reader, modele, modele, pub, cle)
 	if err != nil {
 		return tls.Certificate{}, err
 	}
@@ -100,7 +129,13 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return err
 	}
-	p.tlsConf = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS10}
+	certRSA, err := certificatAutosigneRSA()
+	if err != nil {
+		return err
+	}
+	// #4666 : ECDSA puis RSA (Go choisit selon le ClientHello), toutes suites, TLS 1.0 au moins : puits de banc.
+	p.tlsConf = &tls.Config{Certificates: []tls.Certificate{cert, certRSA}, MinVersion: tls.VersionTLS10, //nolint:gosec
+		CipherSuites: suitesHeritees()}
 	hp := func(port int) string { return net.JoinHostPort(a.String(), strconv.Itoa(port)) }
 	tcp := func(nom string, port int) (net.Listener, error) {
 		ln, err := net.Listen("tcp4", hp(port))
