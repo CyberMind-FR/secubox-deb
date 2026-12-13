@@ -71,6 +71,23 @@ def test_lecture_sans_adresse(client):
     assert c.get("/passages/20261208100000-00000000").status_code == 404
 
 
+def test_vivant_expose_modele_du_pensionnaire(client, monkeypatch):
+    c, tmp = client
+    pens = tmp / "run" / "pensionnaire.json"
+    pens.write_text(json.dumps({"passage": ID, "modele": "routeur-mips-openwrt"}))
+    monkeypatch.setattr(main, "PENSIONNAIRE", pens)
+    r = c.get("/pensionnaire/vivant").json()
+    assert r.get("source") == "pensionnaire" and r.get("modele") == "routeur-mips-openwrt"
+
+
+def test_vivant_sans_modele_invalide(client, monkeypatch):
+    c, tmp = client
+    pens = tmp / "run" / "pensionnaire.json"
+    pens.write_text(json.dumps({"passage": ID, "modele": "pas valide!"}))
+    monkeypatch.setattr(main, "PENSIONNAIRE", pens)
+    assert "modele" not in c.get("/pensionnaire/vivant").json()
+
+
 def test_zip_et_passer(client):
     c, tmp = client
     assert c.get(f"/passages/{ID}.zip").content == b"PKzip"

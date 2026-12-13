@@ -10,6 +10,9 @@ secubox-sas-banc (0.30.0-1~trixie1) trixie; urgency=medium
     `permanence.armer` l'enregistre avec le pensionnaire et l'écrivain root du pont l'honore s'il est réellement
     présent dans `modeles.d`, sinon repli sur le modèle déduit de l'exploit (comportement et tests existants
     inchangés). Catalogues en-US/de-DE/es-ES/it-IT complétés.
+  * `GET /pensionnaire/vivant` expose `modele` (modèle du pensionnaire armé) pour que la device map (DeviceLab)
+    allume son badge « lié au pensionnaire Vivarium » sur le bon modèle (#4666). Nom de modèle seulement, jamais
+    d'adresse ; présent uniquement pour un pensionnaire armé.
 
  -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 15:00:00 +0100
 

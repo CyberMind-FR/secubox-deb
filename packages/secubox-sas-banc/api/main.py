@@ -674,4 +674,9 @@ def pensionnaire_vivant():
         ident, source, depuis = _dernier_c2_vivant(), "dernier", None
     if ident is None or not ID.fullmatch(ident) or not (PASSAGES / ident).is_dir():
         return {"present": False, "source": None, "passage": None}
-    return _masquer_tout(bandeau.vivant(PASSAGES / ident, ident, source, depuis, maintenant=time.time()))
+    resp = _masquer_tout(bandeau.vivant(PASSAGES / ident, ident, source, depuis, maintenant=time.time()))
+    # Modèle de device du pensionnaire armé (#4666) : la device map (DeviceLab) allume son badge « lié » dessus.
+    # Nom de modèle (slug [a-z0-9-]), jamais une adresse ; exposé seulement pour un pensionnaire armé.
+    if isinstance(resp, dict) and source == "pensionnaire" and d and _MODELE.fullmatch(str(d.get("modele") or "")):
+        resp["modele"] = d["modele"]
+    return resp
