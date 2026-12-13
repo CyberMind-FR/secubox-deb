@@ -20,6 +20,9 @@ secubox-sas-banc (0.34.0-1~trixie1) trixie; urgency=medium
     pour un autre passage tant qu'un pensionnaire vit ; fin de vie : registre effacé et sursis échu AVANT la
     destruction, TimeoutStopSec 200 ; prerm `remove` détruit sursis et pensionnaire ; l'API lit v5/collecte dans
     pensionnaire-c2.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:00:00 +0100
+
 secubox-sas-banc (0.33.4-1~trixie1) trixie; urgency=medium
 
   * #4666 : rejeu local — l'échantillon gardé est `passages/<ID>/echantillon/<sha>.zip` (zip AES) et non un fichier
