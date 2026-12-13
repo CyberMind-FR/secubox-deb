@@ -631,7 +631,8 @@ for n in ids:
         continue
     try:
         _, b = zipae.lire(donnees)
-    except Exception:  # noqa: BLE001 — zip illisible/non concordant : on passe au candidat suivant
+    except (zipae.ZipInvalide, ValueError, OSError):
+        # zip illisible/non concordant : on passe au candidat suivant
         continue
     if len(b) <= MAX and hashlib.sha256(b).hexdigest() == sha:
         brut = b

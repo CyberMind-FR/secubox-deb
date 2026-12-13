@@ -45,6 +45,8 @@ __all__ = ["ErreurDevicelab", "passer", "passer_capture", "passer_rejeu", "passe
            "charge_collectee", "nettoyer", "audit", "est_tor", "MODELES"]
 
 MODELES = Path("/etc/secubox/devicelab/modeles.d")
+# Marqueur de banc (gk6) : la détonation d'une charge réelle n'est permise que là où ce fichier existe.
+MARQUEUR_BANC = Path(os.environ.get("SBX_DEVICELAB_BANC", "/etc/secubox/devicelab/banc"))
 # Décor du sas telnet (clé de sas_banc.rejeu.UNAME_DECOR) → arch d'un modèle. Un décor absent = arch_incompatible.
 ARCH_DECOR = {"arm5": "arm", "arm6": "arm", "arm7": "arm", "armv7": "arm", "aarch64": "aarch64",
               "mips": "mips", "mipsel": "mipsel"}
@@ -715,6 +717,10 @@ def passer_detonation(modele_nom: str, sha: str, ident: str | None = None, duree
     if not _RE_SHA.fullmatch(sha or ""):
         audit("devicelab_refus", "-", "charge_invalide")
         raise ErreurDevicelab("charge_invalide")
+    if not MARQUEUR_BANC.exists():
+        # gk2 ne détone JAMAIS : refus précoce avant tout clone/chargeur (le ctl root garde aussi).
+        audit("devicelab_refus", "-", "hors_banc")
+        raise ErreurDevicelab("hors_banc")
     if ident is None:
         ident = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + secrets.token_hex(4)
     if not isinstance(ident, str) or not MOTIF_ID.fullmatch(ident):

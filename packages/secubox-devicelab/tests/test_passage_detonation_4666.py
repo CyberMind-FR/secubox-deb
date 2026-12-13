@@ -22,6 +22,9 @@ COMPTEURS_OK = json.dumps({"devlab_forward_sortant": {"octets": 0}, "devlab_hors
 @pytest.fixture
 def env(tmp_path, chemins, faux_ctl, monkeypatch):
     monkeypatch.setattr(passage, "MODELES", PKG / "modeles.d")
+    marqueur = tmp_path / "banc"
+    marqueur.write_text("1\n")
+    monkeypatch.setattr(passage, "MARQUEUR_BANC", marqueur)
     monkeypatch.setattr(passage, "_port_ouvert", lambda a, p: True)
     monkeypatch.setattr(passage, "VEILLE_PAS", 0.02)
     monkeypatch.setattr(passage, "OBSERVATION_REDEMARRAGE", 0.1)
@@ -80,6 +83,14 @@ def test_detonation_sha_invalide_refuse(env):
     with pytest.raises(passage.ErreurDevicelab) as e:
         passage.passer_detonation(MODELE, "pas-un-sha", IDENT, chemins=env.c, poser=env.poser)
     assert e.value.raison == "charge_invalide"
+
+
+def test_detonation_hors_banc_refuse_tot(env, monkeypatch, tmp_path):
+    # gk2 ne détone JAMAIS : sans marqueur de banc, refus avant tout clone/chargeur.
+    monkeypatch.setattr(passage, "MARQUEUR_BANC", tmp_path / "pas-de-banc")
+    with pytest.raises(passage.ErreurDevicelab) as e:
+        passage.passer_detonation(MODELE, SHA, IDENT, chemins=env.c, poser=env.poser)
+    assert e.value.raison == "hors_banc"
 
 
 def test_detonation_charge_non_posee_catalogue_vide(env):
