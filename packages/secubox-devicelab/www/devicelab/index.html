@@ -143,6 +143,9 @@
     </div>
     <div class="actions"><button class="prim" id="dOui" type="button" data-i18n="dl.conf.oui">Confirmer</button><button id="dNon" type="button" data-i18n="dl.conf.non">Annuler</button></div>
   </div>
+  <!-- #4666 : confirmation partagée (relais C2 ET détonation), HORS du panneau relais : il est caché par défaut. -->
+  <div class="conf" id="c2Conf" role="alertdialog" aria-live="assertive" hidden><span id="c2ConfTxt"></span>
+      <div class="actions"><button class="prim" id="c2Oui" type="button" data-i18n="dl.conf.oui">Confirmer</button><button id="c2Non" type="button" data-i18n="dl.conf.non">Annuler</button></div></div>
   <section class="pan" id="relaisC2" hidden>
     <h3><span data-i18n="dl.c2.titre">Relais C2</span> <i id="c2Info"></i></h3>
     <div class="bandeau" id="c2Bandeau"></div>
@@ -156,8 +159,6 @@
       <label><span data-i18n="dl.c2.catalogue">Catalogue (famille/empreinte)</span> <input id="c2Catalogue" type="text" maxlength="257" autocomplete="off" spellcheck="false"></label>
       <button id="c2Rejeu" type="button" data-i18n="dl.c2.b.rejeu">Rejeu hors ligne</button>
     </div>
-    <div class="conf" id="c2Conf" hidden><span id="c2ConfTxt"></span>
-      <div class="actions"><button class="prim" id="c2Oui" type="button" data-i18n="dl.conf.oui">Confirmer</button><button id="c2Non" type="button" data-i18n="dl.conf.non">Annuler</button></div></div>
     <div class="actions"><button id="c2Couper" type="button" data-i18n="dl.c2.b.couper">Couper</button></div>
     <div class="actions" id="c2Emuler" hidden>
       <label><span data-i18n="dl.c2.commande">Commande</span> <input id="c2Cmd" class="mono" type="text" maxlength="32" pattern="[a-z0-9_]+" autocomplete="off" spellcheck="false"></label>
@@ -590,7 +591,8 @@
       .catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});}
   function c2Sonder(){if(C2.minuterie)clearInterval(C2.minuterie);
     C2.minuterie=setInterval(function(){if(document.hidden||el('relaisC2').hidden)return;var e=C2.etat&&C2.etat.etat;if(e==='arme'||e==='en_cours'||e==='termine')c2Lire();},3000);}
-  function c2Confirmer(txt,chemin,corps,methode){C2.chemin=chemin;C2.corps=corps;C2.methode=methode||null;el('c2ConfTxt').textContent=txt;el('c2Conf').hidden=false;hauteur();}
+  function c2Confirmer(txt,chemin,corps,methode){C2.chemin=chemin;C2.corps=corps;C2.methode=methode||null;el('c2ConfTxt').textContent=txt;el('c2Conf').hidden=false;hauteur();
+    try{el('c2Conf').scrollIntoView({block:'center',behavior:'smooth'});el('c2Oui').focus({preventScroll:true});}catch(e){}}
   el('bRelaisC2').addEventListener('click',function(){var o=el('relaisC2').hidden;el('relaisC2').hidden=!o;el('bRelaisC2').setAttribute('aria-pressed',String(o));
     if(o){var s=vide(el('c2Modele'));ETAT.modeles.forEach(function(m){var op=h('option','',(m.emoji||'')+' '+m.nom);op.value=m.nom;s.appendChild(op);});c2Lire();c2Sonder();}hauteur();});
   el('c2Capture').addEventListener('click',function(){

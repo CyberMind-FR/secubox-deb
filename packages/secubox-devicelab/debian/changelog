@@ -1,3 +1,10 @@
+secubox-devicelab (0.10.1-1~trixie1) trixie; urgency=medium
+
+  * #4666 : « Faire péter » sans effet visible (constat du 13/12) — la confirmation partagée vivait DANS le panneau
+    Relais C2, caché par défaut : elle s'ouvrait invisible. Sortie du panneau, amenée à l'écran avec le focus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 14:30:00 +0100
+
 secubox-devicelab (0.10.0-1~trixie1) trixie; urgency=medium
 
   * Console de détonation (#4666, Partie C) : depuis le collecteur de la device map, on CHOISIT un device (modèle) et
