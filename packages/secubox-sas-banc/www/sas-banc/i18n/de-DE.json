@@ -365,5 +365,12 @@
   "banc.bv.adh.atk": "{n} DDoS-Befehl(e)",
   "banc.bv.adh.maj": "{n} Aktualisierung(en)",
   "banc.bv.adh.config": "{n} Konfiguration",
-  "banc.bv.adh.dernier": "letzter Befehl · {t}"
+  "banc.bv.adh.dernier": "letzter Befehl · {t}",
+  "banc.vv.dht.armer": "📡 DHT-Beitritt aktivieren",
+  "banc.vv.dht.retirer": "DHT-Beitritt beenden",
+  "banc.vv.dht.aide": "Der Klon tritt dem echten Mozi-DHT per direktem UDP bei (nur lesend: nie Ankündigungen) und der Austausch wird im Bericht aufgezeichnet.",
+  "banc.vv.conf.dht.armer": "DHT-Beitritt für {id} aktivieren? Der Klon spricht per direktem UDP vom Prüfstand aus mit dem ECHTEN Mozi-DHT (die IP des Prüfstands wird sichtbar). Nur lesend: keine Ankündigung wird weitergeleitet, kein Befehl ausgeführt; der Austausch wird aufgezeichnet.",
+  "banc.vv.conf.dht.retirer": "DHT-Beitritt für {id} beenden? Der Klon spricht nicht mehr mit dem echten DHT.",
+  "banc.bv.act.dht.on": "DHT-Beitritt aktiv",
+  "banc.bv.act.dht.off": "DHT-Beitritt aus"
 }

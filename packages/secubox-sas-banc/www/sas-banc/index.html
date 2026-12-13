@@ -877,16 +877,23 @@
 
   // ---------- SBX Vivarium : propositions de permanence et pensionnaire (#4667) ; armer/retirer (#4674) ----------
   // Seul geste : POST /pensionnaire (X-SBX-Geste) après confirmation ; le service root applique (quota, audit).
-  var VIV={props:null,pens:null,lu:false,attente:false},GESTE_PENSION=null;
+  var VIV={props:null,pens:null,lu:false,attente:false,dht:false},GESTE_PENSION=null;
   function boutonPension(action,id){var b=h('button',action==='armer'?'prim':null,action==='armer'?T("banc.vv.armer","Armer"):T("banc.vv.retirer","Retirer"));
     b.type='button';b.disabled=DEMO||VIV.attente;b.addEventListener('click',function(){pensionConfirmer(action,id);});return b;}
+  // #4666 Partie B : adhésion RÉELLE à la DHT Mozi (V5) du pensionnaire armé — enregistre les échanges réels (pairs, ordres
+  // du maître) pour compléter le rapport. Sortie UDP directe depuis le banc (gk6 seulement, refusé ailleurs par le serveur).
+  function boutonDht(id){var on=VIV.dht,b=h('button',on?null:'prim',on?T("banc.vv.dht.retirer","Couper l'adhésion DHT"):T("banc.vv.dht.armer","📡 Activer l'adhésion DHT"));
+    b.type='button';b.disabled=DEMO||VIV.attente;b.title=T("banc.vv.dht.aide","Le clone rejoint la vraie DHT Mozi en UDP direct (lecture seule : jamais d'annonce) et les échanges sont enregistrés dans le rapport.");
+    b.addEventListener('click',function(){pensionConfirmer(on?'dht-retirer':'dht-armer',id);});return b;}
   function pensionConfirmer(action,id){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
     if(!RE_ID.test(id))return;GESTE_PENSION={action:action,id:id};
     // #4663 : si un choix de modèle est présent (geste depuis le bandeau), il accompagne l'armement ; sinon le pont retombe sur le défaut.
     if(action==='armer'){var sm=el('selModele');if(sm&&sm.value&&RE_MODELE.test(sm.value))GESTE_PENSION.modele=sm.value;}
+    if(action==='dht-armer'||action==='dht-retirer'){el('confPensionTxt').textContent=action==='dht-armer'?T("banc.vv.conf.dht.armer","Activer l'adhésion DHT pour {id} ? Le clone parlera à la VRAIE DHT Mozi en UDP direct depuis le banc (l'IP du banc est exposée). Lecture seule : aucune annonce n'est relayée, aucun ordre n'est exécuté ; les échanges sont enregistrés.",{id:id}):T("banc.vv.conf.dht.retirer","Couper l'adhésion DHT pour {id} ? Le clone ne parlera plus à la vraie DHT.",{id:id});
+      el('confPension').hidden=false;el('confPensionOui').focus();hauteur();return;}
     el('confPensionTxt').textContent=action==='armer'?T("banc.vv.conf.armer","Armer {id} en pensionnaire ? Son clone restera vivant au-delà d'un passage, borné en CPU et en mémoire ; un seul pensionnaire à la fois.",{id:id}):T("banc.vv.conf.retirer","Retirer le pensionnaire {id} ? Le vivarium sera de nouveau libre.",{id:id});
     el('confPension').hidden=false;el('confPensionOui').focus();hauteur();}
-  function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;
+  function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;VIV.dht=!!r.dht_arme;
     if(r.demande_en_attente&&n<12){setTimeout(function(){pensionSonder(n+1);},1500);return;}
     VIV.attente=false;var d=r.dernier;
     if(r.demande_en_attente)el('vvDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
@@ -905,7 +912,7 @@
     if(!VIV.lu){pe.appendChild(h('div','vide','—'));el('vvN').textContent='';return;}
     if(q&&RE_ID.test(q.passage)){var t=h('div');add(t,h('b',null,T("banc.vv.pensionnaire","🦎 Pensionnaire : {id}",{id:q.passage})),h('span','note',' '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(q.passage);});
-      add(pe,t,o,boutonPension('retirer',q.passage));}
+      add(pe,t,o,boutonDht(q.passage),boutonPension('retirer',q.passage));}
     else pe.appendChild(h('div',null,T("banc.vv.aucun","Aucun pensionnaire : le vivarium est vide.")));
     el('vvN').textContent=nb(P.length);el('vvInfo').textContent=q?T("banc.vv.occupe","1 pensionnaire"):T("banc.vv.libre","libre");
     if(!P.length)pr.appendChild(h('div','vide',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));
@@ -954,7 +961,7 @@
     if(!VIV.lu){a.hidden=true;return;}a.hidden=false;var q=VIV.pens,P=(VIV.props||[]).filter(function(x){return RE_ID.test(x.passage);});
     if(VIV.attente){a.appendChild(h('span','etat',T("banc.r.attente","Demande envoyée, application en cours…")));return;}
     if(q&&RE_ID.test(q.passage)){var s=h('span','etat');add(s,document.createTextNode('🦎 '+T("banc.bv.act.arme","Armé :")+' '),h('b','mono',q.passage),
-        document.createTextNode(' · '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));add(a,s,boutonPension('retirer',q.passage));return;}
+        document.createTextNode(' · '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));add(a,s,h('span','bqe '+(VIV.dht?'cyan':''),VIV.dht?'📡 '+T("banc.bv.act.dht.on","adhésion DHT active"):T("banc.bv.act.dht.off","adhésion DHT coupée")),boutonDht(q.passage),boutonPension('retirer',q.passage));return;}
     var cible=null,bp=BV_DERNIER&&BV_DERNIER.passage;
     P.forEach(function(x){if(!cible&&!x.arme&&x.passage===bp)cible=x.passage;});
     if(!cible)P.forEach(function(x){if(!cible&&!x.arme)cible=x.passage;});
@@ -964,7 +971,7 @@
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();bvLire();return;}
     Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
       if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
-      if(r[1]&&!r[1].__statut)VIV.pens=r[1].pensionnaire||null;vivariumRendre();}).catch(function(){});
+      if(r[1]&&!r[1].__statut){VIV.pens=r[1].pensionnaire||null;VIV.dht=!!r[1].dht_arme;}vivariumRendre();}).catch(function(){});
     modelesLire();bvLire();}
 
   // ---------- SBX Vivarium : bandeau vivant du pensionnaire (#4677, étape 1) : sur DONNÉES ENREGISTRÉES ----------

@@ -108,3 +108,21 @@ def test_zip_et_passer(client):
     assert c.post("/passer").status_code == 400
     assert c.post("/passer", headers={"X-SBX-Geste": "1"}).json() == {"etat": "demande"}
     assert json.loads((tmp / "run" / "demande-file").read_text()) == {"acteur": "admin"}
+
+
+def test_analyse_passage_interrompu_sans_rapport(tmp_path, monkeypatch):
+    """Un passage dont le service a été coupé avant le rapport rend un rapport « interrompu », pas un 404 vide."""
+    import importlib.util as iu
+    spec = iu.spec_from_file_location("sas_banc_api_interrompu", Path(__file__).resolve().parents[1] / "api" / "main.py")
+    m = iu.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    ident = "20261213064556-c530df38"
+    (tmp_path / ident).mkdir()
+    (tmp_path / ident / "flux.jsonl").write_text("")
+    monkeypatch.setattr(m, "PASSAGES", tmp_path)
+    monkeypatch.setattr(m, "_en_cours_id", lambda: None)
+    a = m.analyse(ident)
+    assert a["id"] == ident and a["en_cours"] is False and "interrompu" in a["erreur"]
+    with pytest.raises(m.HTTPException) as e:
+        m.analyse("20261213064556-aaaaaaaa")
+    assert e.value.status_code == 404

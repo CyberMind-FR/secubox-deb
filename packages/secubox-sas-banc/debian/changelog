@@ -1,3 +1,15 @@
+secubox-sas-banc (0.32.1-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, geste « Adhésion DHT » dans la page (#4666, Partie B) : bouton Activer / Couper l'adhésion DHT dans la
+    barre d'état du bandeau et dans le repli Vivarium, avec confirmation explicite (sortie UDP directe, IP du banc
+    exposée, lecture seule). L'API dépose une demande `dht-armer|dht-retirer` (même chemin root que le pensionnaire) ;
+    appliquée en root pour le SEUL pensionnaire armé, refusée hors banc (gk6) ; `GET /pensionnaire` expose `dht_arme`
+    (lecture de c2.json, AppArmor API en lecture seule). i18n 6 langues.
+  * API : un passage dont le service a été interrompu avant l'écriture du rapport (redémarrage, déploiement) rend
+    maintenant un rapport « interrompu » franc au lieu d'un 404 (page vide).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 08:20:00 +0100
+
 secubox-sas-banc (0.32.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium, ADHÉSION RÉELLE à la DHT Mozi (#4666, Partie B, V5) : armé par passage (geste `v5-armer`, gk6

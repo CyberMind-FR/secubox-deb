@@ -318,7 +318,11 @@ def analyse(ident: str):
     if not isinstance(r, dict):
         if ident == _en_cours_id():
             return {"id": ident, "en_cours": True}
-        raise HTTPException(404, "passage inconnu")
+        if not d.is_dir():
+            raise HTTPException(404, "passage inconnu")
+        # Passage dont le service a été interrompu (redémarrage, déploiement) avant l'écriture du rapport : on le dit
+        # franchement au lieu d'un 404 (page vide). Les mesures déjà écrites (flux, contacts) restent consultables.
+        r = {"erreur": "passage interrompu avant la fin (service redémarré) : rapport non écrit"}
     sortie = r.get("sortie") if isinstance(r.get("sortie"), dict) else {}
     strace = r.get("strace") if isinstance(r.get("strace"), dict) else {}
     rejeu = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
@@ -660,12 +664,15 @@ def pensionnaire():
         dernier["passage"] = None
     return {"pensionnaire": None if d is None else
             {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None},
-            "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier}
+            "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier,
+            # #4666 Partie B : adhésion DHT réelle (V5) armée pour ce passage (drapeau v5 de c2.json, lecture seule).
+            "dht_arme": bool(isinstance(c2 := _json(RUN / "c2.json", 4096), dict) and c2.get("v5") is True
+                             and d is not None)}
 
 
 class GestePensionnaire(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: str = Field(..., pattern=r"^(armer|retirer)$")
+    action: str = Field(..., pattern=r"^(armer|retirer|dht-armer|dht-retirer)$")
     id: str = Field(..., max_length=23)
     # #4663 : modèle de device DeviceLab choisi pour armer (facultatif) ; absent ⇒ le pont retombe sur le défaut.
     modele: str | None = Field(default=None, max_length=63)
@@ -686,6 +693,11 @@ def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=D
         raise HTTPException(400, "identifiant invalide")
     if corps.modele is not None and not _MODELE.fullmatch(corps.modele):
         raise HTTPException(400, "modèle invalide")
+    if corps.action in ("dht-armer", "dht-retirer"):
+        # #4666 Partie B : adhésion DHT réelle du pensionnaire armé ; revérifié en root (pas_ce_pensionnaire, hors banc).
+        pens = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
+        if pens is None or pens.get("passage") != corps.id:
+            raise HTTPException(409, "ce passage n'est pas le pensionnaire armé")
     if corps.action == "armer" and not any(p.get("passage") == corps.id
                                            for p in pm.lire(PROPOSITIONS, 0)):
         raise HTTPException(404, "aucune proposition pour ce passage")

@@ -365,5 +365,12 @@
   "banc.bv.adh.atk": "{n} orden(es) DDoS",
   "banc.bv.adh.maj": "{n} actualización(es)",
   "banc.bv.adh.config": "{n} config",
-  "banc.bv.adh.dernier": "última orden · {t}"
+  "banc.bv.adh.dernier": "última orden · {t}",
+  "banc.vv.dht.armer": "📡 Activar adhesión DHT",
+  "banc.vv.dht.retirer": "Cortar adhesión DHT",
+  "banc.vv.dht.aide": "El clon se une a la DHT real de Mozi por UDP directo (solo lectura: nunca anuncia) y los intercambios se registran en el informe.",
+  "banc.vv.conf.dht.armer": "¿Activar la adhesión DHT para {id}? El clon hablará con la DHT REAL de Mozi por UDP directo desde el banco (la IP del banco queda expuesta). Solo lectura: no se retransmite ningún anuncio ni se ejecuta ninguna orden; los intercambios se registran.",
+  "banc.vv.conf.dht.retirer": "¿Cortar la adhesión DHT para {id}? El clon dejará de hablar con la DHT real.",
+  "banc.bv.act.dht.on": "adhesión DHT activa",
+  "banc.bv.act.dht.off": "adhesión DHT cortada"
 }

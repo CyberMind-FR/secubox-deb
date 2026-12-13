@@ -365,5 +365,12 @@
   "banc.bv.adh.atk": "{n} DDoS order(s)",
   "banc.bv.adh.maj": "{n} update(s)",
   "banc.bv.adh.config": "{n} config",
-  "banc.bv.adh.dernier": "last order · {t}"
+  "banc.bv.adh.dernier": "last order · {t}",
+  "banc.vv.dht.armer": "📡 Enable DHT membership",
+  "banc.vv.dht.retirer": "Stop DHT membership",
+  "banc.vv.dht.aide": "The clone joins the real Mozi DHT over direct UDP (read-only: never announces) and the exchanges are recorded in the report.",
+  "banc.vv.conf.dht.armer": "Enable DHT membership for {id}? The clone will talk to the REAL Mozi DHT over direct UDP from the bench (the bench IP is exposed). Read-only: no announce is relayed, no order is executed; exchanges are recorded.",
+  "banc.vv.conf.dht.retirer": "Stop DHT membership for {id}? The clone will no longer talk to the real DHT.",
+  "banc.bv.act.dht.on": "DHT membership active",
+  "banc.bv.act.dht.off": "DHT membership off"
 }

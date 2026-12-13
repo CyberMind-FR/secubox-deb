@@ -307,14 +307,14 @@ ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 
 
 def demande_valide(corps: bytes) -> dict:
-    """{acteur, action armer|retirer, passage} aux motifs stricts, plus un `modele` FACULTATIF (nom de device DeviceLab,
+    """{acteur, action armer|retirer|dht-armer|dht-retirer, passage} aux motifs stricts, plus un `modele` FACULTATIF (nom de device DeviceLab,
     #4663) ; sinon Refus("demande_invalide")."""
     try:
         d = json.loads(corps)
     except ValueError:
         raise Refus("demande_invalide") from None
     if (not isinstance(d, dict) or set(d) not in ({"acteur", "action", "passage"}, {"acteur", "action", "passage", "modele"})
-            or d["action"] not in ("armer", "retirer")
+            or d["action"] not in ("armer", "retirer", "dht-armer", "dht-retirer")
             or not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"])
             or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])
             or ("modele" in d and not (isinstance(d["modele"], str) and MODELE.fullmatch(d["modele"])))):
@@ -384,6 +384,21 @@ def appliquer(c: Chemins) -> dict:
             except OSError:
                 pass
             return _resultat(c, {"ok": False, "raison": raison}, "inconnu", None, None)
+        if d["action"] in ("dht-armer", "dht-retirer"):
+            # #4666 Partie B : adhésion DHT réelle (V5) du PENSIONNAIRE armé seulement ; vivarium.appliquer refuse hors
+            # banc (gk6). Revérifié en root : le passage doit être le pensionnaire courant.
+            from sas_banc import vivarium  # noqa: PLC0415
+            pens = lire_pensionnaire(c)
+            if pens is None or pens.get("passage") != d["passage"]:
+                r = {"ok": False, "raison": "pas_ce_pensionnaire"}
+                try:
+                    _journal(c, d["passage"], "permanence_refus_pas_ce_pensionnaire", d["acteur"])
+                except OSError:
+                    pass
+                return _resultat(c, r, d["acteur"], d["action"], d["passage"])
+            geste = "v5-armer" if d["action"] == "dht-armer" else "v5-desarmer"
+            r = vivarium.appliquer(vivarium.Chemins(c.racine if c.essai else None), geste, d["passage"])
+            return _resultat(c, r, d["acteur"], d["action"], d["passage"])
         if d["action"] == "armer" and not any(p.get("passage") == d["passage"] for p in lire(c.run / "propositions.jsonl", 0)):
             # La page n'arme qu'une proposition (C2 vivant vu par le puits) ; revérifié ici, en root.
             r = {"ok": False, "raison": "sans_proposition"}
