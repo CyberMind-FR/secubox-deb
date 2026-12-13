@@ -7,6 +7,9 @@ secubox-devicelab (0.8.0-1~trixie1) trixie; urgency=medium
     champs non textuels). Badge « lié au pensionnaire Vivarium » posé sur le modèle ciblé par le pensionnaire armé,
     lu via /api/v1/sas-banc/pensionnaire/vivant par l'agrégateur ; aucune adresse lue, dégradation propre sans badge
     tant que le champ `modele` n'est pas exposé. Clés i18n ajoutées dans les six catalogues.
+  * Modèle d'émulation « routeur-mips-openwrt » (#4666) : élargit l'émulation au MIPS (big-endian) avec un rootfs
+    OpenWrt officiel 24.10.8 (malta/be), récupéré hors ligne sur gk6 et vérifié par SHA-256. busybox MIPS prouvé
+    exécutable sous qemu-mips ; sert http/ssh. Validation d'un passage réel sur gk6 à faire.
 
  -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 12:00:00 +0100
 

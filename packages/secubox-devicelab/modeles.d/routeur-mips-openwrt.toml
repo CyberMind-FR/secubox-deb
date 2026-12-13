@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+
+# Victime : routeur MIPS (big-endian) sous OpenWrt officiel, exécuté en LXC non privilégié (ref #4666). Élargit
+# l'émulation au-delà de l'ARM (la plupart des IoT visés — GPON, Realtek, Huawei — sont MIPS). Rootfs OFFICIEL OpenWrt
+# récupéré HORS LIGNE sur gk6 (secubox-devicelab-victime ne construit pas celui-ci : image amont posée à la main) :
+#   releases/24.10.8/targets/malta/be/openwrt-24.10.8-malta-be-default-rootfs.tar.gz
+#   sha256 d57d9d9a2b57e97919f9ddcad7d165a949aad9e07ada25dea7c88653d5cbc634 (vérifié contre le sha256sums amont).
+# busybox MIPS32 MSB prouvé exécutable sous qemu-mips-static. Sert http (uhttpd) et ssh (dropbear) ; pas de telnetd.
+nom = "routeur-mips-openwrt"
+emoji = "🧅"
+type = "routeur"
+socle = "lxc-firmware"
+arch = "mips"
+services = [80, 22]
+image = "/data/devicelab/images/routeur-mips-openwrt/24.10.8/rootfs"
+versions = ["24.10.8"]
+memoire_max = "128M"
+duree = 240
+priorite = 10
