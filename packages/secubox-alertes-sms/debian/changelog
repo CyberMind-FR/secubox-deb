@@ -1,5 +1,6 @@
 secubox-alertes-sms (0.2.0-1~trixie1) trixie; urgency=medium
 
+  * Relecture sécurité : `panne` refuse root ; plafond refusé aussi si l'horloge recule.
   * Plafond Free Mobile atteint le 13/12 : UN SEUL SMS de résumé par jour, plus aucun envoi immédiat (ref #4696).
     - bans, banc et unités en panne (y compris « panne %i ») n'écrivent plus qu'un événement dans le journal local
       borné /var/lib/secubox-alertes-sms/journal.json (compteurs, sans secret ni adresse IP) ;

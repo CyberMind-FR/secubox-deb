@@ -721,7 +721,7 @@ def quotidien(cfg: dict, etat_dir: Path | None = None, envoyer=envoyer_sms, horl
         if not cfg.get("actif"):
             auditer("sms_refuse", type="quotidien", raison="inactif", compteurs=c)
             return "refuse_inactif"
-        if _lire_envois(d).get("jour") == jour:
+        if str(_lire_envois(d).get("jour") or "") >= jour:  # horloge reculée : jamais un 2e SMS
             auditer("sms_refuse", type="quotidien", raison="par_jour", par_jour=PAR_JOUR, compteurs=c)
             return "refuse_par_jour"
         texte = resume(j, nom_box(cfg), maintenant_local)
@@ -743,6 +743,9 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     cmd = argv[0] if argv else ""
     if cmd == "panne" and len(argv) == 2:
+        if os.geteuid() == 0:
+            journal("panne : à lancer par son unité systemd, jamais en root")
+            return 1
         return 0 if noter_panne(argv[1]) else 2
     if cmd in ("collecte", "quotidien"):
         if os.geteuid() == 0:
