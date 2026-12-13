@@ -238,7 +238,7 @@ case "$verbe" in
     if [ $# -eq 2 ]; then case "$f" in r1|r2|s1) ;; *) usage ;; esac; fi
     clone_ok "$1"
     if [ "$f" = x ]; then
-      attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir /tmp/banc && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
+      attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox mkdir -p /tmp/banc && /bin/busybox chmod 0755 /tmp/banc && /bin/busybox rm -f /tmp/banc/x && /bin/busybox cat > /tmp/banc/x && /bin/busybox chmod 0555 /tmp/banc/x /tmp/banc'
     else
       # FICHIER validé ci-dessus (r1|r2|s1) : passé en argument positionnel, jamais interpolé dans le script.
       attacher "$1" racine /bin/busybox sh -c 'umask 077 && /bin/busybox chmod 0755 /tmp/banc && /bin/busybox cat > "/tmp/banc/$0" && /bin/busybox chmod 0555 "/tmp/banc/$0" /tmp/banc' "$f"
