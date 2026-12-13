@@ -1,3 +1,19 @@
+secubox-sas-banc (0.32.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, ADHÉSION RÉELLE à la DHT Mozi (#4666, Partie B, V5) : armé par passage (geste `v5-armer`, gk6
+    UNIQUEMENT — refusé hors banc par `vivarium.py`), le puits RELAIE en UDP direct les requêtes DHT de LECTURE du clone
+    (ping/find_node/get_peers) vers le VRAI nœud visé et rend la réponse réelle au clone, pour que le décodeur de config
+    lise les VRAIS ordres (déclenche la collecte, Partie A). Récupération de l'IP:port d'origine par TPROXY
+    (IP_RECVORIGDSTADDR) au lieu du DNAT+marque (qui perdait le port) ; réponse rendue avec pour source le nœud
+    interrogé (IP_TRANSPARENT, CAP_NET_ADMIN). Frontière de confinement : announce_peer JAMAIS relayé (aucune
+    republication, aucun nœud bot fonctionnel), seules des destinations PUBLIQUES (garde), bornes par passage
+    (AdhesionPairsMax=32 pairs, AdhesionDatagrammesMax=256), adresses masquées au journal, signalement à l'adhésion.
+    nft : chaîne `adhesion` (tproxy de l'UDP « autre » vers 10.101.0.1:19999, marque 0x1) + `marque_udp` restreinte au
+    TFTP ; prep : route locale fwmark 0x1 → table 100. Nouveau verbe ctl `v5-armer|v5-desarmer` (sudoers), flag `v5` du
+    réglage c2.json. V5 absent = comportement V4/#4661 inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:30:43 +0100
+
 secubox-sas-banc (0.31.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium, confirmation armer/retirer (#4666) : la boîte de confirmation (`#confPension`) était à l'intérieur du

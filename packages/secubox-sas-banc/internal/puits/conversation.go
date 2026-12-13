@@ -76,6 +76,12 @@ type ReglageC2 struct {
 	// V4 : répondre (borné) aux find_node/get_peers de la DHT Mozi en NE désignant QUE 10.101.0.0/24 ; absent =
 	// observation seule (#4661 inchangé).
 	V4 bool `json:"v4,omitempty"`
+	// V5 : ADHÉSION RÉELLE à la DHT (#4666, Partie B) — relaie en UDP direct les ping/find_node/get_peers du clone
+	// vers le VRAI nœud visé (IP:port d'origine, TPROXY), et rend la réponse réelle au clone, pour que le décodeur de
+	// config lise les VRAIS ordres. OBSERVE + REÇOIT seulement : announce_peer JAMAIS relayé (pas de republication,
+	// pas de nœud bot fonctionnel) ; borné (pairs, débit, durée) ; gk6 UNIQUEMENT (le ctl refuse hors banc). Absent =
+	// comportement V4/#4661 inchangé.
+	V5 bool `json:"v5,omitempty"`
 }
 
 // ReglageRelais : niveau 2 (relais par Tor), voir relais_tor.go.
@@ -138,6 +144,7 @@ func (p *Puits) reglageC2() ReglageC2 {
 	r.Adaptateurs = lu.Adaptateurs
 	r.Vivant = destinationsBornees(lu.Vivant, VivantMax)
 	r.V4 = lu.V4
+	r.V5 = lu.V5
 	// Mode vivant : la liste blanche étend les destinations du relais Tor (le relais doit être actif pour le socks).
 	// Jamais en transparent : la cible y est celle du robot, pas une liste (#4675).
 	if r.Relais != nil && r.Relais.Mode != ModeRelaisTransparent && len(r.Vivant) > 0 {

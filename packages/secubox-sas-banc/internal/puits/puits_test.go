@@ -374,7 +374,12 @@ func TestAcceptantJournaliseSansRelayer(t *testing.T) {
 			t.Fatalf("verdict : %+v", x)
 		}
 	}
-	if vus["tcp"].Octets != int64(len("EHLO spam\r\nNICK robot\r\n")) || vus["udp"].Octets != 100 || vus["udp"].Dest != "inconnu" {
+	// #4666 Partie B : sous IP_RECVORIGDSTADDR (TPROXY) la destination d'origine est désormais connue (ici l'écouteur
+	// « autre » en boucle locale) ; sur un noyau sans l'option, elle reste « inconnu ». Les deux sont admis. Le
+	// datagramme non-KRPC reste au puits, aucune sortie.
+	destUDP := vus["udp"].Dest
+	if vus["tcp"].Octets != int64(len("EHLO spam\r\nNICK robot\r\n")) || vus["udp"].Octets != 100 ||
+		(destUDP != "inconnu" && destUDP != b.p.Lies["autre-udp"].String()) {
 		t.Fatalf("journal : %+v", l)
 	}
 	if b.sorties.Load() != 0 {

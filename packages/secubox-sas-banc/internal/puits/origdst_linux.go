@@ -81,3 +81,102 @@ func origineMarque(oob []byte) (netip.Addr, bool) {
 func nativeU32(b []byte) uint32 {
 	return binary.NativeEndian.Uint32(b)
 }
+
+// SBX Vivarium V5 (#4666, Partie B) — TPROXY : contrairement au DNAT (qui perd le PORT d'origine, cf. la marque), le
+// hook nft `tproxy` livre le datagramme à la socket locale SANS réécrire la destination ; IP_RECVORIGDSTADDR la rend
+// COMPLÈTE (IP:port) en message de contrôle. Nécessite IP_TRANSPARENT (CAP_NET_ADMIN) sur l'écouteur. La réponse réelle
+// est renvoyée au clone avec pour SOURCE le nœud interrogé (IP_TRANSPARENT sur une socket liée à cette source), sinon le
+// robot DHT la rejette.
+const (
+	ipTransparent     = 19 // IP_TRANSPARENT
+	ipRecvOrigDstAddr = 20 // IP_RECVORIGDSTADDR
+	ipOrigDstAddrCmsg = 20 // IP_ORIGDSTADDR (type de message de contrôle, même valeur)
+)
+
+// activerTproxy : IP_TRANSPARENT + IP_RECVORIGDSTADDR sur l'écouteur « autre » (UDP) ; un échec (privilège absent,
+// noyau ancien) laisse le repli sur la marque (port perdu) et donc pas d'adhésion.
+func activerTproxy(pc net.PacketConn) {
+	uc, ok := pc.(*net.UDPConn)
+	if !ok {
+		return
+	}
+	if raw, err := uc.SyscallConn(); err == nil {
+		raw.Control(func(fd uintptr) {
+			syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IP, ipTransparent, 1)
+			syscall.SetsockoptInt(int(fd), syscall.IPPROTO_IP, ipRecvOrigDstAddr, 1)
+		})
+	}
+}
+
+// origineDstUDP : destination d'origine COMPLÈTE (IP:port) portée par IP_ORIGDSTADDR (TPROXY), ou faux.
+func origineDstUDP(oob []byte) (netip.AddrPort, bool) {
+	msgs, err := syscall.ParseSocketControlMessage(oob)
+	if err != nil {
+		return netip.AddrPort{}, false
+	}
+	for _, m := range msgs {
+		if m.Header.Level == syscall.IPPROTO_IP && m.Header.Type == ipOrigDstAddrCmsg && len(m.Data) >= 8 {
+			// struct sockaddr_in : famille (2), port (2, réseau), addr (4)
+			port := uint16(m.Data[2])<<8 | uint16(m.Data[3])
+			ap := netip.AddrPortFrom(netip.AddrFrom4([4]byte{m.Data[4], m.Data[5], m.Data[6], m.Data[7]}), port)
+			if ap.Addr().IsValid() && port != 0 {
+				return ap, true
+			}
+		}
+	}
+	return netip.AddrPort{}, false
+}
+
+// repondreTransparent : renvoie `rep` au clone (son adresse source sur le pont) avec pour SOURCE `source` (le nœud DHT
+// réel interrogé), via une socket IP_TRANSPARENT liée à cette source, pour que le robot l'accepte. Si l'usurpation
+// échoue (privilège absent, source invalide), REPLI sur une réponse en clair depuis le puits (repondreUDP d'origine).
+func repondreTransparent(pc net.PacketConn, uc *net.UDPConn, src *net.UDPAddr, srcAddr net.Addr, source netip.AddrPort, rep []byte) bool {
+	if usurperSource(src, source, rep) {
+		return true
+	}
+	return repondreClair(pc, uc, src, srcAddr, rep)
+}
+
+// repondreClair : copie de repondreUDP (origdst_linux.go ne peut appeler une méthode) — réponse en clair au seul émetteur.
+func repondreClair(pc net.PacketConn, uc *net.UDPConn, src *net.UDPAddr, srcAddr net.Addr, rep []byte) bool {
+	switch {
+	case uc != nil && src != nil:
+		_, err := uc.WriteToUDP(rep, src)
+		return err == nil
+	case srcAddr != nil:
+		_, err := pc.WriteTo(rep, srcAddr)
+		return err == nil
+	}
+	return false
+}
+
+// usurperSource : envoie `rep` au clone avec pour source `source` (IP_TRANSPARENT). Faux si privilège/source absents.
+func usurperSource(src *net.UDPAddr, source netip.AddrPort, rep []byte) bool {
+	if src == nil || !source.Addr().Is4() {
+		return false
+	}
+	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_DGRAM, syscall.IPPROTO_UDP)
+	if err != nil {
+		return false
+	}
+	defer syscall.Close(fd)
+	if err := syscall.SetsockoptInt(fd, syscall.IPPROTO_IP, ipTransparent, 1); err != nil {
+		return false
+	}
+	if err := syscall.SetsockoptInt(fd, syscall.SOL_SOCKET, syscall.SO_REUSEADDR, 1); err != nil {
+		return false
+	}
+	sa4 := source.Addr().As4()
+	if err := syscall.Bind(fd, &syscall.SockaddrInet4{Addr: sa4, Port: int(source.Port())}); err != nil {
+		return false
+	}
+	dst4, ok := netip.AddrFromSlice(src.IP)
+	if !ok {
+		return false
+	}
+	da := dst4.Unmap().As4()
+	if err := syscall.Sendto(fd, rep, 0, &syscall.SockaddrInet4{Addr: da, Port: src.Port}); err != nil {
+		return false
+	}
+	return true
+}

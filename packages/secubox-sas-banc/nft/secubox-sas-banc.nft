@@ -34,13 +34,24 @@ table inet secubox_sas_banc {
 		oifname "br-banc" ip daddr != 10.101.0.0/24 counter drop
 	}
 
-	# UDP (#4574 TFTP, #4661 acceptant) : UDP ne rend pas sa destination d'origine après redirection ; l'adresse est
-	# copiée dans la marque du paquet AVANT la redirection (priorité -150 < -120), le puits la lit (SO_RCVMARK). Tout
-	# l'UDP du pont sauf le DNS (le puits DNS n'en a pas besoin). Aucune ouverture : la règle ne fait que marquer ; la
-	# table locale (règle 0) livre le paquet redirigé avant toute règle fwmark, la marque ne route rien.
+	# UDP (#4574 TFTP) : le DNAT du TFTP (69→16969) perd la destination d'origine ; elle est copiée dans la marque AVANT
+	# la redirection (priorité -150 < -120), le puits la lit (SO_RCVMARK). Restreint au SEUL TFTP depuis #4666 : l'UDP
+	# « autre » passe désormais par TPROXY (chain adhesion), qui préserve IP:port d'origine sans DNAT ni marque-IP.
 	chain marque_udp {
 		type filter hook prerouting priority -150; policy accept;
-		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport != 53 meta mark set ip daddr
+		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 69 meta mark set ip daddr
+	}
+
+	# SBX Vivarium V5 (#4666, Partie B) — TPROXY de l'UDP « autre » (hors DNS 53, hors TFTP 69) vers l'écouteur du puits
+	# (10.101.0.1:19999, socket IP_TRANSPARENT). Contrairement au DNAT, TPROXY ne réécrit PAS la destination : le puits
+	# lit l'IP:port D'ORIGINE (IP_RECVORIGDSTADDR) et peut, SI V5 est armé (gk6), relayer la requête DHT vers le vrai
+	# nœud. La marque 0x1 + la règle de routage (prep : fwmark 0x1 → table 100 → local) livrent le paquet à la socket.
+	# Les datagrammes d'un flux déjà pris par une socket transparente locale sont remarqués (socket transparent) pour
+	# que le routage local les reçoive aussi. Aucune sortie n'est ouverte ici : le relai réel reste décidé par le puits.
+	chain adhesion {
+		type filter hook prerouting priority -150; policy accept;
+		iifname "br-banc" ip saddr 10.101.0.0/24 meta l4proto udp socket transparent 1 meta mark set 0x1 accept
+		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport != { 53, 69 } tproxy ip to 10.101.0.1:19999 meta mark set 0x1 accept
 	}
 
 	chain redirection {
@@ -52,6 +63,5 @@ table inet secubox_sas_banc {
 		iifname "br-banc" ip saddr 10.101.0.0/24 tcp dport 21 dnat ip to 10.101.0.1:12121
 		iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 69 dnat ip to 10.101.0.1:16969
 		iifname "br-banc" ip saddr 10.101.0.0/24 meta l4proto tcp dnat ip to 10.101.0.1:19999
-		iifname "br-banc" ip saddr 10.101.0.0/24 meta l4proto udp dnat ip to 10.101.0.1:19999
 	}
 }

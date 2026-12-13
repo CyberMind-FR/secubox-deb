@@ -14,6 +14,9 @@ profile sbx-banc-puits /usr/sbin/sbx-banc-puits {
   network inet dgram,
   network unix stream,
   network unix dgram,
+  # #4666 Partie B : IP_TRANSPARENT (TPROXY) pour l'adhésion DHT réelle (V5) — lire IP:port d'origine et usurper la
+  # source de la réponse rendue au clone (le nœud interrogé). Seule capacité ; utilisée uniquement pour ces sockets.
+  capability net_admin,
 
   /usr/sbin/sbx-banc-puits mr,
   /run/secubox-sas-banc/ r,

@@ -70,6 +70,25 @@ def test_v4_armer_desarmer(tmp_path):
     assert "v4" not in lire(c)
 
 
+def test_v5_adhesion_refuse_hors_banc(tmp_path):
+    # gk2 (pas de marqueur de banc) : l'adhésion réelle à la DHT est refusée, rien n'est écrit.
+    c = chemins(tmp_path)
+    r = vivarium.appliquer(c, "v5-armer", PASSAGE)
+    assert not r["ok"] and r["raison"] == "hors_banc"
+    assert not c.c2.exists()  # rien n'est écrit : pas d'adhésion hors banc
+
+
+def test_v5_adhesion_armer_desarmer_sur_banc(tmp_path):
+    # gk6 : marqueur présent → armement/désarmement de l'adhésion.
+    c = chemins(tmp_path)
+    (tmp_path / vivarium.MARQUEUR_BANC).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / vivarium.MARQUEUR_BANC).write_text("1\n")
+    assert vivarium.appliquer(c, "v5-armer", PASSAGE)["ok"]
+    assert lire(c)["v5"] is True
+    vivarium.appliquer(c, "v5-desarmer", PASSAGE)
+    assert "v5" not in lire(c)
+
+
 def test_passage_invalide_refuse(tmp_path):
     c = chemins(tmp_path)
     for mauvais in ["", "../x", "hors-passage", "20261211120000-XYZ"]:

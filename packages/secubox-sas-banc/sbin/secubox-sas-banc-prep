@@ -49,6 +49,8 @@ if [ "$SUPPR" = 1 ]; then
       echo "un clone tourne : refus" >&2; exit 1
     fi
     nft delete table inet secubox_sas_banc 2>/dev/null || true
+    ip rule del fwmark 0x1 lookup 100 2>/dev/null || true
+    ip route flush table 100 2>/dev/null || true
     ip link del br-banc 2>/dev/null || true
   fi
   exit 0
@@ -69,6 +71,10 @@ if [ -z "$RACINE" ]; then
   sysctl -qw $SYSCTLS
   ip addr replace 10.101.0.1/24 dev br-banc
   ip link set br-banc up
+  # TPROXY (#4666, Partie B) : les datagrammes UDP « autre » marqués 0x1 par la table nft (chain adhesion) sont livrés
+  # LOCALEMENT à la socket transparente du puits (table 100, route locale). Idempotent ; aucune route vers Internet.
+  ip rule show 2>/dev/null | grep -q "fwmark 0x1 lookup 100" || ip rule add fwmark 0x1 lookup 100
+  ip route replace local 0.0.0.0/0 dev lo table 100
   # Répertoires d'état ROOT du ctl et de la garde (jamais dans /run/secubox-sas-banc, qui appartient à secubox-sas-banc :
   # aucune écriture root par chemin là-dedans). Posés ici pour que la file, sous ProtectSystem=strict, les trouve.
   install -d -m 0700 -o root -g root /run/secubox-sas-bancctl
