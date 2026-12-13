@@ -27,6 +27,8 @@ ExecStopPost=+/bin/rm -f /run/secubox-sas-banc-verifie/%i.conf
 TimeoutStopSec=15
 # Borne absolue : un clone survit au plus 600 s (durée max 240 s + relances 2 × 60 s + seconde charge 90 s au plus
 # (#4657) + démarrage, relevés, marges), même si l'orchestrateur est tué. = VIE_CLONE de sas_banc/passage.py.
+# 0.35.0 (#4666) : un clone gardé ALLUMÉ en sursis est porté à 1200 s (ctl `prolonger NOM sursis`), puis à
+# 22800 s s'il est adopté par la vie du pensionnaire (`prolonger NOM vie`) ; sinon cette borne s'applique.
 RuntimeMaxSec=600
 PrivateTmp=yes
 ProtectHome=yes

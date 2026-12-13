@@ -127,8 +127,9 @@ def expirer(c: Chemins) -> list[str] | None:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return None
-        faits = su.expirer(c.run, lambda nom: Clone(c, nom).detruire())
+        faits = su.expirer(c.run, lambda nom: Clone(c, nom).detruire())  # le ctl arrête l'unité d'abord
         for p in faits:
+            su.liberer_courant(c.passage_courant, c.run, p)  # sursis allumé : <run>/passage et c2.json libérés
             _audit(p, "sursis_echu")
         return faits
     finally:
@@ -178,19 +179,28 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic, racine: Path | 
             (c.run / "pensionnaire.json").unlink(missing_ok=True)
             fin = "clone_absent"
             return fin
+        # 0.35.0 : clone resté ALLUMÉ en sursis (C2 vivant) → repris TEL QUEL : ni redémarrage, ni relance de
+        # l'échantillon (constat gk6 : redémarré, le bot garde son verrou et ne recontacte plus son C2).
+        adopte = _vivant(clone.nom)
         su.lever(c.run, ident)
         _ecrire(c.run / "c2.json", json.dumps(c2_pensionnaire(c.run, ident)) + "\n")
         _ecrire(c.passage_courant, ident + "\n")
         try:
-            r = ctl("demarrer-pensionnaire", clone.nom, delai=90)
-            if r.returncode != 0:
-                raise ErreurBanc("demarrage_echec")
-            debut = horloge()
-            while not _vivant(clone.nom):
-                if horloge() - debut > 30:
+            if adopte:
+                # Unité du passage portée à la vie du pensionnaire ; refus : vie bornée par l'unité, tracé.
+                if ctl("prolonger", clone.nom, "vie", delai=30).returncode != 0:
+                    _audit(ident, "pensionnaire_prolongation_refus")
+                _audit(ident, "pensionnaire_adopte")
+            else:
+                r = ctl("demarrer-pensionnaire", clone.nom, delai=90)
+                if r.returncode != 0:
                     raise ErreurBanc("demarrage_echec")
-                dormir(1)
-            proc = _relancer(c, clone, ident)
+                debut = horloge()
+                while not _vivant(clone.nom):
+                    if horloge() - debut > 30:
+                        raise ErreurBanc("demarrage_echec")
+                    dormir(1)
+                proc = _relancer(c, clone, ident)
             _audit(ident, "pensionnaire_vivant")
             debut = horloge()
             fin = "vie_max"
@@ -211,10 +221,28 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic, racine: Path | 
             fin = "interne:" + type(e).__name__
         return fin
     finally:
-        if proc is not None and proc.poll() is None:
-            proc.kill()
-        _terminer(c, clone, ident, fin)
-        os.close(fd)
+        # Jamais de kill sur le Popen : il appartient à root (sudo), PermissionError (gk6, 13/12 09:30) empêchait
+        # _terminer et laissait le clone RUNNING. L'arrêt du clone par le ctl tue l'échantillon ; _terminer d'abord.
+        try:
+            _terminer(c, clone, ident, fin)
+        finally:
+            try:
+                _reaper(proc, ident)
+            finally:
+                os.close(fd)
+
+
+def _reaper(proc, ident: str) -> None:
+    """Récupère le processus de l'échantillon après l'arrêt du clone, sans jamais le tuer ; échec audité."""
+    if proc is None:
+        return
+    try:
+        proc.wait(timeout=15)
+    except Exception as e:  # noqa: BLE001 — jamais bloquant
+        try:
+            _audit(ident, "pensionnaire_processus_" + type(e).__name__.lower()[:32])
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _terminer(c: Chemins, clone: Clone, ident: str, fin: str) -> None:
@@ -227,6 +255,7 @@ def _terminer(c: Chemins, clone: Clone, ident: str, fin: str) -> None:
         (c.run / "pensionnaire.json").unlink(missing_ok=True)
     su.echoir(c.run, ident)
     ctl("arreter-pensionnaire", clone.nom, delai=40)
+    ctl("arreter", clone.nom, delai=40)  # 0.35.0 : clone adopté, vivant dans l'unité du passage
     if clone.detruire():
         su.lever(c.run, ident)
     try:

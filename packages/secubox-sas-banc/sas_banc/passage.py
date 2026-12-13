@@ -107,11 +107,59 @@ def _relayer_alertes_garde(c: Chemins) -> None:
             pass
 
 
+class _Allume(Exception):
+    """Fin normale d'un passage dont le clone reste ALLUMÉ en sursis (0.35.0)."""
+
+
+def _c2_vivant_en_cours(dossier: Path) -> bool:
+    """C2 vivant (échange établi) dans la capture en cours (tcpdump -U : paquets écrits au fil de l'eau)."""
+    try:
+        return bool(pm.c2_vivant({"contacts": analyser_pcap(dossier / "flux.pcap").get("contacts") or []}))
+    except Exception:  # noqa: BLE001 — dans le doute, clone arrêté comme avant
+        return False
+
+
+def _garder_allume(c: Chemins, clone: Clone, ident: str, octets: bytes, arch: str, compte: str, rapport: dict) -> bool:
+    """Prolonge l'unité du clone pour la durée du sursis (ctl `prolonger … sursis`) puis relance l'échantillon dans le
+    clone vivant (tué en fin d'exécution, comme toujours) : la vie le reprend tel quel, sans redémarrer ni relancer.
+    Échec de prolongation : False, clone arrêté comme avant (jamais un clone tué en plein sursis par RuntimeMaxSec)."""
+    if ctl("prolonger", clone.nom, "sursis", delai=30).returncode != 0:
+        rapport["sursis_allume_refus"] = "prolongation"
+        return False
+    try:
+        _copier(clone, octets)
+        clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:  # noqa: BLE001 — relance impossible : clone arrêté comme avant
+        rapport["sursis_allume_refus"] = "relance:" + type(e).__name__
+        return False
+    rapport["relance_sursis"] = True
+    return True
+
+
+def _eteindre(c: Chemins, clone: Clone) -> None:
+    clone.arreter()
+    for f in (c.passage_courant, c.run / "c2.json"):
+        try:
+            f.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def expirer_sursis(c: Chemins) -> list[str]:
+    """#4666 : sursis échus détruits (le ctl arrête l'unité d'abord, clone allumé compris), `<run>/passage` et c2.json
+    libérés s'ils visaient ce passage, chaque fin auditée."""
+    faits = su.expirer(c.run, lambda nom: Clone(c, nom).detruire())
+    for p in faits:
+        su.liberer_courant(c.passage_courant, c.run, p)
+        audit("banc_passage", p, "sursis_echu")
+    return faits
+
+
 def nettoyer(c: Chemins) -> list[str]:
     """Restes d'un passage interrompu : captures tcpdump, clones orphelins, temporaires du puits tué, identifiant."""
     ctl("captures-orphelines", delai=30)
     # #4666 : un clone en sursis (C2 vivant, arrêté) ou pensionnaire n'est pas orphelin ; un sursis échu est détruit.
-    su.expirer(c.run, lambda nom: Clone(c, nom).detruire())
+    expirer_sursis(c)
     epargnes = su.garder(c.run)
     vus = [n for n in orphelins(c) if n not in epargnes]
     for nom in vus:
@@ -568,6 +616,10 @@ def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ErreurBanc("passage_en_cours") from None
+        # 0.35.0 : un clone en sursis ALLUMÉ occupe br-banc (10.101.0.2) jusqu'à son échéance ou son armement.
+        expirer_sursis(c)
+        if su.allume(c.run):
+            raise ErreurBanc("sursis_allume")
         nettoyer(c)
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
             audit("banc_refus", "-", "preuve_isolement")
@@ -1053,6 +1105,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                             "debuts": [x["n"] for x in info["commandes"] if x.get("session")],
                             "commandes": [str(x["commande"])[:DEPART_COMMANDE_MAX] for x in info["commandes"][:rj.ETAPES_MAX]]}
     capture = False
+    allume = False  # 0.35.0 : clone gardé ALLUMÉ en sursis (C2 vivant), jamais arrêté par ce passage
     sorties: dict = {}
     elfs: dict = {}
     secondes: dict = {}
@@ -1130,9 +1183,22 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                       if f["chemin"] not in avant]
             vus = {t["chemin"] for t in textes_tmp}
             textes_tmp += [t for t in t3 if t["chemin"] not in vus]
+        # 0.35.0 (#4666) : C2 vivant vu dans la capture (ELF seulement, jamais un rejeu de session) → clone gardé
+        # ALLUMÉ : constat gk6, un clone arrêté puis redémarré garde le bot muet (verrou tenu, C2 jamais recontacté).
+        vivant_en_cours = info is None and _c2_vivant_en_cours(dossier)
         if capture:  # capture close AVANT l'arrêt : le veth disparaît avec le clone (#4574)
             ctl("capture-fin", ident)
             capture = False
+        if vivant_en_cours:
+            allume = _garder_allume(c, clone, ident, octets, arch, compte, rapport)
+        if allume:
+            # Couche haute relevée seulement clone ARRÊTÉ (ctl) : différée, le clone reste vivant pour la vie.
+            rapport["fichiers"] = tmpfs
+            rapport["couche_haute_tronquee"] = False
+            rapport["couche_haute_differee"] = True
+            rapport["persistance"] = []
+            rapport["textes"] = _garder_textes(dossier, charges_textes(dossier) + [("tmpfs", t) for t in textes_tmp])
+            raise _Allume
         # Revue #4574 : couche haute relevée en root, donc clone ARRÊTÉ d'abord (plus rien ne modifie l'arbre).
         clone.arreter()
         haute, tronque = clone.couche_haute()
@@ -1146,6 +1212,8 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         # #4657 : scripts texte relayés et exécutés à la volée (jamais écrits dans le clone), après la persistance.
         rapport["textes"] = _garder_textes(dossier, prio + charges_textes(dossier) + [("tmpfs", t) for t in textes_tmp]
                                            + [x for x in hautes if x not in prio])
+    except _Allume:
+        pass
     except ErreurBanc as e:
         rapport["erreur"] = e.raison
     except Exception as e:  # noqa: BLE001 — le clone est détruit quoi qu'il arrive
@@ -1153,12 +1221,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
     finally:
         if capture:
             ctl("capture-fin", ident)
-        clone.arreter()
-        for f in (c.passage_courant, c.run / "c2.json"):
-            try:
-                f.unlink()
-            except FileNotFoundError:
-                pass
+        if allume and rapport["erreur"]:
+            allume = False
+        if not allume:  # clone allumé : <run>/passage et c2.json restent (trafic journalisé sous ce passage)
+            _eteindre(c, clone)
         rapport["fin"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         try:
             flux = _lire_flux(dossier)
@@ -1187,21 +1253,26 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["analyse"] = analyste.analyser(rapport, dossier)
         except Exception as e:  # noqa: BLE001 — l'analyse ne doit jamais empêcher le rapport
             rapport["analyse_erreur"] = type(e).__name__
-        # #4666 : un C2 vivant garde le clone ARRÊTÉ en sursis (SURSIS_S), proposé AVANT toute destruction ; sinon,
-        # ou sur erreur, destruction immédiate comme avant.
+        # #4666 : un C2 vivant garde le clone en sursis (SURSIS_S), ALLUMÉ si possible (0.35.0), sinon ARRÊTÉ ;
+        # proposé AVANT toute destruction ; sinon, ou sur erreur, destruction immédiate comme avant.
         try:
-            garde = not rapport["erreur"] and bool(pm.c2_vivant(rapport))
+            garde = not rapport["erreur"] and (allume or bool(pm.c2_vivant(rapport)))
         except Exception:  # noqa: BLE001 — dans le doute, détruire
             garde = False
         if garde:
             try:
-                rapport["sursis"] = su.poser(c.run, ident, lambda nom: Clone(c, nom).detruire())
+                rapport["sursis"] = su.poser(c.run, ident, lambda nom: Clone(c, nom).detruire(), allume=allume)
                 rapport["clone_detruit"] = False
+                if allume:
+                    audit("banc_passage", ident, "sursis_allume")
             except Exception as e:  # noqa: BLE001 — sursis impossible : destruction, jamais un clone sans état
                 rapport["sursis_erreur"] = type(e).__name__
                 garde = False
         if not garde:
+            if allume:
+                _eteindre(c, clone)
             rapport["clone_detruit"] = clone.detruire()
+        rapport["sursis_allume"] = bool(garde and allume)
         _completer(dossier, rapport, elfs)
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         if _rapport_pdf(dossier, rapport):

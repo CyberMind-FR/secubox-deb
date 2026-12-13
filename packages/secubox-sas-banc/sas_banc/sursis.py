@@ -4,8 +4,11 @@
 # See LICENCE-CMSD-1.0.md for terms.
 """SBX Vivarium (#4666) — sursis du clone d'un passage à C2 vivant, base du pensionnaire.
 
-Un passage dont le puits a vu un C2 vivant garde son clone ARRÊTÉ (disque seul : ni mémoire, ni adresse sur br-banc)
-au plus `SURSIS_S` secondes, le temps que l'admin l'arme en pensionnaire. Un seul clone en sursis à la fois : le plus
+Un passage dont le puits a vu un C2 vivant garde son clone au plus `SURSIS_S` secondes, le temps que l'admin l'arme en
+pensionnaire. Depuis 0.35.0 le clone reste ALLUMÉ (`"allume": true`) : l'échantillon y est relancé en fin de passage et
+la vie le reprend tel quel (constat gk6 : redémarré, le bot tient son verrou et ne recontacte plus son C2). Tant
+qu'un sursis allumé court, aucun autre passage ne démarre (un seul clone vivant sur br-banc). Sans cela (repli),
+le clone est gardé ARRÊTÉ comme avant. Un seul clone en sursis à la fois : le plus
 récent remplace l'ancien, détruit proprement. Échu, le clone est détruit (nettoyage de chaque passage, tour de la file,
 minuterie `secubox-sas-banc-sursis.timer`), sauf s'il est devenu le pensionnaire.
 
@@ -22,7 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
-SURSIS_S = 1800
+SURSIS_S = 600
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 ETAT_MAX = 4096
 
@@ -67,6 +70,24 @@ def valide(run: Path, passage: str, maintenant: float | None = None) -> bool:
     return e is not None and e["jusqu"] > (time.time() if maintenant is None else maintenant)
 
 
+def allume(run: Path, maintenant: float | None = None) -> str | None:
+    """Passage dont le clone est gardé ALLUMÉ en sursis non échu (le plus récent), sinon None."""
+    t = time.time() if maintenant is None else maintenant
+    return next((e["passage"] for e in entrees(run) if e["jusqu"] > t and e.get("allume") is True), None)
+
+
+def liberer_courant(passage_courant: Path, run: Path, passage: str) -> bool:
+    """Fin d'un sursis allumé : `<run>/passage` et `<run>/c2.json` retirés s'ils visent encore CE passage."""
+    try:
+        if Path(passage_courant).read_text().strip() != passage:
+            return False
+    except OSError:
+        return False
+    Path(passage_courant).unlink(missing_ok=True)
+    (Path(run) / "c2.json").unlink(missing_ok=True)
+    return True
+
+
 def lever(run: Path, passage: str) -> None:
     if ID.fullmatch(passage or ""):
         (_dossier(run) / f"{passage}.json").unlink(missing_ok=True)
@@ -90,7 +111,7 @@ def garder(run: Path, maintenant: float | None = None) -> set[str]:
 
 
 def poser(run: Path, passage: str, detruire: Callable[[str], bool], maintenant: float | None = None,
-          duree: int = SURSIS_S) -> dict:
+          duree: int = SURSIS_S, allume: bool = False) -> dict:
     """Met le clone du passage en sursis ; les autres sursis (sauf pensionnaire) sont détruits puis levés."""
     if not ID.fullmatch(passage or ""):
         raise ValueError("passage_invalide")
@@ -102,7 +123,7 @@ def poser(run: Path, passage: str, detruire: Callable[[str], bool], maintenant: 
             lever(run, e["passage"])
     d = _dossier(run)
     d.mkdir(mode=0o750, parents=True, exist_ok=True)
-    etat = {"passage": passage, "jusqu": int(t + duree)}
+    etat = {"passage": passage, "jusqu": int(t + duree), "allume": bool(allume)}
     tmp = d / f".{passage}.{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
     with os.fdopen(fd, "w") as f:
