@@ -3,30 +3,25 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Alertes SMS Free Mobile (#4626) : suit audit.log et le journal des bans du WAF, lit la file des pannes.
+# Collecte des alertes (#4696) : suit audit.log et le journal des bans du WAF, juge les pannes en attente, écrit les
+# événements dans le journal local borné /var/lib/secubox-alertes-sms/journal.json. AUCUN envoi, aucun réseau.
 [Unit]
-Description=SecuBox — alertes SMS Free Mobile
-Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4626
-After=network-online.target
-Wants=network-online.target
+Description=SecuBox — alertes SMS : collecte dans le journal du jour
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4696
 
 [Service]
-Type=simple
+Type=oneshot
 User=secubox-alertes-sms
 Group=secubox-alertes-sms
 UMask=0027
 Environment=PYTHONDONTWRITEBYTECODE=1
-Environment=PYTHONUNBUFFERED=1
 AppArmorProfile=secubox-alertes-sms
-ExecStart=/usr/sbin/secubox-alertes-sms demon
-Restart=on-failure
-RestartSec=10
+ExecStart=/usr/sbin/secubox-alertes-sms collecte
 MemoryMax=48M
-# État (curseurs, plafonds, file des pannes) : StateDirectory= et non tmpfiles (transition refusée sous /var/lib/secubox).
-StateDirectory=secubox/alertes-sms
+StateDirectory=secubox-alertes-sms
 StateDirectoryMode=0750
 # audit.log : le DOSSIER est rouvert (la rotation remplace le fichier) ; l'ACL nommée rw du compte est recopiée par la
-# rotation (postrotate de secubox-core). Le dossier lui-même n'est pas inscriptible par ce compte.
+# rotation (postrotate de secubox-core).
 ReadWritePaths=-/var/log/secubox
 
 NoNewPrivileges=yes
@@ -51,8 +46,6 @@ ProtectProc=invisible
 ProcSubset=pid
 CapabilityBoundingSet=
 AmbientCapabilities=
-# AF_INET/AF_INET6 : smsapi.free-mobile.fr (HTTPS) et le résolveur.
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-
-[Install]
-WantedBy=multi-user.target
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any

@@ -6,7 +6,7 @@
 name: secubox-alertes-sms
 category: security
 tier: full
-description: "Alertes SMS Free Mobile (banc rouge, ban massif, module tombé)"
+description: "Alertes SMS Free Mobile : un résumé par jour (bans, banc rouge, module tombé)"
 
 depends:
   - secubox-core

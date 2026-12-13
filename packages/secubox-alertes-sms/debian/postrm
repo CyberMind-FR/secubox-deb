@@ -45,9 +45,11 @@ fi
 
 if [ "$1" = purge ]; then
     rm -f /etc/secubox/alertes-sms.toml
-    if [ -d /var/lib/secubox/alertes-sms ] && [ ! -L /var/lib/secubox/alertes-sms ]; then
-        rm -rf /var/lib/secubox/alertes-sms
-    fi
+    for d in /var/lib/secubox/alertes-sms /var/lib/secubox-alertes-sms; do
+        if [ -d "$d" ] && [ ! -L "$d" ]; then
+            rm -rf "$d"
+        fi
+    done
     if getent passwd "$U" >/dev/null 2>&1; then
         deluser --system "$U" >/dev/null 2>&1 || true
     fi

@@ -68,7 +68,7 @@ if [ "$1" = configure ]; then
         echo "$U : setfacl absent (paquet acl) : droits de lecture non posés" >&2
     fi
 
-    # Drop-ins OnFailure= des unités critiques, profils AppArmor, puis ACL des fichiers existants et démarrage.
+    # Drop-ins OnFailure= des unités critiques, profils AppArmor, puis ACL des fichiers existants et minuteurs.
     /usr/sbin/secubox-alertes-sms appliquer-unites || echo "$U : drop-ins OnFailure= non posés" >&2
     systemctl daemon-reload || true
     if command -v apparmor_parser >/dev/null 2>&1; then
@@ -77,11 +77,35 @@ if [ "$1" = configure ]; then
             || echo "$U : profil AppArmor de panne non chargé" >&2
     fi
     /usr/sbin/secubox-alertes-sms acl || true
-    systemctl enable --now secubox-alertes-sms-acl.timer || true
-    systemctl enable --now secubox-alertes-sms.service || true
-    if [ -n "$2" ]; then
-        systemctl try-restart secubox-alertes-sms.service || true
+
+    # Migration 0.1.x -> 0.2.0 (#4696) : l'ancien démon d'envoi immédiat (secubox-alertes-sms.service) n'existe plus.
+    # Arrêté, désactivé, lien d'activation orphelin retiré. JAMAIS réactivé ni recréé.
+    systemctl stop secubox-alertes-sms.service >/dev/null 2>&1 || true
+    systemctl disable secubox-alertes-sms.service >/dev/null 2>&1 || true
+    L=/etc/systemd/system/multi-user.target.wants/secubox-alertes-sms.service
+    if [ -L "$L" ]; then
+        rm -f "$L"
     fi
+    systemctl reset-failed secubox-alertes-sms.service >/dev/null 2>&1 || true
+    # Ancien état (curseurs, file des pannes) sous /var/lib/secubox/alertes-sms : remplacé par
+    # /var/lib/secubox-alertes-sms (StateDirectory=). Rien n'y est envoyé ni relu.
+    if [ -d /var/lib/secubox/alertes-sms ] && [ ! -L /var/lib/secubox/alertes-sms ]; then
+        rm -rf /var/lib/secubox/alertes-sms
+    fi
+    # panne@ ne fait plus qu'écrire dans le journal du jour (aucun envoi) : le masque runtime posé à la main le 13/12
+    # sur gk2 peut être retiré. Seulement le masque runtime (/run), jamais un masque persistant posé par l'admin.
+    # Garde : l'unité installée appelle bien « panne %i » (écriture du journal seule), sinon le masque reste.
+    if [ -L /run/systemd/system/secubox-alertes-sms-panne@.service ] \
+        && grep -qx 'ExecStart=/usr/sbin/secubox-alertes-sms panne %i' \
+            /usr/lib/systemd/system/secubox-alertes-sms-panne@.service \
+        && [ "$(readlink /run/systemd/system/secubox-alertes-sms-panne@.service)" = /dev/null ]; then
+        systemctl unmask --runtime secubox-alertes-sms-panne@.service >/dev/null 2>&1 \
+            || echo "$U : masque runtime de panne@ non retiré" >&2
+    fi
+    systemctl daemon-reload || true
+    systemctl enable --now secubox-alertes-sms-acl.timer || true
+    systemctl enable --now secubox-alertes-sms-collecte.timer || true
+    systemctl enable --now secubox-alertes-sms-quotidien.timer || true
 fi
 #DEBHELPER#
 exit 0

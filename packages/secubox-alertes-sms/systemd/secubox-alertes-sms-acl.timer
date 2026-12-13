@@ -3,8 +3,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Toutes les 5 min : un rapport du banc illisible est réessayé 20 min par le démon, bans.jsonl compacté (1 h) retrouve
-# sa lecture en 5 min au plus (le démon le signale une fois, source_illisible, en attendant).
+# Toutes les 5 min : un rapport du banc illisible est réessayé 20 min par la collecte, bans.jsonl compacté (1 h) retrouve
+# sa lecture en 5 min au plus (la collecte le signale une fois, source_illisible, en attendant).
 [Unit]
 Description=SecuBox — alertes SMS : reprise périodique des ACL de lecture
 

@@ -1,3 +1,18 @@
+secubox-alertes-sms (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Plafond Free Mobile atteint le 13/12 : UN SEUL SMS de résumé par jour, plus aucun envoi immédiat (ref #4696).
+    - bans, banc et unités en panne (y compris « panne %i ») n'écrivent plus qu'un événement dans le journal local
+      borné /var/lib/secubox-alertes-sms/journal.json (compteurs, sans secret ni adresse IP) ;
+    - le démon secubox-alertes-sms.service disparaît : collecte par minuteur (5 min, sans réseau) et résumé par
+      secubox-alertes-sms-quotidien.timer (20:00, Persistent=true), au plus 160 caractères, rien si la journée
+      est vide ; journal vidé seulement après un envoi réussi ;
+    - plafond « par_jour = 1 » appliqué en dur (jour noté avant l'appel réseau, second essai refusé et audité) ;
+      par_heure, dedup_minutes, seuil et fenetre_minutes retirés ; commande « test » remplacée par « apercu » ;
+    - postinst : ancien démon arrêté et désactivé, jamais réactivé ; minuteurs activés ; masque runtime de
+      panne@ retiré seulement si l'unité installée n'appelle que « panne %i ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 12:00:00 +0100
+
 secubox-alertes-sms (0.1.2-1~trixie1) trixie; urgency=medium
 
   * Fausse alerte « module critique en échec : secubox-waf-ng.service » à 01:59 : le recyclage prévu
