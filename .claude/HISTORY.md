@@ -23,6 +23,20 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
   dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
 
+## 2026-12-13 (suite 2) — DeviceLab ↔ Vivarium, modèle MIPS, console de détonation (plan) (ref #4666)
+
+- devicelab 0.8.0 (`51060da60`+`a1df5814e`) : page « device map » en cartes compactes par modèle d'émulation ;
+  GET /modeles expose versions/mémoire/durée/priorité ; badge « lié au pensionnaire Vivarium ». Nouveau modèle
+  `routeur-mips-openwrt` (OpenWrt 24.10.8 malta/be, SHA-256 vérifié, busybox MIPS prouvé sous qemu-mips) — élargit
+  l'émulation au MIPS. Installé gk6, 3 modèles servis par l'API, page 200. Validation d'un passage MIPS à faire.
+- sas-banc 0.30.0 (`00845a225`+`cb54f3758`) : modèle de device CHOISISSABLE et PROPOSÉ à l'armement (sélecteur dans
+  le geste Armer, proposer_modele par arch+port) ; pont honore le modèle choisi ; /pensionnaire/vivant expose `modele`
+  (allume le badge de la device map). 445+ tests. Installé gk6 (api+puits actifs, page 200).
+- Plan (décisions propriétaire 13/12) : specs/2026-12-13-collecte-et-adhesion-dht-design.md — (A) collecte SYSTÉMATIQUE
+  des charges (résoudre l'hôte-gabarit depuis le contexte C2/DHT, tirer par Tor, analyser, jamais exécuter), (C) console
+  de détonation sur la device map (choisir device + charge collectée, « faire péter » en BOUCLE LOCALE fermée, observer),
+  (B) adhésion RÉELLE à la DHT Mozi en UDP direct depuis gk6 (observe+collecte seulement, démarre en observation).
+
 ## 2026-12-13 (suite) — Collecteur d'ordres DHT Mozi (ref #4666)
 
 - sas-banc 0.29.0 (`2f4173c4b`, correctifs relecture `76cbcf5f1`) : le puits décode la CONFIG Mozi livrée par la DHT
