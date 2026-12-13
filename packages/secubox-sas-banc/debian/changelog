@@ -1,3 +1,11 @@
+secubox-sas-banc (0.35.4-1~trixie1) trixie; urgency=medium
+
+  * #4666 : relance du sursis allumé réparée. Constat gk6 13/12 (passage Mozi be6af9c9) : `deposer` faisait
+    `mkdir /tmp/banc`, déjà présent depuis la 1re exécution → échec, repli clone arrêté (`sursis_allume_relance`).
+    Désormais `mkdir -p`, `/tmp/banc` rouvert puis `x` remplacé (dans le clone, compte racine du clone seulement).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 12:55:00 +0100
+
 secubox-sas-banc (0.35.3-1~trixie1) trixie; urgency=medium
 
   * #4666 : renvoi des rapports rapport par rapport. Constat gk6 13/12 : un rapport de session rejouée refusé
