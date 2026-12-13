@@ -1,3 +1,17 @@
+secubox-sas-banc (0.31.0-1~trixie1) trixie; urgency=medium
+
+  * Collecte systématique des charges (#4666, Partie A) : résolution des chargeurs à hôte-GABARIT. Un ordre Mozi comme
+    « wget http://%s:%d/Mozi.m » porte un hôte rempli à l'exécution par le pair C2/DHT, donc absent de la commande
+    captée : `urls_de_session` n'en extrayait rien et `relais-autorise.json` restait vide (« 0 charge collectée »).
+    Désormais `noms_gabarits` repère ces chargeurs (nom de chemin LITTÉRAL, hôte non littéral) et `urls_de_session`
+    RÉSOUT l'hôte:port vers chaque C2 déjà connu de l'échantillon (`c2_de_l_echantillon`, passages antérieurs du même
+    sha256, RELAIS_PASSAGE_MAX au plus) : à l'exécution le clone contacte le vrai C2, dont l'URL figure alors dans la
+    liste autorisée et la charge est collectée par le puits (via Tor). Chemin normalisé `/<nom>`, hôte validé
+    `_HOTE.fullmatch` et mis en minuscule, port borné 1..65535, bornes AUTORISE_MAX inchangées. Rien d'exécuté ici :
+    la collecte reste distincte de la détonation.
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 05:22:27 +0000
+
 secubox-sas-banc (0.30.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium → DeviceLab (#4663) : le modèle de device à cloner devient CHOISISSABLE et PROPOSÉ. Jusqu'ici le pont

@@ -443,6 +443,55 @@ def passages():
     return {"passages": [r for r in (_resume_memo(PASSAGES / n) for n in noms) if r]}
 
 
+_RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
+CHARGES_MAX = 500
+
+
+def _charges_passage(n: str) -> list[dict]:
+    """Charges collectées d'un passage : charges/<sha256>.zip. Rend {sha256, taille, passage, arch, nom, debut},
+    adresses masquées. Le nom (chemin de téléchargement) vient du rapport si présent, sinon le sha court."""
+    d = PASSAGES / n
+    try:
+        noms = sorted(x for x in os.listdir(d / "charges") if _RE_CHARGE.fullmatch(x))
+    except OSError:
+        return []
+    r = _json(d / "rapport.json", RAPPORT_MAX)
+    arch = r.get("arch") if isinstance(r, dict) else None
+    debut = r.get("debut") if isinstance(r, dict) else None
+    # Correspondance sha256 → nom de chemin, depuis banc.charges du rapport enregistré (best-effort).
+    par_sha: dict[str, str] = {}
+    banc = r.get("banc") if isinstance(r, dict) else None
+    for c in (banc.get("charges") if isinstance(banc, dict) else []) or []:
+        if isinstance(c, dict) and isinstance(c.get("sha256"), str) and c.get("chemin"):
+            par_sha.setdefault(c["sha256"], masquer(str(c["chemin"]))[:256])
+    out = []
+    for nom_fichier in noms:
+        sha = _RE_CHARGE.fullmatch(nom_fichier).group(1)
+        try:
+            taille = os.stat(d / "charges" / nom_fichier, follow_symlinks=False).st_size
+        except OSError:
+            continue
+        out.append({"sha256": sha, "taille": taille, "passage": n, "arch": arch,
+                    "nom": par_sha.get(sha) or sha[:12], "debut": debut})
+    return out
+
+
+@app.get("/charges", dependencies=[Depends(require_lecture)])
+def charges():
+    """Collecteur visible (#4666, console de détonation) : toutes les charges collectées des passages récents, la plus
+    récente d'abord, CHARGES_MAX au plus. Lecture seule ; aucune adresse (noms masqués). Jamais exécuté ici."""
+    try:
+        noms = sorted((n for n in os.listdir(PASSAGES) if ID.fullmatch(n)), reverse=True)[:LISTE_MAX]
+    except OSError:
+        noms = []
+    out: list[dict] = []
+    for n in noms:
+        out.extend(_charges_passage(n))
+        if len(out) >= CHARGES_MAX:
+            break
+    return {"charges": out[:CHARGES_MAX]}
+
+
 @app.get("/passages/{ident}.zip", dependencies=[Depends(require_jwt)])
 def passage_zip(ident: str):
     if not ID.fullmatch(ident):

@@ -29,10 +29,11 @@ def test_api_gardes():
     assert require_lecture in gardes["/passages/en-cours"] and require_lecture in gardes["/passages/{ident}/analyse"]
     assert require_lecture in gardes["/passages/{ident}/direct"] and require_jwt in gardes["/passages/{ident}/flux.pcap"]
     assert require_lecture in gardes["/pensionnaire/vivant"]  # #4677 : bandeau vivant, lecture seule
+    assert require_lecture in gardes["/charges"]  # #4666 : collecteur visible, lecture seule
     assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
-                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant"}
+                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
 
 
@@ -69,6 +70,19 @@ def test_lecture_sans_adresse(client):
     assert "203.0.113.7" not in r.text and r.json()["zip_sha256"] == "c" * 64
     assert c.get("/passages/x").status_code == 400
     assert c.get("/passages/20261208100000-00000000").status_code == 404
+
+
+def test_charges_collectees_listees(client):
+    """#4666 : collecteur visible — GET /charges liste les charges collectées (charges/<sha256>.zip), noms masqués."""
+    c, tmp = client
+    sha = "a" * 64
+    ch = tmp / "passages" / ID / "charges"
+    ch.mkdir()
+    (ch / f"{sha}.zip").write_bytes(b"PKcharge")
+    j = c.get("/charges").json()["charges"]
+    assert len(j) == 1
+    e = j[0]
+    assert e["sha256"] == sha and e["passage"] == ID and e["arch"] == "arm" and e["taille"] == 8
 
 
 def test_vivant_expose_modele_du_pensionnaire(client, monkeypatch):
