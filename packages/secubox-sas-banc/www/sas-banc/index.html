@@ -219,6 +219,26 @@
   button.plus{min-height:32px;font-size:.76rem;justify-self:start;margin-top:4px}
   body.emb .grille.paire,body.emb .grille.deux,body.emb .colonnes{grid-template-columns:minmax(0,1fr)!important}
   body.emb .tuile-niv{grid-column:auto}
+  /* 0.33.0 (#4666) : fiche menace en trois colonnes ; se replie en une colonne sur un écran étroit */
+  .vv3{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:10px}
+  .vv-g{flex:1 1 300px;max-width:400px;min-width:0;display:grid;gap:10px}
+  .vv-c{flex:999 1 560px;min-width:0;display:grid;gap:10px}
+  .vv-d{flex:1 1 280px;max-width:380px;min-width:0;display:grid;gap:10px}
+  .vv-g .liste{max-height:none}
+  .cherche{display:grid;gap:4px;font-size:.76rem;color:var(--doux);margin:6px 0}
+  .cherche input{background:#0b1627;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:8px 10px;font:inherit;font-size:.85rem;min-height:40px}
+  .fiche-origine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.78rem}
+  .fiche-origine .k{color:var(--doux);margin-right:2px}
+  .fiche-origine .o{border:1px solid var(--trait2);border-radius:8px;padding:4px 9px;background:rgba(12,24,48,.6);overflow-wrap:anywhere}
+  .fiche-origine .o.ch{border-color:rgba(41,182,246,.6);color:var(--cyan)}
+  .fiche-origine .fl{color:var(--faible)}
+  .fiche-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .fiche-actions button{min-height:40px}
+  .onglets{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--trait)}
+  .onglets button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--doux);padding:9px 14px;min-height:42px}
+  .onglets button[aria-selected="true"]{color:var(--texte);border-bottom-color:var(--cyan)}
+  .onglet{display:grid;gap:10px;min-width:0}
+  .vv-d .bv-action{display:grid;gap:8px;margin:0}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
@@ -245,11 +265,48 @@
     <span data-i18n="banc.conf.passer">Demander un tour de file maintenant ? Le banc tire un élément de la file de la box d'analyse et le rejoue dans un clone jetable.</span>
     <div class="actions"><button class="prim" id="confOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
+
+  <!-- 0.33.0 (#4666) : page « fiche menace » en trois colonnes — menaces à gauche, fiche au centre, vivarium à droite.
+       Mêmes panneaux et mêmes ids qu'avant : seule leur place change ; rien n'est inventé. -->
+  <div class="vv3">
+  <nav class="vv-g" data-i18n-attr="aria-label:banc.vv3.menaces" aria-label="Menaces capturées">
+    <section class="pan">
+      <h3><span data-i18n="banc.p.passages">Passages</span> <i id="nPassages"></i></h3>
+      <label class="cherche"><span data-i18n="banc.f.cherche">Rechercher</span>
+        <input type="search" id="recherche" data-i18n-attr="placeholder:banc.f.cherche.ph" placeholder="famille, CVE, empreinte, décor…" autocomplete="off"></label>
+      <div class="filtres" role="group" data-i18n-attr="aria-label:banc.filtres.aria" aria-label="Filtrer les passages">
+        <button type="button" data-filtre="tous" aria-pressed="true" data-i18n="banc.f.tous">Tous</button>
+        <button type="button" data-filtre="echantillon" aria-pressed="false" data-i18n="banc.f.echantillons">Échantillons</button>
+        <button type="button" data-filtre="session" aria-pressed="false" data-i18n="banc.f.sessions">Sessions rejouées</button>
+        <button type="button" data-filtre="armable" aria-pressed="false" data-i18n="banc.f.armables">Armables</button>
+      </div>
+      <div class="liste" id="liste"></div>
+      <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
+    </section>
+  </nav>
+  <main class="vv-c">
+    <div class="fiche-origine" id="ficheOrigine" hidden></div>
+  <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
+  <details class="bv" id="bandeauVivant" hidden></details>
+    <div class="fiche-actions" id="ficheActions" role="group" data-i18n-attr="aria-label:banc.fi.actions" aria-label="Actions sur ce passage">
+            <button id="bRejouer" class="prim" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
+            <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
+            <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
+            <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
+            <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
+    </div>
   <div class="conf" id="confRejeu" hidden>
     <span data-i18n="banc.rejeu.conf">Remettre cet échantillon en file de la box d'analyse ? Le prochain tour de file le rejouera dans un clone jetable ; rien n'est lancé maintenant.</span>
     <div class="actions"><button class="prim" id="confRejeuOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRejeuNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
-
+      <section class="impact" id="pImpact" hidden>
+        <div class="impact-haut">
+          <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
+          <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      </section>
   <!-- 0.22.1 (#4667) : une seule rangée de tuiles — activité 24 h, puis alertes du passage affiché par niveau -->
   <div class="tuiles" id="rangee" data-i18n-attr="aria-label:banc.t.titre" aria-label="Activité du banc, 24 heures">
     <div class="contenu" id="tuiles"></div>
@@ -265,63 +322,96 @@
     </div>
   </div>
 
-  <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
-  <details class="bv" id="bandeauVivant" hidden></details>
-  <!-- État du vivarium + geste Armer/Retirer, TOUJOURS visible (hors du repli « Vivarium ») -->
-  <div class="bv-action" id="bvAction" hidden></div>
-  <!-- Confirmation armer/retirer : au niveau du bandeau haut, TOUJOURS visible, que le repli « Vivarium » soit ouvert ou non (#4666).
-       Le geste Armer/Retirer peut venir du bandeau haut (bvAction) comme du repli ; la confirmation s'affiche ici, à côté du bandeau. -->
-  <div class="conf" id="confPension" hidden>
-    <span id="confPensionTxt"></span>
-    <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
-  </div>
-
-  <!-- #4690 : panneaux lourds en <details class="pan">, FERMÉS par défaut ; ids internes inchangés -->
-  <details class="pan" id="pChaine">
-    <summary><h3><span data-i18n="banc.ch.titre">Chaîne d'attaque</span> <i id="chInfo"></i></h3></summary>
-    <div class="chaine" id="chaine"></div>
-    <p class="note" data-i18n="banc.ch.note">Une phase n'est allumée que si une mesure du passage la prouve (technique ATT&amp;CK, fichier, exécution, échange) ; sinon elle reste grisée.</p>
-  </details>
-  <details class="pan" id="pMatrice">
-    <summary><h3><span data-i18n="banc.mx.titre">Matrice ATT&amp;CK</span> <i id="mxInfo"></i></h3></summary>
-    <div class="matrice" id="matrice"></div>
-  </details>
-
+    <div class="onglets" role="tablist" data-i18n-attr="aria-label:banc.og.aria" aria-label="Détail du passage">
+      <button type="button" role="tab" data-ong="dlg" aria-selected="true" data-i18n="banc.og.dialogues">Dialogues</button>
+      <button type="button" role="tab" data-ong="chg" aria-selected="false" data-i18n="banc.og.charges">Charges</button>
+      <button type="button" role="tab" data-ong="rap" aria-selected="false" data-i18n="banc.og.rapport">Rapport complet</button>
+      <button type="button" role="tab" data-ong="lec" aria-selected="false" data-i18n="banc.og.lecteur">Lecteur et rejeu</button>
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="dlg">
   <div class="grille paire">
-    <section class="pan">
-      <h3><span data-i18n="banc.p.passages">Passages</span> <i id="nPassages"></i></h3>
-      <div class="filtres" role="group" data-i18n-attr="aria-label:banc.filtres.aria" aria-label="Filtrer les passages">
-        <button type="button" data-filtre="tous" aria-pressed="true" data-i18n="banc.f.tous">Tous</button>
-        <button type="button" data-filtre="echantillon" aria-pressed="false" data-i18n="banc.f.echantillons">Échantillons</button>
-        <button type="button" data-filtre="session" aria-pressed="false" data-i18n="banc.f.sessions">Sessions rejouées</button>
-      </div>
-      <div class="liste" id="liste"></div>
-      <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
-    </section>
-    <details class="pan" id="pFamille">
-      <summary><h3><span data-i18n="banc.fa.titre">Famille / échantillon</span> <i id="faInfo"></i></h3></summary>
-      <dl class="fiche" id="famille"></dl>
-    </details>
-  </div>
-
-  <div class="grille paire">
-    <details class="pan" id="pDialogue">
+    <details class="pan" id="pDialogue" open>
       <summary><h3><span data-i18n="banc.p.dialogue">Échanges C2</span> <i id="dInfo"></i></h3></summary>
       <div class="dlg" id="dialogue"></div>
       <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 (relayé par Tor) · ⬇️ le C2 répond au robot · 🛑 ordre capté par le puits, jamais sorti. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
     </details>
-    <details class="pan" id="pVictime">
+    <details class="pan" id="pVictime" open>
       <summary><h3><span data-i18n="banc.vi.titre">Dans la victime</span> <i id="viInfo"></i></h3></summary>
       <div class="voies" id="victime"></div>
     </details>
   </div>
 
-  <details class="pan" id="pAlertes">
+  <details class="pli">
+    <summary><h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3></summary>
+    <section class="pan" id="pAgents">
+      <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
+      <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
+    </section>
+  </details>
+
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="chg" hidden>
+  <details class="pan" id="pFamille" open>
+      <summary><h3><span data-i18n="banc.fa.titre">Famille / échantillon</span> <i id="faInfo"></i></h3></summary>
+      <dl class="fiche" id="famille"></dl>
+    </details>
+  <details class="pli">
+    <summary><h3 data-i18n="banc.pli.ports">Attaques de la charge, contacts par port et fichiers</h3></summary>
+    <div class="corps grille paire">
+      <section class="pan">
+        <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
+        <div class="barres" id="attaques"></div>
+      </section>
+      <section class="pan">
+        <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
+        <div class="ports" id="ports"></div>
+        <div class="pied">
+          <div id="fichiers"></div>
+          <div id="issue"></div>
+        </div>
+      </section>
+    </div>
+  </details>
+
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="rap" hidden>
+  <details class="pan" id="pChaine" open>
+    <summary><h3><span data-i18n="banc.ch.titre">Chaîne d'attaque</span> <i id="chInfo"></i></h3></summary>
+    <div class="chaine" id="chaine"></div>
+    <p class="note" data-i18n="banc.ch.note">Une phase n'est allumée que si une mesure du passage la prouve (technique ATT&amp;CK, fichier, exécution, échange) ; sinon elle reste grisée.</p>
+  </details>
+  <details class="pan" id="pMatrice" open>
+    <summary><h3><span data-i18n="banc.mx.titre">Matrice ATT&amp;CK</span> <i id="mxInfo"></i></h3></summary>
+    <div class="matrice" id="matrice"></div>
+  </details>
+
+  <details class="pan" id="pAlertes" open>
     <summary><h3><span data-i18n="banc.al.titre">Alertes détaillées</span> <i id="alInfo"></i></h3></summary>
     <table class="tab"><thead><tr><th data-i18n="banc.al.col.niveau">Niveau</th><th data-i18n="banc.al.col.type">Type</th><th data-i18n="banc.al.col.preuve">Preuve</th><th data-i18n="banc.al.col.t">T+</th></tr></thead><tbody id="alertesD"></tbody></table>
   </details>
 
-  <!-- Repliés par défaut (comme les panneaux <details class="pan"> ci-dessus) : lecteur, analyse, attaques et ports, agents, vivarium, relais -->
+  <details class="pli">
+    <summary><h3 data-i18n="banc.pli.analyse">Analyse du passage</h3></summary>
+    <div class="corps">
+      <div class="grille paire" id="pAnalyste" hidden>
+        <section class="pan">
+          <h3><span data-i18n="banc.an.exploits">Exploits identifiés</span> <i id="exInfo"></i></h3>
+          <table class="tab"><thead><tr><th></th><th data-i18n="banc.an.col.exploit">Exploit · équipement</th><th data-i18n="banc.an.col.flux">Flux</th></tr></thead><tbody id="exploits"></tbody></table>
+          <div id="inconnues" class="barres"></div>
+        </section>
+        <section class="pan">
+          <h3><span data-i18n="banc.an.cats">Équipements visés</span> <i id="catInfo"></i></h3>
+          <div class="cats" id="cats"></div>
+          <h3><span data-i18n="banc.an.techs">Techniques MITRE ATT&amp;CK observées</span> <i id="techInfo"></i></h3>
+          <div class="techs" id="techs"></div>
+          <div class="pied" id="comport"></div>
+        </section>
+      </div>
+    </div>
+  </details>
+
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="lec" hidden>
   <details class="pli">
     <summary><h3 data-i18n="banc.pli.lecteur">Lecteur et rejeu du passage</h3></summary>
     <section class="pan" id="lecteur">
@@ -355,68 +445,19 @@
     </section>
   </details>
 
-  <details class="pli">
-    <summary><h3 data-i18n="banc.pli.analyse">Analyse du passage</h3></summary>
-    <div class="corps">
-      <section class="impact" id="pImpact" hidden>
-        <div class="impact-haut">
-          <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
-          <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
-        </div>
-        <div class="kpis" id="kpis"></div>
-        <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-      </section>
-      <div class="grille paire" id="pAnalyste" hidden>
-        <section class="pan">
-          <h3><span data-i18n="banc.an.exploits">Exploits identifiés</span> <i id="exInfo"></i></h3>
-          <table class="tab"><thead><tr><th></th><th data-i18n="banc.an.col.exploit">Exploit · équipement</th><th data-i18n="banc.an.col.flux">Flux</th></tr></thead><tbody id="exploits"></tbody></table>
-          <div id="inconnues" class="barres"></div>
-        </section>
-        <section class="pan">
-          <h3><span data-i18n="banc.an.cats">Équipements visés</span> <i id="catInfo"></i></h3>
-          <div class="cats" id="cats"></div>
-          <h3><span data-i18n="banc.an.techs">Techniques MITRE ATT&amp;CK observées</span> <i id="techInfo"></i></h3>
-          <div class="techs" id="techs"></div>
-          <div class="pied" id="comport"></div>
-        </section>
+    </div>
+  </main>
+  <aside class="vv-d" data-i18n-attr="aria-label:banc.vv3.vivarium" aria-label="Vivarium et DeviceLab">
+    <section class="pan">
+      <h3 data-i18n="banc.vv3.pens">Pensionnaire et DeviceLab</h3>
+      <div class="bv-action" id="bvAction" hidden></div>
+      <div class="conf" id="confPension" hidden>
+        <span id="confPensionTxt"></span>
+        <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
       </div>
-    </div>
-  </details>
-
-  <details class="pli">
-    <summary><h3 data-i18n="banc.pli.ports">Attaques de la charge, contacts par port et fichiers</h3></summary>
-    <div class="corps grille paire">
-      <section class="pan">
-        <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
-        <div class="barres" id="attaques"></div>
-      </section>
-      <section class="pan">
-        <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
-        <div class="ports" id="ports"></div>
-        <div class="pied">
-          <div id="fichiers"></div>
-          <div id="issue"></div>
-          <div class="liens">
-            <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
-            <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
-            <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
-            <button id="bRejouer" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
-            <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </details>
-
-  <details class="pli">
-    <summary><h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3></summary>
-    <section class="pan" id="pAgents">
-      <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
-      <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
+      <p class="note" data-i18n="banc.vv3.pens.note">Le modèle de device émulé est proposé d'après l'architecture et les ports du passage. Adhésion DHT et relais de collecte : sur le pensionnaire armé seulement, chacun confirmé et audité.</p>
     </section>
-  </details>
-
-  <details class="pli">
+  <details class="pli" open>
     <summary><h3><span data-i18n="banc.vv.titre">Vivarium</span> <i id="vvInfo"></i></h3></summary>
     <section class="pan" id="pVivarium">
       <div class="pension" id="pension"></div>
@@ -446,6 +487,8 @@
       </section>
     </div>
   </details>
+  </aside>
+  </div>
 </div>
 </div>
 </div>
@@ -608,7 +651,12 @@
     var l=vide(el('liste')),L=(ETAT.liste||[]).slice();
     if(ETAT.enCours&&!L.some(function(p){return p.id===ETAT.enCours.id;}))
       L.unshift({id:ETAT.enCours.id,debut:ETAT.enCours.debut,type:ETAT.enCours.type,arch:ETAT.enCours.arch,compte:ETAT.enCours.compte,decor:ETAT.enCours.decor,etapes:ETAT.enCours.commandes?ETAT.enCours.commandes.length:null});
-    var F=L.filter(function(p){return ETAT.filtre==='tous'||p.type===ETAT.filtre;});
+    var arm={};((typeof VIV!=='undefined'&&VIV&&VIV.props)||[]).forEach(function(x){if(x&&!x.arme)arm[x.passage]=1;});
+    var q=(el('recherche')&&el('recherche').value||'').trim().toLowerCase();
+    var F=L.filter(function(p){
+      if(ETAT.filtre==='armable'?!arm[p.id]:!(ETAT.filtre==='tous'||p.type===ETAT.filtre))return false;
+      if(!q)return true;var an=p.analyste||{};
+      return [p.id,p.type,p.arch,p.decor,p.sha256,an.nature,an.categorie,titrePassage(p)].join(' ').toLowerCase().indexOf(q)>=0;});
     el('nPassages').textContent=nb(F.length);
     if(!F.length){l.appendChild(h('div','vide',ETAT.liste?T("banc.liste.vide","Aucun passage."):'—'));plier('liste',8);return;}
     F.forEach(function(p){l.appendChild(carte(p));});
@@ -616,6 +664,11 @@
   }
   document.querySelectorAll('[data-filtre]').forEach(function(b){b.addEventListener('click',function(){ETAT.filtre=b.getAttribute('data-filtre');
     document.querySelectorAll('[data-filtre]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});liste();hauteur();});});
+  el('recherche').addEventListener('input',function(){liste();hauteur();});
+  // Onglets de la fiche (0.33.0) : chacun regroupe des panneaux existants, rien n'est rechargé.
+  document.querySelectorAll('[data-ong]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-ong');
+    document.querySelectorAll('[data-ong]').forEach(function(x){x.setAttribute('aria-selected',String(x===b));});
+    document.querySelectorAll('[data-onglet]').forEach(function(x){x.hidden=x.getAttribute('data-onglet')!==o;});hauteur();});});
 
   // ---------- lecteur ----------
   function etapesCourantes(){
@@ -977,7 +1030,7 @@
     else a.appendChild(h('span','etat',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));}
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();bvLire();return;}
     Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
-      if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
+      if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;if(ETAT.filtre==='armable')liste();}
       if(r[1]&&!r[1].__statut){VIV.pens=r[1].pensionnaire||null;VIV.dht=!!r[1].dht_arme;VIV.collecte=!!r[1].collecte_armee;}vivariumRendre();}).catch(function(){});
     modelesLire();bvLire();}
 
@@ -1003,7 +1056,18 @@
   // #4690 : en tête, un <details class="bv"> dont le résumé condensé (4-5 lignes) donne types d'attaque, types
   // d'infection et mesures agrégées du dernier passage ; détail par C2 et flux d'alertes au dépli, fermé par défaut.
   // L'élément est permanent (seul son contenu est refait) : un rafraîchissement ne referme pas ce qui a été ouvert.
-  function bvRendre(d){var c=el('bandeauVivant');vide(c);BV_DERNIER=d&&d.present?d:null;actionRendre();
+  // Chaîne d'origine de la fiche (0.33.0) : seulement ce que l'API rend (`origine`, charges collectées) ; jamais inventé.
+  function origineRendre(d){var o=el('ficheOrigine');vide(o);var og=d&&d.present?d.origine:null;if(!og){o.hidden=true;return;}o.hidden=false;
+    function p(t,cls){return h('span','o'+(cls?' '+cls:''),t);}function f(){return h('span','fl','→');}
+    o.appendChild(h('span','k',T("banc.fi.origine","Origine")));
+    if(og.type==='session'){add(o,p(T("banc.fi.leurre","Leurre telnet")),f());
+      (og.chaine&&og.chaine.length?og.chaine:[og.session||'?']).forEach(function(x,i){if(i)o.appendChild(h('span','fl','+'));o.appendChild(p(x,'mono'));});
+      add(o,f(),p(T("banc.fi.rejeu","rejeu au banc · décor {d} · {n} étape(s)",{d:og.decor||'?',n:og.etapes==null?'?':og.etapes})));}
+    else add(o,p(T("banc.fi.echantillon","échantillon")),p(String(og.sha256||'').slice(0,16)+'…','mono'));
+    var vus={},cs=[];(d.c2||[]).forEach(function(g){cs=cs.concat(g.charges||[]);});cs=cs.concat(d.charges_non_rattachees||[]);
+    [cs].forEach(function(g){g.forEach(function(c){if(c&&c.collectee&&c.sha256&&!vus[c.sha256]){vus[c.sha256]=1;
+      add(o,f(),p(T("banc.fi.charge","charge {n} {sha}…",{n:c.nom||'',sha:String(c.sha256).slice(0,8)}),'ch mono'));}});});}
+  function bvRendre(d){var c=el('bandeauVivant');vide(c);BV_DERNIER=d&&d.present?d:null;actionRendre();origineRendre(d);
     if(!d||!d.present){c.hidden=true;return;}
     c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};
     // « vivant » n'est affiché QUE pour un pensionnaire armé : sans pensionnaire, le bandeau montre le dernier passage

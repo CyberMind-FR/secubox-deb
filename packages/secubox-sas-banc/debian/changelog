@@ -1,3 +1,15 @@
+secubox-sas-banc (0.33.0-1~trixie1) trixie; urgency=medium
+
+  * Refonte de la page Vivarium en « fiche menace » trois colonnes (repliées
+    sur mobile) : passages à gauche avec recherche et filtre « Armables »,
+    fiche au centre (chaîne d'origine en pastilles, barre d'actions unique
+    branchée sur les fonctions existantes, tuiles, onglets Dialogues /
+    Charges / Rapport complet / Lecteur), pensionnaire, DeviceLab et relais
+    Tor à droite. Aucune fonction retirée, identifiants conservés ; clés i18n
+    ajoutées dans les cinq langues (ref #4666).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 12:00:00 +0100
+
 secubox-sas-banc (0.32.4-1~trixie1) trixie; urgency=medium
 
   * Bandeau du haut : il suit désormais le passage CHOISI dans la liste (`GET /pensionnaire/vivant?passage=ID`,
