@@ -1,3 +1,14 @@
+secubox-devicelab (0.9.0-1~trixie1) trixie; urgency=medium
+
+  * Collecteur visible (#4666, Partie C, étape 1) : la page DeviceLab affiche une section « Collecteur — charges
+    collectées » qui liste les charges RÉELLEMENT tirées par le puits sas-banc (lecture via l'agrégateur,
+    `GET /api/v1/sas-banc/charges`, require_lecture) : nom (masqué), SHA-256, taille, passage d'origine, arch. Lecture
+    seule — aucune charge n'est exécutée depuis cette liste. La détonation (choisir un device + une charge → « faire
+    péter ») est un geste séparé, livré ensuite. Nettoyage du TODO(#4666) sur `bancModele` : le champ `modele` du
+    bandeau vivant est posé depuis sas-banc 0.30.0.
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 06:35:00 +0000
+
 secubox-devicelab (0.8.0-1~trixie1) trixie; urgency=medium
 
   * Carte des émulations (device map, #4666) : la page DeviceLab affiche une section « Émulations d'appareils »,
