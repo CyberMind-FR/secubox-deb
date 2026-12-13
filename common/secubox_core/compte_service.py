@@ -84,10 +84,14 @@ COMPTES_SERVICE = {"ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "g
                    "sas-lecture": "sas-lecture",
                    # #4574 : le banc simulateur (gk6, clé privée sur lui seul) tire la file d'échantillons de la box
                    # d'analyse et lui renvoie le rapport d'un passage (événement HoneyEvent seul, ≤ TAILLE_MAX_CORPS).
-                   "sas-banc": "sas-banc"}
+                   "sas-banc": "sas-banc",
+                   # #4666 : la box d'analyse (gk2, clé privée sur elle seule) TIRE du banc (gk6) une charge déjà
+                   # collectée dans un passage, pour la relancer comme échantillon vivant. Une route GET, rien d'autre.
+                   "sas-analyse": "sas-analyse"}
 #: Comptes dont le jeton est lié à la méthode et au chemin exact de la requête (#3720), et leurs méthodes permises.
 COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": frozenset({"GET"}),
-                        "sas-lecture": frozenset({"GET"}), "sas-banc": frozenset({"GET", "POST"})}
+                        "sas-lecture": frozenset({"GET"}), "sas-banc": frozenset({"GET", "POST"}),
+                        "sas-analyse": frozenset({"GET"})}
 #: Comptes restreints à une liste FERMÉE de routes (méthode, chemin exact vu par l'API) : en plus de la liaison du jeton
 #: à la requête, `frapper_jeton` refuse de frapper et la garde refuse (401 `route`) toute autre route (#4574).
 ROUTES_PERMISES = {"sas-banc": (("GET", re.compile(r"/banc/file")),
@@ -95,7 +99,8 @@ ROUTES_PERMISES = {"sas-banc": (("GET", re.compile(r"/banc/file")),
                                 # analyseur automatique : session du sas (commandes seules) et catalogue des charges
                                 ("GET", re.compile(r"/banc/session/[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}")),
                                 ("GET", re.compile(r"/banc/catalogue")),
-                                ("POST", re.compile(r"/banc/rapport")))}
+                                ("POST", re.compile(r"/banc/rapport"))),
+                   "sas-analyse": (("GET", re.compile(r"/banc/charge-session/[0-9]{14}-[0-9a-f]{8}/[0-9a-f]{64}\.zip")),)}
 _TAILLE_MAX_CHEMIN = 1024
 DUREE_MAX_S = 60
 DERIVE_S = 5
@@ -587,6 +592,8 @@ require_ai_filtres = garde_compte_service("ai-filtres")
 #: #3794 : secubox-garde (détecteur d'intrusion de la box) qui bannit une adresse publique (`/garde/ban`), portée
 #: `garde-ban`, clés à part (`wafctl cle-garde-ban`).
 require_garde = garde_compte_service("garde")
+#: #4666 : la box d'analyse (gk2) tire une charge collectée par le banc (gk6), route GET unique.
+require_sas_analyse = garde_compte_service("sas-analyse")
 
 
 def _porteur_eddsa(jeton: str) -> bool:
@@ -665,5 +672,5 @@ def require_lecture_ou_compte(*comptes: str) -> Callable[..., Any]:
 
 __all__ = ["DOSSIER_COMPTES_SERVICE", "COMPTES_SERVICE", "DUREE_MAX_S", "DERIVE_S", "ALGORITHME", "CLES_MAX",
            "REJEU_MAX", "TAILLE_MAX_CORPS", "RefusCompteService", "empreinte", "cles_publiques", "verifier_jeton", "frapper_jeton",
-           "garde_compte_service", "require_ai_ban", "require_ai_filtres", "require_garde",
+           "garde_compte_service", "require_ai_ban", "require_ai_filtres", "require_garde", "require_sas_analyse",
            "COMPTES_LIES_REQUETE", "require_lecture_ou_compte", "require_jwt_ou_compte"]
