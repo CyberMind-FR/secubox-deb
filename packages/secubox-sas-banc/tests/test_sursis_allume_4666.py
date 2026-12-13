@@ -5,6 +5,7 @@
 """#4666, sas-banc 0.35.0 — sursis ALLUMÉ : le clone d'un passage à C2 vivant n'est plus arrêté, la vie le reprend
 tel quel ; un seul clone vivant (passage et file refusés pendant le sursis) ; fin de vie sans kill du Popen sudo."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -231,3 +232,53 @@ def test_ctl_prolonger_refus(tmp_path):
     r = _ctl(tmp_path, "prolonger", f"banc-{ID1}", "vie")
     assert r.returncode == 1 and "hors banc" in r.stderr
     assert "pensionnaire_hors_banc" in (tmp_path / "var/log/secubox/audit.log").read_text()
+
+
+def _systemctl_factice(tmp_path, actifs: str):
+    """`systemctl is-active` répond 0 pour les motifs listés (sinon 1) ; tout autre appel est noté et réussit."""
+    b = tmp_path / "bin"
+    b.mkdir(exist_ok=True)
+    s = b / "systemctl"
+    s.write_text("#!/bin/sh\necho \"$*\" >> \"" + str(tmp_path / "systemctl.log") + "\"\n"
+                 "if [ \"$1\" = is-active ]; then for a in " + actifs + "; do\n"
+                 "  [ \"$3\" = \"$a\" ] && exit 0; done; exit 1; fi\nexit 0\n")
+    s.chmod(0o755)
+    return dict(os.environ, PATH=f"{b}:{os.environ['PATH']}", SECUBOX_SAS_BANC_ESSAI=str(tmp_path))
+
+
+def test_ctl_demarrer_refuse_un_second_clone_avec_systemctl_factice(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID2}").mkdir(parents=True)
+    env = _systemctl_factice(tmp_path, "'secubox-sas-banc@*.service'")
+    r = subprocess.run([str(CTL), "demarrer", f"banc-{ID2}"], capture_output=True, text=True, env=env)
+    assert r.returncode == 1 and "clone en sursis allumé actif : refus" in r.stderr
+    assert "start" not in (tmp_path / "systemctl.log").read_text()
+    assert "clone_actif" in (tmp_path / "var/log/secubox/audit.log").read_text()
+    env = _systemctl_factice(tmp_path, "aucun")
+    r = subprocess.run([str(CTL), "demarrer", f"banc-{ID2}"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and f"start secubox-sas-banc@banc-{ID2}.service" in (tmp_path / "systemctl.log").read_text()
+
+
+def test_ctl_prolonger_vie_exige_un_sursis_allume_non_echu(tmp_path):
+    (tmp_path / "data/lxc/sas-banc-clones" / f"banc-{ID1}").mkdir(parents=True)
+    run = tmp_path / "run/secubox-sas-banc"
+    run.mkdir(parents=True)
+    m = tmp_path / "etc/secubox/devicelab"
+    m.mkdir(parents=True)
+    (m / "banc").write_text("")
+    (run / "pensionnaire.json").write_text(json.dumps({"passage": ID1}))
+    env = _systemctl_factice(tmp_path, f"secubox-sas-banc@banc-{ID1}.service")
+
+    def prolonger():
+        return subprocess.run([str(CTL), "prolonger", f"banc-{ID1}", "vie"], capture_output=True, text=True, env=env)
+    r = prolonger()
+    assert r.returncode == 1 and "pas de sursis allumé" in r.stderr
+    su.poser(run, ID1, lambda n: True, allume=False)
+    assert prolonger().returncode == 1
+    su.poser(run, ID1, lambda n: True, maintenant=0, allume=True)  # échu
+    assert prolonger().returncode == 1
+    assert "prolonger_vie_sans_sursis_allume" in (tmp_path / "var/log/secubox/audit.log").read_text()
+    log = tmp_path / "systemctl.log"
+    assert not log.exists() or "set-property" not in log.read_text()
+    su.poser(run, ID1, lambda n: True, allume=True)
+    assert prolonger().returncode == 0
+    assert "RuntimeMaxSec=22800" in (tmp_path / "systemctl.log").read_text()

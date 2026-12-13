@@ -5,6 +5,8 @@ secubox-sas-banc (0.35.0-1~trixie1) trixie; urgency=medium
     Fin d'un passage dont la capture montre un C2 vivant (ELF, pas un rejeu de session) : le clone n'est plus
     arrêté ; l'unité est prolongée (ctl `prolonger NOM sursis`, RuntimeMaxSec 1200 s), l'échantillon y est
     relancé, <run>/passage et c2.json restent (trafic journalisé sous ce passage). Couche haute différée.
+    La capture pcap du passage est close en fin de passage, AVANT la relance : pendant le sursis allumé, seul le
+    journal du puits et du relais (attribué au passage par <run>/passage) couvre le trafic, aucun flux.pcap.
     Repli si la prolongation ou la relance échoue : clone arrêté en sursis comme avant.
   * Sursis ramené à 10 min (SURSIS_S = 600). Un seul clone vivant : passer refuse « sursis_allume », le tour de
     file rend « sursis » sans consommer la demande, le ctl `demarrer` refuse tout clone de passage encore actif.
@@ -16,6 +18,10 @@ secubox-sas-banc (0.35.0-1~trixie1) trixie; urgency=medium
   * Correctif constaté sur gk6 au retrait (13/12 09:30) : `proc.kill()` sur le Popen sudo (root) levait
     PermissionError, `_terminer` n'était jamais appelé, clone laissé RUNNING et file bloquée. Plus aucun kill du
     Popen : `_terminer` d'abord (arrêt du clone par le ctl), puis attente bornée du processus, échec audité.
+  * Relecture sécurité : `prolonger NOM vie` exige en plus, relue en root, une entrée de sursis ALLUMÉ non échue
+    pour ce clone (sinon refus audité « prolonger_vie_sans_sursis_allume ») ; la vie prolonge avant de lever le
+    sursis. `prolonger` prend le verrou des clones avant `is-active`. Audits ajoutés : repli de la mise en sursis
+    allumé (« sursis_allume_prolongation », « sursis_allume_relance ») et refus d'un passage (« sursis_allume »).
 
  -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 11:30:00 +0100
 

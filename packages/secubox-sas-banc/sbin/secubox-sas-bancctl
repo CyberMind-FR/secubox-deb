@@ -389,7 +389,21 @@ PY
     [ $# -eq 2 ] && nom_ok "$1" || usage
     case "$2" in sursis) s=1200 ;; vie) s=22800 ;; *) usage ;; esac
     clone_ok "$1"
-    [ "$2" = sursis ] || exiger_pensionnaire "$1"
+    if [ "$2" = vie ]; then
+      exiger_pensionnaire "$1"
+      # Relecture sécurité 0.35.0 : seul un clone en sursis ALLUMÉ non échu est adopté ; entrée relue ici en root
+      # (fichier régulier, jamais un lien, bornée, passage = NOM, allume = true, jusqu > maintenant).
+      sf=$RUNP/sursis/${1#banc-}.json
+      if [ ! -f "$sf" ] || [ -L "$sf" ] || ! python3 -I -c '
+import json, sys, time
+d = json.loads(open(sys.argv[1], "rb").read(4097))
+ok = isinstance(d, dict) and d.get("passage") == sys.argv[2] and d.get("allume") is True \
+    and isinstance(d.get("jusqu"), (int, float)) and d["jusqu"] > time.time()
+sys.exit(0 if ok else 1)' "$sf" "${1#banc-}" 2>/dev/null; then
+        journal banc_refus "${1#banc-}" prolonger_vie_sans_sursis_allume; echo "pas de sursis allumé : refus" >&2; exit 1
+      fi
+    fi
+    verrou_clone
     if ! systemctl is-active --quiet "secubox-sas-banc@$1.service"; then
       journal banc_refus "${1#banc-}" "prolonger_$2_inactif"; echo "clone $1 inactif : refus" >&2; exit 1
     fi

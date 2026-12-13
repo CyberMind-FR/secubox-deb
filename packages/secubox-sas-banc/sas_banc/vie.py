@@ -182,13 +182,15 @@ def vivre(c: Chemins, dormir=time.sleep, horloge=time.monotonic, racine: Path | 
         # 0.35.0 : clone resté ALLUMÉ en sursis (C2 vivant) → repris TEL QUEL : ni redémarrage, ni relance de
         # l'échantillon (constat gk6 : redémarré, le bot garde son verrou et ne recontacte plus son C2).
         adopte = _vivant(clone.nom)
+        # prolonger … vie exige l'entrée de sursis allumé (relue en root) : appelé AVANT de lever le sursis.
+        prolonge = adopte and ctl("prolonger", clone.nom, "vie", delai=30).returncode == 0
         su.lever(c.run, ident)
         _ecrire(c.run / "c2.json", json.dumps(c2_pensionnaire(c.run, ident)) + "\n")
         _ecrire(c.passage_courant, ident + "\n")
         try:
             if adopte:
                 # Unité du passage portée à la vie du pensionnaire ; refus : vie bornée par l'unité, tracé.
-                if ctl("prolonger", clone.nom, "vie", delai=30).returncode != 0:
+                if not prolonge:
                     _audit(ident, "pensionnaire_prolongation_refus")
                 _audit(ident, "pensionnaire_adopte")
             else:

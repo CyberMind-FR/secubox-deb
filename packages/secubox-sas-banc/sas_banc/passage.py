@@ -125,12 +125,14 @@ def _garder_allume(c: Chemins, clone: Clone, ident: str, octets: bytes, arch: st
     Échec de prolongation : False, clone arrêté comme avant (jamais un clone tué en plein sursis par RuntimeMaxSec)."""
     if ctl("prolonger", clone.nom, "sursis", delai=30).returncode != 0:
         rapport["sursis_allume_refus"] = "prolongation"
+        audit("banc_refus", ident, "sursis_allume_prolongation")
         return False
     try:
         _copier(clone, octets)
         clone.executer(arch, compte, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception as e:  # noqa: BLE001 — relance impossible : clone arrêté comme avant
         rapport["sursis_allume_refus"] = "relance:" + type(e).__name__
+        audit("banc_refus", ident, "sursis_allume_relance")
         return False
     rapport["relance_sursis"] = True
     return True
@@ -618,7 +620,9 @@ def passer(echantillon: Path | None, duree: int = DUREE_DEFAUT, chemins: Chemins
             raise ErreurBanc("passage_en_cours") from None
         # 0.35.0 : un clone en sursis ALLUMÉ occupe br-banc (10.101.0.2) jusqu'à son échéance ou son armement.
         expirer_sursis(c)
-        if su.allume(c.run):
+        tenant = su.allume(c.run)
+        if tenant:
+            audit("banc_refus", tenant, "sursis_allume")
             raise ErreurBanc("sursis_allume")
         nettoyer(c)
         if not c.puits_pret.exists() or ctl("preuve", delai=30).returncode != 0:
