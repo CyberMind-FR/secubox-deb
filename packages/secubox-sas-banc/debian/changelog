@@ -1,3 +1,11 @@
+secubox-sas-banc (0.34.3-1~trixie1) trixie; urgency=medium
+
+  * #4666 : AppArmor — la vie du pensionnaire (profil secubox-sas-banc-file) lit le marqueur gk6
+    /etc/secubox/devicelab/banc (refusé : vie arrêtée aussitôt « hors_banc », constaté sur gk6) ; l'API lit
+    pensionnaire-c2.json (état DHT/collecte affiché).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:25:00 +0100
+
 secubox-sas-banc (0.34.2-1~trixie1) trixie; urgency=medium
 
   * #4666 : proposition de permanence — même échantillon rejoué : le passage le plus récent REMPLACE la proposition
