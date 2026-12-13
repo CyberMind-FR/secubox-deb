@@ -7,6 +7,11 @@ set -e
 if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     nft delete table inet secubox_sas_banc 2>/dev/null || true
     ip link del br-banc 2>/dev/null || true
+    # #4666 : route maillée retirée avec le paquet.
+    if [ -f /etc/nginx/secubox-mesh.d/sas-banc.conf ]; then
+        rm -f /etc/nginx/secubox-mesh.d/sas-banc.conf
+        if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; fi
+    fi
 fi
 if [ "$1" = "purge" ]; then
     for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^secubox-sas-banc:1325000:2000$/d' "$_f"; done

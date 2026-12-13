@@ -68,6 +68,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from secubox_core.auth import require_jwt, require_lecture
+from secubox_core.compte_service import require_sas_analyse
 
 from sas_banc import alerte, analyste, bandeau, reglage
 from sas_banc import permanence as pm
@@ -506,6 +507,24 @@ def passage_zip(ident: str):
     return Response(b, media_type="application/zip", headers={
         "Content-Disposition": f'attachment; filename="passage-{ident}.zip"',
         "X-Avertissement": "fichiers malveillants, zip chiffre (mot de passe infected)"})
+
+
+_SHA = re.compile(r"[0-9a-f]{64}")
+
+
+@app.get("/banc/charge-session/{ident}/{sha}.zip", dependencies=[Depends(require_sas_analyse)])
+def charge_session(ident: str, sha: str):
+    """#4666 : la box d'analyse (compte de service `sas-analyse`, écouteur maillé :8799 seulement) tire une charge déjà
+    collectée dans un passage, pour la relancer comme échantillon vivant. Zip AES « infected » servi tel quel, jamais
+    déchiffré ici ; l'empreinte du contenu est revérifiée par la box d'analyse."""
+    if not ID.fullmatch(ident) or not _SHA.fullmatch(sha):
+        raise HTTPException(400, "identifiant invalide")
+    b = _lire(PASSAGES / ident / "charges" / f"{sha}.zip", ZIP_MAX)
+    if b is None:
+        raise HTTPException(404, "charge absente")
+    return Response(b, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{sha}.zip"',
+        "X-Avertissement": "fichier malveillant, zip chiffre (mot de passe infected)"})
 
 
 @app.get("/passages/{ident}/rapport.pdf", dependencies=[Depends(require_jwt)])

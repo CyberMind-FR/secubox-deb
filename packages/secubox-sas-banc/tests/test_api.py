@@ -33,7 +33,8 @@ def test_api_gardes():
     assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
-                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges"}
+                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges",
+                                         "/banc/charge-session/{ident}/{sha}.zip"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
 
 
