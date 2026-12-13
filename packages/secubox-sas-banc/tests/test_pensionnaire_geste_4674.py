@@ -61,6 +61,28 @@ def test_armer_depose_la_demande(api):
     assert c.get("/pensionnaire").json()["demande_en_attente"] is True
 
 
+def test_armer_avec_modele_depose_le_modele(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "armer", "id": ID1, "modele": "cam-arm-rtsp"}, headers=GESTE)
+    assert r.status_code == 200 and r.json() == {"etat": "demande"}
+    assert json.loads((tmp / "demande-pensionnaire").read_text()) == {
+        "acteur": "admin", "action": "armer", "passage": ID1, "modele": "cam-arm-rtsp"}
+
+
+def test_modele_invalide_refuse_sans_rien_deposer(api):
+    c, tmp = api
+    assert c.post("/pensionnaire", json={"action": "armer", "id": ID1, "modele": "../x"},
+                  headers=GESTE).status_code == 400
+    assert not (tmp / "demande-pensionnaire").exists()
+
+
+def test_retirer_ignore_le_modele(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "retirer", "id": ID1, "modele": "cam-arm-rtsp"}, headers=GESTE)
+    assert r.status_code == 200
+    assert set(json.loads((tmp / "demande-pensionnaire").read_text())) == {"acteur", "action", "passage"}
+
+
 def test_geste_sans_en_tete_refuse(api):
     c, tmp = api
     assert c.post("/pensionnaire", json={"action": "armer", "id": ID1}).status_code == 400

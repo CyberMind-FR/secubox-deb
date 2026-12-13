@@ -31,6 +31,8 @@ from pathlib import Path
 PONT_DEVICELAB = "/usr/sbin/secubox-sas-banc-pont-devicelab"
 
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+# Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM) : le modèle de device CHOISI pour l'armement (#4663).
+MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 LIGNES_MAX = 500
 ETAT_MAX = 64 * 1024
 
@@ -240,10 +242,12 @@ def declencher_pont(c: Chemins) -> None:
         pass
 
 
-def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
+def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | None = None) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
     même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
-    Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL."""
+    Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL.
+    `modele` (facultatif, #4663) : modèle de device DeviceLab choisi par l'admin, enregistré avec le pensionnaire s'il
+    respecte le motif ; absent ⇒ rien n'est enregistré et le pont retombe sur le défaut (iot-telnet-busybox)."""
     try:
         if not ID.fullmatch(passage or ""):
             raise Refus("passage_invalide")
@@ -255,8 +259,10 @@ def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
             if actuel is not None and actuel.get("passage") != passage:
                 raise Refus("pensionnaire_deja_pris")
             if actuel is None:
-                _ecrire_pensionnaire(c, {"passage": passage,
-                                         "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                etat = {"passage": passage, "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                if isinstance(modele, str) and MODELE.fullmatch(modele):
+                    etat["modele"] = modele
+                _ecrire_pensionnaire(c, etat)
         finally:
             os.close(verrou)
         _marquer_arme(c, passage)
@@ -301,21 +307,28 @@ ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 
 
 def demande_valide(corps: bytes) -> dict:
-    """{acteur, action armer|retirer, passage} aux motifs stricts ; sinon Refus("demande_invalide")."""
+    """{acteur, action armer|retirer, passage} aux motifs stricts, plus un `modele` FACULTATIF (nom de device DeviceLab,
+    #4663) ; sinon Refus("demande_invalide")."""
     try:
         d = json.loads(corps)
     except ValueError:
         raise Refus("demande_invalide") from None
-    if (not isinstance(d, dict) or set(d) != {"acteur", "action", "passage"} or d["action"] not in ("armer", "retirer")
+    if (not isinstance(d, dict) or set(d) not in ({"acteur", "action", "passage"}, {"acteur", "action", "passage", "modele"})
+            or d["action"] not in ("armer", "retirer")
             or not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"])
-            or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])):
+            or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])
+            or ("modele" in d and not (isinstance(d["modele"], str) and MODELE.fullmatch(d["modele"])))):
         raise Refus("demande_invalide")
     return d
 
 
-def ecrire_demande(run: Path, acteur: str, action: str, passage: str) -> None:
-    """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne."""
-    corps = json.dumps({"acteur": acteur, "action": action, "passage": passage}).encode()
+def ecrire_demande(run: Path, acteur: str, action: str, passage: str, modele: str | None = None) -> None:
+    """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne. `modele` (facultatif) n'est écrit
+    que s'il est fourni : une demande sans modèle reste {acteur, action, passage} (rétro-compatible)."""
+    d = {"acteur": acteur, "action": action, "passage": passage}
+    if modele:
+        d["modele"] = modele
+    corps = json.dumps(d).encode()
     demande_valide(corps)
     tmp = Path(run) / f".demande-pensionnaire.{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
@@ -379,8 +392,11 @@ def appliquer(c: Chemins) -> dict:
             except OSError:
                 pass
             return _resultat(c, r, d["acteur"], d["action"], d["passage"])
-        geste = armer if d["action"] == "armer" else retirer
-        return _resultat(c, geste(c, d["passage"], d["acteur"]), d["acteur"], d["action"], d["passage"])
+        if d["action"] == "armer":
+            r = armer(c, d["passage"], d["acteur"], d.get("modele"))
+        else:
+            r = retirer(c, d["passage"], d["acteur"])
+        return _resultat(c, r, d["acteur"], d["action"], d["passage"])
     finally:
         c.demande.unlink(missing_ok=True)
 

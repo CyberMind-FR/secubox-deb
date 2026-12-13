@@ -1,3 +1,18 @@
+secubox-sas-banc (0.30.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium → DeviceLab (#4663) : le modèle de device à cloner devient CHOISISSABLE et PROPOSÉ. Jusqu'ici le pont
+    détonait toujours le modèle par défaut (`iot-telnet-busybox`). Désormais la page « Labo d'analyses » affiche, dans
+    le geste Armer, un `<select>` peuplé par `GET /api/v1/devicelab/modeles` (lu chez DeviceLab À TRAVERS
+    l'agrégateur, require_lecture), avec le modèle PROPOSÉ pré-sélectionné — calculé côté client par un miroir de la
+    fonction pure `sas_banc.devices.proposer_modele` (l'architecture d'abord, puis le port de service : 23 →
+    routeur/telnet, 80/443/554 → caméra, sinon le premier de la bonne arch). Liste injoignable ⇒ armement sans modèle
+    (repli sur le défaut). `POST /pensionnaire` accepte un `modele` facultatif (armement seulement, motif strict) ;
+    `permanence.armer` l'enregistre avec le pensionnaire et l'écrivain root du pont l'honore s'il est réellement
+    présent dans `modeles.d`, sinon repli sur le modèle déduit de l'exploit (comportement et tests existants
+    inchangés). Catalogues en-US/de-DE/es-ES/it-IT complétés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 15:00:00 +0100
+
 secubox-sas-banc (0.29.0-1~trixie1) trixie; urgency=medium
 
   * Collecteur d'ordres DHT Mozi (#4666) : le tasking réel de Mozi (DDoS, mise à jour, rôle) voyage dans sa CONFIG

@@ -42,7 +42,7 @@ def _rapport(racine, *, charge=True, exploit=None, loader=True, rejeu=True):
     return r
 
 
-def _racine(tmp_path, *, banc=True, pensionnaire=True, **kw):
+def _racine(tmp_path, *, banc=True, pensionnaire=True, modele=None, **kw):
     r = tmp_path / "r"
     (r / "run/secubox-sas-banc").mkdir(parents=True)
     (r / "run/secubox-devicelab").mkdir(parents=True)
@@ -55,8 +55,10 @@ def _racine(tmp_path, *, banc=True, pensionnaire=True, **kw):
     if banc:
         (r / "etc/secubox/devicelab/banc").write_text("gk6\n")
     if pensionnaire:
-        (r / "run/secubox-sas-banc/pensionnaire.json").write_text(
-            json.dumps({"passage": PASSAGE, "depuis": "2026-12-11T12:00:00Z"}))
+        etat = {"passage": PASSAGE, "depuis": "2026-12-11T12:00:00Z"}
+        if modele is not None:
+            etat["modele"] = modele
+        (r / "run/secubox-sas-banc/pensionnaire.json").write_text(json.dumps(etat))
     _rapport(r, **kw)
     return r
 
@@ -106,6 +108,22 @@ def test_sur_banc_ecrit_demande(tmp_path):
     # Forme LOT 1 (passage ordinaire de DeviceLab) : aucun mode C2, aucune URL.
     assert corps == {"acteur": "vivarium", "modele": "routeur-upnp-realtek", "session": PASSAGE}
     assert _audit(r)[-1]["raison"] == "armee" and _audit(r)[-1]["passage"] == PASSAGE
+
+
+def test_modele_choisi_du_pensionnaire_prime(tmp_path):
+    # L'exploit donnerait routeur-upnp-realtek ; le modèle CHOISI à l'armement (présent dans modeles.d) prime (#4663).
+    r = _racine(tmp_path, exploit="upnp-soap-wanipconn", modele="iot-telnet-busybox")
+    p = _lancer(r)
+    assert p.returncode == 0, p.stderr
+    assert json.loads(_demande(r).read_text())["modele"] == "iot-telnet-busybox"
+
+
+def test_modele_choisi_absent_de_modeles_d_repli_sur_le_deduit(tmp_path):
+    # Modèle choisi absent de modeles.d → repli sur le modèle déduit par demande_pour (ici le défaut générique).
+    r = _racine(tmp_path, modele="cam-qui-n-existe-pas")
+    p = _lancer(r)
+    assert p.returncode == 0, p.stderr
+    assert json.loads(_demande(r).read_text())["modele"] == "iot-telnet-busybox"
 
 
 def test_session_exportee_rejouable_et_rien_dans_l_audit(tmp_path):

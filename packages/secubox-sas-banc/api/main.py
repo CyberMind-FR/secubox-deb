@@ -618,23 +618,33 @@ class GestePensionnaire(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: str = Field(..., pattern=r"^(armer|retirer)$")
     id: str = Field(..., max_length=23)
+    # #4663 : modèle de device DeviceLab choisi pour armer (facultatif) ; absent ⇒ le pont retombe sur le défaut.
+    modele: str | None = Field(default=None, max_length=63)
+
+
+# Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM).
+_MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
 
 @app.post("/pensionnaire")
 def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=Depends(require_jwt)):
     """#4674 : seul geste d'armement de la page. L'API n'a aucun droit root : elle dépose une demande, appliquée par
-    `secubox-sas-bancctl permanence-appliquer` (unité .path, quota d'un seul pensionnaire, refus et audit)."""
+    `secubox-sas-bancctl permanence-appliquer` (unité .path, quota d'un seul pensionnaire, refus et audit). #4663 : un
+    `modele` facultatif (armement seulement) choisit le device DeviceLab à cloner."""
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     if not ID.fullmatch(corps.id):
         raise HTTPException(400, "identifiant invalide")
+    if corps.modele is not None and not _MODELE.fullmatch(corps.modele):
+        raise HTTPException(400, "modèle invalide")
     if corps.action == "armer" and not any(p.get("passage") == corps.id
                                            for p in pm.lire(PROPOSITIONS, 0)):
         raise HTTPException(404, "aucune proposition pour ce passage")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    modele = corps.modele if corps.action == "armer" else None
     try:
-        pm.ecrire_demande(RUN, acteur, corps.action, corps.id)
+        pm.ecrire_demande(RUN, acteur, corps.action, corps.id, modele)
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}

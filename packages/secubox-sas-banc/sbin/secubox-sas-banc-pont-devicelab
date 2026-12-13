@@ -29,6 +29,9 @@ import sys
 import time
 
 IDENT = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+# Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM) : modèle CHOISI à l'armement, enregistré avec le
+# pensionnaire (#4663). Honoré seulement s'il est réellement présent dans modeles.d, sinon repli sur le défaut.
+MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 PENSIONNAIRE_MAX = 64 * 1024
 RAPPORT_MAX = 8 << 20
 MODELES_MAX = 256
@@ -130,7 +133,7 @@ def _lire_sans_lien(dossier: str, nom: str, proprios: set, maxi: int) -> bytes |
         os.close(dfd)
 
 
-def _passage_arme() -> str | None:
+def _pensionnaire() -> dict | None:
     b = _lire_sans_lien(RUN_BANC, "pensionnaire.json", {0, _uid("secubox-sas-banc")}, PENSIONNAIRE_MAX)
     if not b:
         return None
@@ -138,8 +141,20 @@ def _passage_arme() -> str | None:
         d = json.loads(b)
     except ValueError:
         return None
-    p = d.get("passage") if isinstance(d, dict) else None
+    return d if isinstance(d, dict) else None
+
+
+def _passage_arme() -> str | None:
+    d = _pensionnaire()
+    p = d.get("passage") if d else None
     return p if isinstance(p, str) and IDENT.fullmatch(p) else None
+
+
+def _modele_arme() -> str | None:
+    """Modèle de device CHOISI à l'armement, enregistré avec le pensionnaire (#4663). None si absent ou hors motif."""
+    d = _pensionnaire()
+    m = d.get("modele") if d else None
+    return m if isinstance(m, str) and MODELE.fullmatch(m) else None
 
 
 def _rapport(passage: str) -> dict | None:
@@ -206,10 +221,16 @@ def main() -> int:
     if r is None:
         journal("rapport_absent", passage)
         return 0
-    demande = pont_devicelab.demande_pour(r, _modeles_presents(), None, passage)
+    presents = _modeles_presents()
+    demande = pont_devicelab.demande_pour(r, presents, None, passage)
     if demande is None:
         journal("rien_a_detoner", passage)
         return 0
+    # #4663 : le modèle CHOISI à l'armement prime, s'il est réellement présent dans modeles.d ; sinon on garde le
+    # modèle déduit par demande_pour (fidèle de la famille s'il existe, sinon défaut iot-telnet-busybox).
+    choisi = _modele_arme()
+    if choisi and choisi in presents:
+        demande["modele"] = choisi
     os.umask(0o027)
     try:
         _exporter_session(demande["session"], pont_devicelab.session_rejouable(r) or [])

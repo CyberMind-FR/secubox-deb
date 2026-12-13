@@ -173,6 +173,7 @@
   details.bv.inerte{opacity:.8}
   .bv-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 0;font-size:.85rem}
   .bv-action .etat{color:var(--doux)} .bv-action .etat b{color:var(--texte)}
+  .bv-action .sel-modele{background:#0b1627;color:var(--texte);border:1px solid var(--trait);border-radius:7px;padding:4px 8px;font:inherit;max-width:100%}
   details.bv>summary{list-style:none;cursor:pointer;padding:9px 12px;display:grid;gap:4px;min-height:44px}
   details.bv>summary::-webkit-details-marker{display:none}
   details.bv .l1{display:flex;align-items:center;justify-content:flex-start;gap:6px 10px;flex-wrap:wrap;font-size:.88rem;color:var(--texte)}
@@ -879,6 +880,8 @@
     b.type='button';b.disabled=DEMO||VIV.attente;b.addEventListener('click',function(){pensionConfirmer(action,id);});return b;}
   function pensionConfirmer(action,id){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
     if(!RE_ID.test(id))return;GESTE_PENSION={action:action,id:id};
+    // #4663 : si un choix de modèle est présent (geste depuis le bandeau), il accompagne l'armement ; sinon le pont retombe sur le défaut.
+    if(action==='armer'){var sm=el('selModele');if(sm&&sm.value&&RE_MODELE.test(sm.value))GESTE_PENSION.modele=sm.value;}
     el('confPensionTxt').textContent=action==='armer'?T("banc.vv.conf.armer","Armer {id} en pensionnaire ? Son clone restera vivant au-delà d'un passage, borné en CPU et en mémoire ; un seul pensionnaire à la fois.",{id:id}):T("banc.vv.conf.retirer","Retirer le pensionnaire {id} ? Le vivarium sera de nouveau libre.",{id:id});
     el('confPension').hidden=false;el('confPensionOui').focus();hauteur();}
   function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;
@@ -915,8 +918,37 @@
   // Barre d'état + geste, toujours visible sous le bandeau : un seul endroit où lire « armé / libre » et agir.
   // Armer n'est proposé que si le vivarium est libre ; la cible est le passage du bandeau s'il est une proposition
   // non armée, sinon la proposition la plus récente. Mêmes confirmation, POST et audit que le repli « Vivarium ».
+  // ---------- choix du modèle de device DeviceLab à cloner (#4663) ----------
+  // La liste des modèles est lue CHEZ DeviceLab À TRAVERS L'AGRÉGATEUR (GET /api/v1/devicelab/modeles, require_lecture) —
+  // même chemin inter-module que la remise en file (POST /api/v1/sas-analyse/…). Indisponible ⇒ armement sans modèle
+  // (le pont retombe sur le défaut iot-telnet-busybox). Le modèle PROPOSÉ (pré-sélectionné) est calculé côté client.
+  var MODELES=null,MODELES_LU=false,RE_MODELE=/^[a-z0-9][a-z0-9-]{0,62}$/,CAMERA={80:1,443:1,554:1};
+  function modelesLire(){if(DEMO||MODELES_LU)return Promise.resolve();
+    return fetch('/api/v1/devicelab/modeles',{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
+      return r.ok?r.json():null;}).then(function(j){MODELES=j&&Array.isArray(j.modeles)?j.modeles:null;MODELES_LU=true;actionRendre();
+    }).catch(function(){MODELES_LU=true;});}
+  // Miroir JS de sas_banc.devices.proposer_modele (tenir IDENTIQUE) : l'arch d'abord, puis le port de service observé.
+  function proposerModele(modeles,arch,ports){
+    var c=(modeles||[]).filter(function(m){return m&&typeof m.nom==='string'&&m.nom;});if(!c.length)return null;
+    if(arch){c=c.filter(function(m){return m.arch===arch;});if(!c.length)return null;}
+    function svc(m){return (m.services||[]).filter(function(p){return typeof p==='number';});}
+    var i;if(ports.indexOf(23)>=0)for(i=0;i<c.length;i++){if(c[i].type==='routeur'||c[i].type==='telnet'||svc(c[i]).indexOf(23)>=0)return c[i].nom;}
+    var cam=ports.filter(function(p){return CAMERA[p];});
+    if(cam.length)for(i=0;i<c.length;i++){var s=svc(c[i]);if(c[i].type==='camera'||cam.some(function(p){return s.indexOf(p)>=0;}))return c[i].nom;}
+    return c[0].nom;}
+  function portsProp(x){return ((x&&x.c2)||[]).map(function(s){var m=/\/(\d+)$/.exec(String(s));return m?parseInt(m[1],10):0;}).filter(function(p){return p>0;});}
+  function selModele(cible,prev){
+    var sel=h('select','sel-modele');sel.id='selModele';sel.disabled=DEMO||VIV.attente;
+    sel.setAttribute('aria-label',T("banc.bv.modele.titre","Modèle de device à cloner"));
+    var o0=document.createElement('option');o0.value='';o0.textContent=T("banc.bv.modele.auto","Automatique (défaut)");sel.appendChild(o0);
+    var cx=null;(VIV.props||[]).forEach(function(x){if(x.passage===cible)cx=x;});
+    var prop=(MODELES&&MODELES.length)?proposerModele(MODELES,cx&&cx.arch?cx.arch:null,cx?portsProp(cx):[]):null;
+    (MODELES||[]).forEach(function(m){if(!m||typeof m.nom!=='string'||!m.nom)return;var o=document.createElement('option');o.value=m.nom;
+      var t=(m.emoji?m.emoji+' ':'')+m.nom+(m.arch?' ('+m.arch+')':'');
+      if(m.nom===prop)t+=' — '+T("banc.bv.modele.propose","proposé");o.textContent=t;sel.appendChild(o);});
+    sel.value=prev!=null?prev:(prop||'');return sel;}
   var BV_DERNIER=null;
-  function actionRendre(){var a=el('bvAction');if(!a)return;vide(a);
+  function actionRendre(){var a=el('bvAction');if(!a)return;var ps=el('selModele'),pv=ps?ps.value:null;vide(a);
     if(!VIV.lu){a.hidden=true;return;}a.hidden=false;var q=VIV.pens,P=(VIV.props||[]).filter(function(x){return RE_ID.test(x.passage);});
     if(VIV.attente){a.appendChild(h('span','etat',T("banc.r.attente","Demande envoyée, application en cours…")));return;}
     if(q&&RE_ID.test(q.passage)){var s=h('span','etat');add(s,document.createTextNode('🦎 '+T("banc.bv.act.arme","Armé :")+' '),h('b','mono',q.passage),
@@ -925,13 +957,13 @@
     P.forEach(function(x){if(!cible&&!x.arme&&x.passage===bp)cible=x.passage;});
     if(!cible)P.forEach(function(x){if(!cible&&!x.arme)cible=x.passage;});
     add(a,h('span','etat',T("banc.bv.act.libre","Vivarium libre")));
-    if(cible){var b=boutonPension('armer',cible);b.textContent=T("banc.bv.act.armer","Armer {id}",{id:cible});a.appendChild(b);}
+    if(cible){a.appendChild(selModele(cible,pv));var b=boutonPension('armer',cible);b.textContent=T("banc.bv.act.armer","Armer {id}",{id:cible});a.appendChild(b);}
     else a.appendChild(h('span','etat',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));}
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();bvLire();return;}
     Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
       if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
       if(r[1]&&!r[1].__statut)VIV.pens=r[1].pensionnaire||null;vivariumRendre();}).catch(function(){});
-    bvLire();}
+    modelesLire();bvLire();}
 
   // ---------- SBX Vivarium : bandeau vivant du pensionnaire (#4677, étape 1) : sur DONNÉES ENREGISTRÉES ----------
   // Lecture seule (GET /pensionnaire/vivant). RESTITUTION, PAS INTERPRÉTATION (garde-fou du propriétaire, 11/12) :
