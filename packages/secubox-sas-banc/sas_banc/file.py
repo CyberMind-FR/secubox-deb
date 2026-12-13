@@ -246,11 +246,25 @@ def renvoyer(c: Chemins, t: Transport) -> int:
         if rj is not None:
             if not SESSION.fullmatch(str(rj.get("session"))):
                 continue
-            t.rapport(rapport.enveloppe(None, ev, rapport.resume(d), session=rj["session"]))
+            corps = rapport.enveloppe(None, ev, rapport.resume(d), session=rj["session"])
         elif SHA256.fullmatch(str(r.get("sha256"))):
-            t.rapport(rapport.enveloppe(r["sha256"], ev, rapport.resume(d)))
+            corps = rapport.enveloppe(r["sha256"], ev, rapport.resume(d))
         else:
             continue
+        # 0.35.3 (#4666) : chaque rapport à part. Constat gk6 13/12 : un 404 (session rejouée que gk2 avait vieillie
+        # hors de sa file) remontait jusqu'au tour, rien n'était tiré et la file restait bloquée plus d'une heure.
+        try:
+            t.rapport(corps)
+        except Refus as e:
+            if str(e).endswith("HTTP 404"):  # refus définitif : abandonné, marqué, audité ; plus jamais renvoyé
+                (d / "abandonne").touch()
+                (d / "envoye").touch()
+                from .passage import audit  # noqa: PLC0415
+                audit("banc_refus", d.name if ID_PASSAGE.fullmatch(d.name) else "-", "rapport_404_abandonne")
+                log.warning("rapport %s abandonné : %s", d.name, e)
+                continue
+            log.warning("renvoi des rapports suspendu pour ce tour : %s", e)  # réseau, 5xx : au tour suivant
+            break
         (d / "envoye").touch()
         n += 1
     return n

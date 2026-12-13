@@ -489,7 +489,8 @@ sys.exit(0 if ok else 1)' "$sf" "${1#banc-}" 2>/dev/null; then
       id_ok "$2" || usage
       une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[A-Za-z0-9._@-]{1,64}:([0-9a-f]{64}|[a-z_]{1,40})' || usage
     else
-      une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z_]{1,40}' || usage
+      # 0.35.3 : chiffres admis (rapport_404_abandonne), toujours sans espace ni majuscule
+      une_ligne "$3" && printf '%s' "$3" | grep -Eqx '[a-z0-9_]{1,40}' || usage
     fi
     journal "$1" "$2" "$3"
     ;;
