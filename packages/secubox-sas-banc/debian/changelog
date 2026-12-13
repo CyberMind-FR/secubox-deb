@@ -1,5 +1,10 @@
 secubox-sas-banc (0.31.0-1~trixie1) trixie; urgency=medium
 
+  * Vivarium, confirmation armer/retirer (#4666) : la boîte de confirmation (`#confPension`) était à l'intérieur du
+    repli « Vivarium » ; depuis que le geste Armer/Retirer est aussi offert par le BANDEAU HAUT (`#bvAction`, toujours
+    visible), confirmer depuis le bandeau alors que le repli est fermé laissait la confirmation invisible. La boîte est
+    remontée AU NIVEAU DU BANDEAU HAUT, toujours visible quel que soit l'état du repli ; `confPensionOui` reçoit le
+    focus (défilée à vue). Un seul `#confPension`, aucune logique JS changée.
   * Collecte systématique des charges (#4666, Partie A) : résolution des chargeurs à hôte-GABARIT. Un ordre Mozi comme
     « wget http://%s:%d/Mozi.m » porte un hôte rempli à l'exécution par le pair C2/DHT, donc absent de la commande
     captée : `urls_de_session` n'en extrayait rien et `relais-autorise.json` restait vide (« 0 charge collectée »).

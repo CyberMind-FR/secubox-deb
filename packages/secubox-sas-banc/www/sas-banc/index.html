@@ -269,6 +269,12 @@
   <details class="bv" id="bandeauVivant" hidden></details>
   <!-- État du vivarium + geste Armer/Retirer, TOUJOURS visible (hors du repli « Vivarium ») -->
   <div class="bv-action" id="bvAction" hidden></div>
+  <!-- Confirmation armer/retirer : au niveau du bandeau haut, TOUJOURS visible, que le repli « Vivarium » soit ouvert ou non (#4666).
+       Le geste Armer/Retirer peut venir du bandeau haut (bvAction) comme du repli ; la confirmation s'affiche ici, à côté du bandeau. -->
+  <div class="conf" id="confPension" hidden>
+    <span id="confPensionTxt"></span>
+    <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
+  </div>
 
   <!-- #4690 : panneaux lourds en <details class="pan">, FERMÉS par défaut ; ids internes inchangés -->
   <details class="pan" id="pChaine">
@@ -416,10 +422,6 @@
       <div class="pension" id="pension"></div>
       <div class="sous-t"><span data-i18n="banc.vv.propositions">Propositions de permanence</span><span id="vvN"></span></div>
       <div class="props" id="propositions"></div>
-      <div class="conf" id="confPension" hidden>
-        <span id="confPensionTxt"></span>
-        <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
-      </div>
       <div class="note" id="vvDernier"></div>
       <p class="note" data-i18n="banc.vv.note">Un seul pensionnaire à la fois. Armer ou retirer dépose une demande, appliquée par le service root du banc après confirmation.</p>
     </section>
