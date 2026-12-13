@@ -1,3 +1,14 @@
+secubox-sas-banc (0.35.3-1~trixie1) trixie; urgency=medium
+
+  * #4666 : renvoi des rapports rapport par rapport. Constat gk6 13/12 : un rapport de session rejouée refusé
+    « HTTP 404 » sur POST /banc/rapport (session vieillie hors de la file de gk2) n'était pas rattrapé ; tout le tour
+    avortait avant de tirer quoi que ce soit, file bloquée plus d'une heure (seul journal : « file du banc :
+    /banc/rapport : HTTP 404 »). Un 404 est désormais définitif : rapport marqué `envoye` et `abandonne`, audit
+    `banc_refus <ID> rapport_404_abandonne` (le ctl admet les chiffres dans la raison). Toute autre erreur (réseau,
+    5xx) suspend le renvoi pour ce tour sans l'avorter : la file est tirée quand même.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 15:00:00 +0100
+
 secubox-sas-banc (0.35.2-1~trixie1) trixie; urgency=medium
 
   * #4666 : HTTPS du puits ouvert aux clients TLS anciens des robots. Constat gk6 13/12 : « no cipher suite supported
