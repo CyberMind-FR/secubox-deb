@@ -11,6 +11,8 @@ if [ -d /run/systemd/system ]; then
     systemctl stop secubox-sas-banc-file.service 2>/dev/null || true
     systemctl stop secubox-sas-banc-pensionnaire.path secubox-sas-banc-pensionnaire.service 2>/dev/null || true
     systemctl stop 'secubox-sas-banc@*.service' 2>/dev/null || true
+    systemctl stop secubox-sas-banc-sursis.timer secubox-sas-banc-vie.service 2>/dev/null || true  # #4666 : la vie détruit son clone
+    systemctl stop 'secubox-sas-banc-pensionnaire@*.service' 2>/dev/null || true
     if [ -x /usr/sbin/secubox-sas-bancctl ]; then
       /usr/sbin/secubox-sas-bancctl captures-orphelines 2>/dev/null || true
     fi

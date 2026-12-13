@@ -1,3 +1,19 @@
+secubox-sas-banc (0.34.0-1~trixie1) trixie; urgency=medium
+
+  * Survie réelle du clone pensionnaire (Vivarium, #4666). Un passage à C2 vivant garde son clone ARRÊTÉ en sursis
+    30 min (<run>/sursis/<id>.json) au lieu de le détruire ; un seul sursis à la fois (le plus récent remplace et
+    détruit l'ancien) ; échu, il est détruit par le nettoyage de chaque passage ou par secubox-sas-banc-sursis.timer
+    (toutes les 5 min), jamais s'il est devenu pensionnaire.
+  * Armer est refusé `clone_absent` sans sursis valide ni clone présent (`etat`) ; il lance la vie
+    (secubox-sas-banc-vie.service, sbx-banc-vie, sous secubox-sas-banc). Retirer rend le clone à la destruction.
+  * Vie : tient le verrou de l'orchestrateur (aucun passage pendant la vie), écrit <run>/passage = le pensionnaire
+    (trafic journalisé sous SON passage par le puits, inchangé) et c2.json = TOML sans relais + réglage persistant
+    <run>/pensionnaire-c2.json ; redémarre le clone dans secubox-sas-banc-pensionnaire@ (6 h, MemoryMax 384M,
+    CPUQuota 50 %, TasksMax 256), y relance l'échantillon. Retrait, mort ou échéance : arrêt, destruction, audit.
+  * Gestes v5/collecte du pensionnaire mémorisés dans pensionnaire-c2.json ; c2.json n'est touché que s'il est le
+    sien : jamais le passage suivant armé.
+  * Isolement : tous les clones ont 10.101.0.2 ; le ctl refuse un clone de passage pendant un pensionnaire vivant et
+    inversement (un seul clone vivant sur br-banc).
 secubox-sas-banc (0.33.4-1~trixie1) trixie; urgency=medium
 
   * #4666 : rejeu local — l'échantillon gardé est `passages/<ID>/echantillon/<sha>.zip` (zip AES) et non un fichier

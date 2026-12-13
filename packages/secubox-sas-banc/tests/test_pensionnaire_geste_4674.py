@@ -162,8 +162,17 @@ def test_appliquer_refuse_un_lien_symbolique(tmp_path):
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="mode essai refusé sous root")
+def _armable(racine, ident):
+    """#4666 : clone gardé en sursis et présent (essai : dossier du clone sous la racine)."""
+    (racine / "data/lxc/sas-banc-clones" / f"banc-{ident}").mkdir(parents=True, exist_ok=True)
+    d = racine / "run/secubox-sas-banc/sursis"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{ident}.json").write_text(json.dumps({"passage": ident, "jusqu": 4102444800}))
+
+
 def test_ctl_permanence_appliquer(tmp_path):
     c = _c(tmp_path)
+    _armable(tmp_path, ID1)
     pm.ecrire_demande(c.run, "admin", "armer", ID1)
     env = dict(os.environ, SECUBOX_SAS_BANC_ESSAI=str(tmp_path), SBX_SAS_BANC_LIB=str(PKG))
     r = subprocess.run([str(CTL), "permanence-appliquer"], capture_output=True, text=True, env=env)
@@ -232,6 +241,7 @@ def test_dht_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
     c = _c(tmp_path)
     pm.ecrire_demande(c.run, "admin", "armer", ID1)
     assert pm.appliquer(c)["ok"] is True
+    (c.run / "passage").write_text(ID1 + "\n")  # #4666 : la vie du pensionnaire tient <run>/passage
     pm.ecrire_demande(c.run, "admin", "dht-armer", ID1)
     assert pm.appliquer(c)["raison"] == "hors_banc"  # gk2 : jamais la vraie DHT
     assert not (c.run / "c2.json").exists()
@@ -270,6 +280,7 @@ def test_collecte_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
     c = _c(tmp_path)
     pm.ecrire_demande(c.run, "admin", "armer", ID1)
     assert pm.appliquer(c)["ok"] is True
+    (c.run / "passage").write_text(ID1 + "\n")  # #4666 : la vie du pensionnaire tient <run>/passage
     pm.ecrire_demande(c.run, "admin", "collecte-armer", ID1)
     assert pm.appliquer(c)["raison"] == "hors_banc"  # gk2 : jamais de relais de collecte réel
     assert not (c.run / "c2.json").exists()

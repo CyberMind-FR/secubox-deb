@@ -133,6 +133,64 @@ def ecrire_c2(c: Chemins, data: dict) -> None:
         fantome.unlink(missing_ok=True)
 
 
+CLES_REGLAGE = ("v4", "v5", "vivant", "relais")  # = vie.CLES_REGLAGE
+
+
+def _lire_petit(p: Path) -> dict | None:
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size > C2_MAX:
+            return None
+        try:
+            d = json.loads(f.read(C2_MAX + 1))
+        except ValueError:
+            return None
+    return d if isinstance(d, dict) else None
+
+
+def _pensionnaire(c: Chemins) -> str | None:
+    d = _lire_petit(c.run / "pensionnaire.json")
+    p = str((d or {}).get("passage") or "")
+    return p if ID.fullmatch(p) else None
+
+
+def _courant(c: Chemins) -> str | None:
+    try:
+        return (c.run / "passage").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def _reglage(c: Chemins, passage: str) -> dict:
+    d = _lire_petit(c.run / "pensionnaire-c2.json")
+    if not d or d.get("passage") != passage:
+        return {}
+    return {k: d[k] for k in CLES_REGLAGE if k in d}
+
+
+def _ecrire_reglage(c: Chemins, passage: str, d: dict) -> None:
+    """Réglage persistant du pensionnaire, en double tampon, root:secubox-sas-banc 0640 (lu par sa vie)."""
+    texte = json.dumps({"passage": passage, **{k: d[k] for k in CLES_REGLAGE if k in d}}) + "\n"
+    cible = c.run / "pensionnaire-c2.json"
+    fantome = cible.with_name("pensionnaire-c2.json.nouveau")
+    fantome.unlink(missing_ok=True)
+    fd = os.open(fantome, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texte)
+            f.flush()
+            os.fsync(f.fileno())
+            if not c.essai:
+                os.fchown(f.fileno(), 0, _gid_banc())
+        os.replace(fantome, cible)
+    finally:
+        fantome.unlink(missing_ok=True)
+
+
 def _journal(c: Chemins, passage: str, raison: str) -> None:
     c.audit.parent.mkdir(parents=True, exist_ok=True)
     ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": "banc_passage",
@@ -149,7 +207,14 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
             raise Refus("geste_inconnu")
         if not ID.fullmatch(passage or ""):
             raise Refus("passage_invalide")
-        d = lire_c2_courant(c)
+        # #4666 : geste du PENSIONNAIRE → réglage PERSISTANT (<run>/pensionnaire-c2.json, réappliqué par sa vie) ;
+        # c2.json n'est touché que s'il est bien le sien (<run>/passage), jamais celui d'un autre passage.
+        pens = _pensionnaire(c)
+        le_sien = _courant(c) == passage
+        if pens == passage and not le_sien:
+            d = {"reponse": "rien", **_reglage(c, passage)}
+        else:
+            d = lire_c2_courant(c)
         if geste == "vivant-armer":
             d["vivant"] = valider_liste(arg)
             rel = d.get("relais") if isinstance(d.get("relais"), dict) else {}
@@ -189,7 +254,10 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
                             "octets_max": (rel or {}).get("octets_max", RELAIS_OCTETS_DEFAUT)}
         elif geste == "collecte-desarmer":
             d.pop("relais", None)
-        ecrire_c2(c, d)
+        if pens == passage:
+            _ecrire_reglage(c, passage, d)
+        if pens != passage or le_sien:
+            ecrire_c2(c, d)
         _journal(c, passage, "vivarium_" + geste)
         return {"ok": True, "raison": geste}
     except Refus as e:

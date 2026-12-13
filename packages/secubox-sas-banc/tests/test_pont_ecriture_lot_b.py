@@ -189,6 +189,11 @@ def test_ctl_permanence_armer_declenche_le_pont(tmp_path):
     r = _racine(tmp_path, pensionnaire=False, exploit="upnp-soap-wanipconn")
     (r / "run/secubox-sas-banc/propositions.jsonl").write_text(
         json.dumps({"t": "t", "passage": PASSAGE, "c2": [], "arme": False}) + "\n")
+    # #4666 : armer exige le clone gardé en sursis et présent.
+    (r / "data/lxc/sas-banc-clones" / f"banc-{PASSAGE}").mkdir(parents=True)
+    (r / "run/secubox-sas-banc/sursis").mkdir()
+    (r / "run/secubox-sas-banc/sursis" / f"{PASSAGE}.json").write_text(
+        json.dumps({"passage": PASSAGE, "jusqu": 4102444800}))
     env = dict(os.environ, SECUBOX_SAS_BANC_ESSAI=str(r), SBX_SAS_BANC_LIB=str(PKG),
                SBX_SAS_BANC_PONT=str(ECRIVAIN))
     p = subprocess.run([str(CTL), "permanence-armer", PASSAGE], capture_output=True, text=True, env=env)
