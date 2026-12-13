@@ -2,12 +2,13 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""Revue de sécurité de la PR #4628 (0.1.1, ref #4626) : secret, TLS sans redirection, recul, bornes, ACL, profils."""
+"""Revue de sécurité de la PR #4628 (0.1.1, ref #4626), mise à jour #4696 : secret, TLS sans redirection, ACL,
+profils."""
 import os
 
 import pytest
 
-from test_alertes_sms import RACINE, Horloge, ajouter, audits, demon, env, ligne_banc, m, rapport  # noqa: F401
+from test_alertes_sms import RACINE, ajouter, audits, collecteur, env, ligne_banc, m, rapport  # noqa: F401
 
 
 def test_secret_hors_root_refuse(env, monkeypatch):  # noqa: F811
@@ -37,35 +38,6 @@ def test_audit_en_ajout_seul(env, monkeypatch):  # noqa: F811
     assert drapeaux[0] & os.O_APPEND and drapeaux[0] & os.O_WRONLY and not drapeaux[0] & os.O_TRUNC
 
 
-def test_echec_recul_et_dedup(env):  # noqa: F811
-    d, envoyes, h = demon(env, ok=False)
-    m.noter_panne("nginx.service", env / "etat")
-    assert d.tour() == ["echec"]
-    assert d.pause_jusqua == h.t + 600
-    m.noter_panne("nginx.service", env / "etat")
-    m.noter_panne("haproxy.service", env / "etat")
-    assert sorted(d.tour()) == ["doublon", "pause"]  # même alerte : dédup ; autre : retenue pendant le recul
-    assert len(envoyes) == 1
-    h.t += 601
-    d.tour()  # les retenues partent en un SMS, qui échoue encore : recul doublé
-    assert d.pause_s == 1200 and len(envoyes) == 2
-
-
-def test_recul_remis_a_zero_par_succes(env):  # noqa: F811
-    d, _, h = demon(env)
-    d.apres_envoi(False, "service_inactif_ou_identifiants", h.t)
-    d.apres_envoi(True, "envoye", h.t)
-    assert d.pause_jusqua == 0 and d.pause_s == 0
-
-
-@pytest.mark.parametrize("ph,pj,attendu", [(0, 0, (1, 1)), (500, 9999, (30, 100)), ("x", None, (6, 20))])
-def test_plafonds_bornes(env, ph, pj, attendu):  # noqa: F811
-    cfg = m.lire_config(env / "absente.toml")
-    cfg["plafonds"].update(par_heure=ph, par_jour=pj)
-    d = m.Demon(cfg, env / "etat", envoyer=lambda t: (True, "envoye"), horloge=Horloge())
-    assert (d.limiteur.par_heure, d.limiteur.par_jour) == attendu
-
-
 def test_appliquer_unites_refuse_lien(tmp_path):
     cible = tmp_path / "ailleurs"
     cible.mkdir()
@@ -77,24 +49,25 @@ def test_appliquer_unites_refuse_lien(tmp_path):
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root lit tout")
 def test_bans_illisible_signale_une_fois(env):  # noqa: F811
-    d, _, _ = demon(env)
+    c, _ = collecteur(env)
     (env / "bans.jsonl").chmod(0)
-    d.tour()
-    d.tour()
+    c.tour()
+    c.tour()
     assert [a["evenement"] for a in audits(env)].count("source_illisible") == 1
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root lit tout")
 def test_rapport_banc_illisible_repris(env):  # noqa: F811
-    d, envoyes, _ = demon(env)
+    c, _ = collecteur(env)
     rapport(env, "s-acl", techniques=["T1053.003"])
     (env / "rapports" / "s-acl.json").chmod(0)
     (env / "rapports" / "s-acl.resume.json").chmod(0)
     ajouter(env / "audit.log", ligne_banc(session="acl"))
-    assert d.tour() == [] and d.attente_banc
+    assert c.tour() == [] and c.attente_banc
+    c2 = m.Collecteur(c.cfg, env / "etat", horloge=c.horloge, tourne=c.tourne)  # attente gardée entre passages
     for n in ("s-acl.json", "s-acl.resume.json"):
         (env / "rapports" / n).chmod(0o640)  # le minuteur « acl » a repris les ACL
-    assert d.tour() == ["envoye"] and not d.attente_banc
+    assert [e["type"] for e in c2.tour()] == ["banc_rouge"] and not c2.attente_banc
 
 
 def test_reprendre_acl_fichiers_reguliers_seuls(tmp_path):
@@ -131,13 +104,13 @@ def test_postrm_retire_acl_et_restaure_secret():
 def test_profil_panne_minimal():
     p = (RACINE / "apparmor" / "secubox-alertes-sms-panne").read_text()
     assert "secrets" not in p and "network" not in p and "audit.log" not in p and "/var/lib/secubox/waf" not in p
-    assert "/var/lib/secubox/alertes-sms/pannes/* w," in p
+    assert "/var/lib/secubox-alertes-sms/journal.json rw," in p and "journal.lock rwk," in p
     u = (RACINE / "systemd" / "secubox-alertes-sms-panne@.service").read_text()
     assert "AppArmorProfile=secubox-alertes-sms-panne" in u
 
 
-def test_unite_principale_durcie():
-    u = (RACINE / "systemd" / "secubox-alertes-sms.service").read_text()
+def test_unite_quotidienne_durcie():
+    u = (RACINE / "systemd" / "secubox-alertes-sms-quotidien.service").read_text()
     for d in ("SystemCallFilter=@system-service", "ProtectProc=invisible", "ProcSubset=pid",
               "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"):
         assert d in u

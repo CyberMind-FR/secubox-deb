@@ -2,12 +2,14 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""Alertes SMS Free Mobile (#4626) : déclencheurs, seuils, plafonds, secret, codes HTTP, texte sans IP ni clé."""
+"""Alertes SMS Free Mobile (#4626, #4696) : collecte dans le journal, résumé quotidien, plafond d'un SMS par jour,
+secret, codes HTTP, texte sans IP ni clé."""
 import io
 import json
 import os
 import sys
 import urllib.error
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -60,16 +62,30 @@ class Horloge:
         return self.t
 
 
-def demon(env, cfg=None, envoyes=None, ok=True):
-    envoyes = [] if envoyes is None else envoyes
+JOUR = datetime(2026, 12, 13, 20, 0, tzinfo=timezone.utc)
+
+
+def collecteur(env, cfg=None):
     cfg = cfg or m.lire_config(env / "absente.toml")
     cfg["nom_box"] = "gk2"
     h = Horloge()
-    d = m.Demon(cfg, env / "etat", envoyer=lambda t: (envoyes.append(t), (ok, "envoye" if ok else "trop_de_sms"))[1],
-                horloge=h)
-    d.delai_panne, d.tourne = 0, (lambda u: False)  # pannes jugées tout de suite ; le délai a ses propres tests
-    d.tour()  # premier tour : se place en fin de journaux (rien d'ancien n'est rejoué)
-    return d, envoyes, h
+    c = m.Collecteur(cfg, env / "etat", horloge=h, tourne=lambda u: False)
+    c.delai_panne = 0  # pannes jugées tout de suite ; le délai a ses propres tests
+    c.tour()  # premier tour : se place en fin de journaux (rien d'ancien n'est rejoué)
+    return c, h
+
+
+def jdj(env):
+    return m.lire_journal(env / "etat")
+
+
+def quotidien(env, cfg=None, ok=True, envoyes=None, jour=JOUR):
+    envoyes = [] if envoyes is None else envoyes
+    cfg = cfg or m.lire_config(env / "absente.toml")
+    cfg["nom_box"] = "gk2"
+    r = m.quotidien(cfg, env / "etat", envoyer=lambda t: (envoyes.append(t), (ok, "envoye" if ok else "trop_de_sms"))[1],
+                    tourne=lambda u: False, aujourdhui=jour)
+    return r, envoyes
 
 
 # ── déclencheur 1 : banc ─────────────────────────────────────────────────────────────────────────────────────────
@@ -123,14 +139,14 @@ def test_banc_verdict_sans_ip_ni_empreinte(env):
     assert m.texte_sur(a["texte"]) and "203.0.113.9" not in a["texte"] and SHA not in a["texte"]
 
 
-def test_demon_envoie_banc_rouge(env):
-    d, envoyes, _ = demon(env)
+def test_collecte_banc_rouge_dans_le_journal_sans_envoi(env):
+    c, _ = collecteur(env)
     rapport(env, "s-r", techniques=["T1037.004"])
-    ajouter(env / "audit.log", ligne_banc(session="r"))
-    assert d.tour() == ["envoye"]
-    assert envoyes[0].startswith("SecuBox gk2 : alerte ROUGE du banc")
-    a = audits(env)[-1]
-    assert a["evenement"] == "sms_envoye" and a["type"] == "banc_rouge"
+    ajouter(env / "audit.log", ligne_banc(session="r"), ligne_banc(session="r"))
+    assert c.tour() == [{"type": "banc_rouge", "cle": "banc:banc-20261209120000-abcdef12"}]  # même passage : une fois
+    j = jdj(env)
+    assert j["compteurs"]["banc_rouge"] == 1 and j["evenements"][-1]["type"] == "banc_rouge"
+    assert audits(env) == []  # la collecte n'envoie ni n'audite d'envoi
 
 
 # ── déclencheur 2 : bans ─────────────────────────────────────────────────────────────────────────────────────────
@@ -150,70 +166,62 @@ def test_ban_waf_format_reel():
     assert m.ban_waf({"ip": "x", "at": 1800000000, "action": "unban"}) is None
 
 
-def test_seuil_et_fenetre():
-    c = m.CompteurBans(seuil=3, fenetre_s=600)
-    t = 10_000.0
-    assert c.ajouter(t, "waf", t) is None
-    assert c.ajouter(t + 700, "waf", t + 700) is None  # le premier est sorti de la fenêtre
-    assert c.ajouter(t + 710, "sas", t + 710) is None
-    a = c.ajouter(t + 720, "waf", t + 720)
-    assert a and a["nombre"] == 3 and "sas 1, waf 2" in a["texte"]
-    assert c.ajouter(t + 730, "waf", t + 730) is None  # repart de zéro
-
-
-def test_ban_ancien_jamais_compte():
-    c = m.CompteurBans(seuil=1, fenetre_s=600)
-    assert c.ajouter(0.0, "waf", 10_000.0) is None
-
-
-def test_demon_ban_massif_un_seul_sms_sans_ip(env):
-    cfg = m.lire_config(env / "absente.toml")
-    cfg["bans"].update(seuil=5, fenetre_minutes=10)
-    d, envoyes, h = demon(env, cfg)
+def test_bans_comptes_par_source_sans_ip(env):
+    c, h = collecteur(env)
     ajouter(env / "bans.jsonl", *[{"ip": f"198.51.100.{i}", "cat": "scan", "sev": "high", "at": int(h.t), "exp": 0,
                                    "action": "ban"} for i in range(12)])
-    assert d.tour() == ["envoye", "doublon"]
-    assert len(envoyes) == 1 and "ban massif, 5 bans en 10 min (waf 5)" in envoyes[0]
-    assert m.texte_sur(envoyes[0])
+    ajouter(env / "audit.log", {"module": "sas-telnet", "action": "ban_malware", "resultat": "applique",
+                                "ip": "198.51.100.7", "sha256": SHA})
+    c.tour()
+    j = jdj(env)
+    assert j["compteurs"]["ban_waf"] == 12 and j["compteurs"]["ban_sas"] == 1
+    brut = (env / "etat" / "journal.json").read_text()
+    assert "198.51.100" not in brut and SHA not in brut
 
 
 def test_compactage_waf_ne_rejoue_pas(env):
-    cfg = m.lire_config(env / "absente.toml")
-    cfg["bans"].update(seuil=3)
-    d, envoyes, h = demon(env, cfg)
+    c, h = collecteur(env)
     ajouter(env / "bans.jsonl", {"ip": "a", "at": int(h.t), "action": "ban"})
-    d.tour()
+    c.tour()
     # compactage : nouveau fichier (inode neuf) qui reprend l'ancien ban
     neuf = env / "bans.neuf"
     ajouter(neuf, {"ip": "a", "at": int(h.t), "action": "ban"}, {"ip": "a", "at": int(h.t), "action": "ban"})
     os.replace(neuf, env / "bans.jsonl")
-    d.tour()
-    assert len(d.bans.bans) == 1 and envoyes == []
+    c.tour()
+    assert jdj(env)["compteurs"]["ban_waf"] == 1
 
 
 # ── déclencheur 3 : unités ───────────────────────────────────────────────────────────────────────────────────────
 
-def test_panne_file_et_demon(env):
-    d, envoyes, _ = demon(env)
-    assert m.noter_panne("nginx.service", env / "etat")
+def test_panne_attente_puis_jugee(env):
+    c, h = collecteur(env)
+    assert m.noter_panne("nginx.service", env / "etat", horloge=h)
     assert not m.noter_panne("../x.service", env / "etat")
-    d.delai_panne = m.DELAI_PANNE_S
-    assert d.tour() == []                      # délai de grâce : Restart= peut encore relancer l'unité
-    d.horloge.t += m.DELAI_PANNE_S
-    assert d.tour() == ["envoye"]
-    assert "module critique en échec : nginx.service" in envoyes[0]
-    assert not list((env / "etat" / "pannes").iterdir())
+    c.delai_panne = m.DELAI_PANNE_S
+    c.tour()
+    assert jdj(env)["compteurs"]["panne"] == 0 and len(jdj(env)["attente"]) == 1  # Restart= peut encore agir
+    h.t += m.DELAI_PANNE_S
+    c.tour()
+    j = jdj(env)
+    assert j["compteurs"]["panne"] == 1 and j["unites"] == {"nginx.service": 1} and j["attente"] == []
 
 
-def test_panne_reprise_seule_sans_sms(env):
-    """RuntimeMaxSec= (recyclage prévu de waf-ng) : échec « timeout » puis relance en 5 s → aucun SMS."""
-    d, envoyes, _ = demon(env)
-    d.delai_panne, d.tourne = m.DELAI_PANNE_S, (lambda u: True)
-    assert m.noter_panne("secubox-waf-ng.service", env / "etat")
-    assert d.tour() == []
-    d.horloge.t += m.DELAI_PANNE_S
-    assert d.tour() == ["reprise"] and envoyes == []
-    assert not list((env / "etat" / "pannes").iterdir())
+def test_panne_reprise_laisse_la_journee_vide(env):
+    """RuntimeMaxSec= (recyclage prévu de waf-ng) : échec « timeout » puis relance → reprise, aucun SMS."""
+    c, h = collecteur(env)
+    c.delai_panne, c.tourne = m.DELAI_PANNE_S, (lambda u: True)
+    m.noter_panne("secubox-waf-ng.service", env / "etat", horloge=h)
+    h.t += m.DELAI_PANNE_S
+    c.tour()
+    j = jdj(env)
+    assert j["compteurs"]["panne_reprise"] == 1 and j["compteurs"]["panne"] == 0 and m.journee_vide(j)
+    assert quotidien(env) == ("vide", [])
+
+
+def test_panne_n_envoie_rien(env, monkeypatch):
+    monkeypatch.setattr(m, "envoyer_sms", lambda *a, **k: pytest.fail("aucun envoi depuis panne"))
+    assert m.main(["panne", "nginx.service"]) == 0
+    assert jdj(env)["attente"][0]["unite"] == "nginx.service" and audits(env) == []
 
 
 def test_unite_tourne(tmp_path):
@@ -244,48 +252,96 @@ def test_unites_par_defaut_reelles():
             assert list(RACINE.parent.glob(f"*/**/{u}")), u
 
 
-# ── plafonds et déduplication ────────────────────────────────────────────────────────────────────────────────────
+# ── résumé quotidien et plafond ──────────────────────────────────────────────────────────────────────────────────
 
-def test_dedup_30_min():
-    lim = m.Limiteur(6, 20, 1800)
-    assert lim.decider("k", 0) == "envoyer"
-    lim.noter_envoi("k", 0)
-    assert lim.decider("k", 1799) == "doublon"
-    assert lim.decider("k", 1801) == "envoyer"
+def test_journee_vide_rien_envoye(env):
+    collecteur(env)
+    assert quotidien(env) == ("vide", [])
+    assert audits(env) == []
 
 
-def test_plafond_heure_et_jour():
-    lim = m.Limiteur(2, 3, 1)
-    for i, t in enumerate((0, 10)):
-        assert lim.decider(f"k{i}", t) == "envoyer"
-        lim.noter_envoi(f"k{i}", t)
-    assert lim.decider("k2", 20) == "plafond" and lim.retenues == 1
-    assert lim.decider("k3", 3700) == "envoyer"
-    lim.noter_envoi("k3", 3700)
-    assert lim.decider("k4", 7400) == "plafond"  # 3 par jour atteints
-    assert lim.retenues == 2
+def test_un_seul_sms_resume_puis_journal_vide(env):
+    c, h = collecteur(env)
+    ajouter(env / "bans.jsonl", *[{"ip": "x", "at": int(h.t), "action": "ban"}] * 7)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    m.noter_panne("unbound.service", env / "etat", horloge=h)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    c.tour()
+    r, envoyes = quotidien(env)
+    assert r == "envoye" and len(envoyes) == 1
+    assert envoyes[0] == "SecuBox gk2 13/12: bans waf 7 sas 0; pannes 3 (nginx, unbound)"
+    assert m.journee_vide(jdj(env)) and jdj(env)["unites"] == {}
+    a = audits(env)[-1]
+    assert a["evenement"] == "sms_envoye" and a["type"] == "quotidien" and a["compteurs"]["ban_waf"] == 7
 
 
-def test_retenues_envoyees_en_un_sms(env):
+def test_par_jour_1_en_dur(env):
     cfg = m.lire_config(env / "absente.toml")
-    cfg["plafonds"].update(par_heure=1, par_jour=20)
-    d, envoyes, h = demon(env, cfg)
-    for u in ("nginx.service", "haproxy.service", "unbound.service"):
-        m.noter_panne(u, env / "etat")
-    assert sorted(d.tour()) == ["envoye", "plafond", "plafond"]
-    h.t += 3601
-    d.tour()
-    assert "2 alertes non envoyées" in envoyes[-1] and d.limiteur.retenues == 0
-    ev = [a["evenement"] for a in audits(env)]
-    assert ev.count("sms_retenu") == 2
+    cfg["plafonds"]["par_jour"] = 50  # ignoré
+    c, h = collecteur(env)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    c.tour()
+    assert quotidien(env, cfg)[0] == "envoye"
+    m.noter_panne("haproxy.service", env / "etat", horloge=h)
+    c.tour()
+    r, envoyes = quotidien(env, cfg)
+    assert (r, envoyes) == ("refuse_par_jour", [])
+    a = audits(env)[-1]
+    assert a["evenement"] == "sms_refuse" and a["raison"] == "par_jour" and a["par_jour"] == 1
+    assert jdj(env)["compteurs"]["panne"] == 1  # gardé pour le lendemain
+    r, envoyes = quotidien(env, cfg, jour=datetime(2026, 12, 14, 20, 0, tzinfo=timezone.utc))
+    assert r == "envoye" and envoyes[0].startswith("SecuBox gk2 ")
 
 
-def test_etat_persiste(env):
-    d, _, _ = demon(env)
-    m.noter_panne("nginx.service", env / "etat")
-    d.tour()
-    d2 = m.Demon(d.cfg, env / "etat", envoyer=lambda t: (True, "envoye"), horloge=Horloge())
-    assert "panne:nginx.service" in d2.limiteur.vus
+def test_echec_garde_le_journal_et_compte_le_jour(env):
+    c, h = collecteur(env)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    c.tour()
+    assert quotidien(env, ok=False)[0] == "echec"
+    assert jdj(env)["compteurs"]["panne"] == 1
+    assert audits(env)[-1]["evenement"] == "sms_echec"
+    assert quotidien(env)[0] == "refuse_par_jour"  # pas de second essai le même jour (quota Free)
+
+
+def test_resume_periode_sur_plusieurs_jours():
+    j = m.journal_vide()
+    j["compteurs"]["panne"] = 1
+    j["depuis"] = "2026-12-11T12:00:00+00:00"
+    assert m.resume(j, "gk2", JOUR).startswith("SecuBox gk2 11/12-13/12: pannes 1")
+
+
+def test_resume_160_caracteres_unites_tronquees():
+    j = m.journal_vide()
+    j["compteurs"].update(ban_waf=123456, ban_sas=789, banc_rouge=3, panne=40)
+    j["unites"] = {f"secubox-module-tres-long-{i:02d}.service": 1 for i in range(30)}
+    t = m.resume(j, "gk2", JOUR)
+    assert len(t) <= m.RESUME_MAX and t.endswith(")") and "+" in t and m.texte_sur(t)
+    assert t.isascii()
+
+
+def test_pannes_en_attente_gardees_apres_envoi(env):
+    c, h = collecteur(env)
+    ajouter(env / "bans.jsonl", {"ip": "x", "at": int(h.t), "action": "ban"})
+    c.tour()
+    m.noter_panne("nginx.service", env / "etat", horloge=lambda: 4e9)  # trop récente pour être jugée
+    assert quotidien(env)[0] == "envoye"
+    assert [a["unite"] for a in jdj(env)["attente"]] == ["nginx.service"]
+
+
+def test_journal_borne(env):
+    d = env / "etat"
+    m.noter(d, [{"type": "banc_rouge", "cle": f"banc:p{i}"} for i in range(m.EVENEMENTS_MAX + 15)])
+    j = jdj(env)
+    assert len(j["evenements"]) == m.EVENEMENTS_MAX and j["perdus"] == 15
+    assert j["compteurs"]["banc_rouge"] == m.EVENEMENTS_MAX + 15
+    for i in range(m.UNITES_MAX + 5):
+        m.noter(d, [{"type": "panne", "unite": f"u{i}.service"}])
+    assert len(jdj(env)["unites"]) == m.UNITES_MAX
+
+
+def test_journal_invalide_relu_vide(env):
+    (env / "etat" / "journal.json").write_text("{pas du json")
+    assert m.journee_vide(jdj(env))
 
 
 # ── secret ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -371,14 +427,15 @@ def test_cle_jamais_dans_audit_ni_sortie(env, capsys):
     def ouvrir(url, timeout):
         calls.append(url)
         raise urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(b""))
-    d = m.Demon(m.lire_config(env / "absente.toml"), env / "etat",
-                envoyer=lambda t: m.envoyer_sms(t, ouvrir=ouvrir), horloge=Horloge())
-    d.delai_panne, d.tourne = 0, (lambda u: False)
-    d.tour()
-    m.noter_panne("nginx.service", env / "etat")
-    d.tour()
+    c, h = collecteur(env)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    c.tour()
+    m.quotidien(m.lire_config(env / "absente.toml"), env / "etat", envoyer=lambda t: m.envoyer_sms(t, ouvrir=ouvrir),
+                tourne=lambda u: False, aujourdhui=JOUR)
     assert calls
-    tout = (env / "audit.log").read_text() + capsys.readouterr().err + (env / "etat" / "etat.json").read_text()
+    tout = (env / "audit.log").read_text() + capsys.readouterr().err
+    for f in (env / "etat").iterdir():
+        tout += f.read_text()
     assert CLE not in tout and "smsapi" not in tout and "12345678" not in tout
 
 
@@ -397,41 +454,86 @@ def test_assainir_garde_unites_et_passages():
 # ── suivi des journaux ───────────────────────────────────────────────────────────────────────────────────────────
 
 def test_rotation_audit(env):
-    d, envoyes, _ = demon(env)
-    vieux = env / "audit.log.1"
-    os.replace(env / "audit.log", vieux)
+    c, _ = collecteur(env)
+    os.replace(env / "audit.log", env / "audit.log.1")
     rapport(env, "s-rot", techniques=["T1053.003"])
     ajouter(env / "audit.log", ligne_banc(session="rot"))
-    assert d.tour() == ["envoye"]
+    assert c.tour()[0]["type"] == "banc_rouge"
 
 
-def test_premier_demarrage_ne_rejoue_pas(env):
+def test_premier_passage_ne_rejoue_pas(env):
     rapport(env, "s-ancien", techniques=["T1053.003"])
     ajouter(env / "audit.log", ligne_banc(session="ancien"))
-    _, envoyes, _ = demon(env)
-    assert envoyes == []
+    collecteur(env)
+    assert m.journee_vide(jdj(env))
+
+
+def test_etat_persiste_entre_passages(env):
+    c, h = collecteur(env)
+    rapport(env, "s-p", techniques=["T1053.003"])
+    ajouter(env / "audit.log", ligne_banc(session="p"))
+    c.tour()
+    c2 = m.Collecteur(c.cfg, env / "etat", horloge=h, tourne=lambda u: False)
+    ajouter(env / "audit.log", ligne_banc(session="p"))
+    assert c2.tour() == [] and jdj(env)["compteurs"]["banc_rouge"] == 1
 
 
 def test_inactif(env):
     cfg = m.lire_config(env / "absente.toml")
     cfg["actif"] = False
-    d, envoyes, _ = demon(env, cfg)
-    m.noter_panne("nginx.service", env / "etat")
-    assert d.tour() == [] and envoyes == []
+    c, h = collecteur(env, cfg)
+    m.noter_panne("nginx.service", env / "etat", horloge=h)
+    ajouter(env / "bans.jsonl", {"ip": "x", "at": int(h.t), "action": "ban"})
+    assert c.tour() == [] and m.journee_vide(jdj(env)) and jdj(env)["attente"] == []
+
+
+def test_collecte_et_quotidien_refusent_root(monkeypatch):
+    monkeypatch.setattr(m.os, "geteuid", lambda: 0)
+    assert m.main(["collecte"]) == 1 and m.main(["quotidien"]) == 1
+
+
+def test_plus_de_commande_d_envoi_immediat():
+    assert m.main(["demon"]) == 2 and m.main(["test"]) == 2
+    assert not hasattr(m, "Demon") and not hasattr(m, "Limiteur")
 
 
 def test_config_paquet_sans_secret():
     t = (RACINE / "conf" / "alertes-sms.toml").read_text()
     cfg = m.lire_config(RACINE / "conf" / "alertes-sms.toml")
-    assert cfg["bans"]["seuil"] == 50 and cfg["plafonds"]["par_heure"] == 6 and cfg["plafonds"]["par_jour"] == 20
+    assert cfg["plafonds"] == {"par_jour": 1} and "seuil" not in cfg["bans"]
     assert not any(x.split("=")[0].strip() in ("cle", "pass", "utilisateur") for x in t.splitlines())
 
 
 def test_unites_durcies_et_apparmor():
-    for n in ("secubox-alertes-sms.service", "secubox-alertes-sms-panne@.service"):
+    for n in ("secubox-alertes-sms-collecte.service", "secubox-alertes-sms-quotidien.service",
+              "secubox-alertes-sms-panne@.service"):
         u = (RACINE / "systemd" / n).read_text()
         for d in ("User=secubox-alertes-sms", "NoNewPrivileges=yes", "ProtectSystem=strict", "UMask=0027",
-                  "AppArmorProfile=secubox-alertes-sms", "StateDirectory=secubox/alertes-sms", "MemoryMax="):
+                  "AppArmorProfile=secubox-alertes-sms", "StateDirectory=secubox-alertes-sms\n", "MemoryMax=",
+                  "Type=oneshot"):
             assert d in u, (n, d)
     p = (RACINE / "apparmor" / "secubox-alertes-sms").read_text()
     assert "/var/log/secubox/audit.log w," in p and "audit.log a" not in p
+    assert "/var/lib/secubox-alertes-sms/** rwk," in p
+
+
+def test_minuteurs_et_plus_de_demon():
+    assert not (RACINE / "systemd" / "secubox-alertes-sms.service").exists()
+    q = (RACINE / "systemd" / "secubox-alertes-sms-quotidien.timer").read_text()
+    assert "OnCalendar=*-*-* 20:00:00" in q and "Persistent=true" in q
+    c = (RACINE / "systemd" / "secubox-alertes-sms-collecte.service").read_text()
+    assert "PrivateNetwork=yes" in c and "RestrictAddressFamilies=AF_UNIX\n" in c and "IPAddressDeny=any" in c
+
+
+def test_postinst_migre_sans_reactiver_l_envoi_immediat():
+    t = (RACINE / "debian" / "postinst").read_text()
+    assert "enable --now secubox-alertes-sms.service" not in t and "try-restart secubox-alertes-sms.service" not in t
+    assert "disable secubox-alertes-sms.service" in t
+    for x in ("enable --now secubox-alertes-sms-collecte.timer", "enable --now secubox-alertes-sms-quotidien.timer",
+              "unmask --runtime secubox-alertes-sms-panne@.service",
+              "grep -qx 'ExecStart=/usr/sbin/secubox-alertes-sms panne %i'"):
+        assert x in t, x
+    u = (RACINE / "systemd" / "secubox-alertes-sms-panne@.service").read_text()
+    assert "ExecStart=/usr/sbin/secubox-alertes-sms panne %i\n" in u
+    r = (RACINE / "debian" / "rules").read_text()
+    assert "secubox-alertes-sms.service " not in r and "quotidien.timer" in r and "collecte.timer" in r

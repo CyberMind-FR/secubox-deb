@@ -3,8 +3,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Appelée par OnFailure= des unités critiques (drop-ins de « secubox-alertes-sms appliquer-unites ») : dépose la panne
-# de %i dans la file du démon, qui décide de l'envoi (plafonds, déduplication). Aucun réseau, aucun secret.
+# Appelée par OnFailure= des unités critiques (drop-ins de « secubox-alertes-sms appliquer-unites ») : met la panne
+# de %i en attente dans le journal du jour (#4696) : AUCUN envoi, aucun réseau, aucun secret, aucun journal d'audit.
 [Unit]
 Description=SecuBox — alerte SMS : %i en échec
 Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4626
@@ -18,7 +18,7 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 AppArmorProfile=secubox-alertes-sms-panne
 ExecStart=/usr/sbin/secubox-alertes-sms panne %i
 MemoryMax=32M
-StateDirectory=secubox/alertes-sms
+StateDirectory=secubox-alertes-sms
 StateDirectoryMode=0750
 
 NoNewPrivileges=yes

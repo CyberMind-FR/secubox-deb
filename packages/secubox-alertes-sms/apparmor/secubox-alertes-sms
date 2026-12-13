@@ -3,7 +3,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Profil AppArmor ENFORCE de secubox-alertes-sms (#4626) : démon et unité de panne. Chargé par le postinst avant le
+# Profil AppArmor ENFORCE de secubox-alertes-sms (#4626, #4696) : collecte (sans réseau, tenu par
+# l'unité) et résumé quotidien. Chargé par le postinst avant le
 # démarrage. Lecture seule de ce qu'il surveille ; écriture : son état et audit.log (« w », jamais « a » : l'ajout
 # seul tient au code, O_WRONLY|O_APPEND).
 
@@ -36,8 +37,9 @@ profile secubox-alertes-sms {
   # Panne : l'unité tourne-t-elle de nouveau ? (lecture seule du cgroup, rien d'autre)
   /sys/fs/cgroup/system.slice/*.service/cgroup.events r,
 
-  /var/lib/secubox/alertes-sms/ r,
-  /var/lib/secubox/alertes-sms/** rw,
+  # Journal du jour, curseurs, jour du dernier envoi ; « k » : verrou flock du journal.
+  /var/lib/secubox-alertes-sms/ r,
+  /var/lib/secubox-alertes-sms/** rwk,
 
   network inet stream,
   network inet6 stream,

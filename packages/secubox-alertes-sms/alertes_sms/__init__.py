@@ -3,20 +3,24 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 
-"""Alertes SMS Free Mobile de la box maître (#4626). Bibliothèque standard seule.
+"""Alertes SMS Free Mobile de la box maître (#4626), UN SEUL SMS de résumé par jour (#4696). Bibliothèque standard seule.
 
-Trois déclencheurs :
+Plus aucun envoi immédiat. Les sources n'écrivent qu'un événement dans un journal local borné
+(`/var/lib/secubox-alertes-sms/journal.json`, sans secret, avec compteurs) :
 1. alerte ROUGE du banc d'analyse : ligne d'audit `sas-analyse` / `sas_banc_rapport`, niveau recalculé sur le rapport
-   rangé par secubox-sas-analyse (le banc gk6 calcule le sien mais ne le transmet pas) ;
-2. ban massif : au moins `seuil` bans en `fenetre_minutes` (journal des bans du WAF + audit `sas-telnet ban_malware`) ;
-3. module critique tombé : unité de la liste entrée en échec (drop-in OnFailure= posé par `appliquer-unites`).
+   rangé par secubox-sas-analyse ;
+2. bans : journal des bans du WAF et audit `sas-telnet ban_malware` (comptés par source) ;
+3. module critique tombé : unité de la liste entrée en échec (drop-in OnFailure= posé par `appliquer-unites`,
+   unité `secubox-alertes-sms-panne@`), jugé après `DELAI_PANNE_S` (relance prévue = « reprise », pas une panne).
 
-Plafonds (par heure, par jour), déduplication par clé, compteur des alertes retenues envoyé plus tard en un SMS.
-Chaque SMS envoyé ou retenu laisse une ligne `alertes-sms` dans audit.log, sans la clé. Un SMS ne porte jamais
-d'adresse IP ni d'empreinte d'échantillon : `assainir` les masque, `envoyer_sms` refuse un texte qui en garderait.
+`collecte` (minuteur, toutes les 5 min, sans réseau) suit les journaux ; `quotidien` (minuteur 20:00) envoie UN SMS de
+résumé si la journée n'est pas vide, au plus `PAR_JOUR` = 1 par jour civil local, appliqué en dur. Le journal n'est
+vidé qu'après un envoi réussi. Chaque envoi, échec ou refus laisse une ligne `alertes-sms` dans audit.log, sans la clé.
+Un SMS ne porte jamais d'adresse IP ni d'empreinte : `assainir` les masque, `envoyer_sms` refuse un texte qui en garderait.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
@@ -29,7 +33,7 @@ import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import deque
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,15 +41,26 @@ MODULE = "alertes-sms"
 CONFIG = Path(os.environ.get("SBX_ALERTES_SMS_CONFIG", "/etc/secubox/alertes-sms.toml"))
 SECRET = Path(os.environ.get("SBX_ALERTES_SMS_SECRET", "/etc/secubox/secrets/free-sms.toml"))
 AUDIT = Path(os.environ.get("SBX_AUDIT", "/var/log/secubox/audit.log"))
-ETAT = Path(os.environ.get("SBX_ALERTES_SMS_ETAT", "/var/lib/secubox/alertes-sms"))
+ETAT = Path(os.environ.get("SBX_ALERTES_SMS_ETAT", "/var/lib/secubox-alertes-sms"))
 BANS_WAF = Path(os.environ.get("SBX_WAF_BANS", "/var/lib/secubox/waf/bans.jsonl"))
 RAPPORTS_BANC = Path(os.environ.get("SBX_SAS_BANC_RAPPORTS", "/var/lib/secubox-sas-analyse/banc/rapports"))
 DROPINS = Path(os.environ.get("SBX_ALERTES_SMS_DROPINS", "/etc/systemd/system"))
 API = "https://smsapi.free-mobile.fr/sendmsg"
 DELAI_HTTP = 15
 SMS_MAX = 300
+#: Longueur du résumé quotidien : un seul SMS de 160 caractères, jamais découpé (un découpage ferait plusieurs SMS).
+RESUME_MAX = 160
+#: Un SMS par jour civil local, appliqué en dur : la configuration ne peut pas le relever.
+PAR_JOUR = 1
 LIGNE_MAX = 64 * 1024
 LECTURE_MAX = 4 << 20
+LECTURES_PAR_TOUR = 16
+#: Bornes du journal : événements détaillés, unités listées, pannes en attente de jugement, clés du banc déjà vues.
+EVENEMENTS_MAX = 200
+UNITES_MAX = 32
+ATTENTE_MAX = 32
+VUS_MAX = 256
+CATEGORIES = ("ban_waf", "ban_sas", "banc_rouge", "panne", "panne_reprise")
 
 #: Mêmes techniques « rouges » que secubox-sas-banc/sas_banc/alerte.py (TECHNIQUES_ROUGES).
 TECHNIQUES_ROUGES = ("T1036.005", "T1053.003", "T1037.004")
@@ -53,7 +68,7 @@ CODES_HTTP = {200: "envoye", 400: "parametre_manquant", 402: "trop_de_sms", 403:
               500: "erreur_serveur"}
 DROPIN_NOM = "50-secubox-alertes-sms.conf"
 ATTENTE_BANC_S = 1200
-# Une panne n'est envoyée que si l'unité ne tourne toujours pas après ce délai : RuntimeMaxSec= (recyclage prévu de
+# Une panne n'est comptée que si l'unité ne tourne toujours pas après ce délai : RuntimeMaxSec= (recyclage prévu de
 # secubox-waf-ng toutes les 12 h) se termine en « timeout » et déclenche OnFailure=, puis Restart= relance en 5 s.
 DELAI_PANNE_S = 90
 CGROUPS = Path("/sys/fs/cgroup/system.slice")
@@ -66,6 +81,8 @@ def unite_tourne(unite: str, racine: Path | None = None) -> bool:
     except OSError:
         return False
     return "populated 1" in txt.splitlines()
+
+
 UID_SECRET = 0  # propriétaire exigé du fichier d identifiants (root)
 COMPTE = "secubox-alertes-sms"
 RE_UNITE = re.compile(r"[A-Za-z0-9:_.\\-]{1,128}\.service")
@@ -75,12 +92,13 @@ RE_CLE_RAPPORT = re.compile(r"(s-[A-Za-z0-9._:-]{1,128}|[0-9a-f]{64})")
 DEFAUTS = {
     "actif": True,
     "nom_box": "",
-    "plafonds": {"par_heure": 6, "par_jour": 20, "dedup_minutes": 30},
+    "plafonds": {"par_jour": PAR_JOUR},
     "banc": {"actif": True},
-    "bans": {"actif": True, "seuil": 50, "fenetre_minutes": 10, "waf": True, "sas_telnet": True},
+    "bans": {"actif": True, "waf": True, "sas_telnet": True},
     "unites": {"actif": True, "liste": ["haproxy.service", "nginx.service", "secubox-waf-ng.service",
                                         "unbound.service", "secubox-aggregator.service"]},
 }
+
 
 _RE_IPV4 = re.compile(r"(?<![0-9])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9])")
 _RE_IPV6 = re.compile(r"(?<![0-9A-Za-z:])(?:[0-9A-Fa-f]{0,4}:){3,7}[0-9A-Fa-f]{0,4}(?![0-9A-Za-z:])")
@@ -233,46 +251,154 @@ def auditer(evenement: str, **champs) -> None:
         os.close(fd)
 
 
-# ── plafonds et déduplication ────────────────────────────────────────────────────────────────────────────────────
+# ── journal local borné (#4696) ──────────────────────────────────────────────────────────────────────────────────
 
-class Limiteur:
-    """Plafond glissant par heure et par jour, déduplication par clé, compteur des retenues."""
+def journal_vide() -> dict:
+    return {"version": 1, "depuis": None, "compteurs": {c: 0 for c in CATEGORIES}, "unites": {},
+            "evenements": [], "perdus": 0, "attente": []}
 
-    def __init__(self, par_heure: int, par_jour: int, dedup_s: int, etat: dict | None = None):
-        self.par_heure, self.par_jour, self.dedup_s = int(par_heure), int(par_jour), int(dedup_s)
-        etat = etat or {}
-        self.envois: list[float] = [float(x) for x in etat.get("envois", []) if isinstance(x, (int, float))]
-        self.vus: dict[str, float] = {str(k): float(v) for k, v in (etat.get("vus") or {}).items()
-                                      if isinstance(v, (int, float))}
-        self.retenues = int(etat.get("retenues") or 0)
 
-    def _purger(self, t: float) -> None:
-        self.envois = [x for x in self.envois if t - x < 86400]
-        self.vus = {k: v for k, v in self.vus.items() if t - v < self.dedup_s}
+def _entier(v) -> int:
+    return v if type(v) is int and v >= 0 else 0
 
-    def capacite(self, t: float) -> bool:
-        self._purger(t)
-        heure = sum(1 for x in self.envois if t - x < 3600)
-        return heure < self.par_heure and len(self.envois) < self.par_jour
 
-    def decider(self, cle: str, t: float) -> str:
-        """« envoyer », « doublon » ou « plafond » (ce dernier incrémente les retenues)."""
-        self._purger(t)
-        if cle in self.vus:
-            return "doublon"
-        if not self.capacite(t):
-            self.retenues += 1
-            self.vus[cle] = t
-            return "plafond"
-        return "envoyer"
+def lire_journal(d: Path) -> dict:
+    """Journal relu et normalisé (clés connues seulement, bornes réappliquées) ; absent ou invalide : vide."""
+    j, lu = journal_vide(), _lire_json(d / "journal.json") or {}
+    if isinstance(lu.get("depuis"), str):
+        j["depuis"] = lu["depuis"][:40]
+    c = lu.get("compteurs") if isinstance(lu.get("compteurs"), dict) else {}
+    j["compteurs"] = {k: _entier(c.get(k)) for k in CATEGORIES}
+    u = lu.get("unites") if isinstance(lu.get("unites"), dict) else {}
+    j["unites"] = {k: _entier(v) for k, v in list(u.items())[:UNITES_MAX] if RE_UNITE.fullmatch(str(k))}
+    ev = lu.get("evenements") if isinstance(lu.get("evenements"), list) else []
+    j["evenements"] = [e for e in ev if isinstance(e, dict)][-EVENEMENTS_MAX:]
+    j["perdus"] = _entier(lu.get("perdus"))
+    at = lu.get("attente") if isinstance(lu.get("attente"), list) else []
+    j["attente"] = [a for a in at if isinstance(a, dict) and RE_UNITE.fullmatch(str(a.get("unite")))
+                    and isinstance(a.get("t"), (int, float))][:ATTENTE_MAX]
+    return j
 
-    def noter_envoi(self, cle: str, t: float) -> None:
-        self.envois.append(t)
-        self.vus[cle] = t
 
-    def etat(self) -> dict:
-        return {"envois": self.envois, "vus": self.vus, "retenues": self.retenues}
+def _ecrire_json(chemin: Path, d: dict) -> None:
+    tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f, ensure_ascii=True)
+    os.replace(tmp, chemin)
 
+
+@contextmanager
+def verrou(d: Path):
+    """Verrou exclusif du journal (collecte, panne@, quotidien) : jamais deux écrivains à la fois."""
+    fd = os.open(d / "journal.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _appliquer(j: dict, ev: dict) -> None:
+    """Ajoute un événement {type, cle?, unite?} : compteur, unité listée, détail borné (le plus ancien sort)."""
+    typ = ev["type"]
+    if typ not in CATEGORIES:
+        return
+    j["compteurs"][typ] += 1
+    j["depuis"] = j["depuis"] or maintenant()
+    u = ev.get("unite")
+    if typ == "panne" and isinstance(u, str) and RE_UNITE.fullmatch(u):
+        if u in j["unites"] or len(j["unites"]) < UNITES_MAX:
+            j["unites"][u] = j["unites"].get(u, 0) + 1
+    if typ in ("ban_waf", "ban_sas"):
+        return  # compteur seul : un ban n'a rien à ajouter au résumé (et jamais d'adresse IP)
+    det = {"ts": maintenant(), "type": typ}
+    for k in ("cle", "unite"):
+        if isinstance(ev.get(k), str):
+            det[k] = assainir(ev[k])[:140]
+    j["evenements"].append(det)
+    while len(j["evenements"]) > EVENEMENTS_MAX:
+        j["evenements"].pop(0)
+        j["perdus"] += 1
+
+
+def noter(d: Path, evenements: list[dict]) -> None:
+    """Écrit un lot d'événements dans le journal, sous verrou, en une seule réécriture atomique."""
+    if not evenements:
+        return
+    with verrou(d):
+        j = lire_journal(d)
+        for ev in evenements:
+            _appliquer(j, ev)
+        _ecrire_json(d / "journal.json", j)
+
+
+def noter_panne(unite: str, etat: Path | None = None, horloge=time.time) -> bool:
+    """(unité secubox-alertes-sms-panne@) met la panne en attente de jugement dans le journal. Aucun envoi."""
+    if not RE_UNITE.fullmatch(unite):
+        return False
+    d = etat or ETAT
+    with verrou(d):
+        j = lire_journal(d)
+        if len(j["attente"]) < ATTENTE_MAX:
+            j["attente"].append({"unite": unite, "t": float(horloge())})
+        else:
+            _appliquer(j, {"type": "panne", "unite": unite})  # file pleine : comptée tout de suite
+        _ecrire_json(d / "journal.json", j)
+    return True
+
+
+def juger_pannes(j: dict, t: float, tourne=unite_tourne, delai: float = DELAI_PANNE_S, tout: bool = False) -> None:
+    """Pannes en attente depuis `delai` (ou toutes si `tout`) : l'unité tourne de nouveau → reprise, sinon panne."""
+    reste = []
+    for a in j["attente"]:
+        if not tout and t - float(a["t"]) < delai:
+            reste.append(a)
+            continue
+        u = a["unite"]
+        _appliquer(j, {"type": "panne_reprise" if tourne(u) else "panne", "unite": u})
+    j["attente"] = reste
+
+
+def journee_vide(j: dict) -> bool:
+    """Rien à dire : ni ban, ni banc rouge, ni panne (une reprise seule, recyclage prévu, ne fait pas un SMS)."""
+    c = j["compteurs"]
+    return not (c["ban_waf"] or c["ban_sas"] or c["banc_rouge"] or c["panne"])
+
+
+def _jour(iso: str | None) -> str | None:
+    try:
+        return datetime.fromisoformat(iso).astimezone().strftime("%d/%m") if iso else None
+    except ValueError:
+        return None
+
+
+def resume(j: dict, box: str, aujourdhui: datetime) -> str:
+    """Texte du SMS quotidien, ASCII, au plus RESUME_MAX caractères ; unités tronquées en « +N »."""
+    c, jour = j["compteurs"], aujourdhui.strftime("%d/%m")
+    debut = _jour(j["depuis"])
+    periode = f"{debut}-{jour}" if debut and debut != jour else jour
+    parts = []
+    if c["ban_waf"] or c["ban_sas"]:
+        parts.append(f"bans waf {c['ban_waf']} sas {c['ban_sas']}")
+    if c["banc_rouge"]:
+        parts.append(f"banc rouge {c['banc_rouge']}")
+    if c["panne"]:
+        parts.append(f"pannes {c['panne']}")
+    tete = f"SecuBox {box} {periode}: " + "; ".join(parts)
+    noms = [u.removesuffix(".service") for u, _ in sorted(j["unites"].items(), key=lambda x: (-x[1], x[0]))]
+    if noms:
+        pris = []
+        for i, n in enumerate(noms):
+            reste = len(noms) - i - 1
+            essai = tete + " (" + ", ".join(pris + [n]) + (f", +{reste}" if reste else "") + ")"
+            if len(essai) > RESUME_MAX:
+                break
+            pris.append(n)
+        manque = len(noms) - len(pris)
+        liste = ", ".join(pris + ([f"+{manque}"] if manque else []))
+        tete += f" ({liste})"
+    return assainir(tete)[:RESUME_MAX]
 
 # ── déclencheur 1 : banc ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -363,40 +489,6 @@ def ban_waf(ligne: dict) -> float | None:
         return float(ligne["at"])
     return None
 
-
-class CompteurBans:
-    """Fenêtre glissante : alerte dès `seuil` bans en `fenetre_s`, puis repart de zéro."""
-
-    def __init__(self, seuil: int, fenetre_s: int):
-        self.seuil, self.fenetre_s = max(1, int(seuil)), max(60, int(fenetre_s))
-        self.bans: deque[tuple[float, str]] = deque()
-
-    def ajouter(self, t: float, source: str, maintenant_s: float) -> dict | None:
-        if maintenant_s - t > self.fenetre_s:
-            return None  # ban ancien relu (compactage, reprise) : jamais compté
-        self.bans.append((t, source))
-        while self.bans and maintenant_s - self.bans[0][0] > self.fenetre_s:
-            self.bans.popleft()
-        if len(self.bans) < self.seuil:
-            return None
-        par = {}
-        for _, s in self.bans:
-            par[s] = par.get(s, 0) + 1
-        n = len(self.bans)
-        self.bans.clear()
-        detail = ", ".join(f"{k} {v}" for k, v in sorted(par.items()))
-        return {"cle": "ban_massif", "type": "ban_massif", "nombre": n,
-                "texte": f"ban massif, {n} bans en {self.fenetre_s // 60} min ({detail})"}
-
-
-# ── déclencheur 3 : unités ───────────────────────────────────────────────────────────────────────────────────────
-
-def alerte_panne(unite: str) -> dict | None:
-    if not RE_UNITE.fullmatch(unite):
-        return None
-    return {"cle": f"panne:{unite}", "type": "module_tombe", "texte": f"module critique en échec : {unite}"}
-
-
 def dropin(unite: str) -> str:
     return ("# Posé par secubox-alertes-sms (appliquer-unites), ne pas éditer.\n[Unit]\n"
             "OnFailure=secubox-alertes-sms-panne@%n.service\n")
@@ -461,17 +553,6 @@ def reprendre_acl(cibles: list[Path] | None = None, executer=subprocess.run) -> 
             journal(f"ACL non posée sur {p.name} ({e.__class__.__name__})")
     return n
 
-
-def noter_panne(unite: str, etat: Path | None = None) -> bool:
-    """(unité secubox-alertes-sms-panne@) dépose la panne dans la file du démon."""
-    if not RE_UNITE.fullmatch(unite):
-        return False
-    d = (etat or ETAT) / "pannes"
-    d.mkdir(mode=0o750, exist_ok=True)
-    (d / unite).write_text(maintenant() + "\n")
-    return True
-
-
 # ── suivi des journaux ───────────────────────────────────────────────────────────────────────────────────────────
 
 class Suivi:
@@ -525,162 +606,178 @@ class Suivi:
         return {"inode": self.inode, "pos": self.pos}
 
 
-# ── démon ────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── collecte (minuteur, sans réseau) ─────────────────────────────────────────────────────────────────────────────
 
-class Demon:
-    def __init__(self, cfg: dict, etat_dir: Path | None = None, envoyer=envoyer_sms, horloge=time.time, tourne=unite_tourne):
-        self.cfg, self.etat_dir, self.envoyer, self.horloge = cfg, etat_dir or ETAT, envoyer, horloge
-        self.tourne, self.delai_panne = tourne, DELAI_PANNE_S
-        self.pannes_vues: dict[str, float] = {}
+class Collecteur:
+    """Une passe : audit.log (banc rouge, bans sas-telnet), bans du WAF, pannes à juger. N'envoie JAMAIS rien."""
+
+    def __init__(self, cfg: dict, etat_dir: Path | None = None, horloge=time.time, tourne=unite_tourne):
+        self.cfg, self.etat_dir, self.horloge, self.tourne = cfg, etat_dir or ETAT, horloge, tourne
+        self.delai_panne = DELAI_PANNE_S
         e = _lire_json(self.etat_dir / "etat.json") or {}
-        p = cfg["plafonds"]
-        self.limiteur = Limiteur(borner(p.get("par_heure"), 1, 30, 6), borner(p.get("par_jour"), 1, 100, 20),
-                                 borner(p.get("dedup_minutes"), 1, 1440, 30) * 60, e.get("limiteur"))
-        self.pause_jusqua = float(e.get("pause_jusqua") or 0)
-        self.pause_s = float(e.get("pause_s") or 0)
-        self.attente_banc: dict[str, tuple[float, dict]] = {}
         self.premier = "audit" not in e
         self.audit = Suivi(AUDIT, e.get("audit"))
         self.waf = Suivi(BANS_WAF, e.get("waf"))
         self.waf_max = float(e.get("waf_max") or 0)
-        b = cfg["bans"]
-        self.bans = CompteurBans(borner(b.get("seuil"), 2, 100000, 50),
-                                 borner(b.get("fenetre_minutes"), 1, 1440, 10) * 60)
-        self.box = nom_box(cfg)
+        at = e.get("attente_banc") if isinstance(e.get("attente_banc"), dict) else {}
+        self.attente_banc = {str(k): v for k, v in list(at.items())[:VUS_MAX]
+                             if isinstance(v, list) and len(v) == 2 and isinstance(v[1], dict)}
+        vus = e.get("banc_vus") if isinstance(e.get("banc_vus"), list) else []
+        self.banc_vus = [str(x) for x in vus][-VUS_MAX:]
 
     def sauver(self) -> None:
-        d = {"limiteur": self.limiteur.etat(), "audit": self.audit.etat(), "waf": self.waf.etat(),
-             "waf_max": self.waf_max, "pause_jusqua": self.pause_jusqua, "pause_s": self.pause_s}
-        tmp = self.etat_dir / f".etat.json.{os.getpid()}"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
-        with os.fdopen(fd, "w") as f:
-            json.dump(d, f)
-        os.replace(tmp, self.etat_dir / "etat.json")
+        _ecrire_json(self.etat_dir / "etat.json",
+                     {"audit": self.audit.etat(), "waf": self.waf.etat(), "waf_max": self.waf_max,
+                      "attente_banc": self.attente_banc, "banc_vus": self.banc_vus})
 
-    def alerter(self, a: dict) -> str:
+    def _banc(self, a: dict | None, out: list) -> None:
+        if a and a["cle"] not in self.banc_vus:
+            self.banc_vus = (self.banc_vus + [a["cle"]])[-VUS_MAX:]
+            out.append({"type": "banc_rouge", "cle": a["cle"]})
+
+    @staticmethod
+    def _tout_lire(suivi: Suivi, depuis_fin: bool) -> list[dict]:
+        """Lit jusqu'à LECTURES_PAR_TOUR blocs ; `suivi.rotation` reste vrai si une lecture du tour l'a vue."""
+        out, rotation = [], False
+        for _ in range(LECTURES_PAR_TOUR):
+            avant = (suivi.inode, suivi.pos)
+            out += suivi.lignes(depuis_fin=depuis_fin)
+            rotation = rotation or suivi.rotation
+            depuis_fin = False
+            if (suivi.inode, suivi.pos) == avant:
+                break
+        suivi.rotation = rotation
+        return out
+
+    def tour(self) -> list[dict]:
+        """Rend les événements écrits dans le journal (tests)."""
+        out: list[dict] = []
         t = self.horloge()
-        decision = self.limiteur.decider(a["cle"], t)
-        if decision == "envoyer" and t < self.pause_jusqua:
-            decision = "pause"  # échec d'authentification, quota ou réseau récent : retenue, comptée
-            self.limiteur.retenues += 1
-            self.limiteur.vus[a["cle"]] = t
-        if decision != "envoyer":
-            auditer("sms_retenu", type=a["type"], cle=a["cle"], raison=decision, retenues=self.limiteur.retenues)
-            return decision
-        texte = assainir(f"SecuBox {self.box} : {a['texte']}")
-        ok, motif = self.envoyer(texte)
-        self.apres_envoi(ok, motif, t)
-        if ok:
-            self.limiteur.noter_envoi(a["cle"], t)
-        else:
-            self.limiteur.vus[a["cle"]] = t  # pas de nouvel essai de la même alerte avant la fenêtre de dédup
-        auditer("sms_envoye" if ok else "sms_echec", type=a["type"], cle=a["cle"], resultat=motif,
-                nombre=a.get("nombre"))
-        return "envoye" if ok else "echec"
-
-    def apres_envoi(self, ok: bool, motif: str, t: float) -> None:
-        """Recul exponentiel (10 min → 24 h) après 402, 403, erreur serveur, réseau ou secret ; remis à zéro par un
-        succès."""
-        if ok:
-            self.pause_s, self.pause_jusqua = 0.0, 0.0
-        elif motif != "texte_refuse":
-            self.pause_s = min(86400.0, max(600.0, self.pause_s * 2))
-            self.pause_jusqua = t + self.pause_s
-
-    def vider_retenues(self) -> None:
-        t = self.horloge()
-        if self.limiteur.retenues <= 0 or t < self.pause_jusqua or not self.limiteur.capacite(t):
-            return
-        n = self.limiteur.retenues
-        ok, motif = self.envoyer(assainir(f"SecuBox {self.box} : {n} alertes non envoyées (plafond SMS atteint)"))
-        self.apres_envoi(ok, motif, t)
-        if ok:
-            self.limiteur.envois.append(t)
-            self.limiteur.retenues = 0
-        auditer("sms_envoye" if ok else "sms_echec", type="retenues", cle="retenues", resultat=motif, nombre=n)
-
-    def tour(self) -> list[str]:
-        """Une passe : audit, bans du WAF, pannes, retenues. Rend les décisions (tests)."""
-        if not self.cfg.get("actif"):
-            return []
-        out, t = [], self.horloge()
-        b = self.cfg["bans"]
-        for ligne in self.audit.lignes(depuis_fin=self.premier):
-            if ligne.get("module") == MODULE:
-                continue
-            a = None
-            if self.cfg["banc"].get("actif") and ligne.get("evenement") == "sas_banc_rapport":
-                a = alerte_banc(ligne)
-                if a is None and rapport_illisible(ligne):
-                    self.attente_banc[str(ligne.get("session") or ligne.get("sha256"))] = (t, ligne)
-            if a is None and b.get("actif") and b.get("sas_telnet") and ban_audit(ligne):
-                a = self.bans.ajouter(t, "sas", t)
-            if a:
-                out.append(self.alerter(a))
-        if b.get("actif") and b.get("waf"):
-            avant = self.waf_max
-            for ligne in self.waf.lignes(depuis_fin=self.premier):
-                at = ban_waf(ligne)
-                if at is None or (self.waf.rotation and at <= avant):
+        if self.cfg.get("actif"):
+            b = self.cfg["bans"]
+            for ligne in self._tout_lire(self.audit, self.premier):
+                if ligne.get("module") == MODULE:
                     continue
-                self.waf_max = max(self.waf_max, at)
-                a = self.bans.ajouter(at, "waf", t)
-                if a:
-                    out.append(self.alerter(a))
+                if self.cfg["banc"].get("actif") and ligne.get("evenement") == "sas_banc_rapport":
+                    a = alerte_banc(ligne)
+                    if a is None and rapport_illisible(ligne):
+                        cle = str(ligne.get("session") or ligne.get("sha256"))[:140]
+                        if len(self.attente_banc) < VUS_MAX:
+                            self.attente_banc[cle] = [t, ligne]
+                    self._banc(a, out)
+                if b.get("actif") and b.get("sas_telnet") and ban_audit(ligne):
+                    out.append({"type": "ban_sas"})
+            if b.get("actif") and b.get("waf"):
+                avant = self.waf_max
+                for ligne in self._tout_lire(self.waf, self.premier):
+                    at = ban_waf(ligne)
+                    if at is None or (self.waf.rotation and at <= avant):
+                        continue  # compactage : bans anciens repris dans le nouveau fichier, jamais recomptés
+                    self.waf_max = max(self.waf_max, at)
+                    out.append({"type": "ban_waf"})
+            for k, (t0, ligne) in list(self.attente_banc.items()):
+                a = alerte_banc(ligne)
+                if a or not rapport_illisible(ligne) or t - float(t0) > ATTENTE_BANC_S:
+                    del self.attente_banc[k]
+                self._banc(a, out)
         self.premier = False
-        for k, (t0, ligne) in list(self.attente_banc.items()):
-            a = alerte_banc(ligne)
-            if a or not rapport_illisible(ligne) or t - t0 > ATTENTE_BANC_S:
-                del self.attente_banc[k]
-            if a:
-                out.append(self.alerter(a))
-        d = self.etat_dir / "pannes"
-        if d.is_dir():
-            for f in sorted(d.iterdir()):
-                t0 = self.pannes_vues.setdefault(f.name, t)
-                if t - t0 < self.delai_panne:
-                    continue  # laisser Restart= agir avant de juger
-                del self.pannes_vues[f.name]
-                f.unlink(missing_ok=True)
-                a = alerte_panne(f.name) if self.cfg["unites"].get("actif") else None
-                if a and self.tourne(f.name):
-                    auditer("panne_reprise", type="module_tombe", cle=a["cle"], resultat="sans_sms")
-                    out.append("reprise")
-                elif a:
-                    out.append(self.alerter(a))
-        self.vider_retenues()
+        with verrou(self.etat_dir):
+            j = lire_journal(self.etat_dir)
+            for ev in out:
+                _appliquer(j, ev)
+            if self.cfg.get("actif") and self.cfg["unites"].get("actif"):
+                juger_pannes(j, t, self.tourne, self.delai_panne)
+            else:
+                j["attente"] = []
+            _ecrire_json(self.etat_dir / "journal.json", j)
         self.sauver()
         return out
+
+
+# ── envoi quotidien (minuteur 20:00) ─────────────────────────────────────────────────────────────────────────────
+
+def _lire_envois(d: Path) -> dict:
+    e = _lire_json(d / "envois.json") or {}
+    return {"jour": e["jour"]} if isinstance(e.get("jour"), str) else {}
+
+
+def quotidien(cfg: dict, etat_dir: Path | None = None, envoyer=envoyer_sms, horloge=time.time,
+              tourne=unite_tourne, aujourdhui=None) -> str:
+    """UN SMS de résumé. Rend « vide », « envoye », « echec » ou « refuse_<raison> ». Le journal n'est vidé qu'après
+    un envoi réussi. Plafond PAR_JOUR = 1 en dur : le jour est noté AVANT l'appel réseau, un second essai le même jour
+    (Persistent=, relance à la main) est refusé et audité. Le verrou est tenu pendant l'envoi (15 s au plus) : une
+    panne qui arrive alors attend et n'est jamais effacée sans avoir été comptée."""
+    d = etat_dir or ETAT
+    maintenant_local = aujourdhui or datetime.now().astimezone()
+    jour = maintenant_local.strftime("%Y-%m-%d")
+    with verrou(d):
+        j = lire_journal(d)
+        if cfg.get("unites", {}).get("actif"):
+            juger_pannes(j, horloge(), tourne)
+        _ecrire_json(d / "journal.json", j)
+        if journee_vide(j):
+            return "vide"
+        c = dict(j["compteurs"])
+        if not cfg.get("actif"):
+            auditer("sms_refuse", type="quotidien", raison="inactif", compteurs=c)
+            return "refuse_inactif"
+        if str(_lire_envois(d).get("jour") or "") >= jour:  # horloge reculée : jamais un 2e SMS
+            auditer("sms_refuse", type="quotidien", raison="par_jour", par_jour=PAR_JOUR, compteurs=c)
+            return "refuse_par_jour"
+        texte = resume(j, nom_box(cfg), maintenant_local)
+        if not texte_sur(texte):
+            auditer("sms_refuse", type="quotidien", raison="texte_refuse", compteurs=c)
+            return "refuse_texte"
+        _ecrire_json(d / "envois.json", {"jour": jour})
+        ok, motif = envoyer(texte)
+        if ok:
+            vide = journal_vide()
+            vide["attente"] = j["attente"]  # pannes pas encore jugées : gardées pour demain
+            _ecrire_json(d / "journal.json", vide)
+        auditer("sms_envoye" if ok else "sms_echec", type="quotidien", resultat=motif, compteurs=c,
+                unites=len(j["unites"]), longueur=len(texte))
+        return "envoye" if ok else "echec"
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     cmd = argv[0] if argv else ""
-    if cmd == "demon":
-        cfg = lire_config()
-        dm = Demon(cfg)
-        journal(f"secubox-alertes-sms : démarré (actif={bool(cfg.get('actif'))})")
-        while True:
-            dm.tour()
-            time.sleep(5)
     if cmd == "panne" and len(argv) == 2:
+        if os.geteuid() == 0:
+            journal("panne : à lancer par son unité systemd, jamais en root")
+            return 1
         return 0 if noter_panne(argv[1]) else 2
-    if cmd in ("test", "appliquer-unites", "acl"):
+    if cmd in ("collecte", "quotidien"):
+        if os.geteuid() == 0:
+            journal("à lancer par son unité systemd (compte secubox-alertes-sms), jamais en root")
+            return 1
+        cfg = lire_config()
+        if (cfg.get("plafonds") or {}).get("par_jour") != PAR_JOUR:
+            journal(f"plafonds.par_jour ignoré : {PAR_JOUR} SMS par jour, appliqué en dur")
+        if cmd == "collecte":
+            n = len(Collecteur(cfg).tour())
+            journal(f"collecte : {n} événement(s) noté(s)")
+            return 0
+        Collecteur(cfg).tour()  # le résumé porte aussi les dernières minutes
+        r = quotidien(cfg)
+        journal(f"quotidien : {r}")
+        return 1 if r == "echec" else 0
+    if cmd == "apercu":
+        cfg = lire_config()
+        j = lire_journal(ETAT)
+        print("journée vide : aucun SMS" if journee_vide(j)
+              else resume(j, nom_box(cfg), datetime.now().astimezone()))
+        return 0
+    if cmd in ("appliquer-unites", "acl"):
         if os.geteuid() != 0:
             journal("réservé à root")
             return 1
-        cfg = lire_config()
         if cmd == "acl":
             n = reprendre_acl()
             journal(f"ACL nommées reprises : {n} fichier(s)")
             return 0
-        if cmd == "appliquer-unites":
-            posees = appliquer_unites(cfg)
-            journal("drop-ins OnFailure= : " + (", ".join(posees) or "aucun") + " (faire systemctl daemon-reload)")
-            return 0
-        ok, motif = envoyer_sms(assainir(f"SecuBox {nom_box(cfg)} : SMS de test des alertes"))
-        auditer("sms_envoye" if ok else "sms_echec", type="test", cle="test", resultat=motif)
-        journal(f"test : {motif}")
-        return 0 if ok else 1
-    journal("usage : secubox-alertes-sms demon | test | appliquer-unites | panne <unité>")
+        posees = appliquer_unites(lire_config())
+        journal("drop-ins OnFailure= : " + (", ".join(posees) or "aucun") + " (faire systemctl daemon-reload)")
+        return 0
+    journal("usage : secubox-alertes-sms collecte | quotidien | apercu | panne <unité> | appliquer-unites | acl")
     return 2

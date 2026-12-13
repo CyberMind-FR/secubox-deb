@@ -6,11 +6,13 @@
 set -e
 case "$1" in
   remove|upgrade|deconfigure)
-    systemctl stop secubox-alertes-sms-acl.timer secubox-alertes-sms.service >/dev/null 2>&1 || true
+    systemctl stop secubox-alertes-sms-acl.timer secubox-alertes-sms-collecte.timer \
+        secubox-alertes-sms-quotidien.timer >/dev/null 2>&1 || true
     ;;
 esac
 if [ "$1" = remove ]; then
-    systemctl disable secubox-alertes-sms-acl.timer secubox-alertes-sms.service >/dev/null 2>&1 || true
+    systemctl disable secubox-alertes-sms-acl.timer secubox-alertes-sms-collecte.timer \
+        secubox-alertes-sms-quotidien.timer >/dev/null 2>&1 || true
 fi
 #DEBHELPER#
 exit 0

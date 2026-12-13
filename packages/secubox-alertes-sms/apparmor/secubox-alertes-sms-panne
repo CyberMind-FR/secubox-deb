@@ -3,8 +3,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Profil AppArmor ENFORCE de secubox-alertes-sms-panne@ (#4626) : dépose une panne dans la file du démon, rien
-# d'autre. Ni secret, ni réseau, ni journal d'audit, ni journaux surveillés.
+# Profil AppArmor ENFORCE de secubox-alertes-sms-panne@ (#4626) : met une panne en attente dans le journal du jour
+# (#4696), rien d'autre. Ni secret, ni réseau, ni journal d'audit, ni journaux surveillés.
 
 #include <tunables/global>
 
@@ -19,7 +19,8 @@ profile secubox-alertes-sms-panne {
   /usr/lib/python3/dist-packages/** r,
   /usr/lib/python3.*/** r,
 
-  /var/lib/secubox/alertes-sms/ r,
-  /var/lib/secubox/alertes-sms/pannes/ rw,
-  /var/lib/secubox/alertes-sms/pannes/* w,
+  /var/lib/secubox-alertes-sms/ r,
+  /var/lib/secubox-alertes-sms/journal.json rw,
+  /var/lib/secubox-alertes-sms/.journal.json.* rw,
+  /var/lib/secubox-alertes-sms/journal.lock rwk,
 }
