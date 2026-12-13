@@ -21,6 +21,7 @@ Chaque mise en file automatique est auditée (sas_banc_mise_en_file_auto) ; audi
 """
 from __future__ import annotations
 
+import calendar
 import hashlib
 import json
 import logging
@@ -38,6 +39,7 @@ RE_FICHIER_SESSION = re.compile(r"([0-9]{8}T[0-9]{6}Z-[0-9a-f]{12})\.jsonl")
 SHA = re.compile(r"[0-9a-f]{64}")
 PREFIXE_SESSION = "s-"
 BANC_FILE_MAX = 1000
+RATTRAPAGE_MAX_S = 24 * 3600
 SESSION_MAX = 8 << 20
 COMMANDES_MAX = 400
 COMMANDE_MAX = 16 << 10
@@ -296,6 +298,20 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
     bilan["doublons_retires"] = purger_doublons(banc, etat["signatures"], auditer)
     # #4666 : fraîcheur — au-delà de `banc_auto_fraicheur_h` (6 h par défaut, 0 = sans limite), une session est de
     # l'arriéré : sautée, et retirée de la file si elle y attend. Un rattrapage DEMANDÉ ignore la limite.
+    # Un rattrapage demandé ne tient que RATTRAPAGE_MAX_S (24 h) : au-delà il est abandonné (audité) et l'actualité
+    # reprend la main — constat du 13/12 : rattrapage du 08/12 toujours en cours, banc bloqué sur l'archive.
+    rat = etat.get("rattrapage")
+    if isinstance(rat, dict) and not bilan["rattrapage"]:
+        try:
+            t0 = calendar.timegm(time.strptime(str(rat.get("demande") or ""), "%Y-%m-%dT%H:%M:%SZ"))
+        except ValueError:
+            t0 = 0
+        if maintenant - t0 > RATTRAPAGE_MAX_S:
+            try:
+                auditer("sas_banc_rattrapage_abandonne", demande=rat.get("demande"), curseur=etat["curseur"] or "-")
+                etat.pop("rattrapage", None)
+            except OSError:
+                pass
     heures = conf.get("banc_auto_fraicheur_h", 6)
     heures = float(heures) if isinstance(heures, (int, float)) and not isinstance(heures, bool) and heures > 0 else 0
     seuil = seuil_fraicheur(maintenant, heures) if heures and not etat.get("rattrapage") else ""

