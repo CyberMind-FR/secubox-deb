@@ -106,8 +106,13 @@ def proposer(chemin: Path, r: dict) -> dict | None:
     try:
         fcntl.flock(verrou, fcntl.LOCK_EX)
         tout = lire(chemin, 0)
-        if any(p.get("empreinte") == emp for p in tout):
+        # Même empreinte : une proposition ARMÉE reste ; une proposition non armée est REMPLACÉE par le passage le plus
+        # récent (#4666 : seul son clone peut être encore en sursis ; l'ancien est détruit, l'armer échouerait).
+        if any(p.get("empreinte") == emp and p.get("arme") for p in tout):
             return None
+        if any(p.get("empreinte") == emp and p.get("passage") == pid for p in tout):
+            return None
+        tout = [p for p in tout if p.get("empreinte") != emp]
         ports = sorted({f"{v.get('proto', '?')}/{v.get('port', '?')}" for v in vivants})
         p = {"t": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "passage": pid, "empreinte": emp,
              "arch": r.get("arch"), "c2": ports[:8], "arme": False}

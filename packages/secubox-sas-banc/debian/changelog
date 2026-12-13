@@ -1,3 +1,11 @@
+secubox-sas-banc (0.34.2-1~trixie1) trixie; urgency=medium
+
+  * #4666 : proposition de permanence — même échantillon rejoué : le passage le plus récent REMPLACE la proposition
+    non armée (seul son clone peut être en sursis). Constat : 7f2d44aa (clone détruit) restait proposé à la place de
+    c4af5bc3 (clone en sursis). Une proposition armée n'est jamais remplacée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:20:00 +0100
+
 secubox-sas-banc (0.34.1-1~trixie1) trixie; urgency=medium
 
   * #4666 : vide au-dessus de la fiche — la colonne centrale était le premier <main> de la page, où

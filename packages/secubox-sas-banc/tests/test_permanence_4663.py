@@ -122,3 +122,18 @@ def test_passage_invalide_refuse(tmp_path):
     c = chemins(tmp_path)
     assert not permanence.armer(c, "pas-un-id")["ok"]
     assert not permanence.retirer(c, "")["ok"]
+
+
+def test_meme_empreinte_le_passage_recent_remplace_la_proposition_non_armee(tmp_path):
+    """#4666 : seul le clone du passage récent peut être en sursis ; une proposition armée n'est jamais remplacée."""
+    c = chemins(tmp_path)
+    ch = c.run / "propositions.jsonl"
+    v = [{"proto": "tcp", "port": 25565, "dest": "2.2.2.2", "paquets": 6, "syn": 1, "octets": 4}]
+    assert permanence.proposer(ch, {"id": PASSAGE, "sha256": "a" * 64, "c2": v})
+    assert permanence.proposer(ch, {"id": AUTRE, "sha256": "a" * 64, "c2": v})
+    assert [p["passage"] for p in permanence.lire(ch, 0)] == [AUTRE]
+    assert permanence.proposer(ch, {"id": AUTRE, "sha256": "a" * 64, "c2": v}) is None   # même passage : rien
+    tout = permanence.lire(ch, 0)
+    tout[0]["arme"] = True
+    ch.write_text("".join(json.dumps(x) + "\n" for x in tout))
+    assert permanence.proposer(ch, {"id": PASSAGE, "sha256": "a" * 64, "c2": v}) is None  # armée : gardée
