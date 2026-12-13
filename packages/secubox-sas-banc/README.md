@@ -108,7 +108,8 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   `[c2.relais_tor]` en mode `transparent` : relais actif `mode = "transparent"` dans `c2.json`), **sur le banc
   seulement** (marqueur `/etc/secubox/devicelab/banc`) et avec l'autorisation root du passage si DeviceLab la pose, un
   GET HTTP hors session (sans requête ni fragment, nom de charge valide) vers l'**IPv4 publique** que le robot a visée
-  (SO_ORIGINAL_DST) part **par le SOCKS de Tor du relais**, circuit isolé par destination, sans redirection suivie.
+  (SO_ORIGINAL_DST), port admis (`PortAmontAdmis`, sinon `hors_session_tor_port`) et Host valide (nom DNS ou IPv4,
+  253 caractères au plus, sinon `hors_session_tor_hote`), part **par le SOCKS de Tor du relais**, circuit isolé par destination, sans redirection suivie.
   Tor en échec : connexion coupée, **jamais de repli en clair**. Bornes (constantes de `hors_session_tor.go`,
   testées) : 8 tentatives par passage, 2 à la fois, 16 Mio par charge, 60 s par charge, 4 destinations distinctes ;
   au-delà, refus journalisé (`refuse` / `hors_session_tor_borne_*`). Charge rangée comme les autres

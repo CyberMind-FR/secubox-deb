@@ -15,7 +15,9 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -166,11 +168,13 @@ func (p *Puits) ranger(ctx context.Context, id string, e *etatPassage, delai tim
 	if e2 := z.Close(); err == nil {
 		err = e2
 	}
-	if _, e := os.Lstat(filepath.Join(d, c.sha+".zip")); e == nil {
-		c.connue = true
-	}
 	if err == nil {
-		err = os.Rename(z.Name(), filepath.Join(d, c.sha+".zip"))
+		// Lien EXCLUSIF (atomique) : de deux rangements simultanés du même sha, un seul crée la charge ; l'autre la
+		// trouve existante et la marque « connue » (relecture #4666). Le temporaire est retiré par le defer.
+		err = os.Link(z.Name(), filepath.Join(d, c.sha+".zip"))
+		if errors.Is(err, fs.ErrExist) {
+			c.connue, err = true, nil
+		}
 	}
 	if err == nil {
 		_, err = f.Seek(0, io.SeekStart)

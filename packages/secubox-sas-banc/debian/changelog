@@ -9,6 +9,10 @@ secubox-sas-banc (0.36.0-1~trixie1) trixie; urgency=medium
     dédoublonnée par sha256, non remise au clone. Versée dans `secondes_charges`, auditée
     (`banc_collecte_hors_session`, destination masquée, entrée sudoers) et comptée par le bandeau vivant.
     HTTP seulement (TFTP en UDP, FTP non fait).
+  * #4666, relecture sécurité : port de destination vérifié (`PortAmontAdmis`, jamais courriel ni port bas :
+    refus `hors_session_tor_port`, Tor jamais composé) ; Host du clone borné (nom DNS valide ou IPv4, 253
+    caractères au plus : refus `hors_session_tor_hote`) ; rangement par lien exclusif : deux téléchargements
+    simultanés du même sha ne sont plus comptés tous deux comme collectés.
   * #4666 : `tirer` audite le vrai code de wget. Constat gk6 13/12 : Mozi écoute sur un port aléatoire (38859),
     le 8088 de ses ordres est fermé dans le clone, et l'audit disait `tirer_8088_echec_coupe` : sous `set -eu`,
     l'échec de wget avortait le groupe avant l'écriture du code. Code capté par `|| rc_=$?` ; `coupe` réservé à

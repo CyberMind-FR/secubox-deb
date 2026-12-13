@@ -95,6 +95,12 @@ func (p *Puits) collecterHorsSession(w http.ResponseWriter, r *http.Request, id,
 		couper(w)
 		return true
 	}
+	if !PortAmontAdmis(int(orig.Port())) { // jamais courriel ni autre port bas (relecture #4666)
+		return refuser("port")
+	}
+	if !hoteValide(hote) {
+		return refuser("hote")
+	}
 	if nom == "" || r.URL.RawQuery != "" || r.URL.ForceQuery || len(r.URL.Path) > CheminMax {
 		return refuser("chemin")
 	}
@@ -194,4 +200,15 @@ func (p *Puits) telechargerTor(ctx context.Context, w io.Writer, socks string, d
 		return 0, errTropGrandHS
 	}
 	return http.StatusOK, nil
+}
+
+// hoteValide : Host envoyé par le clone — vide (adresse nue), nom DNS valide ou IPv4 littérale, 253 caractères au plus.
+func hoteValide(h string) bool {
+	if h == "" {
+		return true
+	}
+	if a, err := netip.ParseAddr(h); err == nil {
+		return a.Is4()
+	}
+	return nomValide(h)
 }

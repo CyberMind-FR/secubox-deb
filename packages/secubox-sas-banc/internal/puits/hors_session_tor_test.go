@@ -7,6 +7,7 @@ package puits
 
 import (
 	"context"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -240,5 +241,65 @@ func TestHorsSessionBorneTaille(t *testing.T) {
 	m, _ := filepath.Glob(filepath.Join(b.p.dossier("p1"), "charges", "*"))
 	if len(m) != 0 {
 		t.Fatal("rien ne doit rester", m)
+	}
+}
+
+func TestHorsSessionPortRefuse(t *testing.T) {
+	srv := serveurCharge(func(*http.Request) []byte { return []byte("x") })
+	defer srv.Close()
+	tor := &torFactice{}
+	b := bancCollecte(t, reglageCollecte, true, []string{"1.2.3.4:25"}, tor, srv, false)
+	b.getBrut(t, "http", "1.2.3.4", "/Mozi.m")
+	l := attendreLignes(t, b.p, "p1", 1)
+	if l[0].Verdict != "refuse" || l[0].Raison != "hors_session_tor_port" || tor.appel.Load() != 0 {
+		t.Fatalf("port 25 : %+v tor=%d", l[0], tor.appel.Load())
+	}
+}
+
+func TestHorsSessionHoteRefuse(t *testing.T) {
+	srv := serveurCharge(func(*http.Request) []byte { return []byte("x") })
+	defer srv.Close()
+	for _, h := range []string{"a_b!c", strings.Repeat("a", 254), "[2001:db8::1]"} {
+		tor := &torFactice{}
+		b := bancCollecte(t, reglageCollecte, true, []string{"1.2.3.4:80"}, tor, srv, false)
+		b.getBrut(t, "http", h, "/Mozi.m")
+		l := attendreLignes(t, b.p, "p1", 1)
+		if l[0].Raison != "hors_session_tor_hote" || tor.appel.Load() != 0 {
+			t.Fatalf("%q : %+v", h, l[0])
+		}
+	}
+	if !hoteValide("") || !hoteValide("peer.example.net") || !hoteValide("1.2.3.4") || hoteValide("::1") {
+		t.Fatal("hoteValide")
+	}
+}
+
+// Deux rangements simultanés du même contenu : un seul « collecté », l'autre « connue ».
+func TestRangerMemeShaSimultane(t *testing.T) {
+	p := Nouveau("127.0.0.1", t.TempDir(), t.TempDir())
+	p.init()
+	e := p.etat("p1")
+	var wg sync.WaitGroup
+	var connues atomic.Int64
+	for i := 0; i < 2; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := p.ranger(context.Background(), "p1", e, HorsSessionDelai, func(_ context.Context, w io.Writer) error {
+				_, err := w.Write([]byte("meme contenu"))
+				return err
+			})
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			if c.connue {
+				connues.Add(1)
+			}
+			c.fermer()
+		}()
+	}
+	wg.Wait()
+	if connues.Load() != 1 {
+		t.Fatalf("connues = %d, attendu 1", connues.Load())
 	}
 }
