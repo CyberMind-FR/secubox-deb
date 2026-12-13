@@ -705,13 +705,14 @@ def pensionnaire():
     return {"pensionnaire": None if d is None else
             {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None},
             "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier,
-            # #4666 Partie B : adhésion DHT réelle (V5) armée pour ce passage (drapeau v5 de c2.json, lecture seule).
-            "dht_arme": bool(isinstance(c2 := _json(RUN / "c2.json", 4096), dict) and c2.get("v5") is True
-                             and d is not None),
+            # #4666 Partie B : adhésion DHT réelle (V5) armée pour le pensionnaire : réglage PERSISTANT
+            # pensionnaire-c2.json (réappliqué par sa vie), lecture seule.
+            "dht_arme": bool(isinstance(c2 := _json(RUN / "pensionnaire-c2.json", 4096), dict) and c2.get("v5") is True
+                             and d is not None and c2.get("passage") == d["passage"]),
             # #4666 Partie A restante : relais de collecte (Tor, mode transparent) armé pour ce passage.
             "collecte_armee": bool(isinstance(c2, dict) and isinstance(c2.get("relais"), dict)
                                    and c2["relais"].get("actif") is True and c2["relais"].get("mode") == "transparent"
-                                   and d is not None)}
+                                   and d is not None and c2.get("passage") == d["passage"])}
 
 
 class GestePensionnaire(BaseModel):

@@ -11,7 +11,8 @@ passage en PENSIONNAIRE (`permanence-armer ID`), un seul à la fois : le clone e
 `DUREE_MAX`, borné CPU/mémoire par le cgroup du LXC (appliqué par le ctl root). `permanence-retirer ID` le relâche.
 
 Ce module est PUR Python et testable : il tient le journal des propositions et l'état du pensionnaire unique
-(`<run>/pensionnaire.json`). L'application cgroup/keepalive du clone est opérée par le ctl (root), hors de ce module.
+(`<run>/pensionnaire.json`). #4666 : armer exige le clone gardé en SURSIS (`sursis.py`) et présent (`etat`), sinon
+`clone_absent`, puis lance la vie (`secubox-sas-banc-vie.service`, `vie.py`) ; retirer rend le clone à la destruction.
 Invariant : un seul pensionnaire armé à la fois ; armer un autre passage sans l'avoir relâché est refusé."""
 from __future__ import annotations
 
@@ -26,9 +27,13 @@ import sys
 import time
 from pathlib import Path
 
+from . import sursis as su
+from .marqueur import marqueur_ok
+
 # Lot B : écrivain root du pont Vivarium → DeviceLab, déclenché APRÈS un armement réussi. Il porte sa PROPRE garde gk6
 # (marqueur /etc/secubox/devicelab/banc) : sur gk2 il n'écrit rien. Jamais bloquant pour l'armement.
 PONT_DEVICELAB = "/usr/sbin/secubox-sas-banc-pont-devicelab"
+CTL = "/usr/sbin/secubox-sas-bancctl"
 
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
 # Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM) : le modèle de device CHOISI pour l'armement (#4663).
@@ -242,6 +247,33 @@ def declencher_pont(c: Chemins) -> None:
         pass
 
 
+def clone_present(c: Chemins, passage: str) -> bool:
+    """Le clone banc-<passage> existe (RUNNING ou STOPPED), selon le ctl root (`etat`, lxc-info). En essai : le
+    dossier <racine>/data/lxc/sas-banc-clones/banc-<passage> existe."""
+    nom = "banc-" + passage
+    if c.essai:
+        return (c.racine / "data/lxc/sas-banc-clones" / nom).is_dir()
+    try:
+        r = subprocess.run([CTL, "etat", nom], capture_output=True, text=True, timeout=20, check=False,
+                           env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"})
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and r.stdout.strip() in ("RUNNING", "STOPPED")
+
+
+def _systemctl(c: Chemins, verbe: str, unite: str) -> bool:
+    """systemctl start --no-block / is-active d'une unité FIXE du banc ; en essai : rien (False)."""
+    if c.essai:
+        return False
+    argv = ["/usr/bin/systemctl", verbe, "--quiet", unite] if verbe == "is-active" else \
+        ["/usr/bin/systemctl", verbe, "--no-block", unite]
+    try:
+        return subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              check=False, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | None = None) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
     même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
@@ -258,6 +290,11 @@ def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | Non
             actuel = lire_pensionnaire(c)
             if actuel is not None and actuel.get("passage") != passage:
                 raise Refus("pensionnaire_deja_pris")
+            # #4666 : on n'arme qu'un clone VIVANT gardé en sursis (C2 vivant, 30 min), jamais un clone détruit.
+            if not marqueur_ok(c.racine, c.essai):
+                raise Refus("hors_banc")  # #4666 : un pensionnaire ne vit que sur le banc (gk6), jamais gk2
+            if actuel is None and not (su.valide(c.run, passage) and clone_present(c, passage)):
+                raise Refus("clone_absent")
             if actuel is None:
                 etat = {"passage": passage, "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
                 if isinstance(modele, str) and MODELE.fullmatch(modele):
@@ -267,6 +304,7 @@ def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | Non
             os.close(verrou)
         _marquer_arme(c, passage)
         _journal(c, passage, "permanence_armer", acteur)
+        _systemctl(c, "start", "secubox-sas-banc-vie.service")  # vie du clone (#4666), sans attendre
         declencher_pont(c)  # Lot B : construire la demande DeviceLab (gardé gk6 côté écrivain), jamais bloquant
         return {"ok": True, "raison": "armer"}
     except Refus as e:
@@ -290,6 +328,15 @@ def retirer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
             os.unlink(c.pensionnaire)
         except OSError:
             pass
+        # #4666 : la vie voit le retrait (≤ 10 s) et détruit le clone ; sans vie active, le clone est rendu à la passe
+        # de fin des sursis (sursis échu), lancée tout de suite.
+        if not _systemctl(c, "is-active", "secubox-sas-banc-vie.service"):
+            try:
+                su.echoir(c.run, passage, None if c.essai else _gid_banc())
+            except (OSError, KeyError, ValueError):
+                pass
+            _systemctl(c, "start", "secubox-sas-banc-sursis.service")
+        (c.run / "pensionnaire-c2.json").unlink(missing_ok=True)
         _journal(c, passage, "permanence_retirer", acteur)
         return {"ok": True, "raison": "retirer"}
     except Refus as e:

@@ -16,6 +16,7 @@ PASSAGE = "20261211120000-0123abcd"
 def chemins(tmp_path: Path) -> vivarium.Chemins:
     c = vivarium.Chemins(tmp_path)
     c.run.mkdir(parents=True, exist_ok=True)
+    (c.run / "passage").write_text(PASSAGE + "\n")  # #4666 : c2.json n'est écrit que pour le passage qui tourne
     return c
 
 

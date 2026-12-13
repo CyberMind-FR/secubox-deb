@@ -43,6 +43,7 @@ from . import conversations as cv
 from . import extraits as ex
 from . import reglage as rg
 from . import rejeu as rj
+from . import sursis as su
 from . import traces as tr
 from . import zipae
 
@@ -109,7 +110,10 @@ def _relayer_alertes_garde(c: Chemins) -> None:
 def nettoyer(c: Chemins) -> list[str]:
     """Restes d'un passage interrompu : captures tcpdump, clones orphelins, temporaires du puits tué, identifiant."""
     ctl("captures-orphelines", delai=30)
-    vus = orphelins(c)
+    # #4666 : un clone en sursis (C2 vivant, arrêté) ou pensionnaire n'est pas orphelin ; un sursis échu est détruit.
+    su.expirer(c.run, lambda nom: Clone(c, nom).detruire())
+    epargnes = su.garder(c.run)
+    vus = [n for n in orphelins(c) if n not in epargnes]
     for nom in vus:
         cl = Clone(c, nom)
         cl.arreter()
@@ -1150,7 +1154,6 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
         if capture:
             ctl("capture-fin", ident)
         clone.arreter()
-        rapport["clone_detruit"] = clone.detruire()
         for f in (c.passage_courant, c.run / "c2.json"):
             try:
                 f.unlink()
@@ -1184,6 +1187,21 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["analyse"] = analyste.analyser(rapport, dossier)
         except Exception as e:  # noqa: BLE001 — l'analyse ne doit jamais empêcher le rapport
             rapport["analyse_erreur"] = type(e).__name__
+        # #4666 : un C2 vivant garde le clone ARRÊTÉ en sursis (SURSIS_S), proposé AVANT toute destruction ; sinon,
+        # ou sur erreur, destruction immédiate comme avant.
+        try:
+            garde = not rapport["erreur"] and bool(pm.c2_vivant(rapport))
+        except Exception:  # noqa: BLE001 — dans le doute, détruire
+            garde = False
+        if garde:
+            try:
+                rapport["sursis"] = su.poser(c.run, ident, lambda nom: Clone(c, nom).detruire())
+                rapport["clone_detruit"] = False
+            except Exception as e:  # noqa: BLE001 — sursis impossible : destruction, jamais un clone sans état
+                rapport["sursis_erreur"] = type(e).__name__
+                garde = False
+        if not garde:
+            rapport["clone_detruit"] = clone.detruire()
         _completer(dossier, rapport, elfs)
         _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         if _rapport_pdf(dossier, rapport):

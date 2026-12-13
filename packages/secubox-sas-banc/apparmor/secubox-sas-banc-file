@@ -27,6 +27,7 @@ profile secubox-sas-banc-file {
   /usr/bin/python3* rix,
   /usr/sbin/sbx-banc-file r,
   /usr/sbin/sbx-banc-passer r,
+  /usr/sbin/sbx-banc-vie r,
   /usr/lib/secubox/sas-banc/ r,
   /usr/lib/secubox/sas-banc/** r,
   deny /usr/lib/secubox/sas-banc/** w,

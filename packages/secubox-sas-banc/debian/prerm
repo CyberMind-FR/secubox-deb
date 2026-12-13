@@ -11,8 +11,19 @@ if [ -d /run/systemd/system ]; then
     systemctl stop secubox-sas-banc-file.service 2>/dev/null || true
     systemctl stop secubox-sas-banc-pensionnaire.path secubox-sas-banc-pensionnaire.service 2>/dev/null || true
     systemctl stop 'secubox-sas-banc@*.service' 2>/dev/null || true
+    systemctl stop secubox-sas-banc-sursis.timer secubox-sas-banc-vie.service 2>/dev/null || true  # #4666 : la vie détruit son clone
+    systemctl stop 'secubox-sas-banc-pensionnaire@*.service' 2>/dev/null || true
     if [ -x /usr/sbin/secubox-sas-bancctl ]; then
       /usr/sbin/secubox-sas-bancctl captures-orphelines 2>/dev/null || true
+    fi
+    # #4666 : au retrait, aucun clone gardé (sursis ni pensionnaire) ; une mise à jour les laisse au nettoyage suivant.
+    if [ "$1" = remove ] && [ -x /usr/sbin/secubox-sas-bancctl ] && [ -d /data/lxc/sas-banc-clones ]; then
+      for d in /data/lxc/sas-banc-clones/banc-*; do
+        [ -d "$d" ] || continue
+        /usr/sbin/secubox-sas-bancctl detruire "${d##*/}" 2>/dev/null || true
+      done
+      rm -f /run/secubox-sas-banc/pensionnaire.json /run/secubox-sas-banc/pensionnaire-c2.json
+      rm -rf /run/secubox-sas-banc/sursis
     fi
     systemctl stop secubox-sas-banc-api.service 2>/dev/null || true
     systemctl stop secubox-sas-banc-puits.service 2>/dev/null || true

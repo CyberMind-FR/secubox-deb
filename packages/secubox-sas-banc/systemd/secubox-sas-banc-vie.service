@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4666 — vie du pensionnaire du Vivarium : sbx-banc-vie prend le verrou de l'orchestrateur (aucun passage pendant
+# sa vie : un seul clone vivant sur br-banc), écrit <run>/passage = son identifiant (tout le trafic est journalisé
+# sous SON passage par le puits) et <run>/c2.json = réglage du TOML sans relais + réglage persistant du pensionnaire
+# (<run>/pensionnaire-c2.json : v5, collecte), redémarre le clone gardé en sursis, y redépose et relance l'échantillon,
+# puis veille. Retiré, échu ou mort : clone arrêté puis détruit, verrou rendu. Lancé par permanence.py (armer).
+[Unit]
+Description=SecuBox banc simulateur — vie du pensionnaire du Vivarium
+After=secubox-sas-banc-puits.service
+Requisite=secubox-sas-banc-puits.service
+
+[Service]
+Type=simple
+User=secubox-sas-banc
+Group=secubox-sas-banc
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/sbin/sbx-banc-vie vivre
+# Au-delà de la vie du clone (6 h) + l'attente du verrou d'un passage en cours (10 min).
+RuntimeMaxSec=22500
+# arrêt du clone (40 s) + destruction (120 s) + marge.
+TimeoutStopSec=200
+KillMode=mixed
+Nice=10
+AppArmorProfile=secubox-sas-banc-file
+# Même bac à sable que secubox-sas-banc-file.service (sudo vers le ctl : setuid, lxc-attach ; cf. ce fichier), sans
+# réseau IP : le pensionnaire ne parle qu'au puits, par br-banc, côté root.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox-sas-banc /run/secubox-sas-banc /data/lxc/sas-banc-clones /var/log/secubox -/run/lxc
+ReadWritePaths=-/run/secubox-sas-bancctl -/run/secubox-sas-banc-verifie -/run/sudo
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+UMask=0027
