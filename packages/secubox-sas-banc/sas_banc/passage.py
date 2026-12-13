@@ -39,6 +39,7 @@ from . import permanence as pm
 from . import agents as ag
 from . import analyste
 from . import apercu as ap
+from . import collecte_tor as ct
 from . import conversations as cv
 from . import extraits as ex
 from . import reglage as rg
@@ -570,6 +571,21 @@ def _audit_relais_transparent(ident: str, flux: list[dict]) -> list[str]:
             vus.append(d)
             audit("banc_relais_transparent", ident, d)
     return vus
+
+
+def _collecte_hors_session(ident: str, flux: list[dict], rapport: dict) -> list[str]:
+    """#4666 : charges collectées HORS SESSION par Tor (puits, hors_session_tor.go) versées dans secondes_charges
+    (dédoublonnées par sha256 ; identique à l'échantillon = « deja_connue »), pour que la page et le pont les comptent.
+    Une ligne d'audit par charge réellement collectée, destination MASQUÉE. Rend les destinations masquées auditées."""
+    ajouts = ct.charges(flux, rapport.get("sha256"))
+    audites: list[str] = []
+    for a in ajouts:
+        d = rg.masquer_destination(f"{a.pop('dest', None)}:{a.get('port')}")
+        if a["statut"] == "tiree" and d:
+            audit("banc_collecte_hors_session", ident, f"{d}:{a['sha256']}")
+            audites.append(d)
+    rapport["secondes_charges"] = ct.fusionner(rapport.get("secondes_charges"), ajouts)
+    return audites
 
 
 def _ecrire_atomique_octets(chemin: Path, b: bytes, mode: int = 0o640) -> None:
@@ -1239,6 +1255,7 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             rapport["c2_total"] = max(total or 0, len(rapport["c2"]))
             rapport["agents_c2"] = ag.agreger(flux)  # #4661 : chronologie par agent (iothunt, DHT)
             rapport["relais_transparent"] = _audit_relais_transparent(ident, flux)  # #4675 : C2 relayés, masqués, audités
+            rapport["collecte_hors_session"] = _collecte_hors_session(ident, flux, rapport)  # #4666 : par Tor
             if info is not None:
                 sc = rj.scenario(info, sorties, flux, repere)
                 rapport["rejeu"]["interrompu_a"] = sc["interrompu_a"]

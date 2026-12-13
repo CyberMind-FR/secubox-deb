@@ -47,6 +47,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import analyste, conversations
+from . import collecte_tor as ct
 
 ECHANGES_MAX = 20            # au plus 20 échanges décodés dans le bandeau
 FICHIER_MAX = 1 << 20        # taille d'un echange.json lu (1 Mio), comme le puits en écrit
@@ -405,6 +406,25 @@ def _alertes(echs: list[dict], horodatage: str | None) -> list[dict]:
     return _plier(out)[:ALERTES_MAX]
 
 
+def _hors_session(dossier: Path, sha: str | None) -> list[dict]:
+    """Charges collectées hors session par Tor (lignes `hors_session_tor` de flux.jsonl), sans destination."""
+    b = _lire_octets(Path(dossier) / "flux.jsonl", FLUX_MAX)
+    if not b:
+        return []
+    lignes = []
+    for ligne in b.splitlines():
+        if b"hors_session_tor" not in ligne:
+            continue
+        try:
+            lignes.append(json.loads(ligne))
+        except ValueError:
+            continue
+    out = ct.charges(lignes, sha if isinstance(sha, str) else None)
+    for a in out:
+        a.pop("dest", None)
+    return out
+
+
 def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
     """Ordres captés dans la config Mozi livrée par la DHT (lignes `ordre_dht` de flux.jsonl, écrites par le puits —
     OBSERVÉES, jamais exécutées ni relayées). Un ordre « atk » = DDoS (cible masquée) ; « idp »/« dip » = mise à jour
@@ -527,7 +547,10 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
     # C2 distincts = destinations que le PUITS a classées C2 (liste `c2` du rapport), pas la masse des contacts
     # balayés (`contacts`, qui comptait 500 « C2 » sur un passage Mozi) ; la clé brute reste en mémoire.
     c2_distincts = len({(c.get("dest"), c.get("port")) for c in (r.get("c2") or [])[:4096] if isinstance(c, dict)})
-    groupes, charges_hors = groupes_c2(Path(dossier), kb, r.get("secondes_charges"))
+    # #4666 : charges collectées hors session par Tor, relues dans flux.jsonl (le pensionnaire continue après son
+    # rapport) et fusionnées par sha256 : « N charge(s) collectée(s) » les compte.
+    secondes = ct.fusionner(r.get("secondes_charges"), _hors_session(Path(dossier), r.get("sha256")))
+    groupes, charges_hors = groupes_c2(Path(dossier), kb, secondes)
     echs = [e for g in groupes for e in g["echanges"]]   # à plat : alertes et décompte d'établis
     etablis = sum(1 for x in echs if x["recus"] > 0 or x["envoyes"] > 0)
     horo = r.get("fin") or r.get("debut")
