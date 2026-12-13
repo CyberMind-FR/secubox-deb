@@ -29,10 +29,11 @@ def test_api_gardes():
     assert require_lecture in gardes["/passages/en-cours"] and require_lecture in gardes["/passages/{ident}/analyse"]
     assert require_lecture in gardes["/passages/{ident}/direct"] and require_jwt in gardes["/passages/{ident}/flux.pcap"]
     assert require_lecture in gardes["/pensionnaire/vivant"]  # #4677 : bandeau vivant, lecture seule
+    assert require_lecture in gardes["/charges"]  # #4666 : collecteur visible, lecture seule
     assert set(gardes) - {"/health"} <= {"/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
-                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant"}
+                                         "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
 
 
@@ -71,9 +72,57 @@ def test_lecture_sans_adresse(client):
     assert c.get("/passages/20261208100000-00000000").status_code == 404
 
 
+def test_charges_collectees_listees(client):
+    """#4666 : collecteur visible — GET /charges liste les charges collectées (charges/<sha256>.zip), noms masqués."""
+    c, tmp = client
+    sha = "a" * 64
+    ch = tmp / "passages" / ID / "charges"
+    ch.mkdir()
+    (ch / f"{sha}.zip").write_bytes(b"PKcharge")
+    j = c.get("/charges").json()["charges"]
+    assert len(j) == 1
+    e = j[0]
+    assert e["sha256"] == sha and e["passage"] == ID and e["arch"] == "arm" and e["taille"] == 8
+
+
+def test_vivant_expose_modele_du_pensionnaire(client, monkeypatch):
+    c, tmp = client
+    pens = tmp / "run" / "pensionnaire.json"
+    pens.write_text(json.dumps({"passage": ID, "modele": "routeur-mips-openwrt"}))
+    monkeypatch.setattr(main, "PENSIONNAIRE", pens)
+    r = c.get("/pensionnaire/vivant").json()
+    assert r.get("source") == "pensionnaire" and r.get("modele") == "routeur-mips-openwrt"
+
+
+def test_vivant_sans_modele_invalide(client, monkeypatch):
+    c, tmp = client
+    pens = tmp / "run" / "pensionnaire.json"
+    pens.write_text(json.dumps({"passage": ID, "modele": "pas valide!"}))
+    monkeypatch.setattr(main, "PENSIONNAIRE", pens)
+    assert "modele" not in c.get("/pensionnaire/vivant").json()
+
+
 def test_zip_et_passer(client):
     c, tmp = client
     assert c.get(f"/passages/{ID}.zip").content == b"PKzip"
     assert c.post("/passer").status_code == 400
     assert c.post("/passer", headers={"X-SBX-Geste": "1"}).json() == {"etat": "demande"}
     assert json.loads((tmp / "run" / "demande-file").read_text()) == {"acteur": "admin"}
+
+
+def test_analyse_passage_interrompu_sans_rapport(tmp_path, monkeypatch):
+    """Un passage dont le service a été coupé avant le rapport rend un rapport « interrompu », pas un 404 vide."""
+    import importlib.util as iu
+    spec = iu.spec_from_file_location("sas_banc_api_interrompu", Path(__file__).resolve().parents[1] / "api" / "main.py")
+    m = iu.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    ident = "20261213064556-c530df38"
+    (tmp_path / ident).mkdir()
+    (tmp_path / ident / "flux.jsonl").write_text("")
+    monkeypatch.setattr(m, "PASSAGES", tmp_path)
+    monkeypatch.setattr(m, "_en_cours_id", lambda: None)
+    a = m.analyse(ident)
+    assert a["id"] == ident and a["en_cours"] is False and "interrompu" in a["erreur"]
+    with pytest.raises(m.HTTPException) as e:
+        m.analyse("20261213064556-aaaaaaaa")
+    assert e.value.status_code == 404

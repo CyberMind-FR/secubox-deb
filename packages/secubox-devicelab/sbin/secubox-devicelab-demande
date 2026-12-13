@@ -39,6 +39,7 @@ FORMES = {  # mode → (clés obligatoires, clés facultatives) en plus de « ac
     "capture": ({"modele", "session", "passage"}, set()),
     "rejeu": ({"modele", "session", "passage"}, {"scenario"}),
     "emule": ({"modele", "session", "passage", "catalogue"}, {"scenario"}),
+    "detonation": ({"modele", "passage", "charge"}, set()),  # #4666 : SHA d'une charge collectée, pas de session
     "scenario_retirer": ({"modele", "empreinte"}, set()),
 }
 IDENT = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
@@ -46,6 +47,7 @@ NOM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")  # = scenario._NOM / gramm
 ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 SESSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+SHA = re.compile(r"[0-9a-f]{64}")  # #4666 : sha256 d'une charge collectée (détonation)
 
 R = ""
 bib = "/usr/lib/secubox/devicelab"
@@ -152,6 +154,12 @@ def valider() -> tuple[dict, str]:
         if not isinstance(d["empreinte"], str) or not NOM.fullmatch(d["empreinte"]):
             raise Refus("empreinte_invalide", acteur)
         return d, ""
+    if mode == "detonation":  # #4666 : pas de session ; le SHA d'une charge collectée, passage validé
+        if not isinstance(d["passage"], str) or not IDENT.fullmatch(d["passage"]):
+            raise Refus("passage_invalide", acteur)
+        if not isinstance(d["charge"], str) or not SHA.fullmatch(d["charge"]):
+            raise Refus("charge_invalide", acteur)
+        return d, ""
     if not isinstance(d["session"], str) or not SESSION.fullmatch(d["session"]):
         raise Refus("session_invalide", acteur)
     if mode is not None:
@@ -226,11 +234,15 @@ def main() -> int:
             else {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
         return subprocess.run([ctl, "scenario-retirer", d["modele"], d["empreinte"]], env=env,
                               stdin=subprocess.DEVNULL, check=False).returncode
-    champs = {"mode": mode, "passage": d["passage"]} if mode else {}
-    journal("devicelab_demande", acteur=d["acteur"], modele=d["modele"], session=d["session"], **champs)
-    args = [d["modele"], session]
-    if mode:
-        args += [mode, d["passage"], d.get("scenario", "-"), d.get("catalogue", "-")]
+    if mode == "detonation":  # #4666 : le SHA de la charge est passé dans le créneau SESSION du passer
+        journal("devicelab_demande", acteur=d["acteur"], mode=mode, modele=d["modele"], passage=d["passage"])
+        args = [d["modele"], d["charge"], "detonation", d["passage"], "-", "-"]
+    else:
+        champs = {"mode": mode, "passage": d["passage"]} if mode else {}
+        journal("devicelab_demande", acteur=d["acteur"], modele=d["modele"], session=d["session"], **champs)
+        args = [d["modele"], session]
+        if mode:
+            args += [mode, d["passage"], d.get("scenario", "-"), d.get("catalogue", "-")]
     if R:
         cmd = [os.environ["SBX_DEVICELAB_ESSAI_PASSER"], *args]
         env = {k: v for k, v in os.environ.items() if k.startswith("FAUX_")}

@@ -71,6 +71,7 @@
   td.nom{min-width:9rem;overflow-wrap:anywhere} td.nom .cle{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.66rem;color:var(--faible)}
   .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.76rem;white-space:nowrap}
   td.nb{white-space:nowrap}
+  a.fixer{display:inline-block;font-family:"IBM Plex Sans","Inter",system-ui,sans-serif;font-size:.68rem;color:var(--cyan);text-decoration:none;white-space:nowrap;margin-top:2px} a.fixer:hover{text-decoration:underline}
   .doux{color:var(--doux)} .faible{color:var(--faible)} .rouge{color:var(--rouge)} .cyan{color:var(--cyan)}
   .pill{display:inline-block;border:1px solid var(--faible);color:var(--doux);background:rgba(159,179,214,.12);border-radius:999px;padding:1px 9px;font-size:.68rem;font-weight:700;letter-spacing:.03em;white-space:nowrap}
   .pill.ok{border-color:var(--vert);color:var(--vert);background:rgba(46,204,113,.12)} .pill.att{border-color:var(--orange);color:var(--orange);background:rgba(255,159,28,.12)}
@@ -247,6 +248,12 @@
       tdN.appendChild(h("span", c.nom ? "" : "faible", c.nom || T("cli.sans_nom", "sans nom")));
       if (c.bail_inconnu) { tdN.title = T("cli.baux_illisibles", "Baux DHCP illisibles : le nom est inconnu"); tdN.firstChild.textContent = "—"; }
       if (c.mac) { tdN.appendChild(h("span", "cle", c.mac)); }
+      if (c.mac && c.ip && !c.bail_inconnu) {
+        var fx = h("a", "fixer", T("cli.fixer", "📌 Fixer"));
+        fx.href = "routeur.html?" + new URLSearchParams({ fixer: "1", mac: c.mac, ip: c.ip, nom: c.nom || "" }).toString() + (EMB ? "&embed=1" : "") + (DEMO ? "&demo=1" : "");
+        fx.title = T("cli.fixer.t", "Toujours donner {ip} à {mac} (bail DHCP fixe, onglet Mode routeur)", { ip: c.ip, mac: c.mac });
+        tdN.appendChild(fx);
+      }
       tr.appendChild(tdN);
       tr.appendChild(h("td", "mono c-ip", c.ip || "—"));
       var tdP = h("td", "nb c-port" + (c.port ? "" : " faible"), c.port || "—"); tdP.dataset.l = "port"; if (!c.port) { sansPort++; tdP.title = T("cli.mac_non_apprise", "Adresse MAC non apprise par le pont, ou table illisible"); } tr.appendChild(tdP);

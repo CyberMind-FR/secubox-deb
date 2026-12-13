@@ -30,7 +30,7 @@ from typing import Callable, Generator
 
 import yaml
 
-from . import isolement
+from . import baux_fixes, isolement
 from . import routeur_fichiers as fichiers
 from .routeur_config import (
     PORTS_LAN, ConfigRouteur, ErreurConfig, charger, depuis_dict, en_toml, verifier_reseaux,
@@ -1547,3 +1547,176 @@ def port_rattacher(ctx: Contexte, port: str, acteur: str) -> dict:
                  else f"{port} rendu au LAN hors du pont : UP{' (ip link set up)' if leve else ''} "
                       "(fichiers d'isolement retirés)")
     return etat(ctx)
+
+
+# --- baux DHCP fixes du LAN ------------------------------------------------------------------------------------------------
+# Liste dans /etc/secubox/netmodes/baux-fixes.toml (hors routeur.toml : un retour du mode routeur ne la défait pas), rendue
+# en dhcp.d/baux-fixes.conf (arbre root seul). Chaque action : verrou, ancien contenu gardé, écriture atomique,
+# `dnsmasq --test`, relance du DHCP s'il tourne (relu actif) ; tout échec remet les deux fichiers d'avant et relance le
+# DHCP sur eux. Une ligne d'audit par action, refus et échecs compris.
+OPERATIONS_BAUX = ("ajouter", "modifier", "retirer")
+
+
+def _lan_routeur(ctx: Contexte) -> IPv4Interface | None:
+    """Adresse du pont du mode routeur configuré ; None si aucun mode routeur n'a été configuré ou s'il est illisible."""
+    if not os.path.lexists(_p(ctx, TOML)):
+        return None
+    try:
+        return charger(_p(ctx, TOML)).adresse
+    except ErreurConfig:
+        return None
+
+
+def _classer(bruts: list[dict], lan: IPv4Interface | None) -> tuple[list[dict], list[baux_fixes.Bail]]:
+    """(baux bruts annotés `valide`/`motif`), et les seuls valides contre le LAN actuel, sans doublon (rendus)."""
+    annotes, valides, macs, ips = [], [], set(), set()
+    for d in bruts:
+        sortie = {k: str(d.get(k) or "") for k in baux_fixes.CLES}
+        try:
+            if lan is None:
+                raise ErreurConfig("mode routeur non configuré : réseau du LAN inconnu")
+            b = baux_fixes.bail_depuis_dict(d, lan)
+            if b.mac in macs or b.ip in ips:
+                raise ErreurConfig("doublon d'un bail précédent")
+            macs.add(b.mac)
+            ips.add(b.ip)
+            valides.append(b)
+            sortie.update(b.en_dict(), valide=True)
+        except ErreurConfig as exc:
+            sortie.update(valide=False, motif=str(exc))
+        annotes.append(sortie)
+    return annotes, valides
+
+
+def baux_fixes_etat(ctx: Contexte) -> dict:
+    lan = _lan_routeur(ctx)
+    try:
+        annotes, _ = _classer(baux_fixes.lire_brut(_p(ctx, baux_fixes.TOML)), lan)
+        erreur = None
+    except ErreurConfig as exc:
+        annotes, erreur = [], str(exc)
+    sortie = {"baux": annotes, "reseau": str(lan.network) if lan else None, "box": str(lan.ip) if lan else None,
+              "max": baux_fixes.MAX_BAUX, "dhcp_actif": _actif(ctx, DHCP)}
+    if erreur:
+        sortie["erreur"] = erreur
+    return sortie
+
+
+def _nouvelle_liste(bruts: list[dict], operation: str, corps: dict, lan: IPv4Interface) -> tuple[list[dict], str]:
+    """Liste brute après l'opération (le bail neuf ou modifié est validé contre le LAN), et le détail d'audit."""
+    mac = baux_fixes.normaliser_mac(corps.get("mac"))
+    autres = [d for d in bruts if str(d.get("mac", "")).lower() != mac]
+    present = len(autres) != len(bruts)
+    if operation == "retirer":
+        if not present:
+            raise ErreurConfig(f"aucun bail fixe pour {mac}")
+        return autres, f"bail fixe {mac} retiré"
+    if operation == "ajouter" and present:
+        raise ErreurConfig(f"MAC {mac} déjà fixée : modifier son bail")
+    if operation == "modifier" and not present:
+        raise ErreurConfig(f"aucun bail fixe pour {mac}")
+    bail = baux_fixes.bail_depuis_dict({**corps, "mac": mac}, lan)
+    for d in autres:
+        if str(d.get("ip", "")).strip() == str(bail.ip):
+            raise ErreurConfig(f"adresse {bail.ip} déjà fixée pour {d.get('mac')}")
+        if bail.nom and d.get("nom") == bail.nom:
+            raise ErreurConfig(f"nom {bail.nom} déjà donné à {d.get('mac')}")
+    if len(autres) + 1 > baux_fixes.MAX_BAUX:
+        raise ErreurConfig(f"{baux_fixes.MAX_BAUX} baux fixes au plus")
+    nom = f" ({bail.nom})" if bail.nom else ""
+    return autres + [bail.en_dict()], f"bail fixe {mac} → {bail.ip}{nom} {'ajouté' if operation == 'ajouter' else 'modifié'}"
+
+
+def _toml_brut(bruts: list[dict], lan: IPv4Interface) -> str:
+    """Les valides par le modèle ; un bail devenu hors réseau (LAN changé) est gardé tel quel, échappé."""
+    valides, restes = [], []
+    for d in bruts:
+        try:
+            valides.append(baux_fixes.bail_depuis_dict(d, lan))
+        except ErreurConfig:
+            restes.append(d)
+    texte = baux_fixes.en_toml(valides)
+    for d in restes:
+        texte += "\n[[bail]]\n" + "".join(f"{k} = {baux_fixes._chaine_toml(str(d.get(k) or '')[:100])}\n"
+                                          for k in baux_fixes.CLES)
+    return texte
+
+
+def _dnsmasq_test(ctx: Contexte) -> None:
+    conf = _p(ctx, CHEMINS["dhcp"])
+    if not conf.is_file():                                  # mode routeur jamais appliqué : fragment inerte
+        return
+    argv = ["dnsmasq", "--test", f"--conf-file={conf}", f"--conf-dir={_p(ctx, isolement.DOSSIER_DHCP)},*.conf"]
+    r = ctx.executer(argv)
+    if r.returncode != 0:
+        raise Refus(f"dnsmasq --test refuse la configuration DHCP : {_sortie(r)}")
+
+
+def _remettre_bail(ctx: Contexte, cle: str, chemin: Path, contenu: bytes | None) -> None:
+    """TOML en 0640 hors arbre root ; fragment en 0644 sous contrôle strict ; None : retiré."""
+    strict = ctx.racine if cle == "conf" else None
+    if contenu is None:
+        if strict is not None:
+            fichiers.verifier_sur(strict, chemin)
+        chemin.unlink(missing_ok=True)
+        return
+    fichiers.ecrire(chemin, contenu, 0o644 if strict else 0o640, strict)
+
+
+def baux_fixes_agir(ctx: Contexte, operation: str, corps: dict, acteur: str) -> dict:
+    _verifier_acteur(acteur)
+    if operation not in OPERATIONS_BAUX:
+        raise Refus(f"opération « {operation} » inconnue")
+    action = f"bail-fixe-{operation}"
+    with _verrou(ctx), _auditer_chemins(ctx, acteur):
+        _verifier_arbre(ctx)
+        _chemin_sur(ctx, baux_fixes.CONF)
+        try:
+            if not isinstance(corps, dict):
+                raise ErreurConfig("un objet JSON est attendu")
+            lan = _lan_routeur(ctx)
+            if lan is None:
+                raise Refus("mode routeur non configuré (ou configuration illisible) : réseau du LAN inconnu")
+            bruts = baux_fixes.lire_brut(_p(ctx, baux_fixes.TOML))
+            liste, detail = _nouvelle_liste(bruts, operation, corps, lan)
+            avant = {cle: fichiers.lire(_p(ctx, c), ctx.racine if cle == "conf" else None)
+                     for cle, c in baux_fixes.CHEMINS.items()}
+        except (Refus, ErreurConfig) as exc:
+            if not isinstance(exc, CheminRefuse):
+                _auditer(ctx, f"{action}-refus", acteur, str(exc))
+            raise
+        _, valides = _classer(liste, lan)
+        neuf = {"toml": _toml_brut(liste, lan).encode("utf-8"), "conf": baux_fixes.rendre(valides).encode("utf-8")}
+        dhcp_relance = False
+        with _sans_interruption():
+            try:
+                fichiers.ecrire(_p(ctx, baux_fixes.TOML), neuf["toml"], 0o640)
+                if neuf["conf"] != avant["conf"]:           # identique : jamais réécrit, DHCP jamais relancé
+                    fichiers.creer_dossiers(_p(ctx, isolement.DOSSIER_DHCP), 0o700, ctx.racine)
+                    fichiers.ecrire(_p(ctx, baux_fixes.CONF), neuf["conf"], 0o644, ctx.racine)
+                    _dnsmasq_test(ctx)
+                    if _actif(ctx, DHCP):
+                        dhcp_relance = True
+                        _relancer_dhcp(ctx)
+            except BaseException as exc:                    # même une exception imprévue remet l'état d'avant
+                erreurs = []
+                for cle, chemin in baux_fixes.CHEMINS.items():
+                    try:
+                        _remettre_bail(ctx, cle, _p(ctx, chemin), avant[cle])
+                    except OSError as e:
+                        erreurs.append(f"{cle} : {e}")
+                if dhcp_relance:
+                    try:
+                        _relancer_dhcp(ctx)
+                    except Exception as e:                  # noqa: BLE001 — chaque remise compte
+                        erreurs.append(f"DHCP : {_texte(e)}")
+                suite = "fichiers d'avant remis" if not erreurs else "remise INCOMPLÈTE : " + " ; ".join(erreurs)
+                _auditer(ctx, f"{action}-echec", acteur, f"{_texte(exc)} ; {suite}")
+                if isinstance(exc, Refus):
+                    raise Refus(f"{exc} ; {suite}") from exc
+                if _connue(exc):
+                    raise Echec(f"{exc} ; {suite}") from exc
+                raise
+        _auditer(ctx, action, acteur, f"{detail}{' (DHCP relancé)' if dhcp_relance else ''}")
+    return baux_fixes_etat(ctx)
+

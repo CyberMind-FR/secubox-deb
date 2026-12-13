@@ -13,7 +13,7 @@
   par heure reste dans l'onglet Sites : un lien y mène.
   Gestes : POST /api/v1/waf/leurres/{ban,unban}. Une mesure absente s'affiche « — », jamais 0.
   TOUT texte venu du journal (compte, mot de passe, client) est choisi par un attaquant : posé en textContent, jamais en HTML.
-  Classement compact (10 puis « Afficher plus »), UN détail ; adresses masquées hors du détail. ?demo=1 : données fictives annoncées.
+  Une carte-bandeau repliée par leurre et par attaquant (#4666, idiome .bv) ; 10 cartes puis « Afficher plus » ; adresses masquées hors du corps déplié. ?demo=1 : données fictives annoncées.
 -->
 <html lang="fr">
 <meta charset="utf-8">
@@ -107,6 +107,35 @@
   @container a (min-width:1100px){.ld{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
   @container a (max-width:1099px){#retour{display:inline-flex}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* Cartes-bandeau (#4666, idiome .bv de captures.html) : une carte repliée par leurre et par attaquant, détail au corps. */
+  .barreCartes{display:flex;gap:6px;align-items:center;margin-left:auto}
+  .cartes{display:grid;gap:9px;min-width:0}
+  details.bv{border:1px solid var(--trait2);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden;min-width:0}
+  details.bv[open]{border-color:var(--cyan)}
+  details.bv.calme{background:linear-gradient(160deg,rgba(14,34,24,.5),rgba(8,18,38,.5));border-color:rgba(102,187,106,.4)}
+  details.bv.chaud{border-left:3px solid var(--corail)}
+  details.bv>summary{list-style:none;cursor:pointer;padding:10px 13px;display:grid;gap:5px;min-height:40px;color:var(--texte);font-size:.85rem}
+  details.bv>summary::-webkit-details-marker{display:none}
+  .l1{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .l1 .fam{font-weight:700;display:flex;align-items:center;gap:6px;min-width:0}
+  .l1 .id{color:var(--doux);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;font-weight:400}
+  .l1 .droite{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .bqe{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:2px 9px;border:1px solid var(--trait2);font-size:.78rem;color:var(--doux);background:rgba(12,24,48,.6)}
+  .bqe.prot{border-color:rgba(102,187,106,.5);color:var(--vert)}
+  .bqe.obs{border-color:var(--trait2);color:var(--doux)}
+  .bqe.kev{border-color:rgba(255,167,38,.7);color:var(--ambre)}
+  .bqe.rouge{border-color:rgba(255,77,94,.6);color:var(--corail)}
+  .lf{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:.85rem;align-items:center;min-width:0}
+  .lf .k{color:var(--doux)} .lf b{font-weight:600;overflow-wrap:anywhere}
+  .lf.att b{color:var(--corail)} .lf.inf b{color:var(--ambre)} .lf.mes b{color:var(--texte)}
+  .lf .dot{color:var(--doux);opacity:.55} .lf em{flex:1 1 6em;max-width:14em;height:8px;background:rgba(159,179,214,.14);border-radius:0 4px 4px 0;overflow:hidden} .lf em i{display:block;height:100%;background:var(--corail)}
+  .vide-l{color:var(--doux);font-size:.85rem;font-style:italic}
+  .ouvre{color:var(--doux);font-size:.78rem;opacity:.75}
+  .ouvre .fermer{display:none} details.bv[open] .ouvre .ouvrir{display:none} details.bv[open] .ouvre .fermer{display:inline}
+  details.bv>.corps{border-top:1px solid rgba(86,150,255,.18);padding:12px 13px;background:rgba(6,13,27,.5);display:grid;gap:12px;font-size:.9rem}
+  details.bv>.corps>*{min-width:0} details.bv>.corps h3{margin:0;font-size:1.05rem;overflow-wrap:anywhere;font-family:"IBM Plex Mono",ui-monospace,monospace} details.bv>.corps h4{margin:0 0 6px;font-size:.9rem;font-weight:600}
+  details.bv>.corps p{margin:0}
+  .qui{display:grid;gap:4px} .qui button{min-height:36px;text-align:left;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   /* fin du bas */
 </style>
 <body>
@@ -129,19 +158,19 @@
   </div>
 
   <div class="duo">
-    <section class="pan" aria-labelledby="hPar"><h2 id="hPar"><span data-i18n="leurres.par.titre">Par leurre</span> <i><span data-i18n="leurres.par.note">touches sur 30 jours · mode réglé dans</span> <a href="/waf/#modes" target="_top" data-i18n="leurres.lien.modes">Modes</a></i></h2><div id="leurres"></div></section>
+    <section class="pan" aria-labelledby="hPar"><h2 id="hPar"><span data-i18n="leurres.par.titre">Par leurre</span> <i><span data-i18n="leurres.par.note">touches sur 30 jours · mode réglé dans</span> <a href="/waf/#modes" target="_top" data-i18n="leurres.lien.modes">Modes</a></i></h2><div id="leurres" class="cartes"></div></section>
     <section class="pan" aria-labelledby="hFr"><h2 id="hFr"><span data-i18n="leurres.frise.titre">Frise</span> <i data-i18n="leurres.frise.note">7 derniers jours · première → dernière visite</i></h2><div class="fr" id="frise"></div><p class="lecture" id="frLecture" aria-live="polite"></p><p class="note" id="frBas"></p></section>
   </div>
 
-  <section class="pan" aria-labelledby="hAtt"><h2 id="hAtt"><span data-i18n="leurres.att.titre">Attaquants mémorisés</span> <i id="nbAff"></i></h2>
+  <section class="pan" aria-labelledby="hAtt"><h2 id="hAtt"><span data-i18n="leurres.att.titre">Attaquants mémorisés</span> <i id="nbAff"></i>
+      <span class="barreCartes"><button type="button" id="toutDeplier" data-i18n="leurres.cartes.deplier">Tout déplier</button><button type="button" id="toutReplier" data-i18n="leurres.cartes.replier">Tout replier</button></span></h2>
     <div class="filtres">
       <input id="fq" type="search" placeholder="adresse, compte, mot de passe, client" aria-label="Filtrer : adresse, compte, mot de passe, client" data-i18n-attr="placeholder:leurres.filtre.ph;aria-label:leurres.filtre.aria">
       <select id="fp" aria-label="Profil" data-i18n-attr="aria-label:leurres.col.profil"><option value="" data-i18n="leurres.profil.tous">tous profils</option><option value="force-brute" data-i18n="leurres.profil.force-brute">force brute</option><option value="sondeur" data-i18n="leurres.profil.sondeur">sondeur</option><option value="balayeur" data-i18n="leurres.profil.balayeur">balayeur</option></select>
     </div>
-    <div class="ld"><div class="lst"><div class="th" aria-hidden="true"><span data-i18n="leurres.col.attaquant">Attaquant</span><span data-i18n="leurres.col.leurres">Leurres</span><span data-i18n="leurres.col.profil">Profil</span><span data-i18n="leurres.col.essais">Essais</span><span data-i18n="leurres.col.visites">Visites</span><span data-i18n="leurres.col.derniere">Dernière</span><span data-i18n="leurres.col.ban">Ban</span></div>
-      <div id="att" class="rangs" role="group" aria-label="Attaquants mémorisés, du plus récent au plus ancien" data-i18n-attr="aria-label:leurres.att.aria"></div>
-      <button type="button" id="plus" hidden></button></div>
-    <div class="pile"><button type="button" id="retour" data-i18n="leurres.retour">← Revenir à la liste</button><article class="det" id="detail" tabindex="-1" aria-label="Détail de l’attaquant choisi" data-i18n-attr="aria-label:leurres.detail.aria"></article></div></div>
+    <!-- #4666 : une carte-bandeau repliée par attaquant (adresse masquée au résumé), détail complet au corps. -->
+    <div id="att" class="cartes" role="group" aria-label="Attaquants mémorisés, du plus récent au plus ancien" data-i18n-attr="aria-label:leurres.att.aria"></div>
+    <div><button type="button" id="plus" hidden></button></div>
   </section>
 
   <section class="pan" aria-labelledby="hDico"><h2 id="hDico"><span data-i18n="leurres.dico.titre">Ce que tentent les robots</span> <i data-i18n="leurres.dico.note">en clair · 30 jours</i></h2>
@@ -168,7 +197,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     ['mongodb','Mongo 27017','pilote, version'],['mysql','MySQL 3306','première trame seulement'],['mssql','MSSQL 1433','première trame seulement']].map(function(l){return [l[0],l[1],T('leurres.capte.'+l[0],l[2])];});
   // #4387 : libellés de profil traduits par identifiant (clé construite leurres.profil.<id>).
   var PROFIL={'force-brute':T("leurres.profil.force-brute","force brute"),'sondeur':T("leurres.profil.sondeur","sondeur"),'balayeur':T("leurres.profil.balayeur","balayeur")};
-  var ETAT={liste:[],sel:null,lim:10,fiche:null,ficheIp:null,ouv:false,modes:null};
+  var ETAT={liste:[],sel:null,lim:10,fiches:{},ouverts:{},visOuv:{},ouvL:{},modes:null,par:null};
   var PAS=10,MAXFR=12,J=86400;
   function el(i){return document.getElementById(i);}
   function cree(tag,cls,texte,titre){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=texte;if(titre)e.title=titre;return e;}
@@ -206,13 +235,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     el('tA').textContent=nb(r.attaquants);el('tC').textContent=nb(r.couples);el('tR').textContent=nb(r.rejeux);el('tT').textContent=nb(r.touches);el('tB').textContent=nb(r.bans_actifs);
     el('tAs').textContent=T("leurres.t.att.fenetre","adresses distinctes, {n} jours",{n:r.fenetre_jours||30});
     el('releve').textContent=r.premiere?T("leurres.releve","mémoire depuis le {d}",{d:quand(r.premiere)}):T("leurres.releve.aucune","aucune touche en mémoire");
-    var z=vide(el('leurres')),par=r.par_leurre||{},modes=Object.create(null),m;
-    ((ETAT.modes&&ETAT.modes.leurres)||[]).forEach(function(x){if(x&&typeof x.service==='string')modes[x.service]=x.mode;});
-    var L=LEURRES.map(function(l){return [l,typeof par[l[0]]==='number'?par[l[0]]:0];}).sort(function(a,b){return b[1]-a[1];});
-    m=Math.max.apply(null,L.map(function(x){return x[1];}).concat([1]));
-    L.forEach(function(x){var l=x[0],mo=modes[l[0]],d=cree('div','lig l4',null,T("leurres.par.ligne","{l} : {n} touches · capte : {c}",{l:l[1],n:nb(x[1]),c:l[2]})),e=cree('em'),i=cree('i');
-      i.style.width=(x[1]?Math.max(3,100*x[1]/m):0)+'%';i.style.background='var(--corail)';
-      add(z,add(d,cree('span',null,l[1]),cree('span','md'+(mo==='bannir'?' bannir':''),mo==='bannir'?T("leurres.mode.bannit","bannit"):mo==='observer'?T("leurres.mode.observe","observe"):'—',mo?T("leurres.mode.regle","Mode réglé dans Modes"):T("leurres.mode.illisible","Mode illisible")),add(e,i),cree('b',null,nb(x[1]))));});
+    ETAT.par=r.par_leurre||{};
   }
   // Population « Balayage des leurres de service » (famille acces_distant), relevé de fond refait toutes les 30 min.
   function population(r){
@@ -239,7 +262,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       add(box,add(ax,cree('span'),pa));
       vus.forEach(function(a){
         var b=cree('button','fr-r'),n=cree('span','fr-n'),p=cree('span','piste'),z,x1=x(a.premiere||a.derniere),x2=Math.max(x(a.derniere),x1+.6),txt;
-        b.type='button';b.setAttribute('data-k',a.ip);b.setAttribute('aria-current',String(a.ip===ETAT.sel));p.setAttribute('aria-hidden','true');
+        b.type='button';b.setAttribute('data-k',a.ip);b.setAttribute('aria-current',String(!!ETAT.ouverts[a.ip]));p.setAttribute('aria-hidden','true');
         add(n,cree('b',null,masque(a.ip)),cree('span','md',PROFIL[a.profil]||a.profil));
         for(var k=1;k<7;k++){z=cree('i','gr');z.style.left=(k/7*100)+'%';add(p,z);}
         txt=T("leurres.frise.seg","{ip} : de {de}{avant} à {a} · {v}",{ip:masque(a.ip),de:quand(a.premiere),avant:a.premiere&&a.premiere<deb?T("leurres.frise.avant"," (avant la fenêtre)"):'',a:quand(a.derniere),v:pl(a.visites,'visite','visite','visites')});
@@ -247,7 +270,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
         z=cree('i','mk',null,T("leurres.frise.derniere","Dernière visite : {d}",{d:quand(a.derniere)}));z.style.left=x(a.derniere)+'%';add(p,z);
         z=cree('i','mt',null,T("leurres.frise.Maintenant","Maintenant"));z.style.left='100%';add(p,z);
         b.setAttribute('aria-label',T("leurres.frise.aria","{ip}, {p} : {v}, dernière {r}. Afficher le détail.",{ip:masque(a.ip),p:PROFIL[a.profil]||a.profil,v:pl(a.visites,'visite','visite','visites'),r:rel(a.derniere)}));
-        b.addEventListener('click',function(){choisir(a.ip,true);});
+        b.addEventListener('click',function(){choisir(a.ip);});
         add(box,add(b,n,p));
       });
       if(RF.length>MAXFR) add(box,cree('p','note',T("leurres.frise.plus","+ {n} dans le classement ci-dessous.",{n:pl(RF.length-MAXFR,'attaquant','attaquant','attaquants')})));
@@ -255,27 +278,70 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     el('frBas').textContent=T("leurres.frise.bas","Une ligne par adresse, de la première à la dernière visite (la barre ne dit pas si les visites étaient continues).")+(avant>0?' '+pl(avant,'inactif','attaquant n’a rien fait depuis 7 jours.','attaquants n’ont rien fait depuis 7 jours.'):'');
   }
 
-  function ligne(a){
-    var b=cree('button','cl'+(a.rejeu?' rejeu':'')),ch=cree('span','c-ch'),e=cree('span','c-e');
-    b.type='button';b.setAttribute('data-k',a.ip);b.setAttribute('aria-current',String(a.ip===ETAT.sel));
-    var es=cree('span',null,nb(a.nb_essais));es.setAttribute('data-u',a.nb_essais>1?T("leurres.u.essais","essais"):T("leurres.u.essai","essai"));
-    var vi=cree('span',null,nb(a.visites));vi.setAttribute('data-u',a.visites>1?T("leurres.u.visites","visites"):T("leurres.u.visite","visite"));
-    add(ch,cree('span',null,a.services.join(', ')),cree('span',null,PROFIL[a.profil]||a.profil),es,vi,cree('span',null,rel(a.derniere),quand(a.derniere)));
-    add(e,cree('span','ban'+(a.ban&&a.ban.actif?' on':''),!a.ban?'LAN':a.ban.actif===null?'—':a.ban.actif?T("leurres.ban.banni","banni {d}",{d:duree(a.ban.expire_dans)}):T("leurres.ban.non","non banni")));
-    add(b,add(cree('span','c-nom'),cree('b',null,masque(a.ip),a.rejeu?T("leurres.rejeu.titre","Rejeu : un mot de passe sur plusieurs comptes"):null)),ch,e);
-    b.setAttribute('aria-label',T("leurres.ligne.aria","{ip}{rejeu}, {s}, {p}, {e}, dernière visite {r}. Afficher le détail.",{ip:masque(a.ip),rejeu:a.rejeu?T("leurres.ligne.rejeu",", rejeu"):'',s:a.services.join(', '),p:PROFIL[a.profil]||a.profil,e:pl(a.nb_essais,'essai','essai','essais'),r:rel(a.derniere)}));
-    b.addEventListener('click',function(){choisir(a.ip,false);});
-    return b;
+  // ── Cartes-bandeau (#4666) : idiome <details class="bv"> de captures.html, repliées par défaut, état d'ouverture gardé au rafraîchissement. ──
+  function dot(){return cree('span','dot','·');}
+  function txt(t){return document.createTextNode(t);}
+  function ouvre(o,f){return add(cree('div','ouvre'),cree('span','ouvrir','▾ '+o),cree('span','fermer','▴ '+f));}
+  function etatBan(a){return !a.ban?'LAN':a.ban.actif===null?'—':a.ban.actif?T("leurres.ban.banni","banni {d}",{d:duree(a.ban.expire_dans)}):T("leurres.ban.non","non banni");}
+  // Une carte par leurre : touches, mode, ce qu'il capte, attaquants de la mémoire qui l'ont touché ; corps = ces attaquants (adresses masquées).
+  function leurresCartes(){
+    var z=vide(el('leurres')),par=ETAT.par;if(!par){add(z,cree('p','vide','—'));return;}
+    var modes=Object.create(null);((ETAT.modes&&ETAT.modes.leurres)||[]).forEach(function(x){if(x&&typeof x.service==='string')modes[x.service]=x.mode;});
+    var L=LEURRES.map(function(l){return [l,typeof par[l[0]]==='number'?par[l[0]]:0];}).sort(function(a,b){return b[1]-a[1];}),
+        m=Math.max.apply(null,L.map(function(x){return x[1];}).concat([1]));
+    L.forEach(function(x){var l=x[0],mo=modes[l[0]],qui=ETAT.liste.filter(function(a){return a.services.indexOf(l[0])>=0;}),
+        bannis=qui.filter(function(a){return a.ban&&a.ban.actif;}).length,der=qui.reduce(function(v,a){return Math.max(v,a.derniere||0);},0);
+      var det=cree('details','bv'+(x[1]?' chaud':' calme')),sum=cree('summary');det.open=!!ETAT.ouvL[l[0]];
+      det.setAttribute('data-k',l[0]);
+      var d1=add(cree('div','l1'),add(cree('span','fam'),txt(l[1]))),dr=cree('div','droite');
+      add(dr,cree('span','bqe '+(mo==='bannir'?'rouge':'obs'),mo==='bannir'?T("leurres.mode.bannit","bannit"):mo==='observer'?T("leurres.mode.observe","observe"):'—',mo?T("leurres.mode.regle","Mode réglé dans Modes"):T("leurres.mode.illisible","Mode illisible")));
+      add(d1,dr);add(sum,d1);
+      var e=cree('em'),i=cree('i');i.style.width=(x[1]?Math.max(3,100*x[1]/m):0)+'%';add(e,i);
+      add(sum,add(cree('div','lf att'),cree('span','k',T("leurres.carte.touches","Touches")+' :'),cree('b',null,nb(x[1])),e));
+      add(sum,add(cree('div','lf'),cree('span','k',T("leurres.carte.capte","Capte")+' :'),txt(l[2])));
+      var me=add(cree('div','lf mes'),cree('span','k',T("leurres.carte.attaquants","Attaquants")+' :'),cree('b',null,pl(qui.length,'attaquant','attaquant','attaquants')));
+      if(bannis)add(me,dot(),txt(T("leurres.carte.bannis","{n} encore banni(s)",{n:nb(bannis)})));
+      if(der)add(me,dot(),txt(T("leurres.carte.derniere","dernière {r}",{r:rel(der)})));
+      add(sum,me,ouvre(T("leurres.cartes.ouvrir","ouvrir le détail"),T("leurres.cartes.fermer","replier le détail")));
+      var c=cree('div','corps'),q=cree('div','qui');
+      if(!qui.length)add(q,cree('p','vide',T("leurres.carte.aucun","Aucun attaquant de la mémoire sur ce leurre.")));
+      qui.slice(0,30).forEach(function(a){var b=cree('button');b.type='button';
+        add(b,cree('b','mono',masque(a.ip)),cree('span','md',(PROFIL[a.profil]||a.profil)+' · '+pl(a.visites,'visite','visite','visites')+' · '+rel(a.derniere)+' · '+etatBan(a)));
+        b.addEventListener('click',function(){choisir(a.ip);});add(q,b);});
+      if(qui.length>30)add(q,cree('p','note',T("leurres.frise.plus","+ {n} dans le classement ci-dessous.",{n:pl(qui.length-30,'attaquant','attaquant','attaquants')})));
+      add(c,add(cree('div'),cree('h4',null,T("leurres.carte.qui","Attaquants de la mémoire sur ce leurre")),q));
+      add(det,sum,c);
+      det.addEventListener('toggle',function(){if(det.open)ETAT.ouvL[l[0]]=1;else delete ETAT.ouvL[l[0]];hauteur();});
+      add(z,det);});
+  }
+  // Une carte par attaquant : résumé de 4 lignes (adresse masquée, leurres, essais, mesures), détail complet au corps.
+  function carte(a){
+    var det=cree('details','bv'+(a.rejeu?' chaud':'')),sum=cree('summary');det.setAttribute('data-k',a.ip);det.open=!!ETAT.ouverts[a.ip];
+    var d1=add(cree('div','l1'),add(cree('span','fam'),cree('b','mono',masque(a.ip)),cree('span','id',PROFIL[a.profil]||a.profil))),dr=cree('div','droite');
+    if(a.rejeu)add(dr,cree('span','bqe rouge',T("leurres.carte.rejeu","rejeu"),T("leurres.rejeu.titre","Rejeu : un mot de passe sur plusieurs comptes")));
+    add(dr,cree('span','bqe '+(a.ban&&a.ban.actif?'prot':'obs'),etatBan(a)));add(d1,dr);add(sum,d1);
+    add(sum,add(cree('div','lf att'),cree('span','k',T("leurres.carte.leurres","Leurres")+' :'),cree('b',null,a.services.join(', ')||'—')));
+    var es=add(cree('div','lf inf'),cree('span','k',T("leurres.carte.essais","Essais")+' :'),cree('b',null,pl(a.nb_essais,'essai','essai','essais')));
+    if(a.essais.length)add(es,dot(),cree('span','mono',T("leurres.carte.exemple","ex. {c}",{c:couple(a.essais[0])})));
+    if(a.client)add(es,dot(),txt(T("leurres.detail.client"," · client {c}",{c:a.client}).replace(/^ · /,'')));
+    add(sum,es);
+    var me=add(cree('div','lf mes'),cree('span','k',T("leurres.carte.mesures","Mesures")+' :'),cree('b',null,pl(a.visites,'visite','visite','visites')));
+    add(me,dot(),txt(T("leurres.carte.derniere","dernière {r}",{r:rel(a.derniere)})));
+    if(a.premiere)add(me,dot(),txt(T("leurres.carte.premiere","première {d}",{d:quand(a.premiere)})));
+    add(sum,me,ouvre(T("leurres.cartes.ouvrir","ouvrir le détail"),T("leurres.cartes.fermer","replier le détail")));
+    var c=cree('div','corps');add(det,sum,c);
+    if(det.open)detail(a,c);
+    det.addEventListener('toggle',function(){if(det.open){ETAT.ouverts[a.ip]=1;ETAT.sel=a.ip;if(!c.firstChild)detail(a,c);}else delete ETAT.ouverts[a.ip];marquerFrise();hauteur();});
+    return det;
   }
   function liste(){
-    var box=el('att'),foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-k'):null,L=ETAT.liste,reste;
+    var box=el('att'),L=ETAT.liste,reste;
     vide(box);
     el('nbAff').textContent=L.length?pl(L.length,'adresse','adresse','adresses'):'';
     if(!L.length)add(box,cree('p','vide',ETAT.charge?T("leurres.vide.filtre","Aucun attaquant en mémoire pour ce filtre."):'—'));
-    L.slice(0,ETAT.lim).forEach(function(a){add(box,ligne(a));});
+    L.slice(0,ETAT.lim).forEach(function(a){add(box,carte(a));});
     reste=L.length-ETAT.lim;el('plus').hidden=reste<=0;
     if(reste>0)el('plus').textContent=T("leurres.plus","Afficher {n} de plus ({r})",{n:Math.min(PAS,reste),r:pl(reste,'restante','restante','restantes')});
-    if(foc)[].some.call(box.querySelectorAll('[data-k]'),function(b){if(b.getAttribute('data-k')!==foc)return false;b.focus({preventScroll:true});return true;});
   }
   function geste(ip,chemin,corps,bouton){
     bouton.disabled=true;erreur('');
@@ -284,10 +350,9 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       charger();
     });
   }
-  function detail(){
-    var box=el('detail'),a=ETAT.liste.filter(function(x){return x.ip===ETAT.sel;})[0],dedans=box.contains(document.activeElement);
+  // Corps d'une carte d'attaquant : adresse complète (comme l'ancien détail), fiche, couples, gestes, toutes les visites à la demande.
+  function detail(a,box){
     vide(box);
-    if(!a){add(box,cree('p','vide',ETAT.charge?T("leurres.detail.aucun","Aucun attaquant à détailler."):T("leurres.session","Session d'administrateur requise.")));return;}
     add(box,add(cree('div'),cree('h3',null,a.ip==='local'?'LAN':a.ip),cree('p','ph',(PROFIL[a.profil]||a.profil)+(a.client?T("leurres.detail.client"," · client {c}",{c:a.client}):''))));
     var dl=cree('div','dl');
     [[T("leurres.col.leurres","Leurres"),a.services.join(', ')],[T("leurres.col.visites","Visites"),nb(a.visites)],[T("leurres.detail.premiere","Première"),a.premiere?rel(a.premiere)+' · '+quand(a.premiere):'—'],[T("leurres.col.derniere","Dernière"),rel(a.derniere)+' · '+quand(a.derniere)],
@@ -306,34 +371,34 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       add(g,sel,b);
       if(a.ban.actif){var l=cree('button','','Lever');l.type='button';l.addEventListener('click',function(){geste(a.ip,'unban',{ip:a.ip},l);});add(g,l);}
       add(box,g);}
-    var d=cree('details');d.open=ETAT.ouv;
+    var d=cree('details');d.open=!!ETAT.visOuv[a.ip];
     add(d,cree('summary',null,T("leurres.detail.toutes","Toutes les visites ({n})",{n:nb(a.visites)})));
     var z=cree('div','vis');add(d,z);
     function remplir(f){vide(z);if(!f||!f.visites||!f.visites.length){add(z,cree('span','vide',T("leurres.fiche.indispo","Fiche indisponible.")));return;}
       f.visites.forEach(function(v){add(z,cree('span',null,quand(v.ts)),cree('span','mono',v.service+' · '+(PROFIL[v.profil]||v.profil)+(v.action==='banned'?T("leurres.fiche.banni"," · banni"):'')+(v.client?' · '+v.client:'')+(v.essais&&v.essais.length?' — '+v.essais.map(couple).join(', '):'')));});
       if(f.tronquee)add(z,cree('span','note',T("leurres.fiche.limitee","Fiche limitée aux 500 dernières visites.")));hauteur();}
-    function lire(){if(ETAT.ficheIp===a.ip&&ETAT.fiche){remplir(ETAT.fiche);return;}add(z,cree('span','note',T("leurres.fiche.lecture","Lecture de la fiche…")));
-      jget('attaquant/'+encodeURIComponent(a.ip)).then(function(f){ETAT.fiche=f;ETAT.ficheIp=a.ip;if(ETAT.sel===a.ip)remplir(f);});}
-    d.addEventListener('toggle',function(){ETAT.ouv=d.open;if(d.open)lire();hauteur();});
+    function lire(){if(ETAT.fiches[a.ip]){remplir(ETAT.fiches[a.ip]);return;}add(z,cree('span','note',T("leurres.fiche.lecture","Lecture de la fiche…")));
+      jget('attaquant/'+encodeURIComponent(a.ip)).then(function(f){ETAT.fiches[a.ip]=f;remplir(f);});}
+    d.addEventListener('toggle',function(){if(d.open){ETAT.visOuv[a.ip]=1;lire();}else delete ETAT.visOuv[a.ip];hauteur();});
     if(d.open)lire();
     add(box,d);
-    if(dedans)box.focus({preventScroll:true});
   }
-  function choisir(ip,deFrise){
-    ETAT.sel=ip;
+  function marquerFrise(){[].forEach.call(el('frise').querySelectorAll('.fr-r'),function(b){b.setAttribute('aria-current',String(!!ETAT.ouverts[b.getAttribute('data-k')]));});}
+  // Depuis la frise ou une carte de leurre : ouvre la carte de l'attaquant (en élargissant la liste au besoin) et la montre.
+  function choisir(ip){
+    ETAT.sel=ip;ETAT.ouverts[ip]=1;
     var i=ETAT.liste.map(function(a){return a.ip;}).indexOf(ip);if(i>=ETAT.lim)ETAT.lim=Math.ceil((i+1)/PAS)*PAS;
-    liste();detail();
-    [].forEach.call(el('frise').querySelectorAll('.fr-r'),function(b){b.setAttribute('aria-current',String(b.getAttribute('data-k')===ip));});
-    if(deFrise||el('retour').offsetParent!==null){el('detail').focus({preventScroll:true});el('detail').scrollIntoView({block:'start'});}
+    liste();marquerFrise();
+    var c=[].filter.call(el('att').querySelectorAll('details.bv'),function(d){return d.getAttribute('data-k')===ip;})[0];
+    if(c){c.scrollIntoView({block:'start'});var s=c.querySelector('summary');if(s)s.focus({preventScroll:true});}
     hauteur();
   }
   function attaquants(d){
     ETAT.charge=!!d;ETAT.liste=(d&&Array.isArray(d.attaquants)?d.attaquants:[]).filter(function(a){return a&&typeof a.ip==='string';}).map(function(a){
       return {ip:a.ip,services:Array.isArray(a.services)?a.services.map(String):[],profil:String(a.profil||''),client:a.client?String(a.client):'',visites:+a.visites||0,
         premiere:+a.premiere||null,derniere:+a.derniere||null,nb_essais:+a.nb_essais||0,essais:Array.isArray(a.essais)?a.essais:[],rejeu:!!a.rejeu,ban:a.ban||null};});
-    if(!ETAT.liste.some(function(a){return a.ip===ETAT.sel;})){ETAT.sel=ETAT.liste.length?ETAT.liste[0].ip:null;ETAT.ouv=false;}
-    if(ETAT.ficheIp!==ETAT.sel)ETAT.fiche=null;
-    frise();liste();detail();
+    ETAT.fiches={};
+    frise();liste();marquerFrise();
   }
   function dictionnaire(d){
     var m=(d&&d.mots_de_passe)||[],c=(d&&d.comptes)||[];
@@ -357,7 +422,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function charger(){
     var q='attaquants?filtre='+encodeURIComponent(el('fq').value)+'&profil='+encodeURIComponent(el('fp').value);
     return Promise.all([jget('resume'),jget(q),jget('dictionnaire'),jget('rejeux'),jget('/leurres-service/modes',true),jget('/populations',true)]).then(function(t){
-      ETAT.modes=t[4];resume(t[0]);attaquants(t[1]);dictionnaire(t[2]);rejeux(t[3]);population(t[5]);hauteur();});
+      ETAT.modes=t[4];resume(t[0]);attaquants(t[1]);leurresCartes();dictionnaire(t[2]);rejeux(t[3]);population(t[5]);hauteur();});
   }
 
   // Démonstration : adresses de documentation (RFC 5737), comptes et mots de passe fictifs, aucun appel.
@@ -382,9 +447,11 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   var minuterie=null;
   el('fq').addEventListener('input',function(){clearTimeout(minuterie);minuterie=setTimeout(function(){ETAT.lim=PAS;charger();},300);});
   el('fp').addEventListener('change',function(){ETAT.lim=PAS;charger();});
-  el('plus').addEventListener('click',function(){var avant=ETAT.lim;ETAT.lim+=PAS;liste();var b=el('att').querySelectorAll('.cl')[avant];if(b)b.focus();hauteur();});
-  el('retour').addEventListener('click',function(){var b=el('att').querySelector('[aria-current=true]')||el('att').querySelector('.cl');if(b){b.focus();b.scrollIntoView({block:'center'});}});
-  [['att','.cl'],['frise','.fr-r']].forEach(function(x){el(x[0]).addEventListener('keydown',function(e){
+  el('plus').addEventListener('click',function(){var avant=ETAT.lim;ETAT.lim+=PAS;liste();var b=el('att').querySelectorAll('details.bv>summary')[avant];if(b)b.focus();hauteur();});
+  // Tout déplier / tout replier : cartes d'attaquants affichées ; chaque <details> émet son toggle.
+  el('toutDeplier').addEventListener('click',function(){[].forEach.call(el('att').querySelectorAll('details.bv'),function(d){d.open=true;});});
+  el('toutReplier').addEventListener('click',function(){[].forEach.call(el('att').querySelectorAll('details.bv'),function(d){d.open=false;});});
+  [['frise','.fr-r']].forEach(function(x){el(x[0]).addEventListener('keydown',function(e){
     var p={ArrowDown:1,ArrowUp:-1,Home:-1e6,End:1e6}[e.key];if(!p)return;
     var l=[].slice.call(this.querySelectorAll(x[1])),i=l.indexOf(document.activeElement);if(i<0)return;
     e.preventDefault();l[Math.max(0,Math.min(l.length-1,i+p))].focus();});});
@@ -395,7 +462,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   if(/[?&]embed=1/.test(location.search))document.body.className='emb';
   el('demo').hidden=!DEMO;
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));
-  charger();if(!DEMO)setInterval(function(){if(!document.hidden&&!ETAT.ouv)charger();},60000);
+  charger();if(!DEMO)setInterval(function(){if(!document.hidden&&!Object.keys(ETAT.ouverts).length)charger();},60000);
 })();
 </script>
 </body>

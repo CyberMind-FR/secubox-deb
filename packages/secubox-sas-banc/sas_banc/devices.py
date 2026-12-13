@@ -44,3 +44,39 @@ def modele_pour(exploit_id: str | None, modeles_presents=(), table: dict | None 
     if fidele and fidele in set(modeles_presents):
         return fidele
     return t.get("defaut") or GENERIQUE
+
+
+# Ports de service « caméra » (#4663 : choix et proposition du modèle depuis la page) : RTSP, HTTP(S) d'IHM caméra.
+PORTS_CAMERA = frozenset({80, 443, 554})
+
+
+def _ports(v) -> set[int]:
+    return {p for p in (v or ()) if isinstance(p, int) and not isinstance(p, bool)}
+
+
+def proposer_modele(modeles: list[dict], arch: str | None, ports: set[int]) -> str | None:
+    """Modèle PROPOSÉ pour un passage, choisi dans la liste DeviceLab (GET /modeles : chaque modèle `{nom, emoji, type,
+    arch, services}`). Fonction PURE, sans I/O. Choix :
+      1. l'ARCHITECTURE d'abord — si `arch` est donnée, seuls les modèles de cette arch sont candidats (aucun ⇒ None,
+         jamais un modèle d'une autre arch, qui ne clonerait pas l'échantillon) ; `arch` absente ⇒ tous candidats ;
+      2. puis le PORT de service observé — 23 → un routeur/telnet (type routeur/telnet, ou service 23 exposé) ;
+         80/443/554 → une caméra (type camera, ou l'un de ces services exposés) ; sinon le premier candidat de la
+         bonne arch.
+    Rend un nom de modèle, ou None (liste vide, ou arch donnée sans modèle de cette arch)."""
+    cands = [m for m in (modeles or []) if isinstance(m, dict) and isinstance(m.get("nom"), str) and m["nom"]]
+    if not cands:
+        return None
+    if arch:
+        cands = [m for m in cands if m.get("arch") == arch]
+        if not cands:
+            return None
+    ports = _ports(ports)
+    if 23 in ports:
+        for m in cands:
+            if m.get("type") in ("routeur", "telnet") or 23 in _ports(m.get("services")):
+                return m["nom"]
+    if ports & PORTS_CAMERA:
+        for m in cands:
+            if m.get("type") == "camera" or (ports & PORTS_CAMERA & _ports(m.get("services"))):
+                return m["nom"]
+    return cands[0]["nom"]

@@ -1,3 +1,51 @@
+secubox-devicelab (0.10.0-1~trixie1) trixie; urgency=medium
+
+  * Console de détonation (#4666, Partie C) : depuis le collecteur de la device map, on CHOISIT un device (modèle) et
+    une charge collectée, et on la « fait péter » dans un clone de ce modèle, en BOUCLE LOCALE fermée (puits en
+    simulateur « rien » : C2 + répondeur DHT locaux, AUCUN relais, aucune sortie Internet) — on observe la chaîne
+    d'attaque, les processus, les fichiers, les contacts tentés (gardés au puits), les niveaux. Chaîne : API
+    `POST /detoner {modele, charge}` (require_jwt, X-SBX-Geste) → demande (mode detonation, sans session) → consommée
+    en root → `secubox-devicelab-passer … detonation` → `passer_detonation`, qui synthétise une session chargeur et
+    réutilise `_passer_verrouille`. La charge (chiffrée dans charges/<sha>.zip du banc) est déchiffrée et posée
+    hors-ligne dans le catalogue du clone par le verbe root `detonation-poser` (gk6 UNIQUEMENT, marqueur de banc ;
+    gk2 refuse). L'exécution reste un geste EXPLICITE ; la collecte (Partie A) reste systématique. Fondation
+    `charge_collectee` (déchiffrement + revérification du sha). Sudoers étroit, audit root. Tests + i18n (6 langues).
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:10:00 +0000
+
+secubox-devicelab (0.9.0-1~trixie1) trixie; urgency=medium
+
+  * Collecteur visible (#4666, Partie C, étape 1) : la page DeviceLab affiche une section « Collecteur — charges
+    collectées » qui liste les charges RÉELLEMENT tirées par le puits sas-banc (lecture via l'agrégateur,
+    `GET /api/v1/sas-banc/charges`, require_lecture) : nom (masqué), SHA-256, taille, passage d'origine, arch. Lecture
+    seule — aucune charge n'est exécutée depuis cette liste. La détonation (choisir un device + une charge → « faire
+    péter ») est un geste séparé, livré ensuite. Nettoyage du TODO(#4666) sur `bancModele` : le champ `modele` du
+    bandeau vivant est posé depuis sas-banc 0.30.0.
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 06:35:00 +0000
+
+secubox-devicelab (0.8.0-1~trixie1) trixie; urgency=medium
+
+  * Carte des émulations (device map, #4666) : la page DeviceLab affiche une section « Émulations d'appareils »,
+    une carte .bv repliée par modèle (résumé : emoji, nom, type, arch, services, nombre de versions ; corps :
+    versions, mémoire max, durée, priorité), repliée par défaut avec « tout déplier / replier ». Lecture seule,
+    aucune action nouvelle. GET /modeles expose désormais versions, memoire_max, duree et priorite (require_lecture,
+    champs non textuels). Badge « lié au pensionnaire Vivarium » posé sur le modèle ciblé par le pensionnaire armé,
+    lu via /api/v1/sas-banc/pensionnaire/vivant par l'agrégateur ; aucune adresse lue, dégradation propre sans badge
+    tant que le champ `modele` n'est pas exposé. Clés i18n ajoutées dans les six catalogues.
+  * Modèle d'émulation « routeur-mips-openwrt » (#4666) : élargit l'émulation au MIPS (big-endian) avec un rootfs
+    OpenWrt officiel 24.10.8 (malta/be), récupéré hors ligne sur gk6 et vérifié par SHA-256. busybox MIPS prouvé
+    exécutable sous qemu-mips ; sert http/ssh. Validation d'un passage réel sur gk6 à faire.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 12:00:00 +0100
+
+secubox-devicelab (0.7.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium→DeviceLab lot B : l'orchestrateur de demande accepte l'acteur « vivarium » (mode emule) déposé par le
+    pont sas-banc ; aucune détonation possible hors banc gk6 (garde banc_ok existante). Test d'intégration ajouté.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 09:15:00 +0100
+
 secubox-devicelab (0.6.0-1~trixie1) trixie; urgency=medium
 
   * Garde gk6 (#4685) : seconde-executer (détonation) refusée sauf marqueur /etc/secubox/devicelab/banc (fichier

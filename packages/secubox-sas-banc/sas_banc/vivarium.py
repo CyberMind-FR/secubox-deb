@@ -10,6 +10,15 @@ Tout est OFF par défaut : un geste arme CE passage seulement ; le prochain pass
                                     absent). DEST = IPv4 PUBLIQUE:port ; au plus VIVANT_MAX.
   - vivant-desarmer ID            : retire la liste blanche (et coupe le relais s'il n'avait pas de destination simple).
   - v4-armer ID / v4-desarmer ID  : réponses DHT bornées (pont 10.101.0.0/24 seulement) on/off.
+  - v5-armer ID / v5-desarmer ID  : ADHÉSION RÉELLE à la DHT (#4666, Partie B) on/off — relai UDP direct vers le vrai
+                                    nœud visé, réponses réelles au clone. gk6 UNIQUEMENT (refus hors banc) ; observe +
+                                    reçoit (announce_peer jamais relayé), borné.
+  - collecte-armer ID / collecte-desarmer ID : RELAIS DE COLLECTE (#4666, Partie A restante) on/off — mode « transparent »
+                                    (#4675) du relais Tor PAR PASSAGE SEULEMENT : le robot établit lui-même sa vraie
+                                    destination (ordre du maître reçu via l'adhésion DHT, V5), relayée par Tor telle
+                                    quelle, pour collecter la charge réelle. gk6 UNIQUEMENT (refus hors banc). Garde
+                                    anti-écrasement : refusé si un relais OPÉRATEUR (TOML, mode fixe/passage) est déjà
+                                    actif pour ce passage — jamais de bascule silencieuse d'un réglage posé à la main.
 
 L'édition est en DOUBLE TAMPON (fantôme O_EXCL → JSON validé → remplacement atomique), c2.json rendu root:secubox-sas-banc
 0640 (le puits le lit), chaque geste audité (banc_passage) ; jamais d'exception hors Refus. Le geste iothunt-servir
@@ -31,7 +40,12 @@ _DEST = re.compile(r"([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})")
 SOCKS_DEFAUT = "127.0.0.1:9058"
 C2_MAX = 64 * 1024
 VIVANT_MAX = 8
-GESTES = ("vivant-armer", "vivant-desarmer", "v4-armer", "v4-desarmer")
+GESTES = ("vivant-armer", "vivant-desarmer", "v4-armer", "v4-desarmer", "v5-armer", "v5-desarmer",
+          "collecte-armer", "collecte-desarmer")
+MODE_TRANSPARENT = "transparent"
+RELAIS_DUREE_DEFAUT, RELAIS_OCTETS_DEFAUT = 120, 256 * 1024
+# gk6 : l'adhésion réelle à la DHT (v5) n'est armée que là où le marqueur de banc existe (jamais gk2).
+MARQUEUR_BANC = "etc/secubox/devicelab/banc"
 
 
 class Refus(Exception):
@@ -153,6 +167,28 @@ def appliquer(c: Chemins, geste: str, passage: str, arg: str = "") -> dict:
             d["v4"] = True
         elif geste == "v4-desarmer":
             d.pop("v4", None)
+        elif geste == "v5-armer":
+            if not (c.racine / MARQUEUR_BANC).exists():
+                raise Refus("hors_banc")  # gk2 ne rejoint JAMAIS la vraie DHT
+            d["v5"] = True
+        elif geste == "v5-desarmer":
+            d.pop("v5", None)
+        elif geste == "collecte-armer":
+            if not (c.racine / MARQUEUR_BANC).exists():
+                raise Refus("hors_banc")  # gk2 ne relaie jamais une collecte réelle
+            rel = d.get("relais") if isinstance(d.get("relais"), dict) else None
+            # Validation POSITIVE (pas une négation) : seul un relais déjà transparent peut être réarmé sans refus ;
+            # tout le reste — réglage opérateur TOML (fixe/passage) OU relais du mode vivant (#4663, destination/
+            # destinations posées par `vivant-armer`, sans `mode` explicite) — est un réglage existant du PASSAGE,
+            # jamais écrasé en silence.
+            if rel and rel.get("actif") and rel.get("mode") != MODE_TRANSPARENT:
+                raise Refus("relais_operateur_actif")
+            d["relais"] = {"actif": True, "mode": MODE_TRANSPARENT,
+                            "socks": (rel or {}).get("socks", SOCKS_DEFAUT),
+                            "duree_max": (rel or {}).get("duree_max", RELAIS_DUREE_DEFAUT),
+                            "octets_max": (rel or {}).get("octets_max", RELAIS_OCTETS_DEFAUT)}
+        elif geste == "collecte-desarmer":
+            d.pop("relais", None)
         ecrire_c2(c, d)
         _journal(c, passage, "vivarium_" + geste)
         return {"ok": True, "raison": geste}

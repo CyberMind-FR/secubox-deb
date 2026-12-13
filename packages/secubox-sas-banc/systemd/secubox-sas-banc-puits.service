@@ -34,8 +34,11 @@ RuntimeDirectoryPreserve=yes
 StateDirectory=secubox-sas-banc
 StateDirectoryMode=0750
 NoNewPrivileges=yes
-CapabilityBoundingSet=
-AmbientCapabilities=
+# #4666 Partie B : IP_TRANSPARENT (TPROXY — lire la destination d'origine complète des datagrammes « autre », et rendre
+# la réponse DHT réelle au clone avec pour source le nœud interrogé) exige CAP_NET_ADMIN. Seule capacité accordée ; elle
+# n'est utilisée que pour ces sockets. Le banc n'existe que sur le banc d'essai (gk6) ; l'adhésion reste gardée (V5).
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

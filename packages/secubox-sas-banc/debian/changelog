@@ -1,3 +1,179 @@
+secubox-sas-banc (0.33.0-1~trixie1) trixie; urgency=medium
+
+  * Refonte de la page Vivarium en « fiche menace » trois colonnes (repliées
+    sur mobile) : passages à gauche avec recherche et filtre « Armables »,
+    fiche au centre (chaîne d'origine en pastilles, barre d'actions unique
+    branchée sur les fonctions existantes, tuiles, onglets Dialogues /
+    Charges / Rapport complet / Lecteur), pensionnaire, DeviceLab et relais
+    Tor à droite. Aucune fonction retirée, identifiants conservés ; clés i18n
+    ajoutées dans les cinq langues (ref #4666).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 12:00:00 +0100
+
+secubox-sas-banc (0.32.4-1~trixie1) trixie; urgency=medium
+
+  * Bandeau du haut : il suit désormais le passage CHOISI dans la liste (`GET /pensionnaire/vivant?passage=ID`,
+    identifiant revalidé, lecture seule) au lieu de rester figé sur le pensionnaire ou le dernier C2 vivant ; un
+    vieux rejeu choisi s'y affiche avec ses échanges, alertes et charges. Nouveau champ `origine` : session telnet
+    rejouée (session, décor, étapes, chaîne) ou échantillon (empreinte), affiché dans l'en-tête du bandeau.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:15:00 +0100
+
+secubox-sas-banc (0.32.3-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, relais de collecte (#4666, Partie A restante) : geste « collecte-armer »/« collecte-desarmer » PAR
+    PASSAGE, même chemin root que l'adhésion DHT (pensionnaire armé seulement, refusé hors banc gk6). Arme le mode
+    « transparent » (#4675) du relais Tor pour CE passage sans toucher au réglage global du TOML : la vraie
+    destination établie par le robot (après un ordre du maître reçu via l'adhésion DHT, V5) est relayée telle quelle
+    par Tor, pour collecter la charge réelle. Garde anti-écrasement : refusé si un relais opérateur (TOML, mode
+    fixe/passage) OU un relais du mode vivant (#4663, destinations sans `mode` explicite) est déjà actif pour ce
+    passage — validation POSITIVE (`mode == "transparent"` seul admis), relecture sécurité. Bouton « Activer/Couper
+    le relais de collecte » dans la page
+    (barre d'état + repli Vivarium), `GET /pensionnaire` expose `collecte_armee`. i18n 6 langues.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 09:30:00 +0100
+
+secubox-sas-banc (0.32.2-1~trixie1) trixie; urgency=medium
+
+  * Bandeau vivant : un échange C2 qui n'est pas une requête HTTP reconnue (balise binaire d'un bot, p. ex. « XOR\\x00 »
+    émis vers 25565) s'affichait « — » alors que le bot avait bien parlé. Nouveau champ `apercu` (ASCII imprimable,
+    le reste en \\xNN, borné, adresses masquées) affiché à la place du tiret.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 08:40:00 +0100
+
+secubox-sas-banc (0.32.1-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, geste « Adhésion DHT » dans la page (#4666, Partie B) : bouton Activer / Couper l'adhésion DHT dans la
+    barre d'état du bandeau et dans le repli Vivarium, avec confirmation explicite (sortie UDP directe, IP du banc
+    exposée, lecture seule). L'API dépose une demande `dht-armer|dht-retirer` (même chemin root que le pensionnaire) ;
+    appliquée en root pour le SEUL pensionnaire armé, refusée hors banc (gk6) ; `GET /pensionnaire` expose `dht_arme`
+    (lecture de c2.json, AppArmor API en lecture seule). i18n 6 langues.
+  * API : un passage dont le service a été interrompu avant l'écriture du rapport (redémarrage, déploiement) rend
+    maintenant un rapport « interrompu » franc au lieu d'un 404 (page vide).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 08:20:00 +0100
+
+secubox-sas-banc (0.32.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, ADHÉSION RÉELLE à la DHT Mozi (#4666, Partie B, V5) : armé par passage (geste `v5-armer`, gk6
+    UNIQUEMENT — refusé hors banc par `vivarium.py`), le puits RELAIE en UDP direct les requêtes DHT de LECTURE du clone
+    (ping/find_node/get_peers) vers le VRAI nœud visé et rend la réponse réelle au clone, pour que le décodeur de config
+    lise les VRAIS ordres (déclenche la collecte, Partie A). Récupération de l'IP:port d'origine par TPROXY
+    (IP_RECVORIGDSTADDR) au lieu du DNAT+marque (qui perdait le port) ; réponse rendue avec pour source le nœud
+    interrogé (IP_TRANSPARENT, CAP_NET_ADMIN). Frontière de confinement : announce_peer JAMAIS relayé (aucune
+    republication, aucun nœud bot fonctionnel), seules des destinations PUBLIQUES (garde), bornes par passage
+    (AdhesionPairsMax=32 pairs, AdhesionDatagrammesMax=256), adresses masquées au journal, signalement à l'adhésion.
+    nft : chaîne `adhesion` (tproxy de l'UDP « autre » vers 10.101.0.1:19999, marque 0x1) + `marque_udp` restreinte au
+    TFTP ; prep : route locale fwmark 0x1 → table 100. Nouveau verbe ctl `v5-armer|v5-desarmer` (sudoers), flag `v5` du
+    réglage c2.json. V5 absent = comportement V4/#4661 inchangé.
+  * Vivarium, bandeau — activité d'adhésion (#4666, Partie B) : le bandeau vivant montre les nouvelles mesures de
+    l'adhésion réelle : nombre de PAIRS réels joints, requêtes DHT relayées (par type get_peers/find_node/ping), et
+    ACTIVITÉ DU MAÎTRE (ordres reçus via la vraie DHT : DDoS/mise à jour/config, dernier horodatage). Calcul
+    `_adhesion_stats` (bandeau.py) sur flux.jsonl, adresses déjà masquées ; clés i18n `banc.bv.adh.*` (6 langues).
+  * Relecture sécurité (#4666, Partie B) : défense en profondeur — le puits refuse l'adhésion si le marqueur de banc
+    est absent (`SurBanc`), indépendamment de l'armement c2.json ; la chaîne nft `entree` accepte le flux tproxy marqué
+    0x1 (qui garde son dport d'origine) AVANT le drop du pont, sinon l'adhésion serait inopérante.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 07:45:00 +0100
+
+secubox-sas-banc (0.31.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, confirmation armer/retirer (#4666) : la boîte de confirmation (`#confPension`) était à l'intérieur du
+    repli « Vivarium » ; depuis que le geste Armer/Retirer est aussi offert par le BANDEAU HAUT (`#bvAction`, toujours
+    visible), confirmer depuis le bandeau alors que le repli est fermé laissait la confirmation invisible. La boîte est
+    remontée AU NIVEAU DU BANDEAU HAUT, toujours visible quel que soit l'état du repli ; `confPensionOui` reçoit le
+    focus (défilée à vue). Un seul `#confPension`, aucune logique JS changée.
+  * Collecte systématique des charges (#4666, Partie A) : résolution des chargeurs à hôte-GABARIT. Un ordre Mozi comme
+    « wget http://%s:%d/Mozi.m » porte un hôte rempli à l'exécution par le pair C2/DHT, donc absent de la commande
+    captée : `urls_de_session` n'en extrayait rien et `relais-autorise.json` restait vide (« 0 charge collectée »).
+    Désormais `noms_gabarits` repère ces chargeurs (nom de chemin LITTÉRAL, hôte non littéral) et `urls_de_session`
+    RÉSOUT l'hôte:port vers chaque C2 déjà connu de l'échantillon (`c2_de_l_echantillon`, passages antérieurs du même
+    sha256, RELAIS_PASSAGE_MAX au plus) : à l'exécution le clone contacte le vrai C2, dont l'URL figure alors dans la
+    liste autorisée et la charge est collectée par le puits (via Tor). Chemin normalisé `/<nom>`, hôte validé
+    `_HOTE.fullmatch` et mis en minuscule, port borné 1..65535, bornes AUTORISE_MAX inchangées. Rien d'exécuté ici :
+    la collecte reste distincte de la détonation.
+
+ -- CyberMind — Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 05:22:27 +0000
+
+secubox-sas-banc (0.30.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium → DeviceLab (#4663) : le modèle de device à cloner devient CHOISISSABLE et PROPOSÉ. Jusqu'ici le pont
+    détonait toujours le modèle par défaut (`iot-telnet-busybox`). Désormais la page « Labo d'analyses » affiche, dans
+    le geste Armer, un `<select>` peuplé par `GET /api/v1/devicelab/modeles` (lu chez DeviceLab À TRAVERS
+    l'agrégateur, require_lecture), avec le modèle PROPOSÉ pré-sélectionné — calculé côté client par un miroir de la
+    fonction pure `sas_banc.devices.proposer_modele` (l'architecture d'abord, puis le port de service : 23 →
+    routeur/telnet, 80/443/554 → caméra, sinon le premier de la bonne arch). Liste injoignable ⇒ armement sans modèle
+    (repli sur le défaut). `POST /pensionnaire` accepte un `modele` facultatif (armement seulement, motif strict) ;
+    `permanence.armer` l'enregistre avec le pensionnaire et l'écrivain root du pont l'honore s'il est réellement
+    présent dans `modeles.d`, sinon repli sur le modèle déduit de l'exploit (comportement et tests existants
+    inchangés). Catalogues en-US/de-DE/es-ES/it-IT complétés.
+  * `GET /pensionnaire/vivant` expose `modele` (modèle du pensionnaire armé) pour que la device map (DeviceLab)
+    allume son badge « lié au pensionnaire Vivarium » sur le bon modèle (#4666). Nom de modèle seulement, jamais
+    d'adresse ; présent uniquement pour un pensionnaire armé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 15:00:00 +0100
+
+secubox-sas-banc (0.29.0-1~trixie1) trixie; urgency=medium
+
+  * Collecteur d'ordres DHT Mozi (#4666) : le tasking réel de Mozi (DDoS, mise à jour, rôle) voyage dans sa CONFIG
+    étiquetée ([atk], [idp]/[dip], [ver], [ss]…) distribuée par la DHT, pas dans l'enveloppe KRPC. Le puits la DÉCODE
+    (décodeur borné, sans dépendance, entrée hostile) et la JOURNALISE (champs flux.jsonl ordre_dht / ordre_actif /
+    ordre_signe) — OBSERVE seulement : jamais exécutée, jamais relayée. Nouveau type d'alerte du Vivarium « ordre_dht »
+    (📡 Ordre DHT — DDoS → cible / mise à jour <url>), cibles et URL masquées, replié ×N. Signature ECDSA DÉTECTÉE
+    (bloc ASN.1 en tête), pas encore VÉRIFIÉE contre la clé de l'échantillon (étape suivante). Relecture : un ordre
+    porte TOUJOURS une réserve (« signature détectée, non vérifiée » / « non signée »), jamais présenté comme
+    authentifié ; cible et URL d'un ordre masquent aussi les NOMS d'hôte (pas que les IP).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 11:30:00 +0100
+
+secubox-sas-banc (0.28.4-1~trixie1) trixie; urgency=medium
+
+  * Flux d'alertes du Vivarium : correction de l'étiquetage. Une connexion SORTANTE vers un port de service exploité
+    (Realtek 52869, Huawei HG532 37215, GPON Dasan 8080…) est une PROPAGATION du ver (le clone attaque une autre
+    victime), plus jamais « Nouveau C2 » — Mozi est un ver P2P sans C2 central. Nouveau type « propagation »
+    (🎯 Propagation → victime (équipement)). Les contacts de contrôle/pair SANS exploit restent « C2 / pair ».
+  * Les répétitions de la boucle de balayage (mêmes ports victimes, entrelacées) sont repliées en une ligne par
+    identité, avec un compteur ×N, sur tout le flux.
+  * Retrait de 3 clés i18n mortes du Vivarium (banc.bv.src.*, banc.bv.titre) ; nouvelle clé banc.bv.al.propagation
+    dans les 4 catalogues complets.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 09:30:00 +0100
+
+secubox-sas-banc (0.28.3-1~trixie1) trixie; urgency=medium
+
+  * Pont Vivarium→DeviceLab (lot B) : la demande devient un passage DeviceLab ORDINAIRE (lot 1, {acteur, modele,
+    session}) au lieu du mode C2 émulé, qui n'aurait jamais rejoué l'attaque. La session sas-telnet du passage est
+    reconstruite depuis rapport.rejeu (chaîne comprise) et exportée root:secubox-devicelab 0640, comme les sessions
+    existantes (le passage tourne sous secubox-devicelab). Modèle par défaut : iot-telnet-busybox (présent sur gk6).
+    Le C2 reste au puits : la sortie Tor reste le geste administrateur « Relais C2 ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 11:00:00 +0100
+
+secubox-sas-banc (0.28.2-1~trixie1) trixie; urgency=medium
+
+  * Vivarium : « vivant » n'est plus affiché sans pensionnaire armé (le bandeau dit alors « Vivarium libre — dernier
+    passage à C2 vu ») ; barre d'état + geste Armer/Retirer toujours visible sous le bandeau, hors du repli.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 10:20:00 +0100
+
+secubox-sas-banc (0.28.1-1~trixie1) trixie; urgency=medium
+
+  * Vivarium compact : chaque passage devient une carte-bandeau repliée ; bandeau vivant condensé en tête
+    (attaque/infection/mesures), détail par C2 replié ; panneaux lourds fermés par défaut ; Tout déplier/replier ;
+    l'état ouvert survit au rafraîchissement ; i18n complété.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 10:05:00 +0100
+
+secubox-sas-banc (0.28.0-1~trixie1) trixie; urgency=medium
+
+  * Vivarium→DeviceLab lot B (pont) : armer un pensionnaire déclenche, sur gk6 UNIQUEMENT (garde par le marqueur
+    /etc/secubox/devicelab/banc, contrôle réel sans suivre de lien), l'écriture d'une demande DeviceLab (modèle
+    résolu de l'exploit, générique par défaut) et l'export root-only de la session ; l'URL réelle du loader n'est
+    jamais journalisée ni mise dans la demande-file. L'écrivain est lancé par systemd-run (hors bac à sable du
+    service pensionnaire ProtectSystem=strict). Détonation bornée 300 s (vie du clone). TDD ; revue sécurité passée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 09:15:00 +0100
+
 secubox-sas-banc (0.27.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium↔DeviceLab lot A (#4685) : champ « loader » de premier ordre par échange dans le bandeau

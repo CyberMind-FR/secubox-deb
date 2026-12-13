@@ -66,8 +66,10 @@ def test_nft_redirection_vers_ports_dedies():
     for regle in ("udp dport 53 dnat ip to 10.101.0.1:15353", "tcp dport 53 dnat ip to 10.101.0.1:15353",
                   "tcp dport 80 dnat ip to 10.101.0.1:18080", "tcp dport 443 dnat ip to 10.101.0.1:18443",
                   "tcp dport 21 dnat ip to 10.101.0.1:12121", "udp dport 69 dnat ip to 10.101.0.1:16969",
-                  "l4proto tcp dnat ip to 10.101.0.1:19999", "l4proto udp dnat ip to 10.101.0.1:19999"):
+                  "l4proto tcp dnat ip to 10.101.0.1:19999"):
         assert regle in nat, regle
+    # #4666 Partie B : l'UDP « autre » n'est plus en DNAT (il perdrait le port d'origine) mais en TPROXY (chain adhesion).
+    assert "l4proto udp dnat" not in nat
     dnat = [l for l in nat.splitlines() if "dnat" in l]
     assert all('iifname "br-banc"' in l and "ip saddr 10.101.0.0/24" in l for l in dnat)
     # jamais un port de l'hôte comme destination de redirection
@@ -267,13 +269,40 @@ def test_ctl_umask_fixe_et_clones_traversables():
     assert 'install -d -m 0751 "$LXCP/sas-banc-clones"' in (PKG / "sbin/secubox-sas-banc-prep").read_text()
 
 
-def test_nft_marque_udp_sans_route_ni_ouverture():
-    """#4661 : la marque (adresse d'origine) couvre tout l'UDP du pont sauf le DNS, pour l'acceptant comme pour TFTP.
-    Elle ne fait que marquer : ni accept, ni redirection, ni autre chaîne ; l'entrée reste limitée aux six ports."""
+def test_nft_marque_udp_restreinte_au_tftp():
+    """#4661/#4666 : la marque (adresse d'origine) ne sert plus QUE le TFTP (dport 69, SO_RCVMARK). L'UDP « autre »
+    passe par TPROXY (chain adhesion), qui préserve IP:port sans DNAT. La marque ne fait que marquer (pas d'accept)."""
     m = re.search(r"chain marque_udp \{(.*?)\n\t\}", NFT, re.S)
     assert m, "chaîne marque_udp absente"
     regles = [l.strip() for l in m.group(1).splitlines() if l.strip() and not l.strip().startswith("#")]
     assert regles[0] == "type filter hook prerouting priority -150; policy accept;"
-    assert regles[1:] == ['iifname "br-banc" ip saddr 10.101.0.0/24 udp dport != 53 meta mark set ip daddr']
+    assert regles[1:] == ['iifname "br-banc" ip saddr 10.101.0.0/24 udp dport 69 meta mark set ip daddr']
     assert "marque_tftp" not in NFT
-    assert not re.search(r"\bip rule\b|fwmark|ct mark", "\n".join(_lignes(NFT)))
+
+
+def test_nft_adhesion_tproxy_borne():
+    """#4666 Partie B : l'UDP « autre » (hors DNS 53, hors TFTP 69) est livré par TPROXY à 10.101.0.1:19999 (socket
+    transparente du puits), marque 0x1 pour le routage local. Aucune sortie n'est ouverte ici ; le DNS et le TFTP
+    restent en DNAT. La route locale (fwmark 0x1 → table 100) est posée par le prep, pas par la table nft."""
+    m = re.search(r"chain adhesion \{(.*?)\n\t\}", NFT, re.S)
+    assert m, "chaîne adhesion absente"
+    regles = [l.strip() for l in m.group(1).splitlines() if l.strip() and not l.strip().startswith("#")]
+    assert regles[0] == "type filter hook prerouting priority -150; policy accept;"
+    corps = regles[1:]
+    assert any("socket transparent 1" in l and "meta mark set 0x1" in l and l.endswith("accept") for l in corps)
+    tp = [l for l in corps if "tproxy" in l]
+    assert len(tp) == 1
+    assert 'iifname "br-banc"' in tp[0] and "ip saddr 10.101.0.0/24" in tp[0]
+    assert "udp dport != { 53, 69 }" in tp[0]
+    assert "tproxy ip to 10.101.0.1:19999" in tp[0] and "meta mark set 0x1" in tp[0]
+    # jamais vers une autre adresse ni un port de l'hôte
+    assert not re.search(r"tproxy ip to (?!10\.101\.0\.1:19999)", "\n".join(corps))
+    # la route locale vit dans le prep (fwmark 0x1 → table 100), jamais une route vers Internet
+    prep = (PKG / "sbin" / "secubox-sas-banc-prep").read_text()
+    assert "fwmark 0x1 lookup 100" in prep and "ip route replace local 0.0.0.0/0 dev lo table 100" in prep
+    # L'UDP tproxy garde son dport d'origine : la chaîne entree doit l'accepter (marque 0x1) AVANT le drop du pont,
+    # sinon il serait jeté avant d'atteindre la socket. L'accept précède le drop final.
+    entree = re.search(r"chain entree \{(.*?)\n\t\}", NFT, re.S).group(1)
+    lignes_e = [l.strip() for l in entree.splitlines() if l.strip().startswith("iifname")]
+    assert any("meta mark 0x1" in l and "accept" in l for l in lignes_e)
+    assert "drop" in lignes_e[-1] and "meta mark 0x1" not in lignes_e[-1]

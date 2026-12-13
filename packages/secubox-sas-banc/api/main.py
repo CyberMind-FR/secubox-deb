@@ -318,7 +318,11 @@ def analyse(ident: str):
     if not isinstance(r, dict):
         if ident == _en_cours_id():
             return {"id": ident, "en_cours": True}
-        raise HTTPException(404, "passage inconnu")
+        if not d.is_dir():
+            raise HTTPException(404, "passage inconnu")
+        # Passage dont le service a été interrompu (redémarrage, déploiement) avant l'écriture du rapport : on le dit
+        # franchement au lieu d'un 404 (page vide). Les mesures déjà écrites (flux, contacts) restent consultables.
+        r = {"erreur": "passage interrompu avant la fin (service redémarré) : rapport non écrit"}
     sortie = r.get("sortie") if isinstance(r.get("sortie"), dict) else {}
     strace = r.get("strace") if isinstance(r.get("strace"), dict) else {}
     rejeu = r.get("rejeu") if isinstance(r.get("rejeu"), dict) else None
@@ -441,6 +445,55 @@ def passages():
     for n in set(_CACHE_RESUME) - set(noms):
         _CACHE_RESUME.pop(n, None)
     return {"passages": [r for r in (_resume_memo(PASSAGES / n) for n in noms) if r]}
+
+
+_RE_CHARGE = re.compile(r"([0-9a-f]{64})\.zip")
+CHARGES_MAX = 500
+
+
+def _charges_passage(n: str) -> list[dict]:
+    """Charges collectées d'un passage : charges/<sha256>.zip. Rend {sha256, taille, passage, arch, nom, debut},
+    adresses masquées. Le nom (chemin de téléchargement) vient du rapport si présent, sinon le sha court."""
+    d = PASSAGES / n
+    try:
+        noms = sorted(x for x in os.listdir(d / "charges") if _RE_CHARGE.fullmatch(x))
+    except OSError:
+        return []
+    r = _json(d / "rapport.json", RAPPORT_MAX)
+    arch = r.get("arch") if isinstance(r, dict) else None
+    debut = r.get("debut") if isinstance(r, dict) else None
+    # Correspondance sha256 → nom de chemin, depuis banc.charges du rapport enregistré (best-effort).
+    par_sha: dict[str, str] = {}
+    banc = r.get("banc") if isinstance(r, dict) else None
+    for c in (banc.get("charges") if isinstance(banc, dict) else []) or []:
+        if isinstance(c, dict) and isinstance(c.get("sha256"), str) and c.get("chemin"):
+            par_sha.setdefault(c["sha256"], masquer(str(c["chemin"]))[:256])
+    out = []
+    for nom_fichier in noms:
+        sha = _RE_CHARGE.fullmatch(nom_fichier).group(1)
+        try:
+            taille = os.stat(d / "charges" / nom_fichier, follow_symlinks=False).st_size
+        except OSError:
+            continue
+        out.append({"sha256": sha, "taille": taille, "passage": n, "arch": arch,
+                    "nom": par_sha.get(sha) or sha[:12], "debut": debut})
+    return out
+
+
+@app.get("/charges", dependencies=[Depends(require_lecture)])
+def charges():
+    """Collecteur visible (#4666, console de détonation) : toutes les charges collectées des passages récents, la plus
+    récente d'abord, CHARGES_MAX au plus. Lecture seule ; aucune adresse (noms masqués). Jamais exécuté ici."""
+    try:
+        noms = sorted((n for n in os.listdir(PASSAGES) if ID.fullmatch(n)), reverse=True)[:LISTE_MAX]
+    except OSError:
+        noms = []
+    out: list[dict] = []
+    for n in noms:
+        out.extend(_charges_passage(n))
+        if len(out) >= CHARGES_MAX:
+            break
+    return {"charges": out[:CHARGES_MAX]}
 
 
 @app.get("/passages/{ident}.zip", dependencies=[Depends(require_jwt)])
@@ -611,30 +664,53 @@ def pensionnaire():
         dernier["passage"] = None
     return {"pensionnaire": None if d is None else
             {"passage": d["passage"], "depuis": masquer(d.get("depuis") or "")[:32] or None},
-            "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier}
+            "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier,
+            # #4666 Partie B : adhésion DHT réelle (V5) armée pour ce passage (drapeau v5 de c2.json, lecture seule).
+            "dht_arme": bool(isinstance(c2 := _json(RUN / "c2.json", 4096), dict) and c2.get("v5") is True
+                             and d is not None),
+            # #4666 Partie A restante : relais de collecte (Tor, mode transparent) armé pour ce passage.
+            "collecte_armee": bool(isinstance(c2, dict) and isinstance(c2.get("relais"), dict)
+                                   and c2["relais"].get("actif") is True and c2["relais"].get("mode") == "transparent"
+                                   and d is not None)}
 
 
 class GestePensionnaire(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: str = Field(..., pattern=r"^(armer|retirer)$")
+    action: str = Field(..., pattern=r"^(armer|retirer|dht-armer|dht-retirer|collecte-armer|collecte-retirer)$")
     id: str = Field(..., max_length=23)
+    # #4663 : modèle de device DeviceLab choisi pour armer (facultatif) ; absent ⇒ le pont retombe sur le défaut.
+    modele: str | None = Field(default=None, max_length=63)
+
+
+# Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM).
+_MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 
 
 @app.post("/pensionnaire")
 def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=Depends(require_jwt)):
     """#4674 : seul geste d'armement de la page. L'API n'a aucun droit root : elle dépose une demande, appliquée par
-    `secubox-sas-bancctl permanence-appliquer` (unité .path, quota d'un seul pensionnaire, refus et audit)."""
+    `secubox-sas-bancctl permanence-appliquer` (unité .path, quota d'un seul pensionnaire, refus et audit). #4663 : un
+    `modele` facultatif (armement seulement) choisit le device DeviceLab à cloner."""
     if request.headers.get("x-sbx-geste") != "1":
         raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
     if not ID.fullmatch(corps.id):
         raise HTTPException(400, "identifiant invalide")
+    if corps.modele is not None and not _MODELE.fullmatch(corps.modele):
+        raise HTTPException(400, "modèle invalide")
+    if corps.action in ("dht-armer", "dht-retirer", "collecte-armer", "collecte-retirer"):
+        # #4666 Partie B (DHT) / Partie A restante (collecte) : geste du pensionnaire armé seulement ; revérifié en
+        # root (pas_ce_pensionnaire, hors banc, relais opérateur déjà actif pour la collecte).
+        pens = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
+        if pens is None or pens.get("passage") != corps.id:
+            raise HTTPException(409, "ce passage n'est pas le pensionnaire armé")
     if corps.action == "armer" and not any(p.get("passage") == corps.id
                                            for p in pm.lire(PROPOSITIONS, 0)):
         raise HTTPException(404, "aucune proposition pour ce passage")
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    modele = corps.modele if corps.action == "armer" else None
     try:
-        pm.ecrire_demande(RUN, acteur, corps.action, corps.id)
+        pm.ecrire_demande(RUN, acteur, corps.action, corps.id, modele)
     except OSError:
         raise HTTPException(503, "banc indisponible") from None
     return {"etat": "demande"}
@@ -652,16 +728,26 @@ def _dernier_c2_vivant() -> str | None:
 
 
 @app.get("/pensionnaire/vivant", dependencies=[Depends(require_lecture)])
-def pensionnaire_vivant():
-    """Bandeau vivant du pensionnaire (#4677), sur DONNÉES ENREGISTRÉES : pensionnaire armé, à défaut dernier passage à
-    C2 vivant. Objet « vide » propre si aucun passage à C2 (jamais d'erreur). Échanges décodés côté serveur, exploit
-    nommé (exploits.json), commandes relevées (jamais exécutées), santé mesurée ; toute adresse masquée (<ip>), puis
-    remasquée en profondeur."""
+def pensionnaire_vivant(passage: str | None = None):
+    """Bandeau vivant du pensionnaire (#4677), sur DONNÉES ENREGISTRÉES : passage CHOISI dans la page s'il est donné,
+    sinon pensionnaire armé, à défaut dernier passage à C2 vivant. Objet « vide » propre si aucun passage à C2 (jamais
+    d'erreur). Échanges décodés côté serveur, exploit nommé (exploits.json), commandes relevées (jamais exécutées), santé
+    mesurée ; toute adresse masquée (<ip>), puis remasquée en profondeur."""
+    if passage is not None and not ID.fullmatch(passage):
+        raise HTTPException(400, "identifiant invalide")
     d = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
-    if d is not None:
+    if passage is not None and not (d is not None and d["passage"] == passage):
+        d = None
+        ident, source, depuis = passage, "choisi", None
+    elif d is not None:
         ident, source, depuis = d["passage"], "pensionnaire", d.get("depuis")
     else:
         ident, source, depuis = _dernier_c2_vivant(), "dernier", None
     if ident is None or not ID.fullmatch(ident) or not (PASSAGES / ident).is_dir():
         return {"present": False, "source": None, "passage": None}
-    return _masquer_tout(bandeau.vivant(PASSAGES / ident, ident, source, depuis, maintenant=time.time()))
+    resp = _masquer_tout(bandeau.vivant(PASSAGES / ident, ident, source, depuis, maintenant=time.time()))
+    # Modèle de device du pensionnaire armé (#4666) : la device map (DeviceLab) allume son badge « lié » dessus.
+    # Nom de modèle (slug [a-z0-9-]), jamais une adresse ; exposé seulement pour un pensionnaire armé.
+    if isinstance(resp, dict) and source == "pensionnaire" and d and _MODELE.fullmatch(str(d.get("modele") or "")):
+        resp["modele"] = d["modele"]
+    return resp

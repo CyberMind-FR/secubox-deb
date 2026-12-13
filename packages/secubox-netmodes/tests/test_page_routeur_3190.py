@@ -71,7 +71,7 @@ def test_routes_de_lecture_et_d_ecriture_citees():
     code = _code(SRC)
     assert 'envoi.confirmer = "routeur";' in code                      # appliquer : la confirmation exigée par l'API
     assert 'ecrireEtat("retour", { confirmer: "retour" })' in code
-    assert 'method: "POST"' in code and 'method: "GET"' in code and code.count("fetch(") == 2
+    assert 'method: "POST"' in code and 'method: "GET"' in code and code.count("fetch(") == 4       # 2 du panneau + 2 de la carte « Baux fixes »
     # démonstration : aucune requête, les écritures passent par la simulation
     assert "if (DEMO) { return Promise.resolve(demoEcrire(quoi, corps)); }" in code
 

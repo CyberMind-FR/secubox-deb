@@ -21,7 +21,7 @@ from ipaddress import IPv4Interface, IPv6Address, ip_address
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from secubox_core.auth import adresse_client, est_admin_reel, require_jwt, require_lecture
 from secubox_core.logger import get_logger
@@ -172,6 +172,7 @@ def _reinitialiser() -> None:
         _fil = None
     with _verrou_cache:
         _cache_restreint.clear()
+        _cache_baux.clear()
 
 
 def bascule_lancee() -> bool:
@@ -304,3 +305,60 @@ def retour(corps: dict, user=Depends(require_jwt)):
     if not isinstance(corps, dict) or corps.get("confirmer") != "retour":
         raise HTTPException(400, 'confirmation requise : "confirmer": "retour"')
     return _lancer("routeur-retour", _acteur(user))
+
+
+# --- baux DHCP fixes du LAN ------------------------------------------------------------------------------------------------
+# Validation complète (réseau du LAN, doublons, plafond) et audit par le contrôleur root, sous son verrou ; ici un premier
+# tri de forme, avant tout sudo. Lecteur restreint : le nombre seul, en cache TTL_ETAT (jamais les MAC ni les noms).
+CLES_BAIL = ("mac", "ip", "nom", "note")
+OPERATIONS_BAIL = ("ajouter", "modifier", "retirer")
+_cache_baux: dict[str, Any] = {}
+
+
+def _corps_bail(operation: str, corps: Any) -> dict:
+    if not isinstance(corps, dict):
+        raise HTTPException(400, "corps JSON attendu")
+    inconnues = sorted(set(corps) - set(CLES_BAIL))
+    if inconnues:
+        raise HTTPException(400, f"clé inconnue : {', '.join(str(k)[:20] for k in inconnues)}")
+    if any(not isinstance(v, str) or len(v) > 100 for v in corps.values()):
+        raise HTTPException(400, "valeurs : chaînes de 100 caractères au plus")
+    if not corps.get("mac"):
+        raise HTTPException(400, "mac obligatoire")
+    if operation != "retirer" and not corps.get("ip"):
+        raise HTTPException(400, "ip obligatoire")
+    return {"mac": corps["mac"]} if operation == "retirer" else dict(corps)
+
+
+@router.get("/baux-fixes")
+def baux_fixes(user=Depends(require_lecture)):
+    if not _restreint(user):
+        return _ctl("baux-etat", delai=DELAI_ETAT)
+    with _verrou_cache:
+        t = _cache_baux.get("t")
+        if t is None or _monotone() - t >= TTL_ETAT:
+            try:
+                e = _ctl("baux-etat", delai=DELAI_ETAT)
+                valeur: dict | HTTPException = {"nombre": len(e.get("baux") or []), "max": e.get("max")}
+            except HTTPException as exc:
+                valeur = exc
+            _cache_baux.update(t=_monotone(), valeur=valeur)
+        valeur = _cache_baux["valeur"]
+    if isinstance(valeur, HTTPException):
+        raise HTTPException(valeur.status_code, valeur.detail)
+    return dict(valeur)
+
+
+@router.post("/baux-fixes/{operation}")
+def baux_fixes_agir(operation: str, corps: Any = Body(None), user=Depends(require_jwt)):
+    if operation not in OPERATIONS_BAIL:
+        raise HTTPException(404, "opération inconnue")
+    acteur = _acteur(user)
+    bail = _corps_bail(operation, corps)
+    if bascule_lancee():
+        raise HTTPException(409, "une bascule du mode routeur est en cours : attendre sa fin")
+    sortie = _ctl(f"baux-{operation}", acteur, entree=json.dumps(bail))
+    with _verrou_cache:
+        _cache_baux.clear()
+    log.info("bail fixe %s par %s : %s", operation, acteur, bail.get("mac"))
+    return sortie

@@ -61,6 +61,28 @@ def test_armer_depose_la_demande(api):
     assert c.get("/pensionnaire").json()["demande_en_attente"] is True
 
 
+def test_armer_avec_modele_depose_le_modele(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "armer", "id": ID1, "modele": "cam-arm-rtsp"}, headers=GESTE)
+    assert r.status_code == 200 and r.json() == {"etat": "demande"}
+    assert json.loads((tmp / "demande-pensionnaire").read_text()) == {
+        "acteur": "admin", "action": "armer", "passage": ID1, "modele": "cam-arm-rtsp"}
+
+
+def test_modele_invalide_refuse_sans_rien_deposer(api):
+    c, tmp = api
+    assert c.post("/pensionnaire", json={"action": "armer", "id": ID1, "modele": "../x"},
+                  headers=GESTE).status_code == 400
+    assert not (tmp / "demande-pensionnaire").exists()
+
+
+def test_retirer_ignore_le_modele(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "retirer", "id": ID1, "modele": "cam-arm-rtsp"}, headers=GESTE)
+    assert r.status_code == 200
+    assert set(json.loads((tmp / "demande-pensionnaire").read_text())) == {"acteur", "action", "passage"}
+
+
 def test_geste_sans_en_tete_refuse(api):
     c, tmp = api
     assert c.post("/pensionnaire", json={"action": "armer", "id": ID1}).status_code == 400
@@ -186,3 +208,78 @@ def test_apparmor_api_depose_et_lit_seulement():
     assert "/run/secubox-sas-banc/demande-pensionnaire rw," in aa
     assert "/run/secubox-sas-banc-reglage/resultat-pensionnaire.json r," in aa
     assert "pensionnaire.json w" not in aa and "resultat-pensionnaire.json w" not in aa
+
+
+# ------------------------------------------------------------------ #4666 Partie B : adhésion DHT depuis la page
+def test_dht_refuse_si_pas_le_pensionnaire(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "dht-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 409 and not (tmp / "demande-pensionnaire").exists()
+
+
+def test_dht_depose_la_demande_pour_le_pensionnaire(api):
+    c, tmp = api
+    (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "t"}))
+    r = c.post("/pensionnaire", json={"action": "dht-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 200
+    assert json.loads((tmp / "demande-pensionnaire").read_text())["action"] == "dht-armer"
+    assert c.get("/pensionnaire").json()["dht_arme"] is False
+    (tmp / "c2.json").write_text(json.dumps({"reponse": "rien", "v5": True}))
+    assert c.get("/pensionnaire").json()["dht_arme"] is True
+
+
+def test_dht_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
+    c = _c(tmp_path)
+    pm.ecrire_demande(c.run, "admin", "armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    pm.ecrire_demande(c.run, "admin", "dht-armer", ID1)
+    assert pm.appliquer(c)["raison"] == "hors_banc"  # gk2 : jamais la vraie DHT
+    assert not (c.run / "c2.json").exists()
+    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True)
+    (tmp_path / "etc/secubox/devicelab/banc").write_text("1\n")
+    pm.ecrire_demande(c.run, "admin", "dht-armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert json.loads((c.run / "c2.json").read_text())["v5"] is True
+    pm.ecrire_demande(c.run, "admin", "dht-retirer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert "v5" not in json.loads((c.run / "c2.json").read_text())
+    pm.ecrire_demande(c.run, "admin", "dht-armer", ID2)
+    assert pm.appliquer(c)["raison"] == "pas_ce_pensionnaire"
+
+
+# ------------------------------------------------------------- #4666 Partie A restante : collecte (relais Tor) depuis la page
+def test_collecte_refuse_si_pas_le_pensionnaire(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "collecte-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 409 and not (tmp / "demande-pensionnaire").exists()
+
+
+def test_collecte_depose_la_demande_pour_le_pensionnaire(api):
+    c, tmp = api
+    (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "t"}))
+    r = c.post("/pensionnaire", json={"action": "collecte-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 200
+    assert json.loads((tmp / "demande-pensionnaire").read_text())["action"] == "collecte-armer"
+    assert c.get("/pensionnaire").json()["collecte_armee"] is False
+    (tmp / "c2.json").write_text(json.dumps({"reponse": "rien",
+                                              "relais": {"actif": True, "mode": "transparent"}}))
+    assert c.get("/pensionnaire").json()["collecte_armee"] is True
+
+
+def test_collecte_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
+    c = _c(tmp_path)
+    pm.ecrire_demande(c.run, "admin", "armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID1)
+    assert pm.appliquer(c)["raison"] == "hors_banc"  # gk2 : jamais de relais de collecte réel
+    assert not (c.run / "c2.json").exists()
+    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True)
+    (tmp_path / "etc/secubox/devicelab/banc").write_text("1\n")
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert json.loads((c.run / "c2.json").read_text())["relais"]["mode"] == "transparent"
+    pm.ecrire_demande(c.run, "admin", "collecte-retirer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert "relais" not in json.loads((c.run / "c2.json").read_text())
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID2)
+    assert pm.appliquer(c)["raison"] == "pas_ce_pensionnaire"

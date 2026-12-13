@@ -155,6 +155,7 @@ func (p *Puits) Lancer() error {
 		return echec(err)
 	}
 	activerMarque(autU) // #4661 : destination d'origine des datagrammes « autres » (marque nft, comme TFTP)
+	activerTproxy(autU) // #4666 Partie B : IP_TRANSPARENT + IP_RECVORIGDSTADDR (TPROXY) pour l'adhésion DHT réelle (V5)
 	if p.CanalC2 > 0 {
 		cl, err := tcp("canal-c2", p.CanalC2)
 		if err != nil {

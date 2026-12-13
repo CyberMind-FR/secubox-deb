@@ -304,16 +304,15 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 	oob := make([]byte, 64)
 	uc, _ := pc.(*net.UDPConn)
 	for {
-		var n int
+		var n, oobLen int
 		var err error
 		var src *net.UDPAddr
 		var srcAddr net.Addr
 		dest := "inconnu"
 		if uc != nil {
-			var on int
-			n, on, _, src, err = uc.ReadMsgUDP(buf, oob)
+			n, oobLen, _, src, err = uc.ReadMsgUDP(buf, oob)
 			if err == nil {
-				if a, ok := p.OrigUDP(oob[:on]); ok {
+				if a, ok := p.OrigUDP(oob[:oobLen]); ok {
 					dest = a.String()
 				}
 			}
@@ -326,16 +325,34 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 			}
 			continue
 		}
+		// Destination d'origine COMPLÈTE (IP:port) par TPROXY (#4666) : sert l'adhésion (V5) et, sous TPROXY, la source
+		// des réponses (DNAT/conntrack n'inverse plus la source). À défaut de marque, elle renseigne aussi le journal.
+		origine, origOK := p.origineAdhesion(oob[:oobLen])
+		if origOK && dest == "inconnu" {
+			dest = origine.String()
+		}
 		id := p.Passage()
 		l := Ligne{Proto: "udp", Dest: dest, Octets: int64(n), Verdict: "puits"}
 		if k, ok := decoderKRPC(buf[:n]); ok {
 			reg := p.reglageC2()
 			if reg.Adaptateurs == nil || *reg.Adaptateurs {
 				l.Krpc, l.Noeud, l.InfoHash, l.Raison = k.Type, k.Noeud, k.InfoHash, "dht_"+k.Type
-				// V4 (#4663) : armé, le puits RÉPOND en ne désignant QUE le pont (10.101.0.0/24), au seul émetteur
-				// (sur le pont) ; jamais une sortie réelle, jamais un pair public. Sinon : observation seule.
-				if reg.V4 {
-					if rep := reponseKRPC(k); rep != nil && p.repondreUDP(pc, uc, src, srcAddr, rep) {
+				// V5 (#4666, Partie B) : ADHÉSION RÉELLE — relaie en UDP direct les requêtes de LECTURE (ping/find_node/
+				// get_peers) vers le VRAI nœud visé (IP:port d'origine, TPROXY), et rend la réponse réelle au clone.
+				// announce_peer n'est JAMAIS relayé (pas de republication). Prime sur V4 (vraie DHT au lieu du pont).
+				switch {
+				case reg.V5 && adhesionRelayable(k.Type) && origOK:
+					if rep := p.relayerDHT(id, origine, buf[:n]); rep != nil &&
+						p.repondreSource(pc, uc, src, srcAddr, origine, rep) {
+						l.Raison, l.Verdict = "dht_"+k.Type+"_adhesion", "relaye"
+						l.Dest = masquerAddrPort(origine)
+						p.signaler(id, SignalPair, "adhesion")
+					}
+				case reg.V4:
+					// V4 (#4663) : armé, le puits RÉPOND en ne désignant QUE le pont (10.101.0.0/24), au seul émetteur ;
+					// jamais une sortie réelle, jamais un pair public. Sous TPROXY, la source de la réponse doit être le
+					// nœud visé (repondreSource) pour que le robot l'accepte. Sinon : observation seule.
+					if rep := reponseKRPC(k); rep != nil && p.repondreSource(pc, uc, src, srcAddr, origine, rep) {
 						l.Raison = "dht_" + k.Type + "_pont"
 					}
 				}
@@ -343,6 +360,14 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 				if k.Type == "q_announce_peer" {
 					p.signaler(id, SignalPair, k.InfoHash)
 				}
+			}
+		}
+		// Ordre DHT Mozi (#4666) : le tasking réel (DDoS, mise à jour) voyage dans la config étiquetée, pas dans
+		// l'enveloppe KRPC. On la DÉCODE et JOURNALISE seulement — jamais exécutée, jamais relayée.
+		if cfg, ok := decoderConfigMozi(buf[:n]); ok {
+			l.Ordre, l.OrdreAtk, l.OrdreSig = cfg.Sections, cfg.AOrdre, cfg.Signature
+			if l.Raison == "" {
+				l.Raison = "ordre_dht"
 			}
 		}
 		p.JournaliserLigne(id, l)

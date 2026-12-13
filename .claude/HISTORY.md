@@ -9,6 +9,84 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-13 (suite 3) — Adhésion DHT V5, relais de collecte, bandeau du passage choisi (ref #4666)
+- **sas-banc 0.32.0 → 0.32.4 installés gk6** (publiés apt, gk6 au repos vérifié avant chaque installation).
+- 0.32.0/0.32.1 : adhésion réelle à la DHT Mozi (V5, TPROXY, `CAP_NET_ADMIN`, double garde gk6 `SurBanc`), geste page
+  « Adhésion DHT » du pensionnaire ; rapport « interrompu » au lieu d'un 404. Incident : une installation pendant un
+  passage actif a laissé `20261213064556-c530df38` sans `rapport.json` → règle : jamais installer sas-banc pendant un passage.
+- 0.32.2 : aperçu des échanges C2 binaires (`XOR\x00`) au lieu de « — ».
+- 0.32.3 : **relais de collecte** (Partie A restante) : geste `collecte-armer|collecte-desarmer` par pensionnaire, mode
+  Tor « transparent » (#4675) pour CE passage seulement, refus hors banc, refus si un relais opérateur (TOML fixe/passage)
+  ou vivant est actif (validation positive après relecture). Réglage global gk6 intouché (fixe vers une destination posée à la main).
+- 0.32.4 : le bandeau du haut **suit le passage choisi** (`GET /pensionnaire/vivant?passage=ID`) et affiche son
+  **origine** (session rejouée, décor, étapes, chaîne, ou empreinte). Relecture sécurité : 0 bloquant.
+- Test V5 sur `20261213071317-2af08a89` : aucune donnée (échantillon générique, pas Mozi) ; retiré et désarmé.
+- Relance d'un échantillon de rejeu (`bdab3d2c`, charge `4293c1d8…`) : conçue, **bloquée** : un push gk6→gk2 dépasse
+  `TAILLE_MAX_CORPS` (16 Kio) ; arbitrage du propriétaire : nouvelle route gk6 tirée par gk2 (nouveau compte de service
+  `sas-analyse`, modifie `common/` → secubox-core d'abord). NON FAIT.
+- Maquette de refonte de la page Vivarium (fiche menace centrale, origine, rapport miniature, onglets, device émulé) :
+  https://claude.ai/artifact/6q5BotHo1f64TrJ9yKwA3x — en attente du regard du propriétaire.
+- VALIDATION : NON TESTÉE sur un vrai Mozi vivant (V5 + collecte).
+
+## 2026-12-12 — Pont Vivarium→DeviceLab (lot B), pages compactes (ref #4685, #4666, #4674)
+
+- waf-ng 1.76.43 (`e131da5a4`) : Captures du WAF en une carte-bandeau repliée par attaque ; installé gk2 et gk6.
+- sas-banc 0.28.0 / devicelab 0.7.0 (`1d2ac38e0`) : pont lot B ; armer un pensionnaire lance l'écrivain par
+  `systemd-run` (sandbox ProtectSystem=strict) ; garde gk6 = marqueur `/etc/secubox/devicelab/banc` (absent sur gk2, vérifié).
+- sas-banc 0.28.1 (`47817ad74`) : Vivarium compact, une carte par passage. 0.28.2 (`1e351fd4c`) : « vivant »
+  seulement si armé, geste Armer/Retirer toujours visible en tête (le « KO » signalé était l'affichage, les POST étaient 200 et audités).
+- sas-banc 0.28.3 (`b389253c6`) : la demande passe en forme DeviceLab ordinaire `{acteur, modele, session}`
+  (modèle par défaut `iot-telnet-busybox`), session sas-telnet reconstruite depuis `rejeu`, 0640 root:secubox-devicelab.
+  Tests : 23 sas-banc + 22 devicelab passés.
+- VALIDATION gk6 : passage 20261212054413-15ac51a3 armé → `devicelab_demande` accepté → passage complet
+  (création, rejeu, redémarrage, destruction, fini) en ~30 s ; charges `catalogue_absent` (non bloquant, aucune charge posée
+  dans le clone) ; pas de `rapport.json` dans le dossier du passage. gk2 : DÉPLOIEMENT NON FAIT (voulu).
+
+## 2026-12-13 (suite 2) — DeviceLab ↔ Vivarium, modèle MIPS, console de détonation (plan) (ref #4666)
+
+- devicelab 0.8.0 (`51060da60`+`a1df5814e`) : page « device map » en cartes compactes par modèle d'émulation ;
+  GET /modeles expose versions/mémoire/durée/priorité ; badge « lié au pensionnaire Vivarium ». Nouveau modèle
+  `routeur-mips-openwrt` (OpenWrt 24.10.8 malta/be, SHA-256 vérifié, busybox MIPS prouvé sous qemu-mips) — élargit
+  l'émulation au MIPS. Installé gk6, 3 modèles servis par l'API, page 200. Validation d'un passage MIPS à faire.
+- sas-banc 0.30.0 (`00845a225`+`cb54f3758`) : modèle de device CHOISISSABLE et PROPOSÉ à l'armement (sélecteur dans
+  le geste Armer, proposer_modele par arch+port) ; pont honore le modèle choisi ; /pensionnaire/vivant expose `modele`
+  (allume le badge de la device map). 445+ tests. Installé gk6 (api+puits actifs, page 200).
+- Plan (décisions propriétaire 13/12) : specs/2026-12-13-collecte-et-adhesion-dht-design.md — (A) collecte SYSTÉMATIQUE
+  des charges (résoudre l'hôte-gabarit depuis le contexte C2/DHT, tirer par Tor, analyser, jamais exécuter), (C) console
+  de détonation sur la device map (choisir device + charge collectée, « faire péter » en BOUCLE LOCALE fermée, observer),
+  (B) adhésion RÉELLE à la DHT Mozi en UDP direct depuis gk6 (observe+collecte seulement, démarre en observation).
+
+## 2026-12-13 (suite) — Collecteur d'ordres DHT Mozi (ref #4666)
+
+- sas-banc 0.29.0 (`2f4173c4b`, correctifs relecture `76cbcf5f1`) : le puits décode la CONFIG Mozi livrée par la DHT
+  (sections [atk]/[idp]/[dip]/[ver]/[ss]…) — là où vit le tasking réel (DDoS, mise à jour), pas dans l'enveloppe KRPC.
+  Décodeur Go borné, pur, sans dépendance ; journalisé dans flux.jsonl (ordre_dht/ordre_actif/ordre_signe). OBSERVE
+  seulement : jamais exécuté ni relayé (vérifié relecteur). Nouveau type d'alerte Vivarium « ordre_dht » (📡 DDoS →
+  cible / mise à jour <url>), cibles+URL et NOMS d'hôte masqués, replié ×N. Signature ECDSA DÉTECTÉE, PAS vérifiée
+  (réserve toujours affichée) — vérif contre la clé de l'échantillon = v2.
+- Relecteur : 0 bloquant, 1 important (réserve de signature inversée) + 2 mineurs, tous corrigés.
+- Tests : décodeur Go (signé/non-tag/hors-borne/bornes) + puits ; Python _ordres_dht (masquage IP+hôte, repli ×N) ;
+  427 Python + node + ruff OK. Installé gk6 (puits+api running, page 200). gk2 non concerné.
+- Conception v1/v2 : docs/superpowers/specs/2026-12-13-mozi-ordres-dht-design.md.
+
+## 2026-12-13 — Flux Vivarium : propagation ≠ C2, repli ×N (ref #4666)
+
+- sas-banc 0.28.4 (`bf0764439`) : une connexion sortante vers un port de service exploité est étiquetée PROPAGATION
+  (🎯, Mozi est un ver P2P sans C2 central), plus « Nouveau C2 » ; contacts de contrôle sans exploit = « C2 / pair » ;
+  répétitions de la boucle de balayage repliées en une ligne par identité avec ×N. 3 clés i18n mortes retirées, clé
+  banc.bv.al.propagation ajoutée (4 catalogues). 425 tests + node + ruff OK ; installé gk6, page 200. gk2 non concerné.
+- Conception écrite (go/no-go) : collecteur d'ordres DHT Mozi — docs/superpowers/specs/2026-12-13-mozi-ordres-dht-design.md
+  (décodeur de config signée greffé sur le KRPC existant du puits ; observe seulement, gk6, Tor par geste, audit `ordre_dht`).
+
+## 2026-12-12 (suite) — Cartes compactes Leurres/WAF, baux DHCP fixes (ref #4666)
+
+- waf-ng 1.76.44 (`02f6e6fc6`) : Leurres (une carte par leurre et par attaquant) et vue WAF principale (événements en cartes,
+  catégories/détections repliées) ; 477 tests passés (1 échec préexistant i18n metrics) ; installé gk2 et gk6, pages 200.
+- netmodes 1.10.0 (`1b9565be9`) : baux DHCP fixes du LAN (`/etc/secubox/netmodes/baux-fixes.toml` → `dhcp.d/baux-fixes.conf`,
+  `dnsmasq --test` + retour arrière, audit, API `/routeur/baux-fixes`, carte routeur.html, « 📌 Fixer » dans clients.html) ;
+  867 tests ; relecteur-securite : 0 bloquant, 3 mineurs ; installé gk2 (`baux-etat` OK, DHCP actif, page 200).
+  Chaque changement relance le DHCP (~1 s). VALIDATION : aucun bail réel encore posé.
+
 ## 2026-12-11 — Vivarium : armer/retirer le pensionnaire depuis la page (ref #4674)
 
 - `POST /pensionnaire {action,id}` (require_jwt + X-SBX-Geste) dépose `/run/secubox-sas-banc/demande-pensionnaire` ; unité

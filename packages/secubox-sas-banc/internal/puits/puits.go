@@ -64,6 +64,11 @@ type Ligne struct {
 	Krpc     string `json:"krpc,omitempty"`      // DHT (Mozi) : q_<méthode> | r | e
 	Noeud    string `json:"node_id,omitempty"`   // DHT : identifiant de nœud (40 hex)
 	InfoHash string `json:"info_hash,omitempty"` // DHT : get_peers / announce_peer (40 hex)
+
+	// Ordre DHT Mozi (#4666) : config étiquetée captée sur la DHT (observe seulement, jamais exécutée ni relayée).
+	Ordre    []SectionConfig `json:"ordre_dht,omitempty"`   // sections [tag]valeur décodées (bornées, brutes)
+	OrdreAtk bool            `json:"ordre_actif,omitempty"` // au moins un tag d'ordre actif (atk/idp/dip/cnc)
+	OrdreSig bool            `json:"ordre_signe,omitempty"` // bloc de signature ASN.1 détecté (NON vérifié, v1)
 }
 
 // Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.
@@ -94,8 +99,18 @@ type Puits struct {
 	ComposerTor func(ctx context.Context, socks string, dest netip.AddrPort, isolation string) (net.Conn, error)
 	// OrigDst : destination d'origine d'un flux TCP redirigé (SO_ORIGINAL_DST) ; remplacée par les tests seulement.
 	OrigDst func(net.Conn) (netip.AddrPort, error)
+	// SurBanc (#4666, Partie B) : vrai seulement là où le marqueur de banc existe (gk6). Gate l'adhésion DHT réelle (V5)
+	// côté puits, en plus de la grille d'armement (vivarium.py) : défense en profondeur. Posé par Nouveau ; tests.
+	SurBanc bool
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
+	// OrigUDPPort (#4666, Partie B) : destination d'origine COMPLÈTE (IP:port) d'un datagramme de l'écouteur « autre »,
+	// lue dans IP_RECVORIGDSTADDR (TPROXY, le port est préservé contrairement à la marque) ; remplacée par les tests.
+	OrigUDPPort func(oob []byte) (netip.AddrPort, bool)
+	// RepondreSource (#4666, Partie B) : renvoie au clone une réponse DHT réelle AVEC pour source l'adresse du nœud
+	// interrogé (IP_TRANSPARENT), pour que le robot l'accepte. Nil (tests, non-linux) ⇒ repli sur repondreUDP (source
+	// = le puits) : suffisant pour vérifier le contenu relayé.
+	RepondreSource func(pc net.PacketConn, uc *net.UDPConn, src *net.UDPAddr, srcAddr net.Addr, source netip.AddrPort, rep []byte) bool
 
 	mu    sync.Mutex
 	etats map[string]*etatPassage
@@ -127,12 +142,16 @@ type etatPassage struct {
 	// global indifférencié (plafond TransparentC2Max) ; et tentatives Tor, balayage compris (plafond TransparentTentativesMax).
 	relaisC2         map[netip.AddrPort]bool
 	relaisTentatives int
-	modules          int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
-	alertes          map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
-	nAlertes         int                  // alertes écrites (#4663 ; plafond : AlertesMax)
-	seul             chan struct{}        // un relais à la fois
-	debit            *debit
-	jmu              sync.Mutex
+	// Adhésion DHT réelle (#4666, Partie B, V5) : pairs DHT RÉELS distincts déjà joints pour ce passage (plafond
+	// AdhesionPairsMax) et datagrammes relayés sortants (plafond AdhesionDatagrammesMax) ; bornes par passage.
+	adhesionPairs       map[netip.AddrPort]bool
+	adhesionDatagrammes int
+	modules             int                  // modules captés du C2 vivant (#4663 ; plafond : ModulesMax)
+	alertes             map[string]time.Time // dernière alerte de signalement par type (#4663 ; débit SignalFenetre)
+	nAlertes            int                  // alertes écrites (#4663 ; plafond : AlertesMax)
+	seul                chan struct{}        // un relais à la fois
+	debit               *debit
+	jmu                 sync.Mutex
 }
 
 var (
@@ -141,9 +160,18 @@ var (
 )
 
 // Nouveau : puits avec les valeurs du banc.
+// MarqueurBanc : présent (gk6) seulement, il autorise l'adhésion DHT réelle (V5) ; absent (gk2…) elle est refusée.
+const MarqueurBanc = "/etc/secubox/devicelab/banc"
+
 func Nouveau(adresse, etat, run string) *Puits {
-	return &Puits{Adresse: adresse, Ports: PortsBanc, Etat: etat, Run: run, Debit: DebitMax,
+	return &Puits{Adresse: adresse, Ports: PortsBanc, Etat: etat, Run: run, Debit: DebitMax, SurBanc: surBanc(),
 		PortsAmont: map[string]int{"http": 80, "https": 443, "ftp": 21, "tftp": 69}}
+}
+
+// surBanc : vrai si le marqueur de banc existe (gk6). Défense en profondeur de l'adhésion DHT réelle (V5).
+func surBanc() bool {
+	_, err := os.Stat(MarqueurBanc)
+	return err == nil
 }
 
 func (p *Puits) init() {
@@ -170,6 +198,12 @@ func (p *Puits) init() {
 	}
 	if p.OrigDst == nil {
 		p.OrigDst = origDstSys
+	}
+	if p.OrigUDPPort == nil {
+		p.OrigUDPPort = origineDstUDP // #4666 Partie B : IP:port d'origine (TPROXY) ; tests l'injectent
+	}
+	if p.RepondreSource == nil {
+		p.RepondreSource = repondreTransparent // #4666 Partie B : réponse réelle au clone, source = le nœud interrogé
 	}
 	if p.OrigUDP == nil {
 		p.OrigUDP = origineMarque

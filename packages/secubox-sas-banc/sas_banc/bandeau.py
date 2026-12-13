@@ -56,6 +56,8 @@ TEXTE_MAX = 8192             # texte décodé gardé par échange pour l'analyse
 CMD_MAX = 6                  # commandes relevées par échange
 LOADERS_MAX = 4              # URL de loader relevées par échange (#4685)
 ALERTES_MAX = 24             # alertes horodatées dans le flux
+FLUX_MAX = 4 << 20           # flux.jsonl lu pour les ordres DHT (borne de lecture)
+ORDRES_DHT_MAX = 2000        # lignes de flux.jsonl parcourues pour les ordres DHT
 SECONDES_MAX = 256           # entrées de rapport.json["secondes_charges"] parcourues (borne alignée sur le reste)
 
 _NOM = re.compile(r"[0-9]{1,6}-([0-9A-Za-z._-]{1,80})_([0-9]{1,5})\.echange\.json")
@@ -191,6 +193,20 @@ def _loaders(texte: str) -> list[str]:
     return out[:LOADERS_MAX]
 
 
+APERCU_MAX = 64
+
+
+def _apercu(texte: str) -> str | None:
+    """Aperçu lisible de ce que l'échantillon a émis quand ce n'est PAS une requête HTTP reconnue (balise binaire d'un
+    bot, p. ex. « XOR\\x00 » sur 25565) : ASCII imprimable gardé, le reste en \\xNN, borné, adresses masquées. Sans
+    lui, l'échange s'affichait « — » alors que le bot a bien parlé."""
+    if not texte:
+        return None
+    sortie = "".join(c if 32 <= ord(c) < 127 else f"\\x{ord(c):02x}" if ord(c) < 256 else "\\ufffd"
+                     for c in texte[:APERCU_MAX])
+    return analyste.masquer(sortie)[:APERCU_MAX * 4] or None
+
+
 def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | None:
     m = _NOM.fullmatch(nom)
     if not m or not isinstance(e, dict) or e.get("format") != conversations.FORMAT:
@@ -212,7 +228,8 @@ def _echange(nom: str, e: dict, kb: dict, brut: bytes | None = None) -> dict | N
             "recus": _entier(e.get("recus")), "envoyes": _entier(e.get("envoyes")),
             "segments": len(e.get("segments") or []) + _entier(e.get("segments_omis")),
             "debut": analyste.masquer(str(e.get("debut") or ""))[:32] or None,
-            "requete": requete, "exploit": exploit, "commandes": _commandes(texte),
+            "requete": requete, "apercu": None if requete else _apercu(texte),
+            "exploit": exploit, "commandes": _commandes(texte),
             "loaders": _loaders(texte)}
 
 
@@ -336,27 +353,165 @@ def _famille(r: dict) -> dict | None:
     return nat if any(nat.values()) else None
 
 
+def _cle_alerte(a: dict) -> tuple:
+    """Clé d'identité d'une alerte pour replier des répétitions consécutives (même boucle de balayage Mozi :
+    le clone retape les mêmes ports victimes dans la même minute)."""
+    return (a.get("type"), a.get("dest"), a.get("port"), a.get("nom"), a.get("commande"),
+            a.get("ordre"), a.get("cible"), a.get("url"), a.get("detail"))
+
+
+def _plier(out: list[dict]) -> list[dict]:
+    """Replie les alertes IDENTIQUES (même type/dest/port/nom/commande) en une seule, avec un compteur `n` (restitution :
+    le texte « ×N » est formé côté page). La boucle de balayage Mozi retape les mêmes ports victimes, de façon ENTRELACÉE
+    (propagation, exploit, propagation…) : le repli se fait donc sur TOUT le flux, pas seulement les lignes voisines. On
+    garde la PREMIÈRE occurrence (position et horodatage) et on compte les suivantes."""
+    plie: list[dict] = []
+    index: dict = {}
+    for a in out:
+        k = _cle_alerte(a)
+        j = index.get(k)
+        if j is not None:
+            plie[j]["n"] = plie[j].get("n", 1) + 1
+        else:
+            index[k] = len(plie)
+            plie.append(dict(a))
+    return plie
+
+
 def _alertes(echs: list[dict], horodatage: str | None) -> list[dict]:
     """Flux d'alertes TEXTUELLES horodatées, dérivé des échanges (restitution : le texte final est formé côté page
-    pour l'i18n) : nouveau C2, exploit reconnu, ordre de téléchargement, découverte de voisins. Aucune gravité ni
-    niveau de risque CALCULÉ — seulement le TYPE factuel de l'événement capté. Horodatage = début de l'échange, à
-    défaut celui du passage (pas de temps réel). Borné à ALERTES_MAX."""
+    pour l'i18n). TYPES FACTUELS (aucune gravité ni risque CALCULÉ) : « propagation » = le clone (bot infecté) attaque
+    une AUTRE victime sur un port de service connu, exploit reconnu à l'appui (Mozi est un ver P2P : ces connexions
+    SORTANTES ne sont PAS des C2) ; « exploit » = signature reconnue ; « telechargement » = ordre wget/tftp relevé
+    (jamais exécuté) ; « decouverte » = balayage/voisinage ; « c2 » = contact de contrôle/pair SANS exploit. Horodatage
+    = début de l'échange, à défaut celui du passage (pas de temps réel). Répétitions consécutives repliées. Borné à
+    ALERTES_MAX APRÈS repli."""
     out = []
     for x in echs:
         t = x.get("debut") or horodatage
         ex = x.get("exploit")
         if ex and ex.get("nature") == "decouverte":
             out.append({"t": t, "type": "decouverte", "dest": x.get("dest"), "port": x.get("port"), "nom": ex.get("nom")})
+        elif ex:
+            # Connexion SORTANTE vers une victime sur un port de service exploité : propagation, pas un C2.
+            out.append({"t": t, "type": "propagation", "dest": x.get("dest"), "port": x.get("port"),
+                        "nom": ex.get("nom"), "emoji": ex.get("emoji")})
+            out.append({"t": t, "type": "exploit", "nom": ex.get("nom"), "cve": ex.get("cve") or []})
         else:
             out.append({"t": t, "type": "c2", "dest": x.get("dest"), "port": x.get("port")})
-            if ex:
-                out.append({"t": t, "type": "exploit", "nom": ex.get("nom"), "cve": ex.get("cve") or []})
         for c in x.get("commandes") or []:
             if _TELECHARGE.search(c):
                 out.append({"t": t, "type": "telechargement", "commande": c})
+    return _plier(out)[:ALERTES_MAX]
+
+
+def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
+    """Ordres captés dans la config Mozi livrée par la DHT (lignes `ordre_dht` de flux.jsonl, écrites par le puits —
+    OBSERVÉES, jamais exécutées ni relayées). Un ordre « atk » = DDoS (cible masquée) ; « idp »/« dip » = mise à jour
+    (URL masquée) ; sinon « config ». `signe` = bloc de signature détecté (NON vérifié, v1). Adresses masquées. Replié
+    ×N côté _plier. Lecture bornée, O_NOFOLLOW."""
+    b = _lire_octets(Path(dossier) / "flux.jsonl", FLUX_MAX)
+    if not b:
+        return []
+    out: list[dict] = []
+    for ligne in b.splitlines()[:ORDRES_DHT_MAX]:
+        if b"ordre_dht" not in ligne:
+            continue
+        try:
+            x = json.loads(ligne)
+        except ValueError:
+            continue
+        secs = x.get("ordre_dht")
+        if not isinstance(secs, list) or not secs:
+            continue
+        tags = {s.get("tag"): str(s.get("valeur") or "") for s in secs if isinstance(s, dict)}
+        t = x.get("t") if isinstance(x.get("t"), str) else horodatage
+        signe = bool(x.get("ordre_signe"))
+        if tags.get("atk"):
+            a = {"t": t, "type": "ordre_dht", "ordre": "atk", "cible": _masque_cible(tags["atk"])[:64], "signe": signe}
+        elif tags.get("idp") or tags.get("dip"):
+            url = next((_masque_url(u) for u in (tags.get("idp"), tags.get("dip")) if u), "")
+            a = {"t": t, "type": "ordre_dht", "ordre": "maj", "url": url[:120], "signe": signe}
+        else:
+            det = tags.get("ver") or tags.get("ss") or next(iter(tags.values()), "")
+            a = {"t": t, "type": "ordre_dht", "ordre": "config", "detail": analyste.masquer(str(det))[:64], "signe": signe}
+        out.append(a)
         if len(out) >= ALERTES_MAX:
             break
-    return out[:ALERTES_MAX]
+    return out
+
+
+def _adhesion_stats(dossier: Path) -> dict | None:
+    """#4666 Partie B — statistiques de l'ADHÉSION RÉELLE à la DHT (V5) pour le bandeau : requêtes de lecture RELAYÉES
+    au vrai réseau Mozi (lignes `dht_q_*_adhesion`, verdict `relaye`, écrites par le puits), par type KRPC, nombre de
+    pairs réels distincts (ports de destination, adresses déjà masquées par le puits), et activité du MAÎTRE (ordres
+    reçus via la vraie DHT : atk/maj/config, dernier horodatage). Rien (None) si aucune adhésion relayée. Lecture bornée.
+    Ne lève jamais : un flux illisible rend None."""
+    b = _lire_octets(Path(dossier) / "flux.jsonl", FLUX_MAX)
+    if not b:
+        return None
+    par_type: dict[str, int] = {}
+    ports: set[str] = set()
+    requetes = 0
+    ordres = {"atk": 0, "maj": 0, "config": 0}
+    dernier_ordre = None
+    for ligne in b.splitlines()[:ORDRES_DHT_MAX]:
+        if b"_adhesion" not in ligne and b"ordre_dht" not in ligne:
+            continue
+        try:
+            x = json.loads(ligne)
+        except ValueError:
+            continue
+        raison = x.get("raison") if isinstance(x.get("raison"), str) else ""
+        if raison.endswith("_adhesion") and x.get("verdict") == "relaye":
+            requetes += 1
+            krpc = x.get("krpc") if isinstance(x.get("krpc"), str) else ""
+            typ = krpc[2:] if krpc.startswith("q_") else (krpc or "autre")
+            par_type[typ] = par_type.get(typ, 0) + 1
+            dest = x.get("dest") if isinstance(x.get("dest"), str) else ""
+            if ":" in dest:
+                ports.add(dest.rsplit(":", 1)[1])
+        secs = x.get("ordre_dht")
+        if isinstance(secs, list) and secs:
+            tags = {s.get("tag") for s in secs if isinstance(s, dict)}
+            cle = "atk" if "atk" in tags else "maj" if (tags & {"idp", "dip"}) else "config"
+            ordres[cle] += 1
+            if isinstance(x.get("t"), str):
+                dernier_ordre = x["t"]
+    total_ordres = sum(ordres.values())
+    if requetes == 0 and total_ordres == 0:
+        return None
+    return {"requetes": requetes, "par_type": par_type, "pairs": len(ports),
+            "ordres": total_ordres, "ordres_par_type": ordres, "dernier_ordre": dernier_ordre}
+
+
+_HOTE_TOKEN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,254})")
+
+
+def _masque_hote(s: str) -> str:
+    """Réduit toute partie ressemblant à un hôte (nom de domaine compris, qu'analyste.masquer ne touche pas) à
+    « <hote> », APRÈS masquage des IP. Ferme la fuite d'un C2/cible nommé dans un ordre DHT."""
+    s = analyste.masquer(s or "")
+    return _HOTE_TOKEN.sub(lambda m: m.group(0) if m.group(0) == "<hote>" else "<hote>"
+                           if any(c.isalpha() for c in m.group(0)) else m.group(0), s)
+
+
+def _masque_cible(c: str) -> str:
+    """Cible d'un ordre atk « hôte:port:méthode » : masque l'hôte (IP ou nom), garde port et méthode."""
+    parts = (c or "").split(":")
+    if parts:
+        parts[0] = analyste.masquer(parts[0]) if any(ch.isdigit() for ch in parts[0]) and "." in parts[0] \
+            else ("<hote>" if any(ch.isalpha() for ch in parts[0]) else analyste.masquer(parts[0]))
+    return ":".join(parts)
+
+
+def _masque_url(u: str) -> str:
+    """Réduit l'hôte d'une URL à « <ip> » (même règle que le champ loaders) ; garde schéma, port, chemin.
+    Sans schéma reconnu, masque IP ET nom d'hôte (repli durci)."""
+    m = _URL_PARTS.search(u or "")
+    if not m:
+        return _masque_hote(u or "")
+    return f"{m.group('schema')}://<ip>{m.group('reste') or ''}"
 
 
 def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None = None,
@@ -382,8 +537,29 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
     base.update(present=True, horodatage=horo, arch=analyste.masquer(r.get("arch") or "")[:32] or None,
                 famille=_famille(r), c2_actifs=c2_distincts, echanges_etablis=etablis, echanges_total=len(echs),
                 etat=etat(c2_distincts, etablis, age), c2=groupes, charges_non_rattachees=charges_hors,
-                alertes=_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None),
+                alertes=_plier(_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None)
+                               + _ordres_dht(Path(dossier), analyste.masquer(str(horo or ""))[:32] or None))[:ALERTES_MAX],
                 # Réservé à l'étape 2 (#4677, clone résident) : évolution du pensionnaire dans le temps. NON implémenté
                 # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
-                evolution=None, version_kb=kb.get("version"))
+                evolution=None, version_kb=kb.get("version"),
+                # #4666 Partie B : activité d'adhésion réelle à la DHT (pairs, maître) ; None si V5 jamais relayé.
+                adhesion=_adhesion_stats(Path(dossier)),
+                origine=_origine(r))
     return base
+
+
+def _origine(r: dict) -> dict | None:
+    """D'où vient le passage : session telnet rejouée (session, décor, étapes, chaîne) ou échantillon (empreinte)."""
+    def court(x) -> str | None:
+        return analyste.masquer(x)[:64] or None if isinstance(x, str) else None
+    rj = r.get("rejeu")
+    if isinstance(rj, dict):
+        etapes = rj.get("etapes")
+        chaine = rj.get("chaine") if isinstance(rj.get("chaine"), list) else []
+        return {"type": "session", "session": court(rj.get("session")), "decor": court(rj.get("decor")),
+                "etapes": etapes if type(etapes) is int else (len(etapes) if isinstance(etapes, list) else None),
+                "chaine": [c for c in (court(x) for x in chaine[:8]) if c]}
+    sha = r.get("sha256")
+    if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha):
+        return {"type": "echantillon", "sha256": sha}
+    return None

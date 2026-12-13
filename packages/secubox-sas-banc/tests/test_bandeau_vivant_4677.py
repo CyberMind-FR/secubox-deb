@@ -133,10 +133,61 @@ def test_flux_alertes_horodate_sans_gravite(tmp_path):
     _passage(tmp_path / ID1)
     out = bandeau.vivant(tmp_path / ID1, ID1, "pensionnaire", maintenant=bandeau._instant("2026-12-11T08:01:30Z"))
     types = [a["type"] for a in out["alertes"]]
-    assert "c2" in types and "exploit" in types and "telechargement" in types
+    # Mozi est un ver P2P : une connexion sortante vers un port de service exploité est une PROPAGATION, pas un C2.
+    assert "propagation" in types and "exploit" in types and "telechargement" in types
+    assert "c2" not in types  # aucun contact de contrôle sans exploit dans ce passage
     assert all(a.get("t") for a in out["alertes"]) and all("gravite" not in a for a in out["alertes"])
     tel = [a for a in out["alertes"] if a["type"] == "telechargement"][0]
     assert "wget" in tel["commande"] and "185.244.25.171" not in tel["commande"]
+
+
+def test_alertes_repetitions_repliees(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    for i in range(4):
+        _echange_fichier(d, f"{i:03d}-1.2.3.4_52869.echange.json", REALTEK)
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    prop = [a for a in out["alertes"] if a["type"] == "propagation"]
+    assert len(prop) == 1 and prop[0]["n"] == 4  # une seule ligne, compteur ×4
+
+
+def test_ordres_dht_du_flux(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    lignes = [
+        {"t": "2026-12-11T08:00:05Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "8.8.8.8:53:udp"}], "ordre_actif": True, "ordre_signe": True},
+        {"t": "2026-12-11T08:00:06Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "idp", "valeur": "http://185.0.0.1/Mozi.m"}], "ordre_signe": False},
+        {"t": "2026-12-11T08:00:07Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "8.8.8.8:53:udp"}], "ordre_actif": True, "ordre_signe": True},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes))
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    ordres = [a for a in out["alertes"] if a["type"] == "ordre_dht"]
+    atk = [a for a in ordres if a["ordre"] == "atk"]
+    maj = [a for a in ordres if a["ordre"] == "maj"]
+    assert len(atk) == 1 and atk[0]["n"] == 2 and atk[0]["signe"] is True  # deux atk identiques repliés
+    assert "8.8.8.8" not in atk[0]["cible"]  # cible masquée
+    assert len(maj) == 1 and maj[0]["signe"] is False and "185.0.0.1" not in maj[0]["url"]  # URL masquée
+
+
+def test_ordre_dht_masque_nom_hote(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    lignes = [
+        {"t": "2026-12-11T08:00:05Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "evil.example.com:80:syn"}], "ordre_actif": True},
+        {"t": "2026-12-11T08:00:06Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "dip", "valeur": "paniquepanel.bad-host.net/x"}]},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes))
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    ordres = [a for a in out["alertes"] if a["type"] == "ordre_dht"]
+    atk = [a for a in ordres if a["ordre"] == "atk"][0]
+    maj = [a for a in ordres if a["ordre"] == "maj"][0]
+    assert "example.com" not in atk["cible"] and "<hote>" in atk["cible"]  # nom d'hôte masqué
+    assert "bad-host.net" not in maj["url"]  # URL sans schéma : hôte masqué aussi
 
 
 def test_borne_vingt_echanges(tmp_path):
@@ -281,3 +332,64 @@ def test_c2_actifs_compte_les_c2_du_puits_pas_les_contacts(tmp_path):
     (d / "rapport.json").write_text(json.dumps(r))
     out = bandeau.vivant(d, ID1, "pensionnaire")
     assert out["c2_actifs"] == 1 and out["etat"]["c2_actifs"] == 1
+
+
+def test_adhesion_stats_pairs_et_maitre(tmp_path):
+    # #4666 Partie B : flux.jsonl avec requêtes DHT relayées (adhésion) + ordres reçus de la vraie DHT.
+    d = tmp_path
+    lignes = [
+        {"proto": "udp", "krpc": "q_get_peers", "verdict": "relaye", "raison": "dht_q_get_peers_adhesion",
+         "dest": "<hote>:6881"},
+        {"proto": "udp", "krpc": "q_find_node", "verdict": "relaye", "raison": "dht_q_find_node_adhesion",
+         "dest": "<hote>:51413"},
+        {"proto": "udp", "krpc": "q_get_peers", "verdict": "relaye", "raison": "dht_q_get_peers_adhesion",
+         "dest": "<hote>:6881"},  # même port : un seul pair distinct de plus
+        {"proto": "udp", "verdict": "puits", "raison": "ordre_dht", "t": "2026-12-13T07:00:00Z",
+         "ordre_dht": [{"tag": "atk", "valeur": "x"}]},
+        {"proto": "udp", "verdict": "puits", "raison": "ordre_dht", "t": "2026-12-13T07:05:00Z",
+         "ordre_dht": [{"tag": "ss", "valeur": "y"}]},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes) + "\n")
+    s = bandeau._adhesion_stats(d)
+    assert s is not None
+    assert s["requetes"] == 3
+    assert s["par_type"] == {"get_peers": 2, "find_node": 1}
+    assert s["pairs"] == 2  # ports distincts 6881 et 51413
+    assert s["ordres"] == 2 and s["ordres_par_type"]["atk"] == 1 and s["ordres_par_type"]["config"] == 1
+    assert s["dernier_ordre"] == "2026-12-13T07:05:00Z"
+
+
+def test_adhesion_stats_aucune_adhesion(tmp_path):
+    (tmp_path / "flux.jsonl").write_text(json.dumps({"proto": "udp", "raison": "dht_q_ping"}) + "\n")
+    assert bandeau._adhesion_stats(tmp_path) is None
+
+
+def test_apercu_binaire_quand_pas_une_requete_http():
+    # Balise binaire d'un bot (« XOR\0 » sur 25565) : l'échange n'est plus affiché « — ».
+    assert bandeau._apercu("XOR\x00") == "XOR\\x00"
+    assert bandeau._apercu("") is None
+    e = {"format": conversations.FORMAT, "mode": "simulateur", "recus": 4, "envoyes": 0,
+         "segments": [{"sens": "recu", "donnees": base64.b64encode(b"XOR\x00").decode()}]}
+    x = bandeau._echange("001-85.11.167.109_25565.echange.json", e, {})
+    assert x is not None and x["requete"] is None and x["apercu"] == "XOR\\x00"
+
+
+# --------------------------------------------------------- passage CHOISI dans la page + origine du passage
+def test_route_suit_le_passage_choisi_et_donne_son_origine(api):
+    c, tmp = api
+    _passage(tmp / "passages" / ID1)
+    _passage(tmp / "passages" / ID2)
+    r = json.loads((tmp / "passages" / ID2 / "rapport.json").read_text())
+    r["rejeu"] = {"session": "20261212T071240Z-d9814d77af35", "decor": "m68k", "etapes": 22,
+                  "chaine": ["20261212T071240Z-d9814d77af35", "20261212T075309Z-e302a6ca4931"]}
+    (tmp / "passages" / ID2 / "rapport.json").write_text(json.dumps(r))
+    (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "t"}))
+    j = c.get("/pensionnaire/vivant", params={"passage": ID2}).json()
+    assert j["source"] == "choisi" and j["passage"] == ID2
+    assert j["origine"] == {"type": "session", "session": "20261212T071240Z-d9814d77af35", "decor": "m68k",
+                            "etapes": 22, "chaine": ["20261212T071240Z-d9814d77af35",
+                                                     "20261212T075309Z-e302a6ca4931"]}
+    j = c.get("/pensionnaire/vivant", params={"passage": ID1}).json()  # le pensionnaire choisi reste « pensionnaire »
+    assert j["source"] == "pensionnaire" and j["origine"] == {"type": "echantillon", "sha256": "a" * 64}
+    assert c.get("/pensionnaire/vivant", params={"passage": "../x"}).status_code == 400
+    assert c.get("/pensionnaire/vivant", params={"passage": "20261211999999-deadbeef"}).json()["present"] is False

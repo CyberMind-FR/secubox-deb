@@ -113,6 +113,10 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   0.19.0), le port d'origine reste perdu (port 0) ; sans marque (noyau < 5.19, DeviceLab) `dest` = `inconnu`.
   Un datagramme DHT (KRPC bencode, Mozi) est décodé de façon bornée (2 Kio, profondeur 4, 128 éléments) et journalisé
   (`krpc`, `node_id`, `info_hash`, raison `dht_<type>`) ; aucune réponse (observation, #4661 V2).
+  Le TASKING de Mozi (DDoS, mise à jour, rôle) voyage dans sa CONFIG étiquetée (`[atk]`, `[idp]`/`[dip]`, `[ver]`,
+  `[ss]`…), pas dans l'enveloppe KRPC : elle est décodée (bornée, 8 Kio) et journalisée (`ordre_dht` = sections
+  `[tag]valeur`, `ordre_actif` si un tag d'ordre actif, `ordre_signe` si un bloc de signature ASN.1 est détecté —
+  détecté, PAS vérifié en v1). OBSERVE seulement : jamais exécuté, jamais relayé (#4666).
 - Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
   `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
   20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de
@@ -250,7 +254,7 @@ témoin complet, règle du pare-feu principal pour br-banc.
   | `GET /alertes` | `require_lecture` | 20 dernières alertes rouge/ambre, une par empreinte, adresses masquées (0.10.0) |
   | `GET /propositions` | `require_lecture` | 50 dernières propositions de permanence SBX Vivarium (`/run/secubox-sas-banc/propositions.jsonl`), plus récente d'abord (0.22.0, #4667) ; l'armement passe par `POST /pensionnaire` (0.24.0, #4674) |
   | `GET /pensionnaire` | `require_lecture` | pensionnaire courant `{passage, depuis}` ou `null` (`/run/secubox-sas-banc/pensionnaire.json`), `demande_en_attente`, `dernier` résultat (0.22.0, #4667 ; 0.24.0, #4674) |
-  | `POST /pensionnaire` | `require_jwt` + `X-SBX-Geste: 1` | `{action: armer\|retirer, id}` : dépose `/run/secubox-sas-banc/demande-pensionnaire`, appliquée en root par `secubox-sas-banc-pensionnaire.path` → `secubox-sas-bancctl permanence-appliquer` (quota d'un seul pensionnaire, audit) (0.24.0, #4674) |
+  | `POST /pensionnaire` | `require_jwt` + `X-SBX-Geste: 1` | `{action: armer\|retirer, id, modele?}` : dépose `/run/secubox-sas-banc/demande-pensionnaire`, appliquée en root par `secubox-sas-banc-pensionnaire.path` → `secubox-sas-bancctl permanence-appliquer` (quota d'un seul pensionnaire, audit) (0.24.0, #4674). `modele` (facultatif, armement seulement, motif `[a-z0-9][a-z0-9-]*` ; 0.30.0, #4663) : modèle de device DeviceLab à cloner, enregistré avec le pensionnaire. La page le propose dans un `<select>` peuplé par `GET /api/v1/devicelab/modeles` (via l'agrégateur), pré-sélectionné par `proposer_modele` (arch puis port de service). Le pont Vivarium → DeviceLab honore le modèle enregistré s'il est réellement présent dans `modeles.d`, sinon repli sur le modèle déduit par l'exploit (défaut `iot-telnet-busybox`) |
   | `GET /pensionnaire/vivant` | `require_lecture` | bandeau vivant du pensionnaire sur DONNÉES ENREGISTRÉES (pensionnaire armé, à défaut dernier passage à C2 vivant). RESTITUTION seule, **sans score/verdict/gravité calculés**, regroupée PAR C2 DISTINCT (dest masquée, port, proto) : échanges C2 DÉCODÉS côté serveur (requête, exploit nommé par `exploits.json`, commandes LITTÉRALES relevées — jamais exécutées) et charge(s) LIÉE(S) (`secondes_charges` : collectée sha/taille, ou demandée non collectée). Plus famille/arch, C2 actifs, alertes textuelles horodatées, état brut (vivant/éteint, compteurs, fraîcheur) ; champ `evolution` réservé à l'étape 2. Objet vide propre sans C2 ; adresses masquées, 20 échanges au plus (0.26.0, #4677) |
 
 Bac à sable de `secubox-sas-banc-file.service` (#4574, revue finale) : AppArmor ENFORCE `secubox-sas-banc-file`

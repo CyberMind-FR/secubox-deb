@@ -70,6 +70,69 @@ def test_v4_armer_desarmer(tmp_path):
     assert "v4" not in lire(c)
 
 
+def test_v5_adhesion_refuse_hors_banc(tmp_path):
+    # gk2 (pas de marqueur de banc) : l'adhésion réelle à la DHT est refusée, rien n'est écrit.
+    c = chemins(tmp_path)
+    r = vivarium.appliquer(c, "v5-armer", PASSAGE)
+    assert not r["ok"] and r["raison"] == "hors_banc"
+    assert not c.c2.exists()  # rien n'est écrit : pas d'adhésion hors banc
+
+
+def test_v5_adhesion_armer_desarmer_sur_banc(tmp_path):
+    # gk6 : marqueur présent → armement/désarmement de l'adhésion.
+    c = chemins(tmp_path)
+    (tmp_path / vivarium.MARQUEUR_BANC).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / vivarium.MARQUEUR_BANC).write_text("1\n")
+    assert vivarium.appliquer(c, "v5-armer", PASSAGE)["ok"]
+    assert lire(c)["v5"] is True
+    vivarium.appliquer(c, "v5-desarmer", PASSAGE)
+    assert "v5" not in lire(c)
+
+
+def test_collecte_armer_refuse_hors_banc(tmp_path):
+    c = chemins(tmp_path)
+    r = vivarium.appliquer(c, "collecte-armer", PASSAGE)
+    assert not r["ok"] and r["raison"] == "hors_banc"
+    assert not c.c2.exists()
+
+
+def test_collecte_armer_desarmer_sur_banc(tmp_path):
+    c = chemins(tmp_path)
+    (tmp_path / vivarium.MARQUEUR_BANC).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / vivarium.MARQUEUR_BANC).write_text("1\n")
+    assert vivarium.appliquer(c, "collecte-armer", PASSAGE)["ok"]
+    rel = lire(c)["relais"]
+    assert rel == {"actif": True, "mode": "transparent", "socks": vivarium.SOCKS_DEFAUT,
+                    "duree_max": vivarium.RELAIS_DUREE_DEFAUT, "octets_max": vivarium.RELAIS_OCTETS_DEFAUT}
+    vivarium.appliquer(c, "collecte-desarmer", PASSAGE)
+    assert "relais" not in lire(c)
+
+
+def test_collecte_armer_refuse_si_relais_operateur_actif(tmp_path):
+    # Relais fixe posé par le TOML (réglage opérateur) : la collecte ne l'écrase jamais silencieusement.
+    c = chemins(tmp_path)
+    (tmp_path / vivarium.MARQUEUR_BANC).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / vivarium.MARQUEUR_BANC).write_text("1\n")
+    c.c2.write_text(json.dumps({"reponse": "rien",
+                                "relais": {"actif": True, "mode": "fixe", "destination": "176.2.121.106:5555",
+                                           "socks": vivarium.SOCKS_DEFAUT}}))
+    r = vivarium.appliquer(c, "collecte-armer", PASSAGE)
+    assert not r["ok"] and r["raison"] == "relais_operateur_actif"
+    assert lire(c)["relais"]["mode"] == "fixe"  # inchangé
+
+
+def test_collecte_armer_refuse_si_relais_vivant_actif(tmp_path):
+    # Le mode vivant (#4663) pose un relais actif sans `mode` explicite (destinations de la liste blanche) : la
+    # collecte ne doit pas l'écraser silencieusement non plus.
+    c = chemins(tmp_path)
+    (tmp_path / vivarium.MARQUEUR_BANC).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / vivarium.MARQUEUR_BANC).write_text("1\n")
+    vivarium.appliquer(c, "vivant-armer", PASSAGE, "8.8.4.4:9111")
+    r = vivarium.appliquer(c, "collecte-armer", PASSAGE)
+    assert not r["ok"] and r["raison"] == "relais_operateur_actif"
+    assert lire(c)["vivant"] == ["8.8.4.4:9111"]  # inchangé
+
+
 def test_passage_invalide_refuse(tmp_path):
     c = chemins(tmp_path)
     for mauvais in ["", "../x", "hors-passage", "20261211120000-XYZ"]:

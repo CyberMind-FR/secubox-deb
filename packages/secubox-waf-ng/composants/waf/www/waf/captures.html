@@ -63,9 +63,34 @@
   .filtres input[type=search]{flex:1 1 14em} .filtres .case{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--doux)}
   table{width:100%;border-collapse:collapse;font-size:.85rem} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(86,150,255,.18);vertical-align:top}
   th{color:var(--doux);font-weight:600} td{overflow-wrap:anywhere}
-  #agreg tbody tr.ligne{cursor:pointer} #agreg tbody tr.ligne:hover td{background:rgba(41,182,246,.06)} #agreg tr.ligne[aria-expanded="true"] td{background:rgba(41,182,246,.12)}
-  #agreg td .histo{height:16px;min-width:5em}
-  tr.detail>td{background:rgba(2,6,17,.55);padding:10px}
+  /* Cartes-bandeau par campagne (#4690, idiome .bv) : repliées, dépliées au clic ; détail au corps. */
+  .barreCartes{display:flex;gap:6px;align-items:center;margin-left:auto}
+  .cartes{display:grid;gap:9px}
+  details.bv{border:1px solid var(--trait2);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden}
+  details.bv[open]{border-color:var(--cyan)}
+  details.bv.calme{background:linear-gradient(160deg,rgba(14,34,24,.5),rgba(8,18,38,.5));border-color:rgba(102,187,106,.4)}
+  details.bv>summary{list-style:none;cursor:pointer;padding:10px 13px;display:grid;gap:5px;min-height:40px}
+  details.bv>summary::-webkit-details-marker{display:none}
+  .l1{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .l1 .fam{font-weight:700;display:flex;align-items:center;gap:6px}
+  .l1 .id{color:var(--doux);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;font-weight:400}
+  .l1 .droite{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .bqe{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:2px 9px;border:1px solid var(--trait2);font-size:.78rem;color:var(--doux);background:rgba(12,24,48,.6)}
+  .bqe.prot{border-color:rgba(102,187,106,.5);color:var(--vert)}
+  .bqe.obs{border-color:var(--trait2);color:var(--doux)}
+  .bqe.kev{border-color:rgba(255,167,38,.7);color:var(--ambre)}
+  .bqe.banc{border-color:rgba(41,182,246,.6);color:var(--cyan)}
+  .bqe.rouge{border-color:rgba(255,77,94,.6);color:var(--corail)}
+  .lf{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:.85rem;align-items:center}
+  .lf .k{color:var(--doux)} .lf b{font-weight:600}
+  .lf.att b{color:var(--corail)} .lf.inf b{color:var(--ambre)} .lf.mes b{color:var(--texte)}
+  .lf .dot{color:var(--doux);opacity:.55} .lf .cve{color:var(--ambre);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem}
+  .lf .histo{height:16px;min-width:5em}
+  .vide-l{color:var(--doux);font-size:.85rem;font-style:italic}
+  .ouvre{color:var(--doux);font-size:.78rem;opacity:.75}
+  .ouvre .fermer{display:none} details.bv[open] .ouvre .ouvrir{display:none} details.bv[open] .ouvre .fermer{display:inline}
+  details.bv>.corps{border-top:1px solid rgba(86,150,255,.18);padding:12px 13px;background:rgba(6,13,27,.5)}
+  .cartes>p.vide{padding:8px 2px}
   .tiroir{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
   @container (max-width:760px){.tiroir{grid-template-columns:minmax(0,1fr)}}
   .bloc{display:grid;gap:6px;align-content:start;min-width:0}
@@ -95,7 +120,7 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   @media (max-width:600px){.cadre{padding:8px}.liste{max-height:none}
     .liste button.sess{grid-template-columns:4.8em minmax(0,1fr) 1.6em}.liste button.sess>:nth-child(2),.liste button.sess>:nth-child(4){display:none}
-    .term div{grid-template-columns:3.6em minmax(0,1fr)} #agreg .opt{display:none}}
+    .term div{grid-template-columns:3.6em minmax(0,1fr)} .opt{display:none}}
 </style>
 <body>
 <div class="cadre" id="cadre">
@@ -121,12 +146,11 @@
   </div>
   <div class="maitrise" id="maitrise" aria-live="polite"><span class="puce">—</span></div>
 
-  <!-- 2. Un seul tableau agrégé ; 3. détail au clic (ligne dépliée sous la ligne choisie). -->
-  <section class="pan" id="synthese"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.synthese">Ce qui attaque, par campagne</span> <i id="nGroupes"></i></h2>
+  <!-- 2. Une carte-bandeau repliée par campagne (#4690) ; 3. détail d'analyse au clic, dans le corps de la carte. -->
+  <section class="pan" id="synthese"><h2><span aria-hidden="true">🎯</span> <span data-i18n="captures.p.synthese">Ce qui attaque, par campagne</span> <i id="nGroupes"></i>
+    <span class="barreCartes"><button type="button" id="toutDeplier" data-i18n="captures.cartes.deplier">Tout déplier</button><button type="button" id="toutReplier" data-i18n="captures.cartes.replier">Tout replier</button></span></h2>
     <div class="filtres" id="filtres"></div>
-    <table id="agreg"><thead><tr><th data-i18n="captures.col.etat">État</th><th data-i18n="captures.col.campagne">Campagne</th><th data-i18n="captures.col.sessions">Sessions</th>
-      <th data-i18n="captures.col.derniere">Dernière vue</th><th data-i18n="captures.col.echantillons">Échantillons</th><th class="opt" data-i18n="captures.col.verdict">Verdict</th>
-      <th class="opt" data-i18n="captures.col.banc">Banc</th><th class="opt">KEV</th></tr></thead><tbody id="lignes"><tr><td colspan="8" class="vide">…</td></tr></tbody></table>
+    <div class="cartes" id="cartes"><p class="vide">…</p></div>
     <div class="pages" id="pages"></div>
   </section>
 
@@ -174,7 +198,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   'use strict';
   await window.sbxI18n?.charger("waf");
   var API='/api/v1/sas-telnet/',API_ANA='/api/v1/sas-analyse/';
-  var ETAT={status:null,sessions:[],campagnes:[],echantillons:null,sigs:{},sel:null,vu:null,ouvert:null,detail:null,script:''};
+  var ETAT={status:null,sessions:[],campagnes:[],echantillons:null,sigs:{},sel:null,vu:null,ouvert:null,ouverts:{},detailDet:null,detail:null,script:''};
   var ANA={etat:null,resultats:{},suivi:null};
   var H=3600000;
   function el(i){return document.getElementById(i);}
@@ -463,34 +487,66 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     add(box,add(lab,cb,document.createTextNode(' '+T("captures.f.ech","avec échantillon"))));
     var q=cree('input');q.type='search';q.placeholder=T("captures.f.recherche","Rechercher (campagne, famille, décor, AS…)");q.setAttribute('aria-label',q.placeholder);
     q.addEventListener('input',function(){VUE.f.q=q.value.trim();VUE.page=0;tableau();});add(box,q);}
-  function tableau(){filtres();var tb=vide(el('lignes')),tous=groupes(),l=tous.filter(garde),pg=vide(el('pages'));
+  function tableau(){filtres();var cont=vide(el('cartes')),tous=groupes(),l=tous.filter(garde),pg=vide(el('pages'));
     ETAT.groupes={};tous.forEach(function(x){ETAT.groupes[x.cle]=x;});
     el('nGroupes').textContent=T("captures.grp.total","{n} / {t} groupes · {s} sessions lues",{n:nb(l.length),t:nb(tous.length),s:nb(ETAT.sessions.length)});
-    if(!l.length){var z=cree('td','vide',ETAT.sessionsLues||ANA.suivi?T("captures.aucune","Aucune session capturée."):T("captures.err.lecture","Données illisibles : session d'administrateur ou API ?"));z.colSpan=8;add(tb,add(cree('tr'),z));hauteur();return;}
+    if(!l.length){add(cont,cree('p','vide',ETAT.sessionsLues||ANA.suivi?T("captures.aucune","Aucune session capturée."):T("captures.err.lecture","Données illisibles : session d'administrateur ou API ?")));hauteur();return;}
     var pages=Math.ceil(l.length/PAGE_MAX);if(VUE.page>=pages)VUE.page=pages-1;
-    l.slice(VUE.page*PAGE_MAX,(VUE.page+1)*PAGE_MAX).forEach(function(x){add(tb,ligneGroupe(x));if(ETAT.ouvert===x.cle)add(tb,ETAT.detailCle===x.cle&&ETAT.detailTr?rafraichir(x):detail(x));});
+    // Une carte par campagne ; la carte active (rejeu en cours) survit au rafraîchissement, seule sa liste de sessions est refaite.
+    l.slice(VUE.page*PAGE_MAX,(VUE.page+1)*PAGE_MAX).forEach(function(x){add(cont,ETAT.ouvert===x.cle&&ETAT.detailDet&&ETAT.detailCle===x.cle?rafraichir(x):ligneGroupe(x));});
     if(pages>1){var p=bouton('‹',function(){VUE.page--;tableau();}),n=bouton('›',function(){VUE.page++;tableau();});p.disabled=VUE.page===0;n.disabled=VUE.page>=pages-1;
       add(pg,p,cree('span',null,T("captures.page","page {p} / {n}",{p:VUE.page+1,n:pages})),n);}
     hauteur();}
-  function ligneGroupe(x){var tr=cree('tr','ligne'),ouvert=ETAT.ouvert===x.cle,e=ETATS_CAMP[x.etat];tr.tabIndex=0;tr.setAttribute('aria-expanded',String(ouvert));
-    var etat=cree('td');if(e){add(etat,cree('span','em',e[0]));etat.firstChild.setAttribute('aria-hidden','true');add(etat,document.createTextNode(' '+T(e[1],e[2])));}else add(etat,em(x.estCamp?'campagnes':'observation'),document.createTextNode(x.estCamp?'':' '+T("captures.grp.sans_camp","sans campagne")));
-    var fam=x.famille||T("captures.inconnue","famille inconnue"),nom=cree('td');
-    add(nom,add(cree('div','mono'),em(x.estCamp?'campagnes':'vide'),document.createTextNode(' '+(x.estCamp?x.id.slice(0,16):T("captures.grp.famille","sessions sans campagne")))),add(cree('div'),em(cleFamille(x.famille)),document.createTextNode(' '+fam)));
-    var ss=add(cree('td'),cree('div',null,nb(x.nSess)+(x.nSrc!=null?' · '+T("captures.grp.sources","{s} sources",{s:nb(x.nSrc)}):'')),histoSpan(x.sessions.map(function(s){return Date.parse(s.debut);})));
-    var an=x.analyse,sc=an&&typeof an.score==='number'?an.score:null;
-    var ve=cree('td','opt',an?an.verdict+(sc!=null?' · '+(sc>=70?'🔴':sc>=40?'🟠':'🟢')+' '+sc:''):'—');
-    var bc=x.banc,bt=bc?(bc.etat==='en_file'?T("captures.banc.en_file","banc : en file"):T("captures.grp.banc","{n} passage(s) · {i}",{n:nb(typeof bc.passages==='number'?bc.passages:1),i:bc.issue||Object.keys(bc.issues||{}).join(', ')||'?'})):'—';
-    add(tr,etat,nom,ss,cree('td',null,isNaN(x.derniere)?'—':date(x.derniere)),add(cree('td'),avec('echantillons',nb(x.liste.length))),ve,cree('td','opt',bt),
-      cree('td','opt',an&&typeof an.kev==='number'?(an.kev?'⚠️ '+nb(an.kev):'0'):'—'));
-    function basculer(){ETAT.ouvert=ouvert?null:x.cle;ETAT.sel=null;ETAT.vu=null;ETAT.detailTr=null;ETAT.detailCle=null;ETAT.detail=null;ETAT.nSess=100;if(!ouvert){var p=x.sessions.filter(function(s){return !s.test;})[0]||x.sessions[0];if(p)ETAT.sel=p.id;}tableau();if(ETAT.sel)rejeu(ETAT.sel);}
-    tr.addEventListener('click',basculer);tr.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();basculer();}});
-    return tr;}
+  // Une carte-bandeau <details> par campagne : résumé replié (famille, attaque, infection, mesures), analyse au corps.
+  function dot(){return cree('span','dot','·');}
+  function badgeEtat(droite,x){var e=ETATS_CAMP[x.etat];if(!e)return;var pr=x.etat==='protegee',b=cree('span','bqe '+(pr?'prot':'obs'));
+    add(b,cree('span','em',e[0]));b.firstChild.setAttribute('aria-hidden','true');add(b,document.createTextNode(' '+T(e[1],e[2])));add(droite,b);}
+  function ligneGroupe(x){var det=cree('details','bv'+(x.analyse||x.liste.length?'':' calme')),ouvert=!!ETAT.ouverts[x.cle];det.open=ouvert;
+    var sum=cree('summary'),an=x.analyse,bc=x.banc;
+    // Ligne 1 : famille + identifiant, puis badges KEV / banc / état (à droite).
+    var l1=cree('div','l1'),fam=cree('span','fam');add(fam,em(cleFamille(x.famille)),document.createTextNode(' '+(x.famille||T("captures.inconnue","famille inconnue"))));
+    add(fam,cree('span','id',x.estCamp?x.id.slice(0,16):T("captures.grp.famille","sessions sans campagne")));add(l1,fam);
+    var droite=cree('div','droite');
+    if(an&&typeof an.kev==='number'&&an.kev)add(droite,cree('span','bqe kev',T("captures.carte.kev","⚠ {n} KEV",{n:nb(an.kev)})));
+    if(bc)add(droite,cree('span','bqe banc',bc.etat==='en_file'?T("captures.banc.en_file","banc : en file"):T("captures.grp.banc","{n} passage(s) · {i}",{n:nb(typeof bc.passages==='number'?bc.passages:1),i:bc.issue||Object.keys(bc.issues||{}).join(', ')||'?'})));
+    if(!x.etat&&!x.estCamp)add(droite,add(cree('span','bqe obs'),em('observation'),document.createTextNode(' '+T("captures.grp.sans_camp","sans campagne"))));
+    badgeEtat(droite,x);add(l1,droite);add(sum,l1);
+    // Ligne 2 : Attaque (ou verdict du banc) ; Ligne 3 : Infection, si de la matière existe.
+    if(an){var att=cree('div','lf att');add(att,cree('span','k',T("captures.carte.attaque","Attaque")+' :'),cree('b',null,an.verdict||'—'));
+      var sc=typeof an.score==='number'?an.score:null;if(sc!=null)add(att,dot(),document.createTextNode((sc>=70?'🔴':sc>=40?'🟠':'🟢')+' '+T("captures.banc.score","agressivité {s}/100",{s:sc})));
+      var ncve=(an.cves||[]).length;if(ncve)add(att,dot(),document.createTextNode(T("captures.carte.exploits","{n} exploit(s)",{n:nb(ncve)})));
+      var neq=an.categories&&typeof an.categories==='object'?Object.keys(an.categories).length:0;if(neq)add(att,dot(),document.createTextNode(T("captures.carte.equipements","{n} équipement(s) visé(s)",{n:nb(neq)})));
+      add(sum,att);
+      var inf=cree('div','lf inf');add(inf,cree('span','k',T("captures.carte.infection","Infection")+' :'));
+      var cves=(an.cves||[]).filter(function(c){return /^CVE-\d{4}-\d{4,7}$/.test(c);}).slice(0,3);
+      cves.forEach(function(c,i){if(i)add(inf,document.createTextNode(' '));add(inf,cree('span','cve',c));});
+      if(x.liste.length)add(inf,dot(),document.createTextNode(T("captures.carte.charge","charge collectée")));
+      if(!cves.length&&!x.liste.length)add(inf,cree('b',null,'—'));
+      add(sum,inf);}
+    else if(bc&&bc.etat!=='en_file'){var vb=cree('div','lf inf');add(vb,cree('span','k',T("captures.carte.verdict_banc","Verdict banc")+' :'),cree('b',null,T("captures.carte.aucune_activite","aucune activité réseau mesurée")));add(sum,vb);}
+    else{add(sum,add(cree('div','lf'),cree('span','vide-l',T("captures.carte.rien","Pas d'exploit reconnu · pas d'échantillon · pas de passage banc"))));}
+    // Ligne 4 : Mesures (sessions, sources, dernière vue, échantillons) + mini-histogramme d'activité.
+    var mes=cree('div','lf mes');add(mes,cree('span','k',T("captures.carte.mesures","Mesures")+' :'),cree('b',null,T("captures.carte.sessions","{n} session(s)",{n:nb(x.nSess)})));
+    if(x.nSrc!=null)add(mes,dot(),document.createTextNode(T("captures.grp.sources","{s} sources",{s:nb(x.nSrc)})));
+    if(!isNaN(x.derniere))add(mes,dot(),document.createTextNode(T("captures.carte.derniere","vue {d}",{d:date(x.derniere)})));
+    if(x.liste.length)add(mes,dot(),document.createTextNode(T("captures.carte.echantillons","{n} échantillon(s)",{n:nb(x.liste.length)})));
+    add(mes,histoSpan(x.sessions.map(function(s){return Date.parse(s.debut);})));add(sum,mes);
+    add(sum,add(cree('div','ouvre'),cree('span','ouvrir','▾ '+T("captures.cartes.ouvrir","ouvrir l'analyse")),cree('span','fermer','▴ '+T("captures.cartes.fermer","replier l'analyse"))));
+    add(det,sum);var corps=cree('div','corps');add(det,corps);
+    if(ouvert)corpsRemplir(det,corps,x,false);
+    // <details> natif : le navigateur ouvre/ferme au clic et au clavier ; on ne lit le rejeu qu'à l'ouverture.
+    det.addEventListener('toggle',function(){if(det.open){ETAT.ouverts[x.cle]=1;if(!corps.firstChild)corpsRemplir(det,corps,x,true);}
+      else{delete ETAT.ouverts[x.cle];if(ETAT.ouvert===x.cle){ETAT.ouvert=null;ETAT.detailDet=null;ETAT.detailCle=null;ETAT.detail=null;}}hauteur();});
+    return det;}
+  function corpsRemplir(det,corps,x,activer){ETAT.ouvert=x.cle;ETAT.detailDet=det;ETAT.detailCle=x.cle;ETAT.sel=null;ETAT.vu=null;ETAT.nSess=100;
+    var p=x.sessions.filter(function(s){return !s.test;})[0]||x.sessions[0];if(p)ETAT.sel=p.id;
+    vide(corps);add(corps,detail(x));if(activer&&ETAT.sel)rejeu(ETAT.sel);}
 
   // ── 3. Détail au clic : sessions, rejeu (lu à la demande), script reconstitué, sorties tentées, échantillons. ──
-  // Le tiroir ouvert survit au rafraîchissement : seule sa liste de sessions est refaite, le rejeu reste affiché.
-  function rafraichir(x){var l=ETAT.detailListe,n=sessionsDe(x);l.parentNode.replaceChild(n,l);ETAT.detailListe=n;ETAT.detail.groupe=x;return ETAT.detailTr;}
-  function detail(x){var tr=cree('tr','detail'),td=cree('td');td.colSpan=8;add(tr,td);ETAT.detailTr=tr;ETAT.detailCle=x.cle;
-    var d=cree('div','tiroir'),g=cree('div','bloc'),dr=cree('div','bloc');add(td,d);add(d,g,dr);
+  // La carte ouverte survit au rafraîchissement : seule sa liste de sessions est refaite, le rejeu reste affiché.
+  function rafraichir(x){var l=ETAT.detailListe,n=sessionsDe(x);l.parentNode.replaceChild(n,l);ETAT.detailListe=n;if(ETAT.detail)ETAT.detail.groupe=x;return ETAT.detailDet;}
+  function detail(x){ETAT.detailCle=x.cle;
+    var d=cree('div','tiroir'),g=cree('div','bloc'),dr=cree('div','bloc');add(d,g,dr);
     ETAT.detailListe=sessionsDe(x);add(g,cree('h3',null,T("captures.p.sessions","Sessions")+' · '+nb(x.sessions.length)),ETAT.detailListe);
     if(x.estCamp){var a=x.ana||{},act=cree('div','actions');add(act,boutonPdf(x.id),boutonArchi(a.regroupement),boutonDossier(a.dossier));if(act.firstChild)add(g,act);
       if((a.evids||[]).length)add(g,cree('p','note mono','EVID : '+a.evids.slice(0,3).join(', ')+(a.evids.length>3?' +'+(a.evids.length-3):'')));
@@ -508,7 +564,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     var k=dr.children;ETAT.detail={info:k[1].firstChild,resume:k[2],copier:k[3],term:k[4],script:k[6],famille:k[7],ioc:k[9].lastChild,groupe:x};ETAT.detail.copier.hidden=true;
     // Script type de la campagne, montré dès l'ouverture (déjà en mémoire) ; remplacé par celui de la session au rejeu.
     ((x.camp&&x.camp.script)||[]).slice(0,40).forEach(function(c){add(ETAT.detail.script,cree('li','mono',c));});
-    return tr;}
+    return d;}
   function resultat(s){if((s.echantillons||[]).length)return 'collecte';if((s.ioc||[]).length)return 'attente';return null;}
   function identifiantsDe(s){return (s.essais||[]).filter(function(e){return e.accepte;}).map(function(e){return (e.utilisateur||'')+'/'+(e.mot_de_passe||'');});}
   // Liste des sessions d'un groupe : toute adresse affichée passe par le masque.
@@ -650,6 +706,9 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   el('swBanzai').addEventListener('click',function(){geste('banzai',this.getAttribute('aria-checked')!=='true');});
   el('swCollecte').addEventListener('click',function(){geste('collecte',this.getAttribute('aria-checked')!=='true');});
   ['defenses','sasCmd'].forEach(function(i){el(i).addEventListener('toggle',hauteur);});
+  // Tout déplier / tout replier : agit sur les cartes de la page courante ; chaque <details> émet son toggle.
+  el('toutDeplier').addEventListener('click',function(){[].forEach.call(el('cartes').querySelectorAll('details.bv'),function(d){d.open=true;});});
+  el('toutReplier').addEventListener('click',function(){[].forEach.call(el('cartes').querySelectorAll('details.bv'),function(d){d.open=false;});});
   if(/[?&]embed=1/.test(location.search))document.body.className='emb';
   legende();
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));

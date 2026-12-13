@@ -36,6 +36,8 @@ profile secubox-sas-banc-api {
   # 0.15.0 (#4634) : réglage du relais Tor : lecture de la config, dépôt de la demande (appliquée en root par le ctl),
   # lecture du résultat (dossier à root) et de l'état de Tor (SOCKS à l'écoute, drop-in posé). Aucune écriture dans /etc.
   /etc/secubox/sas-banc.toml r,
+  # #4666 Partie B : l'état de l'adhésion DHT (drapeau v5) se lit dans c2.json, en lecture seule.
+  /run/secubox-sas-banc/c2.json r,
   /run/secubox-sas-banc/demande-relais rw,
   /run/secubox-sas-banc/.demande-relais.* rw,
   /run/secubox-sas-banc-reglage/resultat.json r,

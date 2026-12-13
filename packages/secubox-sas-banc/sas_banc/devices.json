@@ -1,8 +1,8 @@
 {
  "_spdx": "SPDX-License-Identifier: LicenseRef-CMSD-1.0 — Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>",
  "format": "secubox-sas-banc/devices/1",
- "regle": "Modèle DeviceLab à armer pour un exploit (#4685). 'defaut' = device générique (détone la charge tirée). 'familles' = modèle FIDÈLE visé par famille d'exploit ; il n'est choisi que s'il est RÉELLEMENT présent dans DeviceLab (sinon repli sur le générique). Ajouter une famille ici n'a d'effet que si le modèle existe.",
- "defaut": "generique",
+ "regle": "Modèle DeviceLab à armer pour un exploit (#4685). 'defaut' = device générique sur lequel la session telnet du passage est rejouée (lot 1 : la charge relayée par le banc y est posée et observée). 'familles' = modèle FIDÈLE visé par famille d'exploit ; il n'est choisi que s'il est RÉELLEMENT présent dans DeviceLab (sinon repli sur le défaut).",
+ "defaut": "iot-telnet-busybox",
  "familles": {
   "upnp-soap-wanipconn": "routeur-upnp-realtek",
   "realtek-miniigd-picsdesc": "routeur-upnp-realtek",

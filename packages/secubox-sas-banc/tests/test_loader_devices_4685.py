@@ -26,9 +26,9 @@ def test_loader_borne_et_dedup():
 
 
 def test_table_generique_par_defaut():
-    assert devices.modele_pour("upnp-soap-wanipconn", modeles_presents=[]) == "generique"
-    assert devices.modele_pour(None, modeles_presents=["routeur-upnp-realtek"]) == "generique"
-    assert devices.modele_pour("inconnu", modeles_presents=["routeur-upnp-realtek"]) == "generique"
+    assert devices.modele_pour("upnp-soap-wanipconn", modeles_presents=[]) == "iot-telnet-busybox"
+    assert devices.modele_pour(None, modeles_presents=["routeur-upnp-realtek"]) == "iot-telnet-busybox"
+    assert devices.modele_pour("inconnu", modeles_presents=["routeur-upnp-realtek"]) == "iot-telnet-busybox"
 
 
 def test_table_fidele_si_present():
@@ -38,7 +38,7 @@ def test_table_fidele_si_present():
 
 def test_table_json_valide_et_modeles_bien_formes():
     t = devices.charger()
-    assert t["defaut"] == "generique"
+    assert t["defaut"] == "iot-telnet-busybox"
     for v in t["familles"].values():
         assert devices._MODELE.fullmatch(v)
 

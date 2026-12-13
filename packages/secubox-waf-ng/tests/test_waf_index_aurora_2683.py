@@ -194,8 +194,8 @@ def test_hote_hauteur_des_cadres_suit_les_messages(navigateur):
 
 def test_hote_ban_demande_une_confirmation_puis_envoie_le_meme_corps(navigateur):
     ctx, p, _, appels, _ = ouvre(navigateur, "http://sbx.test/waf/#config", API)
-    p.wait_for_selector("#eventsTable tr td.mono", state="attached")
-    p.locator("#eventsTable tr", has_text="203.0.113.41").get_by_text("Bannir").click()
+    p.wait_for_selector("#eventsTable details.bv .mono", state="attached")
+    p.locator("#eventsTable details.bv", has_text="203.0.113.41").get_by_text("Bannir").click()
     assert p.is_visible("#conf") and "203.0.113.41" in p.inner_text("#confTexte") and not ecritures(appels)
     p.click("#confOk")
     p.wait_for_function("document.getElementById('retour').textContent.includes('banni')")
@@ -206,11 +206,11 @@ def test_hote_ban_demande_une_confirmation_puis_envoie_le_meme_corps(navigateur)
 
 def test_hote_annuler_ne_bannit_rien_et_une_adresse_bannie_se_leve(navigateur):
     ctx, p, _, appels, _ = ouvre(navigateur, "http://sbx.test/waf/#config", API)
-    p.wait_for_selector("#eventsTable tr td.mono", state="attached")
-    p.locator("#eventsTable tr", has_text="203.0.113.41").get_by_text("Bannir").click()
+    p.wait_for_selector("#eventsTable details.bv .mono", state="attached")
+    p.locator("#eventsTable details.bv", has_text="203.0.113.41").get_by_text("Bannir").click()
     p.click("#confNon")
     assert not p.is_visible("#conf") and not ecritures(appels)
-    ligne = p.locator("#eventsTable tr", has_text="198.51.100.23")
+    ligne = p.locator("#eventsTable details.bv", has_text="198.51.100.23")
     assert ligne.get_by_text("Lever le ban").count() == 1 and ligne.get_by_text("Bannir").count() == 0
     ligne.get_by_text("Lever le ban").click(); p.click("#confOk")
     p.wait_for_function("document.getElementById('retour').textContent.includes('levé')")
@@ -240,7 +240,7 @@ def test_hote_vider_les_bans_exporter_et_pause(navigateur):
 
 def test_hote_categorie_desactiver_demande_confirmation_activer_non(navigateur):
     ctx, p, _, appels, _ = ouvre(navigateur, "http://sbx.test/waf/#config", API)
-    p.wait_for_selector("#categoryPills .cat")
+    p.wait_for_selector("#categoryPills .cat", state="attached"); p.click("#panCats > summary")
     p.locator("#categoryPills .cat", has_text="Injection SQL").click()
     assert p.is_visible("#conf") and not ecritures(appels)
     p.click("#confOk")
@@ -254,8 +254,8 @@ def test_hote_categorie_desactiver_demande_confirmation_activer_non(navigateur):
 
 def test_hote_echec_d_api_affiche_l_erreur_dans_la_page(navigateur):
     ctx, p, _, _, _ = ouvre(navigateur, "http://sbx.test/waf/#config", {**API, "/unban": (404, {"detail": "Not Found"})})
-    p.wait_for_selector("#eventsTable tr td.mono", state="attached")
-    p.locator("#eventsTable tr", has_text="198.51.100.23").get_by_text("Lever le ban").click(); p.click("#confOk")
+    p.wait_for_selector("#eventsTable details.bv .mono", state="attached")
+    p.locator("#eventsTable details.bv", has_text="198.51.100.23").get_by_text("Lever le ban").click(); p.click("#confOk")
     p.wait_for_function("document.getElementById('retour').textContent.includes('impossible')")
     assert "Not Found" in p.inner_text("#retour") and p.get_attribute("#retour", "class").endswith("ko")
     ctx.close()
@@ -272,10 +272,10 @@ def test_hote_sans_session_bandeau_et_tirets(navigateur):
 
 def test_hote_demonstration_annoncee_et_actions_inertes(navigateur):
     ctx, p, err, appels, _ = ouvre(navigateur, "http://sbx.test/waf/?demo=1#config", {})
-    p.wait_for_selector("#eventsTable tr td.mono", state="attached")
+    p.wait_for_selector("#eventsTable details.bv .mono", state="attached")
     assert p.is_visible("#demo") and "DÉMONSTRATION" in p.inner_text("#demo") and not p.is_visible("#sidebar")
     assert p.get_attribute("#vueFrame", "src") == "vue.html?demo=1"
-    p.locator("#eventsTable tr").first.get_by_role("button").click(); p.click("#confOk")
+    p.locator("#eventsTable details.bv").first.get_by_role("button").click(); p.click("#confOk")
     p.wait_for_function("document.getElementById('retour').textContent.includes('inerte')")
     for b in ("#btnClearBans", "#btnWafToggle", "#btnExport"):
         p.click(b)
@@ -285,7 +285,7 @@ def test_hote_demonstration_annoncee_et_actions_inertes(navigateur):
 
 def test_hote_telephone_sans_debordement(navigateur):
     ctx, p, err, _, _ = ouvre(navigateur, "http://sbx.test/waf/?embed=1#config", API, taille={"width": 420, "height": 800})
-    p.wait_for_selector("#eventsTable tr td.mono", state="attached")
+    p.wait_for_selector("#eventsTable details.bv .mono", state="attached")
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert not p.is_visible("#sidebar") and err == []
     ctx.close()

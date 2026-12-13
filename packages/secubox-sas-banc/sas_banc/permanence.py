@@ -21,11 +21,18 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
 
+# Lot B : écrivain root du pont Vivarium → DeviceLab, déclenché APRÈS un armement réussi. Il porte sa PROPRE garde gk6
+# (marqueur /etc/secubox/devicelab/banc) : sur gk2 il n'écrit rien. Jamais bloquant pour l'armement.
+PONT_DEVICELAB = "/usr/sbin/secubox-sas-banc-pont-devicelab"
+
 ID = re.compile(r"[0-9]{14}-[0-9a-f]{8}")
+# Nom de modèle DeviceLab (miroir de devicelab.modeles.RE_NOM) : le modèle de device CHOISI pour l'armement (#4663).
+MODELE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 LIGNES_MAX = 500
 ETAT_MAX = 64 * 1024
 
@@ -203,10 +210,44 @@ def _journal(c: Chemins, passage: str, raison: str, acteur: str | None = None) -
         f.write(ligne + "\n")
 
 
-def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
+def declencher_pont(c: Chemins) -> None:
+    """Lance l'écrivain root du pont DeviceLab (Lot B) après un armement réussi : il lit pensionnaire.json, et
+    n'écrit la demande QUE sur le banc gk6 (sa propre garde). Jamais bloquant ni fatal pour l'armement : toute erreur
+    est avalée (une box sans DeviceLab, ou gk2, continue normalement). En essai, ne tourne que si SBX_SAS_BANC_PONT
+    désigne l'écrivain (sinon no-op, pour ne pas perturber les tests purs de permanence)."""
+    if c.essai:
+        pont = os.environ.get("SBX_SAS_BANC_PONT")
+        if not pont:
+            return
+        env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8",
+               "SECUBOX_SAS_BANC_ESSAI": str(c.racine)}
+        lib = os.environ.get("SBX_SAS_BANC_LIB")
+        if lib:
+            env["SBX_SAS_BANC_LIB"] = lib
+        argv = [sys.executable, "-I", pont]
+    else:
+        pont = PONT_DEVICELAB
+        if not os.path.isfile(pont):
+            return
+        env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8"}
+        # Le service pensionnaire tourne en ProtectSystem=strict : l'écrivain doit écrire /run/secubox-devicelab et
+        # /var/lib/secubox-devicelab-sessions (appartenant à secubox-devicelab, hors de NOTRE bac à sable).
+        # systemd-run le lance dans le contexte de PID 1, hors du namespace durci (patron MODULE-COMPLIANCE :
+        # system-driving op depuis un service strict → systemd-run, jamais subprocess/sudo simple).
+        argv = ["/usr/bin/systemd-run", "--wait", "--pipe", "--collect", "--quiet", pont]
+    try:
+        subprocess.run(argv, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def armer(c: Chemins, passage: str, acteur: str | None = None, modele: str | None = None) -> dict:
     """Arme le passage en pensionnaire UNIQUE. Refus si un autre passage est déjà pensionnaire. Idempotent sur le
     même passage. Rend {ok, raison}. L'application cgroup/keepalive est faite ENSUITE par le ctl root.
-    Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL."""
+    Lecture + écriture sous verrou exclusif : l'unicité est structurelle, pas seulement garantie par l'O_EXCL.
+    `modele` (facultatif, #4663) : modèle de device DeviceLab choisi par l'admin, enregistré avec le pensionnaire s'il
+    respecte le motif ; absent ⇒ rien n'est enregistré et le pont retombe sur le défaut (iot-telnet-busybox)."""
     try:
         if not ID.fullmatch(passage or ""):
             raise Refus("passage_invalide")
@@ -218,12 +259,15 @@ def armer(c: Chemins, passage: str, acteur: str | None = None) -> dict:
             if actuel is not None and actuel.get("passage") != passage:
                 raise Refus("pensionnaire_deja_pris")
             if actuel is None:
-                _ecrire_pensionnaire(c, {"passage": passage,
-                                         "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                etat = {"passage": passage, "depuis": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                if isinstance(modele, str) and MODELE.fullmatch(modele):
+                    etat["modele"] = modele
+                _ecrire_pensionnaire(c, etat)
         finally:
             os.close(verrou)
         _marquer_arme(c, passage)
         _journal(c, passage, "permanence_armer", acteur)
+        declencher_pont(c)  # Lot B : construire la demande DeviceLab (gardé gk6 côté écrivain), jamais bloquant
         return {"ok": True, "raison": "armer"}
     except Refus as e:
         raison = str(e.args[0]) if e.args else "refus"
@@ -262,22 +306,34 @@ DEMANDE_MAX = 4096
 ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 
 
+# #4666 Partie B (DHT) et Partie A restante (collecte) : action de la page → geste vivarium, pensionnaire courant seul.
+ACTIONS_VIVARIUM = {"dht-armer": "v5-armer", "dht-retirer": "v5-desarmer",
+                    "collecte-armer": "collecte-armer", "collecte-retirer": "collecte-desarmer"}
+
+
 def demande_valide(corps: bytes) -> dict:
-    """{acteur, action armer|retirer, passage} aux motifs stricts ; sinon Refus("demande_invalide")."""
+    """{acteur, action armer|retirer|dht-armer|dht-retirer|collecte-armer|collecte-retirer, passage} aux motifs
+    stricts, plus un `modele` FACULTATIF (nom de device DeviceLab, #4663) ; sinon Refus("demande_invalide")."""
     try:
         d = json.loads(corps)
     except ValueError:
         raise Refus("demande_invalide") from None
-    if (not isinstance(d, dict) or set(d) != {"acteur", "action", "passage"} or d["action"] not in ("armer", "retirer")
+    if (not isinstance(d, dict) or set(d) not in ({"acteur", "action", "passage"}, {"acteur", "action", "passage", "modele"})
+            or d["action"] not in ("armer", "retirer", *ACTIONS_VIVARIUM)
             or not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"])
-            or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])):
+            or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])
+            or ("modele" in d and not (isinstance(d["modele"], str) and MODELE.fullmatch(d["modele"])))):
         raise Refus("demande_invalide")
     return d
 
 
-def ecrire_demande(run: Path, acteur: str, action: str, passage: str) -> None:
-    """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne."""
-    corps = json.dumps({"acteur": acteur, "action": action, "passage": passage}).encode()
+def ecrire_demande(run: Path, acteur: str, action: str, passage: str, modele: str | None = None) -> None:
+    """Dépôt atomique de la demande (API) : un seul fichier, la plus récente gagne. `modele` (facultatif) n'est écrit
+    que s'il est fourni : une demande sans modèle reste {acteur, action, passage} (rétro-compatible)."""
+    d = {"acteur": acteur, "action": action, "passage": passage}
+    if modele:
+        d["modele"] = modele
+    corps = json.dumps(d).encode()
     demande_valide(corps)
     tmp = Path(run) / f".demande-pensionnaire.{os.getpid()}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
@@ -333,6 +389,21 @@ def appliquer(c: Chemins) -> dict:
             except OSError:
                 pass
             return _resultat(c, {"ok": False, "raison": raison}, "inconnu", None, None)
+        if d["action"] in ACTIONS_VIVARIUM:
+            # #4666 Partie B (DHT) et Partie A restante (collecte) : geste du PENSIONNAIRE armé seulement ;
+            # vivarium.appliquer refuse hors banc (gk6). Revérifié en root : le passage doit être le pensionnaire courant.
+            from sas_banc import vivarium  # noqa: PLC0415
+            pens = lire_pensionnaire(c)
+            if pens is None or pens.get("passage") != d["passage"]:
+                r = {"ok": False, "raison": "pas_ce_pensionnaire"}
+                try:
+                    _journal(c, d["passage"], "permanence_refus_pas_ce_pensionnaire", d["acteur"])
+                except OSError:
+                    pass
+                return _resultat(c, r, d["acteur"], d["action"], d["passage"])
+            geste = ACTIONS_VIVARIUM[d["action"]]
+            r = vivarium.appliquer(vivarium.Chemins(c.racine if c.essai else None), geste, d["passage"])
+            return _resultat(c, r, d["acteur"], d["action"], d["passage"])
         if d["action"] == "armer" and not any(p.get("passage") == d["passage"] for p in lire(c.run / "propositions.jsonl", 0)):
             # La page n'arme qu'une proposition (C2 vivant vu par le puits) ; revérifié ici, en root.
             r = {"ok": False, "raison": "sans_proposition"}
@@ -341,8 +412,11 @@ def appliquer(c: Chemins) -> dict:
             except OSError:
                 pass
             return _resultat(c, r, d["acteur"], d["action"], d["passage"])
-        geste = armer if d["action"] == "armer" else retirer
-        return _resultat(c, geste(c, d["passage"], d["acteur"]), d["acteur"], d["action"], d["passage"])
+        if d["action"] == "armer":
+            r = armer(c, d["passage"], d["acteur"], d.get("modele"))
+        else:
+            r = retirer(c, d["passage"], d["acteur"])
+        return _resultat(c, r, d["acteur"], d["action"], d["passage"])
     finally:
         c.demande.unlink(missing_ok=True)
 

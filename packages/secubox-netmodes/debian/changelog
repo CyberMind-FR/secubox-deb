@@ -1,3 +1,13 @@
+secubox-netmodes (1.10.0-1~trixie1) trixie; urgency=medium
+
+  * Baux DHCP fixes du LAN : liste validée (MAC, IP du LAN, nom, note ; 256 au plus) dans
+    /etc/secubox/netmodes/baux-fixes.toml, rendue en dhcp.d/baux-fixes.conf (dhcp-host) par netmodesctl
+    (verbes baux-etat, baux-ajouter, baux-modifier, baux-retirer : dnsmasq --test, relance du DHCP,
+    remise en cas d'échec, audit) ; routes GET /routeur/baux-fixes et POST /routeur/baux-fixes/{ajouter,
+    modifier,retirer} ; carte « Baux fixes » du mode routeur et bouton « Fixer » des clients.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 12 Dec 2026 12:00:00 +0100
+
 secubox-netmodes (1.9.3-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
