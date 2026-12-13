@@ -19,9 +19,9 @@ sys.path.insert(0, "/usr/lib/secubox/sas-banc")
 sys.path.insert(0, "/usr/lib/secubox/devicelab")
 from devicelab import geste  # noqa: E402
 from devicelab.passage import (FIN_GESTES, RACINE_SCENARIOS, ErreurDevicelab, passer, passer_capture,  # noqa: E402
-                               passer_emule, passer_rejeu)
+                               passer_detonation, passer_emule, passer_rejeu)
 
-USAGE = "usage : secubox-devicelab-passer MODELE SESSION [capture|rejeu|emule ID SCENARIO|- CATALOGUE|-]"
+USAGE = "usage : secubox-devicelab-passer MODELE SESSION|SHA [capture|rejeu|emule|detonation ID SCENARIO|- CATALOGUE|-]"
 RUN = Path("/run/secubox-devicelab")
 
 
@@ -33,6 +33,9 @@ def lancer(argv: list[str], run: Path = RUN, racine: Path = RACINE_SCENARIOS) ->
     modele, session, mode, ident, scen, cat = argv[0], Path(argv[1]), argv[2], argv[3], argv[4], argv[5]
     scen = None if scen == "-" else scen
     try:
+        if mode == "detonation":
+            # SESSION slot porte le SHA de la charge collectée ; passer_detonation synthétise la session chargeur.
+            return passer_detonation(modele, argv[1], ident)
         if mode == "capture":
             return passer_capture(modele, session, ident)
         if mode == "rejeu":

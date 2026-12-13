@@ -97,7 +97,7 @@ LIBBANC=$R/usr/lib/secubox/sas-banc
 MAX_PCAP=16777216
 TRACE_APPELS='?execve,?execveat,?fork,?vfork,?clone,?clone3,?setsid,?open,?openat,?creat,?unlink,?unlinkat,?rename,?renameat,?renameat2,?connect,?sendto,?prctl,?memfd_create,?exit_group,?bind,?chmod,?fchmodat'
 
-usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|processus NOM|charge-arreter NOM ID|seconde-executer NOM ID SHA FICHIER|audit EV ID RAISON" >&2; exit 2; }
+usage() { echo "usage : $0 compteurs|c2-armer ID DEST relais/canal|c2-desarmer ID RAISON|c2-purger RAISON|c2-emuler ID COMMANDE SHA256|c2-emule-retirer ID|scenario-retirer MODELE EMPREINTE|preuve|creer NOM MODELE|demarrer NOM|arreter NOM|redemarrer NOM|etat NOM|veth NOM|tracer NOM|relever NOM|couche-haute NOM|capture-debut ID VETH|capture-fin ID|detruire NOM|catalogue-tirer ID HOTE PORT NOM|detonation-poser ID SHA NOM|processus NOM|charge-arreter NOM ID|seconde-executer NOM ID SHA FICHIER|audit EV ID RAISON" >&2; exit 2; }
 # grep -x valide LIGNE par ligne : une valeur sur plusieurs lignes passerait. Toute fin de ligne est refusée d'abord.
 NL=$(printf '\nx'); NL=${NL%x}
 CR=$(printf '\r')
@@ -597,6 +597,73 @@ sys.exit(1)
 PY
 ) || refus "$1" catalogue_absent
     journal devicelab_catalogue "$1" "$sha"
+    echo "$sha"
+    ;;
+  detonation-poser)
+    # #4666 Partie C : charge COLLECTÉE (charges/<SHA>.zip du banc, WinZip-AES « infected », entrée nommée <SHA>)
+    # déchiffrée et posée dans passages/ID/catalogue/NOM (au propriétaire du passage, par descripteurs, jamais un
+    # lien suivi) pour une détonation hors-ligne dans le clone. gk6 UNIQUEMENT (marqueur de banc). Audité avec le sha.
+    [ $# -eq 3 ] && id_ok "$1" && sha_ok "$2" && charge_ok "$3" || usage
+    banc_ok || refus "$1" hors_banc
+    D=$PASSAGES/$1
+    [ -d "$D" ] && [ ! -L "$D" ] && [ ! -L "$PASSAGES" ] || refus "$1" passage_absent
+    BANC=$R/var/lib/secubox-sas-banc/passages
+    sha=$(cd "$LIBBANC" && python3 -I - "$BANC" "$D" "$2" "$3" "${SECUBOX_DEVICELAB_ESSAI:+essai}" <<'PY'
+import hashlib, os, stat, sys
+sys.path.insert(0, ".")
+from sas_banc import zipae
+banc, dest, sha, nom, essai = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+MAX = 20 << 20
+try:
+    ids = sorted((n for n in os.listdir(banc) if len(n) == 23), reverse=True)[:400]
+except OSError:
+    sys.exit(1)
+brut = None
+for n in ids:
+    f = os.path.join(banc, n, "charges", sha + ".zip")
+    try:
+        st = os.lstat(f)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > MAX + (1 << 16):
+            continue
+        with open(f, "rb") as h:  # noqa: PTH123 — banc écrit par un autre service, lecture simple bornée
+            donnees = h.read(MAX + (1 << 16) + 1)
+    except OSError:
+        continue
+    try:
+        _, b = zipae.lire(donnees)
+    except Exception:  # noqa: BLE001 — zip illisible/non concordant : on passe au candidat suivant
+        continue
+    if len(b) <= MAX and hashlib.sha256(b).hexdigest() == sha:
+        brut = b
+        break
+if brut is None:
+    sys.exit(1)
+# écriture au propriétaire du passage (secubox-devicelab), par descripteurs, jamais un lien suivi
+dfd = os.open(dest, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+try:
+    os.mkdir("catalogue", 0o750, dir_fd=dfd)
+except FileExistsError:
+    pass
+cfd = os.open("catalogue", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dfd)
+proprio = os.fstat(dfd)
+tmp = "." + nom + ".tmp"
+try:
+    os.unlink(tmp, dir_fd=cfd)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640, dir_fd=cfd)
+with os.fdopen(fd, "wb") as f:
+    f.write(brut)
+    if not essai:
+        os.fchown(f.fileno(), proprio.st_uid, proprio.st_gid)
+if not essai:
+    os.fchown(cfd, proprio.st_uid, proprio.st_gid)
+os.replace(tmp, nom, src_dir_fd=cfd, dst_dir_fd=cfd)
+print(sha)
+sys.exit(0)
+PY
+) || refus "$1" charge_absente
+    journal devicelab_detonation "$1" "$sha"
     echo "$sha"
     ;;
   audit)

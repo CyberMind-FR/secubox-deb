@@ -263,6 +263,25 @@ def test_rejeu_et_emule_deposent_la_demande(admin, env):
                           json={"modele": MODELE, "session": "s1", **mauvais}).status_code in (400, 422), mauvais
 
 
+def test_detoner_depose_la_demande(admin, env):
+    sha = "a" * 64
+    r = admin.post("/detoner", headers=GESTE, json={"modele": MODELE, "charge": sha})
+    assert r.status_code == 200, r.text
+    assert r.json()["mode"] == "detonation"
+    d = json.loads((env / "run" / "demande-file").read_text())
+    assert d["mode"] == "detonation" and d["charge"] == sha and d["passage"] == r.json()["passage"]
+    assert "session" not in d
+    # un second armement est refusé tant que le premier n'est pas consommé
+    assert admin.post("/detoner", headers=GESTE, json={"modele": MODELE, "charge": sha}).status_code == 409
+    (env / "run" / "demande-file").unlink()
+    (env / "run" / geste.SUIVI).unlink()
+    # charge non-sha ou champ en trop : 422
+    for mauvais in ({"charge": "pas-un-sha"}, {"charge": sha, "session": "s1"}):
+        assert admin.post("/detoner", headers=GESTE, json={"modele": MODELE, **mauvais}).status_code in (400, 422)
+    # sans X-SBX-Geste : refusé
+    assert admin.post("/detoner", json={"modele": MODELE, "charge": sha}).status_code == 400
+
+
 def test_emuler_pendant_un_passage_emule(admin, env):
     run = env / "run"
     corps = {"commande": "attack_udp", "arguments": {"ip": "203.0.113.5", "port": 80, "duree": 30}}

@@ -648,6 +648,12 @@ class Rejeu(BaseModel):
     catalogue: Optional[str] = Field(default=None, max_length=257)
 
 
+class Detonation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    modele: str = Field(max_length=63)
+    charge: str = Field(pattern=r"^[0-9a-f]{64}$")  # sha256 d'une charge collectée (#4666)
+
+
 class Arguments(BaseModel):
     """Ensemble FERMÉ de paramètres typés : jamais de texte libre."""
     model_config = ConfigDict(extra="forbid")
@@ -662,7 +668,7 @@ class Emulation(BaseModel):
     arguments: Arguments = Field(default_factory=Arguments)
 
 
-for _m in (Arguments, Emulation, Capture, Rejeu):  # annotations différées (__future__) résolues ici, une fois
+for _m in (Arguments, Emulation, Capture, Rejeu, Detonation):  # annotations différées (__future__) résolues ici, une fois
     _m.model_rebuild(_types_namespace={"Optional": Optional, "StrictInt": StrictInt, "StrictBool": StrictBool,
                                        "Arguments": Arguments})
 
@@ -770,6 +776,21 @@ def c2_rejeu(corps: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
             raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
         _suivi_puis_depot(ident, mode, None, acteur, d)
     return {"etat": "arme", "passage": ident, "mode": mode}
+
+
+@app.post("/detoner")
+def detoner(corps: Detonation, request: Request, utilisateur=Depends(require_jwt)):
+    """#4666 Partie C : détone une charge COLLECTÉE (sha256) dans un clone du modèle choisi, en boucle locale fermée.
+    L'API ne lance rien : elle dépose une demande (mode detonation), appliquée en root (gk6 uniquement) comme /passer."""
+    _geste(request)
+    _modele_connu(corps.modele)
+    ident, acteur = _nouvel_id(), _acteur(utilisateur)
+    d = {"acteur": acteur, "modele": corps.modele, "mode": "detonation", "passage": ident, "charge": corps.charge}
+    with _verrou_armement():
+        if _occupe():
+            raise HTTPException(409, "un passage est déjà armé, en attente ou en cours")
+        _suivi_puis_depot(ident, "detonation", None, acteur, d)
+    return {"etat": "arme", "passage": ident, "mode": "detonation"}
 
 
 @app.post("/c2/couper")

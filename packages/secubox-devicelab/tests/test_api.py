@@ -29,7 +29,7 @@ def test_gardes_explicites():
     gardes = {r.path: [d.call for d in r.dependant.dependencies] for r in main.app.routes if hasattr(r, "dependant")}
     assert set(gardes) == {"/health", "/modeles", "/passages", "/passages/{ident}", "/passages/{ident}.zip", "/passer",
                            "/passages/{ident}/complet", "/c2", "/c2/vivant", "/c2/scenarios", "/c2/capture",
-                           "/c2/rejeu", "/c2/couper", "/c2/emuler", "/c2/scenarios/{modele}/{empreinte}"}
+                           "/c2/rejeu", "/c2/couper", "/c2/emuler", "/c2/scenarios/{modele}/{empreinte}", "/detoner"}
     for p in ("/modeles", "/passages", "/passages/{ident}"):
         assert require_lecture in gardes[p] and require_jwt not in gardes[p]
     assert require_jwt in gardes["/passages/{ident}/complet"]
