@@ -16,6 +16,7 @@ Demandes : fichiers vides `ETAT/banc/relances/<passage>_<sha>` déposés par l'A
 """
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import ipaddress
 import json
@@ -131,12 +132,17 @@ def admettre(donnees: bytes, sha: str, passage: str) -> str:
                      else "m68k" if "68k" in desc else "autre")) if "elf" in desc \
         else "script" if "script" in desc or "text" in desc else "donnees"
     ix_p = racine / "echantillons.json"
-    ix = moteur.lire_json(ix_p, {}, 16 * 1024 * 1024) or {}
-    fiches = ix.get("echantillons") if isinstance(ix.get("echantillons"), dict) else {}
-    h = moteur.rfc(moteur.maintenant())
-    fiches[sha] = {"type": typ, "taille": len(clair), "premiere": h, "derniere": h, "nombre": 1, "urls": [],
-                   "passage": passage}
-    moteur.ecrire_json(ix_p, {"echantillons": fiches})
+    verrou = os.open(racine / ".echantillons.verrou", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        fcntl.flock(verrou, fcntl.LOCK_EX)
+        ix = moteur.lire_json(ix_p, {}, 16 * 1024 * 1024) or {}
+        fiches = ix.get("echantillons") if isinstance(ix.get("echantillons"), dict) else {}
+        h = moteur.rfc(moteur.maintenant())
+        fiches[sha] = {"type": typ, "taille": len(clair), "premiere": h, "derniere": h, "nombre": 1, "urls": [],
+                       "passage": passage}
+        moteur.ecrire_json(ix_p, {"echantillons": fiches})
+    finally:
+        os.close(verrou)
     return "admis"
 
 

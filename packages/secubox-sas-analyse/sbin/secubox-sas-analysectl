@@ -57,7 +57,15 @@ def _relancer(racine: str, passage: str, sha: str, essai: bool) -> int:
     try:
         r = relance.demander(Path(racine, "var/lib/secubox-sas-analyse"), passage, sha)
     except relance.Refus as e:
-        print(f"refusé : {e}", file=sys.stderr)
+        r = "refus_" + str(e)
+    if not essai:
+        try:
+            from sas_analyse import moteur  # noqa: PLC0415
+            moteur.auditer("sas_charge_relance_demandee", passage=passage, sha256=sha, utilisateur="ctl", resultat=r)
+        except OSError:
+            pass
+    if r.startswith("refus_"):
+        print(f"refusé : {r[6:]}", file=sys.stderr)
         return 1
     print("relance déjà demandée" if r == "deja_demande" else
           "relance demandée : résultat dans /var/lib/secubox-sas-analyse/banc/relances-faites/")
@@ -92,8 +100,12 @@ def _cle_banc(racine: str, essai: bool) -> int:
                                       serialization.NoEncryption()))
         etat = "generee"
     else:
-        with open(os.open(pem_p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC), "rb") as f:
-            cle = serialization.load_pem_private_key(f.read(4096), None)
+        try:
+            with open(os.open(pem_p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC), "rb") as f:
+                cle = serialization.load_pem_private_key(f.read(4096), None)
+        except (OSError, ValueError):
+            print(f"refusé : {pem_p} illisible (lien symbolique ou clé invalide)", file=sys.stderr)
+            return 1
         etat = "existante"
     pub = cle.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
     kid, _ = cle_banc.recoder(pub)

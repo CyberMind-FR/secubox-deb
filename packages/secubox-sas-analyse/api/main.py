@@ -400,11 +400,13 @@ def banc_relancer(d: Relance, request: Request, utilisateur=Depends(require_jwt)
         raise HTTPException(400, "identifiant invalide")
     if _connu(d.sha256) is not None:
         return {"etat": "deja_connu"}
-    _auditer("sas_charge_relance_demandee", passage=d.passage, sha256=d.sha256, utilisateur=nom)
     try:
         r = relance.demander(ETAT, d.passage, d.sha256)
     except relance.Refus as e:
+        _auditer("sas_charge_relance_demandee", passage=d.passage, sha256=d.sha256, utilisateur=nom,
+                 resultat="refus_" + str(e))
         raise HTTPException(409 if str(e) == "file_pleine" else 503, str(e)) from None
+    _auditer("sas_charge_relance_demandee", passage=d.passage, sha256=d.sha256, utilisateur=nom, resultat=r)
     return {"etat": r}
 
 
