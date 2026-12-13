@@ -372,5 +372,16 @@
   "banc.vv.conf.dht.armer": "Attivare l'adesione DHT per {id}? Il clone parlerà con la DHT REALE di Mozi via UDP diretto dal banco (l'IP del banco è esposto). Sola lettura: nessun annuncio inoltrato, nessun ordine eseguito; gli scambi sono registrati.",
   "banc.vv.conf.dht.retirer": "Interrompere l'adesione DHT per {id}? Il clone non parlerà più con la DHT reale.",
   "banc.bv.act.dht.on": "adesione DHT attiva",
-  "banc.bv.act.dht.off": "adesione DHT interrotta"
+  "banc.bv.act.dht.off": "adesione DHT interrotta",
+  "banc.vv.collecte.armer": "🛰 Attiva relay di raccolta",
+  "banc.vv.collecte.retirer": "Disattiva relay di raccolta",
+  "banc.vv.collecte.aide": "Inoltra tramite Tor la destinazione reale che il bot stesso stabilisce (ordine del master), per raccogliere il payload reale. Rifiutato se un relay è già stato impostato manualmente.",
+  "banc.vv.conf.collecte.armer": "Attivare il relay di raccolta per {id}? La destinazione reale stabilita dal bot verrà inoltrata tramite Tor per recuperare il payload reale. Rifiutato se un relay è già stato impostato manualmente.",
+  "banc.vv.conf.collecte.retirer": "Disattivare il relay di raccolta per {id}?",
+  "banc.bv.act.collecte.on": "relay di raccolta attivo",
+  "banc.bv.act.collecte.off": "relay di raccolta disattivato",
+  "banc.bv.titre.choisi": "Passaggio scelto: {id}",
+  "banc.bv.origine.session": "Origine: sessione telnet riprodotta {s} · scenario {d} · {n} passo/i",
+  "banc.bv.origine.chaine": "catena di {n} sessioni",
+  "banc.bv.origine.echantillon": "Origine: campione {sha}"
 }

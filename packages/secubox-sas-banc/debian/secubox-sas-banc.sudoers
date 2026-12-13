@@ -26,6 +26,8 @@ Cmnd_Alias SBX_BANC_CTL = /usr/sbin/secubox-sas-bancctl preuve, \
   /usr/sbin/secubox-sas-bancctl v4-desarmer *, \
   /usr/sbin/secubox-sas-bancctl v5-armer *, \
   /usr/sbin/secubox-sas-bancctl v5-desarmer *, \
+  /usr/sbin/secubox-sas-bancctl collecte-armer *, \
+  /usr/sbin/secubox-sas-bancctl collecte-desarmer *, \
   /usr/sbin/secubox-sas-bancctl permanence-armer *, \
   /usr/sbin/secubox-sas-bancctl permanence-retirer *
 Defaults!SBX_BANC_CTL env_reset, !setenv

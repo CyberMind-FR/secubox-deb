@@ -543,5 +543,23 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
                 # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
                 evolution=None, version_kb=kb.get("version"),
                 # #4666 Partie B : activité d'adhésion réelle à la DHT (pairs, maître) ; None si V5 jamais relayé.
-                adhesion=_adhesion_stats(Path(dossier)))
+                adhesion=_adhesion_stats(Path(dossier)),
+                origine=_origine(r))
     return base
+
+
+def _origine(r: dict) -> dict | None:
+    """D'où vient le passage : session telnet rejouée (session, décor, étapes, chaîne) ou échantillon (empreinte)."""
+    def court(x) -> str | None:
+        return analyste.masquer(x)[:64] or None if isinstance(x, str) else None
+    rj = r.get("rejeu")
+    if isinstance(rj, dict):
+        etapes = rj.get("etapes")
+        chaine = rj.get("chaine") if isinstance(rj.get("chaine"), list) else []
+        return {"type": "session", "session": court(rj.get("session")), "decor": court(rj.get("decor")),
+                "etapes": etapes if type(etapes) is int else (len(etapes) if isinstance(etapes, list) else None),
+                "chaine": [c for c in (court(x) for x in chaine[:8]) if c]}
+    sha = r.get("sha256")
+    if isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha):
+        return {"type": "echantillon", "sha256": sha}
+    return None

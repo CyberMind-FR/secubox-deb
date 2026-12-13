@@ -306,15 +306,20 @@ DEMANDE_MAX = 4096
 ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
 
 
+# #4666 Partie B (DHT) et Partie A restante (collecte) : action de la page → geste vivarium, pensionnaire courant seul.
+ACTIONS_VIVARIUM = {"dht-armer": "v5-armer", "dht-retirer": "v5-desarmer",
+                    "collecte-armer": "collecte-armer", "collecte-retirer": "collecte-desarmer"}
+
+
 def demande_valide(corps: bytes) -> dict:
-    """{acteur, action armer|retirer|dht-armer|dht-retirer, passage} aux motifs stricts, plus un `modele` FACULTATIF (nom de device DeviceLab,
-    #4663) ; sinon Refus("demande_invalide")."""
+    """{acteur, action armer|retirer|dht-armer|dht-retirer|collecte-armer|collecte-retirer, passage} aux motifs
+    stricts, plus un `modele` FACULTATIF (nom de device DeviceLab, #4663) ; sinon Refus("demande_invalide")."""
     try:
         d = json.loads(corps)
     except ValueError:
         raise Refus("demande_invalide") from None
     if (not isinstance(d, dict) or set(d) not in ({"acteur", "action", "passage"}, {"acteur", "action", "passage", "modele"})
-            or d["action"] not in ("armer", "retirer", "dht-armer", "dht-retirer")
+            or d["action"] not in ("armer", "retirer", *ACTIONS_VIVARIUM)
             or not isinstance(d["acteur"], str) or not ACTEUR.fullmatch(d["acteur"])
             or not isinstance(d["passage"], str) or not ID.fullmatch(d["passage"])
             or ("modele" in d and not (isinstance(d["modele"], str) and MODELE.fullmatch(d["modele"])))):
@@ -384,9 +389,9 @@ def appliquer(c: Chemins) -> dict:
             except OSError:
                 pass
             return _resultat(c, {"ok": False, "raison": raison}, "inconnu", None, None)
-        if d["action"] in ("dht-armer", "dht-retirer"):
-            # #4666 Partie B : adhésion DHT réelle (V5) du PENSIONNAIRE armé seulement ; vivarium.appliquer refuse hors
-            # banc (gk6). Revérifié en root : le passage doit être le pensionnaire courant.
+        if d["action"] in ACTIONS_VIVARIUM:
+            # #4666 Partie B (DHT) et Partie A restante (collecte) : geste du PENSIONNAIRE armé seulement ;
+            # vivarium.appliquer refuse hors banc (gk6). Revérifié en root : le passage doit être le pensionnaire courant.
             from sas_banc import vivarium  # noqa: PLC0415
             pens = lire_pensionnaire(c)
             if pens is None or pens.get("passage") != d["passage"]:
@@ -396,7 +401,7 @@ def appliquer(c: Chemins) -> dict:
                 except OSError:
                     pass
                 return _resultat(c, r, d["acteur"], d["action"], d["passage"])
-            geste = "v5-armer" if d["action"] == "dht-armer" else "v5-desarmer"
+            geste = ACTIONS_VIVARIUM[d["action"]]
             r = vivarium.appliquer(vivarium.Chemins(c.racine if c.essai else None), geste, d["passage"])
             return _resultat(c, r, d["acteur"], d["action"], d["passage"])
         if d["action"] == "armer" and not any(p.get("passage") == d["passage"] for p in lire(c.run / "propositions.jsonl", 0)):

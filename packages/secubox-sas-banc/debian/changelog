@@ -1,3 +1,26 @@
+secubox-sas-banc (0.32.4-1~trixie1) trixie; urgency=medium
+
+  * Bandeau du haut : il suit désormais le passage CHOISI dans la liste (`GET /pensionnaire/vivant?passage=ID`,
+    identifiant revalidé, lecture seule) au lieu de rester figé sur le pensionnaire ou le dernier C2 vivant ; un
+    vieux rejeu choisi s'y affiche avec ses échanges, alertes et charges. Nouveau champ `origine` : session telnet
+    rejouée (session, décor, étapes, chaîne) ou échantillon (empreinte), affiché dans l'en-tête du bandeau.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 10:15:00 +0100
+
+secubox-sas-banc (0.32.3-1~trixie1) trixie; urgency=medium
+
+  * Vivarium, relais de collecte (#4666, Partie A restante) : geste « collecte-armer »/« collecte-desarmer » PAR
+    PASSAGE, même chemin root que l'adhésion DHT (pensionnaire armé seulement, refusé hors banc gk6). Arme le mode
+    « transparent » (#4675) du relais Tor pour CE passage sans toucher au réglage global du TOML : la vraie
+    destination établie par le robot (après un ordre du maître reçu via l'adhésion DHT, V5) est relayée telle quelle
+    par Tor, pour collecter la charge réelle. Garde anti-écrasement : refusé si un relais opérateur (TOML, mode
+    fixe/passage) OU un relais du mode vivant (#4663, destinations sans `mode` explicite) est déjà actif pour ce
+    passage — validation POSITIVE (`mode == "transparent"` seul admis), relecture sécurité. Bouton « Activer/Couper
+    le relais de collecte » dans la page
+    (barre d'état + repli Vivarium), `GET /pensionnaire` expose `collecte_armee`. i18n 6 langues.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 13 Dec 2026 09:30:00 +0100
+
 secubox-sas-banc (0.32.2-1~trixie1) trixie; urgency=medium
 
   * Bandeau vivant : un échange C2 qui n'est pas une requête HTTP reconnue (balise binaire d'un bot, p. ex. « XOR\\x00 »

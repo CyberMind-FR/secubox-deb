@@ -8,6 +8,11 @@
 # WIP — chantier en cours + Next Up
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
+- ⬜ **Next Up (2026-12-13 soir, #4666)** : sas-banc 0.32.4 sur gk6 (HISTORY 13/12 suite 3). (1) Regard du propriétaire
+  sur la maquette de refonte du Vivarium (https://claude.ai/artifact/6q5BotHo1f64TrJ9yKwA3x), puis la coder. (2) Relance
+  d'un échantillon de rejeu : compte de service `sas-analyse` (common/ → secubox-core d'abord), route gk6
+  `GET /banc/charge-session/<session>/<sha>.zip`, admission dans `/data/secubox/sas/echantillons/` sur gk2. (3) Valider
+  V5 + collecte sur un vrai Mozi vivant. Jamais installer sas-banc pendant un passage actif.
 - ⬜ **Next Up (2026-12-13)** : collecteur DHT v1 + device map + modèle MIPS + choix de modèle LIVRÉS gk6 (HISTORY 13/12). RESTE (specs 2026-12-13-collecte-et-adhesion-dht) : (A) collecte systématique des charges, (C) console de détonation device×charge en boucle locale, (B) adhésion DHT UDP directe gk6 (observation + relecture avant activation) ; valider un passage MIPS ; vérif ECDSA (v2 collecteur).
 - ⬜ **Next Up (2026-12-12, #4685)** : pont Vivarium→DeviceLab validé gk6 (sas-banc 0.28.3, HISTORY 12/12) ; reste : placer une charge réelle (catalogue du banc gk6 vide pour ces passages), comprendre l'absence de `rapport.json` du passage ; lot C/D non faits.
 - ⬜ **Next Up (2026-12-12, #4666)** : Leurres + WAF principal compacts installés (1.76.44) ; regard du propriétaire ; Device maps : page à identifier ; nettoyer CSS/clés i18n mortes de leurres.html.

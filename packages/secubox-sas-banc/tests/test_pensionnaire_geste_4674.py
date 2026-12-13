@@ -245,3 +245,41 @@ def test_dht_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
     assert "v5" not in json.loads((c.run / "c2.json").read_text())
     pm.ecrire_demande(c.run, "admin", "dht-armer", ID2)
     assert pm.appliquer(c)["raison"] == "pas_ce_pensionnaire"
+
+
+# ------------------------------------------------------------- #4666 Partie A restante : collecte (relais Tor) depuis la page
+def test_collecte_refuse_si_pas_le_pensionnaire(api):
+    c, tmp = api
+    r = c.post("/pensionnaire", json={"action": "collecte-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 409 and not (tmp / "demande-pensionnaire").exists()
+
+
+def test_collecte_depose_la_demande_pour_le_pensionnaire(api):
+    c, tmp = api
+    (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "t"}))
+    r = c.post("/pensionnaire", json={"action": "collecte-armer", "id": ID1}, headers=GESTE)
+    assert r.status_code == 200
+    assert json.loads((tmp / "demande-pensionnaire").read_text())["action"] == "collecte-armer"
+    assert c.get("/pensionnaire").json()["collecte_armee"] is False
+    (tmp / "c2.json").write_text(json.dumps({"reponse": "rien",
+                                              "relais": {"actif": True, "mode": "transparent"}}))
+    assert c.get("/pensionnaire").json()["collecte_armee"] is True
+
+
+def test_collecte_appliquer_refuse_hors_banc_puis_arme_sur_banc(tmp_path):
+    c = _c(tmp_path)
+    pm.ecrire_demande(c.run, "admin", "armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID1)
+    assert pm.appliquer(c)["raison"] == "hors_banc"  # gk2 : jamais de relais de collecte réel
+    assert not (c.run / "c2.json").exists()
+    (tmp_path / "etc/secubox/devicelab").mkdir(parents=True)
+    (tmp_path / "etc/secubox/devicelab/banc").write_text("1\n")
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert json.loads((c.run / "c2.json").read_text())["relais"]["mode"] == "transparent"
+    pm.ecrire_demande(c.run, "admin", "collecte-retirer", ID1)
+    assert pm.appliquer(c)["ok"] is True
+    assert "relais" not in json.loads((c.run / "c2.json").read_text())
+    pm.ecrire_demande(c.run, "admin", "collecte-armer", ID2)
+    assert pm.appliquer(c)["raison"] == "pas_ce_pensionnaire"

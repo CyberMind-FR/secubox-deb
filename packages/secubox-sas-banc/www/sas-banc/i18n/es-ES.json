@@ -372,5 +372,16 @@
   "banc.vv.conf.dht.armer": "¿Activar la adhesión DHT para {id}? El clon hablará con la DHT REAL de Mozi por UDP directo desde el banco (la IP del banco queda expuesta). Solo lectura: no se retransmite ningún anuncio ni se ejecuta ninguna orden; los intercambios se registran.",
   "banc.vv.conf.dht.retirer": "¿Cortar la adhesión DHT para {id}? El clon dejará de hablar con la DHT real.",
   "banc.bv.act.dht.on": "adhesión DHT activa",
-  "banc.bv.act.dht.off": "adhesión DHT cortada"
+  "banc.bv.act.dht.off": "adhesión DHT cortada",
+  "banc.vv.collecte.armer": "🛰 Activar relé de recolección",
+  "banc.vv.collecte.retirer": "Desactivar relé de recolección",
+  "banc.vv.collecte.aide": "Reenvía por Tor el destino real que el propio robot establece (la orden del maestro), para recolectar la carga real. Rechazado si ya se configuró un relé manualmente.",
+  "banc.vv.conf.collecte.armer": "¿Activar el relé de recolección para {id}? El destino real que establece el robot se reenviará por Tor para obtener la carga real. Rechazado si ya se configuró un relé manualmente.",
+  "banc.vv.conf.collecte.retirer": "¿Desactivar el relé de recolección para {id}?",
+  "banc.bv.act.collecte.on": "relé de recolección activo",
+  "banc.bv.act.collecte.off": "relé de recolección desactivado",
+  "banc.bv.titre.choisi": "Pasada elegida: {id}",
+  "banc.bv.origine.session": "Origen: sesión telnet reproducida {s} · decorado {d} · {n} paso(s)",
+  "banc.bv.origine.chaine": "cadena de {n} sesiones",
+  "banc.bv.origine.echantillon": "Origen: muestra {sha}"
 }

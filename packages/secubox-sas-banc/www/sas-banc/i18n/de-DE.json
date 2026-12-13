@@ -372,5 +372,16 @@
   "banc.vv.conf.dht.armer": "DHT-Beitritt für {id} aktivieren? Der Klon spricht per direktem UDP vom Prüfstand aus mit dem ECHTEN Mozi-DHT (die IP des Prüfstands wird sichtbar). Nur lesend: keine Ankündigung wird weitergeleitet, kein Befehl ausgeführt; der Austausch wird aufgezeichnet.",
   "banc.vv.conf.dht.retirer": "DHT-Beitritt für {id} beenden? Der Klon spricht nicht mehr mit dem echten DHT.",
   "banc.bv.act.dht.on": "DHT-Beitritt aktiv",
-  "banc.bv.act.dht.off": "DHT-Beitritt aus"
+  "banc.bv.act.dht.off": "DHT-Beitritt aus",
+  "banc.vv.collecte.armer": "🛰 Sammel-Relais aktivieren",
+  "banc.vv.collecte.retirer": "Sammel-Relais abschalten",
+  "banc.vv.collecte.aide": "Leitet über Tor das reale Ziel weiter, das der Bot selbst herstellt (Befehl des Masters), um die echte Nutzlast zu sammeln. Abgelehnt, wenn bereits ein Relais manuell gesetzt wurde.",
+  "banc.vv.conf.collecte.armer": "Sammel-Relais für {id} aktivieren? Das reale Ziel, das der Bot herstellt, wird über Tor weitergeleitet, um die echte Nutzlast zu holen. Abgelehnt, wenn bereits ein Relais manuell gesetzt wurde.",
+  "banc.vv.conf.collecte.retirer": "Sammel-Relais für {id} abschalten?",
+  "banc.bv.act.collecte.on": "Sammel-Relais aktiv",
+  "banc.bv.act.collecte.off": "Sammel-Relais aus",
+  "banc.bv.titre.choisi": "Gewählter Durchlauf: {id}",
+  "banc.bv.origine.session": "Herkunft: wiedergegebene Telnet-Sitzung {s} · Kulisse {d} · {n} Schritt(e)",
+  "banc.bv.origine.chaine": "Kette aus {n} Sitzungen",
+  "banc.bv.origine.echantillon": "Herkunft: Probe {sha}"
 }

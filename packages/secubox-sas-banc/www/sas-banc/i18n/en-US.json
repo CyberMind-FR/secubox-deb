@@ -372,5 +372,16 @@
   "banc.vv.conf.dht.armer": "Enable DHT membership for {id}? The clone will talk to the REAL Mozi DHT over direct UDP from the bench (the bench IP is exposed). Read-only: no announce is relayed, no order is executed; exchanges are recorded.",
   "banc.vv.conf.dht.retirer": "Stop DHT membership for {id}? The clone will no longer talk to the real DHT.",
   "banc.bv.act.dht.on": "DHT membership active",
-  "banc.bv.act.dht.off": "DHT membership off"
+  "banc.bv.act.dht.off": "DHT membership off",
+  "banc.vv.collecte.armer": "🛰 Enable collection relay",
+  "banc.vv.collecte.retirer": "Stop collection relay",
+  "banc.vv.collecte.aide": "Relays over Tor the real destination the bot itself establishes (the master's order), to collect the real payload. Refused if a relay was already set by hand.",
+  "banc.vv.conf.collecte.armer": "Enable the collection relay for {id}? The real destination the bot establishes will be relayed over Tor to retrieve the real payload. Refused if a relay was already set by hand.",
+  "banc.vv.conf.collecte.retirer": "Stop the collection relay for {id}?",
+  "banc.bv.act.collecte.on": "collection relay active",
+  "banc.bv.act.collecte.off": "collection relay off",
+  "banc.bv.titre.choisi": "Chosen run: {id}",
+  "banc.bv.origine.session": "Origin: replayed telnet session {s} · decor {d} · {n} step(s)",
+  "banc.bv.origine.chaine": "chain of {n} sessions",
+  "banc.bv.origine.echantillon": "Origin: sample {sha}"
 }

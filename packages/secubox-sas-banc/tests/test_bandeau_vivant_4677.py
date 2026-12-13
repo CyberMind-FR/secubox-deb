@@ -372,3 +372,24 @@ def test_apercu_binaire_quand_pas_une_requete_http():
          "segments": [{"sens": "recu", "donnees": base64.b64encode(b"XOR\x00").decode()}]}
     x = bandeau._echange("001-85.11.167.109_25565.echange.json", e, {})
     assert x is not None and x["requete"] is None and x["apercu"] == "XOR\\x00"
+
+
+# --------------------------------------------------------- passage CHOISI dans la page + origine du passage
+def test_route_suit_le_passage_choisi_et_donne_son_origine(api):
+    c, tmp = api
+    _passage(tmp / "passages" / ID1)
+    _passage(tmp / "passages" / ID2)
+    r = json.loads((tmp / "passages" / ID2 / "rapport.json").read_text())
+    r["rejeu"] = {"session": "20261212T071240Z-d9814d77af35", "decor": "m68k", "etapes": 22,
+                  "chaine": ["20261212T071240Z-d9814d77af35", "20261212T075309Z-e302a6ca4931"]}
+    (tmp / "passages" / ID2 / "rapport.json").write_text(json.dumps(r))
+    (tmp / "pensionnaire.json").write_text(json.dumps({"passage": ID1, "depuis": "t"}))
+    j = c.get("/pensionnaire/vivant", params={"passage": ID2}).json()
+    assert j["source"] == "choisi" and j["passage"] == ID2
+    assert j["origine"] == {"type": "session", "session": "20261212T071240Z-d9814d77af35", "decor": "m68k",
+                            "etapes": 22, "chaine": ["20261212T071240Z-d9814d77af35",
+                                                     "20261212T075309Z-e302a6ca4931"]}
+    j = c.get("/pensionnaire/vivant", params={"passage": ID1}).json()  # le pensionnaire choisi reste « pensionnaire »
+    assert j["source"] == "pensionnaire" and j["origine"] == {"type": "echantillon", "sha256": "a" * 64}
+    assert c.get("/pensionnaire/vivant", params={"passage": "../x"}).status_code == 400
+    assert c.get("/pensionnaire/vivant", params={"passage": "20261211999999-deadbeef"}).json()["present"] is False

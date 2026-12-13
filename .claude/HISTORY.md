@@ -9,6 +9,25 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-13 (suite 3) — Adhésion DHT V5, relais de collecte, bandeau du passage choisi (ref #4666)
+- **sas-banc 0.32.0 → 0.32.4 installés gk6** (publiés apt, gk6 au repos vérifié avant chaque installation).
+- 0.32.0/0.32.1 : adhésion réelle à la DHT Mozi (V5, TPROXY, `CAP_NET_ADMIN`, double garde gk6 `SurBanc`), geste page
+  « Adhésion DHT » du pensionnaire ; rapport « interrompu » au lieu d'un 404. Incident : une installation pendant un
+  passage actif a laissé `20261213064556-c530df38` sans `rapport.json` → règle : jamais installer sas-banc pendant un passage.
+- 0.32.2 : aperçu des échanges C2 binaires (`XOR\x00`) au lieu de « — ».
+- 0.32.3 : **relais de collecte** (Partie A restante) : geste `collecte-armer|collecte-desarmer` par pensionnaire, mode
+  Tor « transparent » (#4675) pour CE passage seulement, refus hors banc, refus si un relais opérateur (TOML fixe/passage)
+  ou vivant est actif (validation positive après relecture). Réglage global gk6 intouché (fixe vers une destination posée à la main).
+- 0.32.4 : le bandeau du haut **suit le passage choisi** (`GET /pensionnaire/vivant?passage=ID`) et affiche son
+  **origine** (session rejouée, décor, étapes, chaîne, ou empreinte). Relecture sécurité : 0 bloquant.
+- Test V5 sur `20261213071317-2af08a89` : aucune donnée (échantillon générique, pas Mozi) ; retiré et désarmé.
+- Relance d'un échantillon de rejeu (`bdab3d2c`, charge `4293c1d8…`) : conçue, **bloquée** : un push gk6→gk2 dépasse
+  `TAILLE_MAX_CORPS` (16 Kio) ; arbitrage du propriétaire : nouvelle route gk6 tirée par gk2 (nouveau compte de service
+  `sas-analyse`, modifie `common/` → secubox-core d'abord). NON FAIT.
+- Maquette de refonte de la page Vivarium (fiche menace centrale, origine, rapport miniature, onglets, device émulé) :
+  https://claude.ai/artifact/6q5BotHo1f64TrJ9yKwA3x — en attente du regard du propriétaire.
+- VALIDATION : NON TESTÉE sur un vrai Mozi vivant (V5 + collecte).
+
 ## 2026-12-12 — Pont Vivarium→DeviceLab (lot B), pages compactes (ref #4685, #4666, #4674)
 
 - waf-ng 1.76.43 (`e131da5a4`) : Captures du WAF en une carte-bandeau repliée par attaque ; installé gk2 et gk6.

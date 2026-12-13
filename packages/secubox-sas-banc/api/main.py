@@ -667,12 +667,16 @@ def pensionnaire():
             "demande_en_attente": (RUN / "demande-pensionnaire").exists(), "dernier": dernier,
             # #4666 Partie B : adhésion DHT réelle (V5) armée pour ce passage (drapeau v5 de c2.json, lecture seule).
             "dht_arme": bool(isinstance(c2 := _json(RUN / "c2.json", 4096), dict) and c2.get("v5") is True
-                             and d is not None)}
+                             and d is not None),
+            # #4666 Partie A restante : relais de collecte (Tor, mode transparent) armé pour ce passage.
+            "collecte_armee": bool(isinstance(c2, dict) and isinstance(c2.get("relais"), dict)
+                                   and c2["relais"].get("actif") is True and c2["relais"].get("mode") == "transparent"
+                                   and d is not None)}
 
 
 class GestePensionnaire(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: str = Field(..., pattern=r"^(armer|retirer|dht-armer|dht-retirer)$")
+    action: str = Field(..., pattern=r"^(armer|retirer|dht-armer|dht-retirer|collecte-armer|collecte-retirer)$")
     id: str = Field(..., max_length=23)
     # #4663 : modèle de device DeviceLab choisi pour armer (facultatif) ; absent ⇒ le pont retombe sur le défaut.
     modele: str | None = Field(default=None, max_length=63)
@@ -693,8 +697,9 @@ def geste_pensionnaire(corps: GestePensionnaire, request: Request, utilisateur=D
         raise HTTPException(400, "identifiant invalide")
     if corps.modele is not None and not _MODELE.fullmatch(corps.modele):
         raise HTTPException(400, "modèle invalide")
-    if corps.action in ("dht-armer", "dht-retirer"):
-        # #4666 Partie B : adhésion DHT réelle du pensionnaire armé ; revérifié en root (pas_ce_pensionnaire, hors banc).
+    if corps.action in ("dht-armer", "dht-retirer", "collecte-armer", "collecte-retirer"):
+        # #4666 Partie B (DHT) / Partie A restante (collecte) : geste du pensionnaire armé seulement ; revérifié en
+        # root (pas_ce_pensionnaire, hors banc, relais opérateur déjà actif pour la collecte).
         pens = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
         if pens is None or pens.get("passage") != corps.id:
             raise HTTPException(409, "ce passage n'est pas le pensionnaire armé")
@@ -723,13 +728,18 @@ def _dernier_c2_vivant() -> str | None:
 
 
 @app.get("/pensionnaire/vivant", dependencies=[Depends(require_lecture)])
-def pensionnaire_vivant():
-    """Bandeau vivant du pensionnaire (#4677), sur DONNÉES ENREGISTRÉES : pensionnaire armé, à défaut dernier passage à
-    C2 vivant. Objet « vide » propre si aucun passage à C2 (jamais d'erreur). Échanges décodés côté serveur, exploit
-    nommé (exploits.json), commandes relevées (jamais exécutées), santé mesurée ; toute adresse masquée (<ip>), puis
-    remasquée en profondeur."""
+def pensionnaire_vivant(passage: str | None = None):
+    """Bandeau vivant du pensionnaire (#4677), sur DONNÉES ENREGISTRÉES : passage CHOISI dans la page s'il est donné,
+    sinon pensionnaire armé, à défaut dernier passage à C2 vivant. Objet « vide » propre si aucun passage à C2 (jamais
+    d'erreur). Échanges décodés côté serveur, exploit nommé (exploits.json), commandes relevées (jamais exécutées), santé
+    mesurée ; toute adresse masquée (<ip>), puis remasquée en profondeur."""
+    if passage is not None and not ID.fullmatch(passage):
+        raise HTTPException(400, "identifiant invalide")
     d = pm.lire_pensionnaire(_CheminsLecture(PENSIONNAIRE))
-    if d is not None:
+    if passage is not None and not (d is not None and d["passage"] == passage):
+        d = None
+        ident, source, depuis = passage, "choisi", None
+    elif d is not None:
         ident, source, depuis = d["passage"], "pensionnaire", d.get("depuis")
     else:
         ident, source, depuis = _dernier_c2_vivant(), "dernier", None
