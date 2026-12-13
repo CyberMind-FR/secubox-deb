@@ -1,3 +1,14 @@
+secubox-sas-banc (0.29.0-1~trixie1) trixie; urgency=medium
+
+  * Collecteur d'ordres DHT Mozi (#4666) : le tasking réel de Mozi (DDoS, mise à jour, rôle) voyage dans sa CONFIG
+    étiquetée ([atk], [idp]/[dip], [ver], [ss]…) distribuée par la DHT, pas dans l'enveloppe KRPC. Le puits la DÉCODE
+    (décodeur borné, sans dépendance, entrée hostile) et la JOURNALISE (champs flux.jsonl ordre_dht / ordre_actif /
+    ordre_signe) — OBSERVE seulement : jamais exécutée, jamais relayée. Nouveau type d'alerte du Vivarium « ordre_dht »
+    (📡 Ordre DHT — DDoS → cible / mise à jour <url>), cibles et URL masquées, replié ×N. Signature ECDSA DÉTECTÉE
+    (bloc ASN.1 en tête), pas encore VÉRIFIÉE contre la clé de l'échantillon (étape suivante).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 11:30:00 +0100
+
 secubox-sas-banc (0.28.4-1~trixie1) trixie; urgency=medium
 
   * Flux d'alertes du Vivarium : correction de l'étiquetage. Une connexion SORTANTE vers un port de service exploité

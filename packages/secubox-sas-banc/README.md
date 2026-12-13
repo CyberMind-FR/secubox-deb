@@ -113,6 +113,10 @@ AppArmor `sbx-banc-puits`). Écoute sur **10.101.0.1 seulement** (adresse non sp
   0.19.0), le port d'origine reste perdu (port 0) ; sans marque (noyau < 5.19, DeviceLab) `dest` = `inconnu`.
   Un datagramme DHT (KRPC bencode, Mozi) est décodé de façon bornée (2 Kio, profondeur 4, 128 éléments) et journalisé
   (`krpc`, `node_id`, `info_hash`, raison `dht_<type>`) ; aucune réponse (observation, #4661 V2).
+  Le TASKING de Mozi (DDoS, mise à jour, rôle) voyage dans sa CONFIG étiquetée (`[atk]`, `[idp]`/`[dip]`, `[ver]`,
+  `[ss]`…), pas dans l'enveloppe KRPC : elle est décodée (bornée, 8 Kio) et journalisée (`ordre_dht` = sections
+  `[tag]valeur`, `ordre_actif` si un tag d'ordre actif, `ordre_signe` si un bloc de signature ASN.1 est détecté —
+  détecté, PAS vérifié en v1). OBSERVE seulement : jamais exécuté, jamais relayé (#4666).
 - Journal : `/var/lib/secubox-sas-banc/passages/<id>/flux.jsonl`, une ligne par flux
   `{t, proto, dest, port, octets, verdict}` (verdict `relaye|puits|refuse`, `dest` assaini et borné à 512 octets,
   20 000 lignes au plus par passage). Charges : `passages/<id>/charges/<sha256>.zip` (WinZip AES-256 AE-2, mot de

@@ -80,6 +80,16 @@ que l'enveloppe), et sa **vérification de signature**.
 - **Récolte de firmwares** pour élargir les modèles d'émulation (gk6 n'a que `iot-telnet-busybox`
   et `camera-arm-openipc`).
 
+## État de réalisation (v1, #4666, sas-banc 0.29.0)
+
+FAIT : décodeur de config Mozi (Go, borné, sans dépendance) greffé sur le chemin UDP du puits ; journalisation
+`ordre_dht`/`ordre_actif`/`ordre_signe` dans flux.jsonl ; type d'alerte `ordre_dht` dans le bandeau (atk/maj/config,
+replié ×N, cibles et URL masquées) ; i18n ; tests Go + Python. Observe seulement.
+
+RESTE (v2) : **vérification cryptographique** de la signature ECDSA contre la clé publique extraite de l'échantillon
+par l'analyse (câblage analyse → passage → puits). En v1 la signature est seulement DÉTECTÉE (bloc ASN.1), d'où le
+libellé « signature non vérifiée » quand `ordre_signe` est absent, et l'absence de tri signé/non-signé strict.
+
 ## Décision demandée
 
 Go/no-go sur l'approche A avec la frontière de confinement ci-dessus.

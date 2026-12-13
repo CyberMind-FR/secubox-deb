@@ -349,5 +349,9 @@
   "banc.bv.act.arme": "Scharf:",
   "banc.bv.act.libre": "Vivarium frei",
   "banc.bv.act.armer": "{id} scharf schalten",
-  "banc.bv.al.propagation": "Verbreitung → Opfer {d}{e}"
+  "banc.bv.al.propagation": "Verbreitung → Opfer {d}{e}",
+  "banc.bv.al.ordre.atk": "DHT-Befehl — DDoS-Angriff → {c}",
+  "banc.bv.al.ordre.maj": "DHT-Befehl — Aktualisierung {u}",
+  "banc.bv.al.ordre.config": "DHT-Befehl — Konfiguration {d}",
+  "banc.bv.al.ordre.nonsigne": "(Signatur nicht geprüft)"
 }

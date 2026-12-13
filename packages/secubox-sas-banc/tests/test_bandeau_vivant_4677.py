@@ -151,6 +151,27 @@ def test_alertes_repetitions_repliees(tmp_path):
     assert len(prop) == 1 and prop[0]["n"] == 4  # une seule ligne, compteur ×4
 
 
+def test_ordres_dht_du_flux(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    lignes = [
+        {"t": "2026-12-11T08:00:05Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "8.8.8.8:53:udp"}], "ordre_actif": True, "ordre_signe": True},
+        {"t": "2026-12-11T08:00:06Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "idp", "valeur": "http://185.0.0.1/Mozi.m"}], "ordre_signe": False},
+        {"t": "2026-12-11T08:00:07Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "8.8.8.8:53:udp"}], "ordre_actif": True, "ordre_signe": True},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes))
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    ordres = [a for a in out["alertes"] if a["type"] == "ordre_dht"]
+    atk = [a for a in ordres if a["ordre"] == "atk"]
+    maj = [a for a in ordres if a["ordre"] == "maj"]
+    assert len(atk) == 1 and atk[0]["n"] == 2 and atk[0]["signe"] is True  # deux atk identiques repliés
+    assert "8.8.8.8" not in atk[0]["cible"]  # cible masquée
+    assert len(maj) == 1 and maj[0]["signe"] is False and "185.0.0.1" not in maj[0]["url"]  # URL masquée
+
+
 def test_borne_vingt_echanges(tmp_path):
     d = tmp_path / ID1
     _passage(d, avec_echange=False)

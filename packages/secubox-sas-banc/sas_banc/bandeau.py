@@ -56,6 +56,8 @@ TEXTE_MAX = 8192             # texte décodé gardé par échange pour l'analyse
 CMD_MAX = 6                  # commandes relevées par échange
 LOADERS_MAX = 4              # URL de loader relevées par échange (#4685)
 ALERTES_MAX = 24             # alertes horodatées dans le flux
+FLUX_MAX = 4 << 20           # flux.jsonl lu pour les ordres DHT (borne de lecture)
+ORDRES_DHT_MAX = 2000        # lignes de flux.jsonl parcourues pour les ordres DHT
 SECONDES_MAX = 256           # entrées de rapport.json["secondes_charges"] parcourues (borne alignée sur le reste)
 
 _NOM = re.compile(r"[0-9]{1,6}-([0-9A-Za-z._-]{1,80})_([0-9]{1,5})\.echange\.json")
@@ -339,7 +341,8 @@ def _famille(r: dict) -> dict | None:
 def _cle_alerte(a: dict) -> tuple:
     """Clé d'identité d'une alerte pour replier des répétitions consécutives (même boucle de balayage Mozi :
     le clone retape les mêmes ports victimes dans la même minute)."""
-    return (a.get("type"), a.get("dest"), a.get("port"), a.get("nom"), a.get("commande"))
+    return (a.get("type"), a.get("dest"), a.get("port"), a.get("nom"), a.get("commande"),
+            a.get("ordre"), a.get("cible"), a.get("url"), a.get("detail"))
 
 
 def _plier(out: list[dict]) -> list[dict]:
@@ -387,6 +390,50 @@ def _alertes(echs: list[dict], horodatage: str | None) -> list[dict]:
     return _plier(out)[:ALERTES_MAX]
 
 
+def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
+    """Ordres captés dans la config Mozi livrée par la DHT (lignes `ordre_dht` de flux.jsonl, écrites par le puits —
+    OBSERVÉES, jamais exécutées ni relayées). Un ordre « atk » = DDoS (cible masquée) ; « idp »/« dip » = mise à jour
+    (URL masquée) ; sinon « config ». `signe` = bloc de signature détecté (NON vérifié, v1). Adresses masquées. Replié
+    ×N côté _plier. Lecture bornée, O_NOFOLLOW."""
+    b = _lire_octets(Path(dossier) / "flux.jsonl", FLUX_MAX)
+    if not b:
+        return []
+    out: list[dict] = []
+    for ligne in b.splitlines()[:ORDRES_DHT_MAX]:
+        if b"ordre_dht" not in ligne:
+            continue
+        try:
+            x = json.loads(ligne)
+        except ValueError:
+            continue
+        secs = x.get("ordre_dht")
+        if not isinstance(secs, list) or not secs:
+            continue
+        tags = {s.get("tag"): str(s.get("valeur") or "") for s in secs if isinstance(s, dict)}
+        t = x.get("t") if isinstance(x.get("t"), str) else horodatage
+        signe = bool(x.get("ordre_signe"))
+        if tags.get("atk"):
+            a = {"t": t, "type": "ordre_dht", "ordre": "atk", "cible": analyste.masquer(tags["atk"])[:64], "signe": signe}
+        elif tags.get("idp") or tags.get("dip"):
+            url = next((_masque_url(u) for u in (tags.get("idp"), tags.get("dip")) if u), "")
+            a = {"t": t, "type": "ordre_dht", "ordre": "maj", "url": url[:120], "signe": signe}
+        else:
+            det = tags.get("ver") or tags.get("ss") or next(iter(tags), "")
+            a = {"t": t, "type": "ordre_dht", "ordre": "config", "detail": analyste.masquer(str(det))[:64], "signe": signe}
+        out.append(a)
+        if len(out) >= ALERTES_MAX:
+            break
+    return out
+
+
+def _masque_url(u: str) -> str:
+    """Réduit l'hôte d'une URL à « <ip> » (même règle que le champ loaders) ; garde schéma, port, chemin."""
+    m = _URL_PARTS.search(u or "")
+    if not m:
+        return analyste.masquer(u or "")
+    return f"{m.group('schema')}://<ip>{m.group('reste') or ''}"
+
+
 def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None = None,
            maintenant: float | None = None, kb: dict | None = None) -> dict:
     """Objet du bandeau vivant pour un passage enregistré. `source` : « pensionnaire » (armé) ou « dernier » (dernier
@@ -410,7 +457,8 @@ def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None =
     base.update(present=True, horodatage=horo, arch=analyste.masquer(r.get("arch") or "")[:32] or None,
                 famille=_famille(r), c2_actifs=c2_distincts, echanges_etablis=etablis, echanges_total=len(echs),
                 etat=etat(c2_distincts, etablis, age), c2=groupes, charges_non_rattachees=charges_hors,
-                alertes=_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None),
+                alertes=_plier(_alertes(echs, analyste.masquer(str(horo or ""))[:32] or None)
+                               + _ordres_dht(Path(dossier), analyste.masquer(str(horo or ""))[:32] or None))[:ALERTES_MAX],
                 # Réservé à l'étape 2 (#4677, clone résident) : évolution du pensionnaire dans le temps. NON implémenté
                 # ici (restitution d'un passage simple seulement, aucune corrélation inter-passages).
                 evolution=None, version_kb=kb.get("version"))

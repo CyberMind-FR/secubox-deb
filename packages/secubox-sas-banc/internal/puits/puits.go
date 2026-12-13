@@ -64,6 +64,11 @@ type Ligne struct {
 	Krpc     string `json:"krpc,omitempty"`      // DHT (Mozi) : q_<méthode> | r | e
 	Noeud    string `json:"node_id,omitempty"`   // DHT : identifiant de nœud (40 hex)
 	InfoHash string `json:"info_hash,omitempty"` // DHT : get_peers / announce_peer (40 hex)
+
+	// Ordre DHT Mozi (#4666) : config étiquetée captée sur la DHT (observe seulement, jamais exécutée ni relayée).
+	Ordre    []SectionConfig `json:"ordre_dht,omitempty"`    // sections [tag]valeur décodées (bornées, brutes)
+	OrdreAtk bool            `json:"ordre_actif,omitempty"`  // au moins un tag d'ordre actif (atk/idp/dip/cnc)
+	OrdreSig bool            `json:"ordre_signe,omitempty"`  // bloc de signature ASN.1 détecté (NON vérifié, v1)
 }
 
 // Puits : configuration et état. Les champs fonctionnels ne sont remplacés que par les tests.

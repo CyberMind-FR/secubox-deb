@@ -349,5 +349,9 @@
   "banc.bv.act.arme": "Armato:",
   "banc.bv.act.libre": "Vivarium libero",
   "banc.bv.act.armer": "Arma {id}",
-  "banc.bv.al.propagation": "Propagazione → vittima {d}{e}"
+  "banc.bv.al.propagation": "Propagazione → vittima {d}{e}",
+  "banc.bv.al.ordre.atk": "Ordine DHT — attacco DDoS → {c}",
+  "banc.bv.al.ordre.maj": "Ordine DHT — aggiornamento {u}",
+  "banc.bv.al.ordre.config": "Ordine DHT — configurazione {d}",
+  "banc.bv.al.ordre.nonsigne": "(firma non verificata)"
 }

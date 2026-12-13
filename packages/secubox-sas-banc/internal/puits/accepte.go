@@ -345,6 +345,14 @@ func (p *Puits) servirAutreUDP(pc net.PacketConn) {
 				}
 			}
 		}
+		// Ordre DHT Mozi (#4666) : le tasking réel (DDoS, mise à jour) voyage dans la config étiquetée, pas dans
+		// l'enveloppe KRPC. On la DÉCODE et JOURNALISE seulement — jamais exécutée, jamais relayée.
+		if cfg, ok := decoderConfigMozi(buf[:n]); ok {
+			l.Ordre, l.OrdreAtk, l.OrdreSig = cfg.Sections, cfg.AOrdre, cfg.Signature
+			if l.Raison == "" {
+				l.Raison = "ordre_dht"
+			}
+		}
 		p.JournaliserLigne(id, l)
 	}
 }
