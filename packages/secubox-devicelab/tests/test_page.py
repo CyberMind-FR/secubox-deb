@@ -175,3 +175,28 @@ def test_vivant_reserve_a_ladmin():
     p = _page()
     assert "if(!jeton()||el('relaisC2').hidden){C2.vivant=null;return null;}" in p
     assert "el('c2Vivant').hidden=!(adm&&b.vivant&&C2.vivant)" in p
+
+
+# --- Carte des émulations (device map, #4666) ---
+
+def test_carte_emulations_idiome_bv_repliee():
+    """Section « Émulations d'appareils » : une carte details.bv par modèle, repliée par défaut (open posé seulement
+    par le geste tout déplier), avec les champs du corps et le résumé du modèle."""
+    p = _page()
+    assert 'id="emulations"' in p and 'data-i18n="dl.emu.titre"' in p
+    assert 'id="bEmuDeplier"' in p and 'id="bEmuReplier"' in p
+    assert "h('details','bv')" in p and "x.open=ouvrir" in p
+    assert 'class="cartes"' in p  # idiome repliable (aucun attribut open dans le gabarit : fermé au départ)
+    for cle in ("dl.emu.versions_n", "dl.emu.versions", "dl.emu.memoire", "dl.emu.duree", "dl.emu.priorite"):
+        assert cle in p, cle
+
+
+def test_carte_emulations_lie_au_vivarium_sans_adresse():
+    """Badge « lié au pensionnaire Vivarium » : lu via l'agrégateur (/api/v1/sas-banc/pensionnaire/vivant), gardé sur
+    le pensionnaire ARMÉ, aucune adresse de l'attaquant n'est lue (seul le nom du modèle)."""
+    p = _page()
+    assert "/api/v1/sas-banc/pensionnaire/vivant" in p
+    assert "v.source==='pensionnaire'" in p and "typeof v.modele==='string'" in p
+    assert "ETAT.vivarium===m.nom" in p and "dl.emu.lie" in p
+    # la carte reste rendue sans le badge : vivarium() est appelé à part et emulations() ne dépend pas de lui
+    assert "ETAT.vivarium=bon(v)?bancModele(v):null" in p

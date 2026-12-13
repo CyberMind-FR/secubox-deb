@@ -186,5 +186,16 @@
  "dl.c2.duree": "Duration (s)",
  "dl.c2.b.emuler": "Send the command",
  "dl.c2.vivant": "Live replay",
- "dl.c2.corpus": "Scenarios and catalogs"
+ "dl.c2.corpus": "Scenarios and catalogs",
+ "dl.emu.titre": "Device emulations",
+ "dl.emu.deplier": "Expand all",
+ "dl.emu.replier": "Collapse all",
+ "dl.emu.info": "{n} emulable model(s)",
+ "dl.emu.vide": "No emulation declared.",
+ "dl.emu.versions_n": "{n} version(s)",
+ "dl.emu.lie": "⬆ linked to the Vivarium resident",
+ "dl.emu.versions": "Versions: {v}",
+ "dl.emu.memoire": "Max memory: {m}",
+ "dl.emu.duree": "Max duration: {t} s",
+ "dl.emu.priorite": "Priority: {n}"
 }

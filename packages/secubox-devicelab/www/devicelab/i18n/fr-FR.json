@@ -186,5 +186,16 @@
  "dl.c2.duree": "Durée (s)",
  "dl.c2.b.emuler": "Envoyer la commande",
  "dl.c2.vivant": "Rejeu vivant",
- "dl.c2.corpus": "Scénarios et catalogues"
+ "dl.c2.corpus": "Scénarios et catalogues",
+ "dl.emu.titre": "Émulations d'appareils",
+ "dl.emu.deplier": "Tout déplier",
+ "dl.emu.replier": "Tout replier",
+ "dl.emu.info": "{n} modèle(s) émulable(s)",
+ "dl.emu.vide": "Aucune émulation déclarée.",
+ "dl.emu.versions_n": "{n} version(s)",
+ "dl.emu.lie": "⬆ lié au pensionnaire Vivarium",
+ "dl.emu.versions": "Versions : {v}",
+ "dl.emu.memoire": "Mémoire max : {m}",
+ "dl.emu.duree": "Durée max : {t} s",
+ "dl.emu.priorite": "Priorité : {n}"
 }

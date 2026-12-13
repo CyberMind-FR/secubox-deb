@@ -6,7 +6,8 @@
 """API locale de SBX DeviceLab (ref #4637), socket /run/secubox/devicelab.sock.
 
   GET  /health               {"status": "ok"}
-  GET  /modeles              modèles de victimes (nom, emoji, type, arch, services) (require_lecture)
+  GET  /modeles              modèles de victimes (nom, emoji, type, arch, services, versions, memoire_max, duree,
+                             priorite ; tous non textuels, aucune adresse) (require_lecture)
   GET  /passages             résumés des passages, sans adresse (require_lecture)
   GET  /passages/{id}        champs NON TEXTUELS du rapport : en-tête validé, niveaux (phrase fixe par
                              phase), compteurs, scénario en {longueur, sha256}, persistance en catégorie + sha256 ;
@@ -225,7 +226,10 @@ def liste_modeles():
         ms = modeles.charger(MODELES)
     except (OSError, ValueError):
         raise HTTPException(503, "modèles illisibles") from None
-    return {"modeles": [{"nom": m.nom, "emoji": m.emoji, "type": m.type, "arch": m.arch, "services": list(m.services)}
+    # Champs du descripteur (tous NON textuels, aucune adresse) : la carte des émulations les affiche en lecture seule.
+    return {"modeles": [{"nom": m.nom, "emoji": m.emoji, "type": m.type, "arch": m.arch, "services": list(m.services),
+                         "versions": list(m.versions), "memoire_max": m.memoire_max, "duree": m.duree,
+                         "priorite": m.priorite}
                         for m in ms.values()]}
 
 

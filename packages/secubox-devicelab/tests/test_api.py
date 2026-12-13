@@ -136,7 +136,8 @@ def test_passer_refuse_au_lecteur(client_lecture, env):
 
 def test_modeles(client_lecture):
     (m,) = client_lecture.get("/modeles").json()["modeles"]
-    assert m == {"nom": "camera-arm-openipc", "emoji": "📷", "type": "camera", "arch": "arm", "services": [23, 80, 554]}
+    assert m == {"nom": "camera-arm-openipc", "emoji": "📷", "type": "camera", "arch": "arm", "services": [23, 80, 554],
+                 "versions": ["nightly-20261209"], "memoire_max": "256M", "duree": 300, "priorite": 10}
 
 
 def test_passages_resume_sans_adresse(client_lecture, passage_avec_ip):

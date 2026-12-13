@@ -186,5 +186,16 @@
  "dl.c2.duree": "Duración (s)",
  "dl.c2.b.emuler": "Enviar el comando",
  "dl.c2.vivant": "Repetición en vivo",
- "dl.c2.corpus": "Escenarios y catálogos"
+ "dl.c2.corpus": "Escenarios y catálogos",
+ "dl.emu.titre": "Emulaciones de dispositivos",
+ "dl.emu.deplier": "Desplegar todo",
+ "dl.emu.replier": "Plegar todo",
+ "dl.emu.info": "{n} modelo(s) emulable(s)",
+ "dl.emu.vide": "Ninguna emulación declarada.",
+ "dl.emu.versions_n": "{n} versión(es)",
+ "dl.emu.lie": "⬆ vinculado al residente del Vivarium",
+ "dl.emu.versions": "Versiones: {v}",
+ "dl.emu.memoire": "Memoria máx.: {m}",
+ "dl.emu.duree": "Duración máx.: {t} s",
+ "dl.emu.priorite": "Prioridad: {n}"
 }

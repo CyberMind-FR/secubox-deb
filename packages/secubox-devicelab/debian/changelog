@@ -1,3 +1,15 @@
+secubox-devicelab (0.8.0-1~trixie1) trixie; urgency=medium
+
+  * Carte des émulations (device map, #4666) : la page DeviceLab affiche une section « Émulations d'appareils »,
+    une carte .bv repliée par modèle (résumé : emoji, nom, type, arch, services, nombre de versions ; corps :
+    versions, mémoire max, durée, priorité), repliée par défaut avec « tout déplier / replier ». Lecture seule,
+    aucune action nouvelle. GET /modeles expose désormais versions, memoire_max, duree et priorite (require_lecture,
+    champs non textuels). Badge « lié au pensionnaire Vivarium » posé sur le modèle ciblé par le pensionnaire armé,
+    lu via /api/v1/sas-banc/pensionnaire/vivant par l'agrégateur ; aucune adresse lue, dégradation propre sans badge
+    tant que le champ `modele` n'est pas exposé. Clés i18n ajoutées dans les six catalogues.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 12:00:00 +0100
+
 secubox-devicelab (0.7.0-1~trixie1) trixie; urgency=medium
 
   * Vivarium→DeviceLab lot B : l'orchestrateur de demande accepte l'acteur « vivarium » (mode emule) déposé par le

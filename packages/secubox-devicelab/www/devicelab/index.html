@@ -98,6 +98,20 @@
   .vide{color:var(--faible);font-style:italic;padding:6px 0}
   .note{color:var(--faible);font-size:.78rem;margin:0}
   .puces{display:flex;flex-wrap:wrap;gap:6px}
+  /* Carte compacte « émulation » (idiome .bv des captures) : repliée par défaut, dépliée au clic. */
+  .barreCartes{display:flex;gap:6px;align-items:center;margin-left:auto}
+  .cartes{display:grid;gap:8px}
+  details.bv{border:1px solid var(--trait);border-radius:12px;background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55));overflow:hidden}
+  details.bv[open]{border-color:var(--cyan)}
+  details.bv>summary{list-style:none;cursor:pointer;padding:8px 12px;min-height:40px;display:flex;align-items:center;gap:8px}
+  details.bv>summary::-webkit-details-marker{display:none}
+  details.bv>summary::before{content:"▸";color:var(--doux);flex:none} details.bv[open]>summary::before{content:"▾"}
+  details.bv .l1{flex:1 1 auto;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-width:0}
+  details.bv .l1 .fam{font-weight:700} details.bv .l1 .id{color:var(--doux);font-size:.8rem}
+  details.bv .l1 .droite{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .bqe{display:inline-flex;gap:5px;align-items:center;border-radius:999px;padding:2px 9px;border:1px solid var(--trait2);font-size:.78rem;color:var(--doux);background:rgba(12,24,48,.6);white-space:nowrap}
+  .bqe.prot{border-color:rgba(46,204,113,.5);color:var(--vert)}
+  .bvcorps{padding:8px 12px;border-top:1px solid var(--trait);display:grid;gap:4px;font-size:.84rem;color:var(--doux)}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
@@ -169,6 +183,12 @@
     </section>
   </div>
 
+  <section class="pan">
+    <h3><span data-i18n="dl.emu.titre">Émulations d'appareils</span> <i id="nEmulations"></i>
+      <span class="barreCartes"><button id="bEmuDeplier" type="button" data-i18n="dl.emu.deplier">Tout déplier</button><button id="bEmuReplier" type="button" data-i18n="dl.emu.replier">Tout replier</button></span></h3>
+    <div class="cartes" id="emulations"></div>
+  </section>
+
   <div class="grille deux">
     <section class="pan">
       <h3><span data-i18n="dl.p.passages">Passages</span> <i id="nPassages"></i></h3>
@@ -198,7 +218,7 @@
   // Clés venues d'un rapport : jamais lues par le prototype (__proto__, constructor…).
   function own(o,k){return (typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k))?o[k]:undefined;}
   var TYPES={camera:'📷',routeur:'📶',nas:'🗄️',box:'🏠',tv:'📺'};
-  var ETAT={modeles:[],liste:[],sel:null,det:null,complet:null,etape:0,lecture:false,minuterie:null};
+  var ETAT={modeles:[],liste:[],sel:null,det:null,complet:null,etape:0,lecture:false,minuterie:null,vivarium:null};
   function el(i){return document.getElementById(i);}
   function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e;}
   function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i]!=null)p.appendChild(arguments[i]);return p;}
@@ -286,6 +306,39 @@
       var lv=der?maxNiveau(der.compteurs):null,v=der?(lv?EMO[lv]+' '+lv:(der.erreur?'⚠️ '+nomErreur(der.erreur):'—')):T("dl.parc.pret","⬜ prêt");
       var tr=h('tr');add(tr,h('td','',m.emoji||own(TYPES,m.type)||'📦'),h('td','',m.nom+' · '+(m.type||'—')+' · '+(m.arch||'—')),
         h('td','mono',(m.services||[]).join(' ')||'—'),h('td','',v));b.appendChild(tr);});}
+
+  // ---------- carte des émulations (device map) : une carte .bv repliée par modèle, lecture seule ----------
+  // Lecture générale par l'agrégateur : le même chemin /api/v1/<module>/ atteint un module voisin (cf. page captures
+  // du sas qui lit sas-telnet ET sas-analyse). Aucune adresse n'est jamais lue : seul le nom du modèle armé sert au badge.
+  function lireAbs(url){
+    return fetch(url,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
+      if(!r.ok)return {__statut:r.status};return r.json();}).catch(function(){return {__statut:0};});}
+  // Modèle ciblé par le pensionnaire Vivarium ARMÉ, exposé par /api/v1/sas-banc/pensionnaire/vivant.
+  // TODO(#4666) : le champ `modele` est posé par le pont sas-banc (travail en parallèle). Tant qu'il est absent,
+  // bancModele rend null : les cartes s'affichent sans badge et la page reste complète.
+  function bancModele(v){return v&&v.present===true&&v.source==='pensionnaire'&&typeof v.modele==='string'?v.modele:null;}
+  function vivarium(){
+    lireAbs('/api/v1/sas-banc/pensionnaire/vivant').then(function(v){
+      ETAT.vivarium=bon(v)?bancModele(v):null;emulations();});}
+  function emulations(){
+    var box=vide(el('emulations')),M=ETAT.modeles;
+    el('nEmulations').textContent=M.length?T("dl.emu.info","{n} modèle(s) émulable(s)",{n:M.length}):'—';
+    if(!M.length){box.appendChild(h('div','vide',T("dl.emu.vide","Aucune émulation déclarée.")));return;}
+    M.forEach(function(m){
+      var d=h('details','bv'),s=h('summary'),l1=h('div','l1'),dr=h('span','droite');
+      var emo=m.emoji||own(TYPES,m.type)||'📦',nv=Array.isArray(m.versions)?m.versions.length:0;
+      add(l1,h('span','fam',emo+' '+m.nom),h('span','id',(m.type||'—')+' · '+(m.arch||'—')));
+      add(dr,h('span','bqe',T("dl.col.services","Services")+' '+((m.services||[]).join(' ')||'—')),
+            h('span','bqe',T("dl.emu.versions_n","{n} version(s)",{n:nb(nv)})));
+      if(ETAT.vivarium&&ETAT.vivarium===m.nom)dr.appendChild(h('span','bqe prot',T("dl.emu.lie","⬆ lié au pensionnaire Vivarium")));
+      l1.appendChild(dr);s.appendChild(l1);d.appendChild(s);
+      var corps=h('div','bvcorps');
+      add(corps,h('div','',T("dl.emu.versions","Versions : {v}",{v:nv?m.versions.join(', '):'—'})),
+                h('div','',T("dl.emu.memoire","Mémoire max : {m}",{m:m.memoire_max||'—'})),
+                h('div','',T("dl.emu.duree","Durée max : {t} s",{t:typeof m.duree==='number'?nb(m.duree):'—'})),
+                h('div','',T("dl.emu.priorite","Priorité : {n}",{n:typeof m.priorite==='number'?nb(m.priorite):'—'})));
+      d.appendChild(corps);box.appendChild(d);});}
+  function emuTous(ouvrir){Array.prototype.forEach.call(el('emulations').querySelectorAll('details.bv'),function(x){x.open=ouvrir;});hauteur();}
 
   // ---------- liste des passages ----------
   function liste(){
@@ -531,15 +584,17 @@
       if(!bon(p)||!Array.isArray(p.passages)){if(p&&p.__statut&&p.__statut!==401)erreur(T("dl.err.lecture","Lecture impossible ({s}).",{s:p.__statut}));ETAT.liste=[];}
       else{erreur('');ETAT.liste=p.passages;}
       ETAT.modeles=bon(m)&&Array.isArray(m.modeles)?m.modeles:[];
-      tuiles();cumul();parc();liste();hauteur();c2Lire();
+      tuiles();cumul();parc();emulations();liste();hauteur();c2Lire();vivarium();
     }).catch(function(){erreur(T("dl.err.injoignable","API DeviceLab injoignable."));});}
   el('bRafraichir').addEventListener('click',charger);
+  el('bEmuDeplier').addEventListener('click',function(){emuTous(true);});
+  el('bEmuReplier').addEventListener('click',function(){emuTous(false);});
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
   Promise.resolve(window.sbxI18n&&window.sbxI18n.charger("devicelab")).catch(function(){}).then(function(){
-    el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();liste();charger();
+    el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();emulations();liste();charger();
     setInterval(function(){if(!document.hidden&&!ETAT.lecture)charger();},60000);
   });
-  window.addEventListener('sbx-langue',function(){el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();liste();c2Rendre();if(ETAT.det)detail();});
+  window.addEventListener('sbx-langue',function(){el('titre').textContent=T("dl.titre","DeviceLab");tuiles();cumul();parc();emulations();liste();c2Rendre();if(ETAT.det)detail();});
 })();
 </script>
 </body>
