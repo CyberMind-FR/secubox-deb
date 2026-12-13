@@ -353,5 +353,6 @@
   "banc.bv.al.ordre.atk": "DHT order — DDoS attack → {c}",
   "banc.bv.al.ordre.maj": "DHT order — update {u}",
   "banc.bv.al.ordre.config": "DHT order — configuration {d}",
-  "banc.bv.al.ordre.nonsigne": "(signature not verified)"
+  "banc.bv.al.ordre.nonsigne": "(unsigned)",
+  "banc.bv.al.ordre.sigdet": "(signature detected, not verified)"
 }

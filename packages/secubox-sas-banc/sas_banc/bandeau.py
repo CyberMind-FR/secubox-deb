@@ -413,12 +413,12 @@ def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
         t = x.get("t") if isinstance(x.get("t"), str) else horodatage
         signe = bool(x.get("ordre_signe"))
         if tags.get("atk"):
-            a = {"t": t, "type": "ordre_dht", "ordre": "atk", "cible": analyste.masquer(tags["atk"])[:64], "signe": signe}
+            a = {"t": t, "type": "ordre_dht", "ordre": "atk", "cible": _masque_cible(tags["atk"])[:64], "signe": signe}
         elif tags.get("idp") or tags.get("dip"):
             url = next((_masque_url(u) for u in (tags.get("idp"), tags.get("dip")) if u), "")
             a = {"t": t, "type": "ordre_dht", "ordre": "maj", "url": url[:120], "signe": signe}
         else:
-            det = tags.get("ver") or tags.get("ss") or next(iter(tags), "")
+            det = tags.get("ver") or tags.get("ss") or next(iter(tags.values()), "")
             a = {"t": t, "type": "ordre_dht", "ordre": "config", "detail": analyste.masquer(str(det))[:64], "signe": signe}
         out.append(a)
         if len(out) >= ALERTES_MAX:
@@ -426,11 +426,32 @@ def _ordres_dht(dossier: Path, horodatage: str | None) -> list[dict]:
     return out
 
 
+_HOTE_TOKEN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,254})")
+
+
+def _masque_hote(s: str) -> str:
+    """Réduit toute partie ressemblant à un hôte (nom de domaine compris, qu'analyste.masquer ne touche pas) à
+    « <hote> », APRÈS masquage des IP. Ferme la fuite d'un C2/cible nommé dans un ordre DHT."""
+    s = analyste.masquer(s or "")
+    return _HOTE_TOKEN.sub(lambda m: m.group(0) if m.group(0) == "<hote>" else "<hote>"
+                           if any(c.isalpha() for c in m.group(0)) else m.group(0), s)
+
+
+def _masque_cible(c: str) -> str:
+    """Cible d'un ordre atk « hôte:port:méthode » : masque l'hôte (IP ou nom), garde port et méthode."""
+    parts = (c or "").split(":")
+    if parts:
+        parts[0] = analyste.masquer(parts[0]) if any(ch.isdigit() for ch in parts[0]) and "." in parts[0] \
+            else ("<hote>" if any(ch.isalpha() for ch in parts[0]) else analyste.masquer(parts[0]))
+    return ":".join(parts)
+
+
 def _masque_url(u: str) -> str:
-    """Réduit l'hôte d'une URL à « <ip> » (même règle que le champ loaders) ; garde schéma, port, chemin."""
+    """Réduit l'hôte d'une URL à « <ip> » (même règle que le champ loaders) ; garde schéma, port, chemin.
+    Sans schéma reconnu, masque IP ET nom d'hôte (repli durci)."""
     m = _URL_PARTS.search(u or "")
     if not m:
-        return analyste.masquer(u or "")
+        return _masque_hote(u or "")
     return f"{m.group('schema')}://<ip>{m.group('reste') or ''}"
 
 

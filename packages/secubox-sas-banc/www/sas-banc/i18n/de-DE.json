@@ -353,5 +353,6 @@
   "banc.bv.al.ordre.atk": "DHT-Befehl — DDoS-Angriff → {c}",
   "banc.bv.al.ordre.maj": "DHT-Befehl — Aktualisierung {u}",
   "banc.bv.al.ordre.config": "DHT-Befehl — Konfiguration {d}",
-  "banc.bv.al.ordre.nonsigne": "(Signatur nicht geprüft)"
+  "banc.bv.al.ordre.nonsigne": "(nicht signiert)",
+  "banc.bv.al.ordre.sigdet": "(Signatur erkannt, nicht geprüft)"
 }

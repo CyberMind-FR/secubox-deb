@@ -947,7 +947,7 @@
     if(a.type==='telechargement')return T("banc.bv.al.tel","Ordre de téléchargement relevé : {c}",{c:masque(a.commande||'')})+bvFois(a);
     if(a.type==='decouverte')return T("banc.bv.al.decouverte","Découverte de voisins {d}",{d:bvDest(a)})+bvFois(a);
     if(a.type==='propagation')return T("banc.bv.al.propagation","Propagation → victime {d}{e}",{d:bvDest(a),e:a.nom?' ('+(a.emoji?a.emoji+' ':'')+a.nom+')':''})+bvFois(a);
-    if(a.type==='ordre_dht'){var sg=a.signe?'':' '+T("banc.bv.al.ordre.nonsigne","(signature non vérifiée)");
+    if(a.type==='ordre_dht'){var sg=' '+(a.signe?T("banc.bv.al.ordre.sigdet","(signature détectée, non vérifiée)"):T("banc.bv.al.ordre.nonsigne","(non signée)"));
       if(a.ordre==='atk')return T("banc.bv.al.ordre.atk","Ordre DHT — attaque DDoS → {c}",{c:masque(a.cible||'?')})+sg+' ⛔'+bvFois(a);
       if(a.ordre==='maj')return T("banc.bv.al.ordre.maj","Ordre DHT — mise à jour {u}",{u:masque(a.url||'?')})+sg+' ⛔'+bvFois(a);
       return T("banc.bv.al.ordre.config","Ordre DHT — configuration {d}",{d:masque(a.detail||'?')})+sg+bvFois(a);}

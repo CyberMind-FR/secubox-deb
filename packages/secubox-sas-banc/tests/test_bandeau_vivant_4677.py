@@ -172,6 +172,24 @@ def test_ordres_dht_du_flux(tmp_path):
     assert len(maj) == 1 and maj[0]["signe"] is False and "185.0.0.1" not in maj[0]["url"]  # URL masquée
 
 
+def test_ordre_dht_masque_nom_hote(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    lignes = [
+        {"t": "2026-12-11T08:00:05Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "atk", "valeur": "evil.example.com:80:syn"}], "ordre_actif": True},
+        {"t": "2026-12-11T08:00:06Z", "proto": "udp", "dest": "x", "raison": "ordre_dht",
+         "ordre_dht": [{"tag": "dip", "valeur": "paniquepanel.bad-host.net/x"}]},
+    ]
+    (d / "flux.jsonl").write_text("\n".join(json.dumps(x) for x in lignes))
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    ordres = [a for a in out["alertes"] if a["type"] == "ordre_dht"]
+    atk = [a for a in ordres if a["ordre"] == "atk"][0]
+    maj = [a for a in ordres if a["ordre"] == "maj"][0]
+    assert "example.com" not in atk["cible"] and "<hote>" in atk["cible"]  # nom d'hôte masqué
+    assert "bad-host.net" not in maj["url"]  # URL sans schéma : hôte masqué aussi
+
+
 def test_borne_vingt_echanges(tmp_path):
     d = tmp_path / ID1
     _passage(d, avec_echange=False)
