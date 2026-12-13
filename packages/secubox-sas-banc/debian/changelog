@@ -1,3 +1,16 @@
+secubox-sas-banc (0.28.4-1~trixie1) trixie; urgency=medium
+
+  * Flux d'alertes du Vivarium : correction de l'étiquetage. Une connexion SORTANTE vers un port de service exploité
+    (Realtek 52869, Huawei HG532 37215, GPON Dasan 8080…) est une PROPAGATION du ver (le clone attaque une autre
+    victime), plus jamais « Nouveau C2 » — Mozi est un ver P2P sans C2 central. Nouveau type « propagation »
+    (🎯 Propagation → victime (équipement)). Les contacts de contrôle/pair SANS exploit restent « C2 / pair ».
+  * Les répétitions de la boucle de balayage (mêmes ports victimes, entrelacées) sont repliées en une ligne par
+    identité, avec un compteur ×N, sur tout le flux.
+  * Retrait de 3 clés i18n mortes du Vivarium (banc.bv.src.*, banc.bv.titre) ; nouvelle clé banc.bv.al.propagation
+    dans les 4 catalogues complets.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 13 Dec 2026 09:30:00 +0100
+
 secubox-sas-banc (0.28.3-1~trixie1) trixie; urgency=medium
 
   * Pont Vivarium→DeviceLab (lot B) : la demande devient un passage DeviceLab ORDINAIRE (lot 1, {acteur, modele,

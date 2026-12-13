@@ -336,27 +336,55 @@ def _famille(r: dict) -> dict | None:
     return nat if any(nat.values()) else None
 
 
+def _cle_alerte(a: dict) -> tuple:
+    """Clé d'identité d'une alerte pour replier des répétitions consécutives (même boucle de balayage Mozi :
+    le clone retape les mêmes ports victimes dans la même minute)."""
+    return (a.get("type"), a.get("dest"), a.get("port"), a.get("nom"), a.get("commande"))
+
+
+def _plier(out: list[dict]) -> list[dict]:
+    """Replie les alertes IDENTIQUES (même type/dest/port/nom/commande) en une seule, avec un compteur `n` (restitution :
+    le texte « ×N » est formé côté page). La boucle de balayage Mozi retape les mêmes ports victimes, de façon ENTRELACÉE
+    (propagation, exploit, propagation…) : le repli se fait donc sur TOUT le flux, pas seulement les lignes voisines. On
+    garde la PREMIÈRE occurrence (position et horodatage) et on compte les suivantes."""
+    plie: list[dict] = []
+    index: dict = {}
+    for a in out:
+        k = _cle_alerte(a)
+        j = index.get(k)
+        if j is not None:
+            plie[j]["n"] = plie[j].get("n", 1) + 1
+        else:
+            index[k] = len(plie)
+            plie.append(dict(a))
+    return plie
+
+
 def _alertes(echs: list[dict], horodatage: str | None) -> list[dict]:
     """Flux d'alertes TEXTUELLES horodatées, dérivé des échanges (restitution : le texte final est formé côté page
-    pour l'i18n) : nouveau C2, exploit reconnu, ordre de téléchargement, découverte de voisins. Aucune gravité ni
-    niveau de risque CALCULÉ — seulement le TYPE factuel de l'événement capté. Horodatage = début de l'échange, à
-    défaut celui du passage (pas de temps réel). Borné à ALERTES_MAX."""
+    pour l'i18n). TYPES FACTUELS (aucune gravité ni risque CALCULÉ) : « propagation » = le clone (bot infecté) attaque
+    une AUTRE victime sur un port de service connu, exploit reconnu à l'appui (Mozi est un ver P2P : ces connexions
+    SORTANTES ne sont PAS des C2) ; « exploit » = signature reconnue ; « telechargement » = ordre wget/tftp relevé
+    (jamais exécuté) ; « decouverte » = balayage/voisinage ; « c2 » = contact de contrôle/pair SANS exploit. Horodatage
+    = début de l'échange, à défaut celui du passage (pas de temps réel). Répétitions consécutives repliées. Borné à
+    ALERTES_MAX APRÈS repli."""
     out = []
     for x in echs:
         t = x.get("debut") or horodatage
         ex = x.get("exploit")
         if ex and ex.get("nature") == "decouverte":
             out.append({"t": t, "type": "decouverte", "dest": x.get("dest"), "port": x.get("port"), "nom": ex.get("nom")})
+        elif ex:
+            # Connexion SORTANTE vers une victime sur un port de service exploité : propagation, pas un C2.
+            out.append({"t": t, "type": "propagation", "dest": x.get("dest"), "port": x.get("port"),
+                        "nom": ex.get("nom"), "emoji": ex.get("emoji")})
+            out.append({"t": t, "type": "exploit", "nom": ex.get("nom"), "cve": ex.get("cve") or []})
         else:
             out.append({"t": t, "type": "c2", "dest": x.get("dest"), "port": x.get("port")})
-            if ex:
-                out.append({"t": t, "type": "exploit", "nom": ex.get("nom"), "cve": ex.get("cve") or []})
         for c in x.get("commandes") or []:
             if _TELECHARGE.search(c):
                 out.append({"t": t, "type": "telechargement", "commande": c})
-        if len(out) >= ALERTES_MAX:
-            break
-    return out[:ALERTES_MAX]
+    return _plier(out)[:ALERTES_MAX]
 
 
 def vivant(dossier: Path, passage: str, source: str | None, depuis: str | None = None,

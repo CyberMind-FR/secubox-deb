@@ -311,7 +311,7 @@
   "banc.bv.mode.relais": "Tor-Relais",
   "banc.bv.mode.sim": "Simulator",
   "banc.bv.alertes": "C2-Alarmstrom",
-  "banc.bv.al.c2": "Neuer C2 {d}",
+  "banc.bv.al.c2": "C2-/Peer-Kontakt {d}",
   "banc.bv.al.exploit": "Exploit erfasst: {n}",
   "banc.bv.al.tel": "Download-Befehl erfasst: {c}",
   "banc.bv.al.decouverte": "Nachbarsuche {d}",
@@ -348,5 +348,6 @@
   "banc.bv.vu": "C2 gesehen {a}",
   "banc.bv.act.arme": "Scharf:",
   "banc.bv.act.libre": "Vivarium frei",
-  "banc.bv.act.armer": "{id} scharf schalten"
+  "banc.bv.act.armer": "{id} scharf schalten",
+  "banc.bv.al.propagation": "Verbreitung → Opfer {d}{e}"
 }

@@ -133,10 +133,22 @@ def test_flux_alertes_horodate_sans_gravite(tmp_path):
     _passage(tmp_path / ID1)
     out = bandeau.vivant(tmp_path / ID1, ID1, "pensionnaire", maintenant=bandeau._instant("2026-12-11T08:01:30Z"))
     types = [a["type"] for a in out["alertes"]]
-    assert "c2" in types and "exploit" in types and "telechargement" in types
+    # Mozi est un ver P2P : une connexion sortante vers un port de service exploité est une PROPAGATION, pas un C2.
+    assert "propagation" in types and "exploit" in types and "telechargement" in types
+    assert "c2" not in types  # aucun contact de contrôle sans exploit dans ce passage
     assert all(a.get("t") for a in out["alertes"]) and all("gravite" not in a for a in out["alertes"])
     tel = [a for a in out["alertes"] if a["type"] == "telechargement"][0]
     assert "wget" in tel["commande"] and "185.244.25.171" not in tel["commande"]
+
+
+def test_alertes_repetitions_repliees(tmp_path):
+    d = tmp_path / ID1
+    _passage(d, avec_echange=False)
+    for i in range(4):
+        _echange_fichier(d, f"{i:03d}-1.2.3.4_52869.echange.json", REALTEK)
+    out = bandeau.vivant(d, ID1, "pensionnaire", maintenant=0.0)
+    prop = [a for a in out["alertes"] if a["type"] == "propagation"]
+    assert len(prop) == 1 and prop[0]["n"] == 4  # une seule ligne, compteur ×4
 
 
 def test_borne_vingt_echanges(tmp_path):

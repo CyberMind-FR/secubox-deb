@@ -311,7 +311,7 @@
   "banc.bv.mode.relais": "relè Tor",
   "banc.bv.mode.sim": "simulatore",
   "banc.bv.alertes": "Flusso di allerte C2",
-  "banc.bv.al.c2": "Nuovo C2 {d}",
+  "banc.bv.al.c2": "Contatto C2 / peer {d}",
   "banc.bv.al.exploit": "Exploit rilevato: {n}",
   "banc.bv.al.tel": "Ordine di download rilevato: {c}",
   "banc.bv.al.decouverte": "Scoperta di vicini {d}",
@@ -348,5 +348,6 @@
   "banc.bv.vu": "C2 visto {a}",
   "banc.bv.act.arme": "Armato:",
   "banc.bv.act.libre": "Vivarium libero",
-  "banc.bv.act.armer": "Arma {id}"
+  "banc.bv.act.armer": "Arma {id}",
+  "banc.bv.al.propagation": "Propagazione → vittima {d}{e}"
 }
