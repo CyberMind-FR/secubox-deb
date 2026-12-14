@@ -81,6 +81,21 @@ gk2 (sas-analyse) fusionne dans son registre, journalise « aurait été écart�
       interrupteurs ; textes via `textContent` ; Aurora § 4 bis respecté.
 - [ ] Tests API (clé inconnue 404, valeur invalide 422, sans geste 403), commit ; changelog 0.40.0.
 
+### Task 3 bis : détail et rapport par botnet (demande du propriétaire, 14/12)
+
+**Files :** Modify `api/main.py`, `www/sas-banc/index.html` ; Create `sas_banc/rapport_botnet.py` ; Test `tests/test_rapport_botnet_4713.py`
+
+- [ ] `GET /botnets/{cle}` (`require_lecture`) : détail complet masqué (C2 et leurs essais, noms, preuves par passage, ordres,
+      échantillons, réglage). Bouton « Détail » du panneau → vue dédiée (`#botnet-<cle>`).
+- [ ] Statistiques du détail (demande du propriétaire, 14/12), agrégées À LA DEMANDE depuis les passages liés (preuves),
+      jamais stockées dans le registre : nombre de pairs (contacts DHT / KRPC distincts), charges utilisées (sha, nom, arch,
+      nombre de passages), aperçu des scripts du dropper (mêmes aperçus masqués que `/passages/{id}/analyse`), échanges C2
+      (nombre, tailles, rythme, dernière conversation), particularités propres à la famille (agents iothunt, DHT, DoT,
+      noms résolus par Tor). Bornes : 50 passages lus au plus, lecture sans suivre de lien.
+- [ ] `GET /botnets/{cle}/rapport.pdf` (`require_jwt`, comme le PDF de passage) : rapport du botnet sur le modèle de
+      `rapport_pdf.py` (état et preuves, C2, chronologie des essais et réponses, rythme, ordres, échantillons, campagne).
+      Tests : PDF non vide commençant par `%PDF`, clé inconnue 404.
+
 ### Task 4 : transport et registre gk2 (observation)
 
 **Files :** Modify `sas_banc/honeyevent.py` et `secubox-sas-analyse/sas_analyse/honeyevent.py` (champ `botnet` borné dans

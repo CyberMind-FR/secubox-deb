@@ -136,6 +136,19 @@
   .cats{display:grid;gap:6px} .cats .t{display:flex;justify-content:space-between;gap:8px;font-size:.82rem} .cats .barre i{background:var(--violet)}
   /* Vivarium en direct (0.22.0, #4667) : niveaux d'alerte, chaîne d'attaque, matrice ATT&CK, victime, permanence */
   /* 0.22.1 : tuile « alertes par niveau » (5 compteurs compacts + pastilles), grilles paires, repliés <details> */
+  /* #4713 registre des botnets */
+  .bn-l{display:grid;gap:8px} .bn{border:1px solid var(--trait);border-radius:12px;background:rgba(10,22,46,.6)}
+  .bn>summary{cursor:pointer;padding:9px 12px;display:grid;grid-template-columns:minmax(0,2fr) auto minmax(0,1.6fr) auto;gap:6px 12px;align-items:center;list-style:none}
+  .bn>summary::-webkit-details-marker{display:none} .bn .nm b{display:block} .bn .nm small,.bn .c2 small{color:var(--faible);font-size:.72rem}
+  .bn .c2{font-family:ui-monospace,Menlo,monospace;font-size:.76rem;color:var(--doux)} .bn .in{display:flex;gap:6px;flex-wrap:wrap}
+  .bn .in button{min-height:32px;font-size:.74rem;padding:0 10px} .bn .in button.on{border-color:var(--vert);color:var(--vert)}
+  .bn .co{border-top:1px solid var(--trait);padding:10px 12px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));font-size:.8rem}
+  .bn .co ul{margin:0;padding-left:16px;color:var(--doux)} .bn-act{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;align-content:flex-start}
+  .e-mort{color:var(--faible)} .e-vivant{color:var(--vert)} .e-attaquant{color:var(--rouge)} .e-orphelin{color:var(--violet)} .e-inconnu{color:var(--doux)}
+  #bnDetail{border:1px solid var(--cyan);border-radius:14px;padding:12px;display:grid;gap:10px;background:rgba(10,22,46,.75)}
+  #bnDetail pre{margin:0;max-height:16em}
+  .bn-barre{display:grid;grid-template-columns:minmax(0,1fr) 3em;gap:2px 8px;font-size:.8rem}.bn-barre i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(159,179,214,.16)}.bn-barre i b{display:block;height:100%;border-radius:3px;background:var(--cyan)}
+  @media (max-width:800px){.bn>summary{grid-template-columns:1fr auto}.bn .c2{grid-column:1/-1}}
   .puces{display:flex;flex-wrap:wrap;gap:4px} .puces .pas{font-size:.66rem;padding:1px 7px}
   .tuile-niv{grid-column:span 2}
   .niveaux{display:grid;gap:4px;grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -494,6 +507,15 @@
   </details>
   </aside>
   </div>
+  <details class="pli" open id="pBotnets"> <!-- #4713 : pleine largeur, sous les trois colonnes -->
+    <summary><h3><span data-i18n="banc.bn.titre">Botnets</span> <i id="bnInfo"></i></h3></summary>
+    <section class="pan">
+      <div class="tuiles" id="bnTuiles"></div>
+      <div class="bn-l" id="bnListe"></div>
+      <section id="bnDetail" hidden></section>
+      <p class="note" data-i18n="banc.bn.note">État prouvé par le banc : mort (tous les C2 muets 7 jours, essais espacés), vivant (un C2 a répondu), attaquant (message du C2 hors du rythme des battements), orphelin (pairs sans maître). Un état forcé à la main est audité.</p>
+    </section>
+  </details>
 </main>
 </div>
 </div>
@@ -1356,9 +1378,78 @@
     el('bDemo').hidden=false;el('pEtat').textContent=T("banc.etat.repos","Banc au repos");el('pEtat').className='pas p-vert';tuiles();liste();vivariumLire();RELAIS=DEMO_RELAIS;choisir(ETAT.liste[0].id);}
 
   // ---------- chargement ----------
+  // ---------- registre des botnets (#4713) : lecture, détail, PDF, réglage manuel audité ----------
+  var BN_ETATS={mort:T("banc.bn.e.mort","mort"),vivant:T("banc.bn.e.vivant","vivant"),attaquant:T("banc.bn.e.attaquant","vivant · attaquant"),
+    orphelin:T("banc.bn.e.orphelin","orphelin"),inconnu:T("banc.bn.e.inconnu","inconnu")},RE_BN=/^b-[0-9a-f]{12}$/;
+  function bnPastille(e){return h('span','pas e-'+(BN_ETATS[e]?e:'inconnu'),BN_ETATS[e]||e);}
+  // Confirmation dans la page : 1er clic arme le bouton (« Confirmer ? »), 2e clic dans les 5 s envoie (geste audité).
+  function bnArmer(btn,envoyer){if(btn.dataset.arme==='1'){btn.dataset.arme='';envoyer();return;}
+    var avant=btn.textContent;btn.dataset.arme='1';btn.textContent=T("banc.bn.confirmer","Confirmer ? (audité)");
+    setTimeout(function(){if(btn.dataset.arme==='1'){btn.dataset.arme='';btn.textContent=avant;}},5000);}
+  function bnRegler(cle,corps){if(DEMO||!RE_BN.test(cle))return;
+    poster(API+'botnets/'+cle+'/reglage',corps).then(function(r){if(!r.ok){erreur(T("banc.bn.refus","Réglage refusé ({s}).",{s:r.status}));return;}botnetsLire();})
+      .catch(function(){erreur(T("banc.d.injoignable","API du banc injoignable."));});}
+  function botnetsLire(){lire('botnets').then(function(d){if(!d||d.__statut)return;botnetsRendre(d);});}
+  function botnetsRendre(d){var L=d.botnets||[],c=d.compteurs||{},t=el('bnTuiles');t.textContent='';
+    [[T("banc.bn.t.suivis","Botnets suivis"),L.length],[T("banc.bn.t.vivants","Vivants"),(c.vivant||0)+(c.attaquant||0)],
+     [T("banc.bn.t.attaquants","Attaquants"),c.attaquant||0],[T("banc.bn.t.morts","Morts"),c.mort||0],[T("banc.bn.t.orphelins","Orphelins"),c.orphelin||0]]
+      .forEach(function(x){var e=h('div','tuile');e.appendChild(h('span','l',x[0]));e.appendChild(h('span','v',nb(x[1])));t.appendChild(e);});
+    el('bnInfo').textContent=L.length?T("banc.bn.info","{n} suivi(s)",{n:nb(L.length)}):'';
+    var l=el('bnListe');l.textContent='';
+    if(!L.length){l.appendChild(h('p','note',T("banc.bn.vide","Aucun botnet encore : le registre se remplit à la fin de chaque passage qui contacte un C2.")));}
+    L.forEach(function(b){var de=h('details','bn'),su=h('summary'),nm=h('div','nm');
+      nm.appendChild(h('b',null,(b.noms&&b.noms[0])||b.cle));nm.appendChild(h('small',null,b.cle+' · '+T("banc.bn.ech","{n} échantillon(s)",{n:nb(b.echantillons)})));
+      su.appendChild(nm);su.appendChild(bnPastille(b.etat));
+      var c2=h('span','c2',(b.c2||[]).slice(0,2).join(', ')||'—');c2.appendChild(h('br'));c2.appendChild(h('small',null,T("banc.bn.vu","vu {j} {h}",{j:jour(b.vu),h:heure(b.vu)})));su.appendChild(c2);
+      var inn=h('span','in'),bs=h('button',b.surveillance?'on':null,b.surveillance?T("banc.bn.surv.on","Surveillance active"):T("banc.bn.surv.off","Surveillance coupée")),
+        bp=h('button',b.pensionnaire?'on':null,b.pensionnaire?T("banc.bn.pens.on","Pensionnaire permis"):T("banc.bn.pens.off","Pensionnaire interdit"));
+      bs.type=bp.type='button';bs.disabled=bp.disabled=DEMO;
+      bs.addEventListener('click',function(ev){ev.preventDefault();bnArmer(bs,function(){bnRegler(b.cle,{surveillance:!b.surveillance});});});
+      bp.addEventListener('click',function(ev){ev.preventDefault();bnArmer(bp,function(){bnRegler(b.cle,{pensionnaire:!b.pensionnaire});});});
+      inn.appendChild(bs);inn.appendChild(bp);su.appendChild(inn);de.appendChild(su);
+      var co=h('div','co'),p1=h('div'),u=h('ul');p1.appendChild(h('h4',null,T("banc.bn.preuves","Preuves")));
+      [T("banc.bn.p.passages","{n} passage(s) lié(s)",{n:nb(b.passages)}),T("banc.bn.p.pairs","{n} pair(s)",{n:nb(b.pairs)}),
+       T("banc.bn.p.ordres","{n} ordre(s) hors rythme",{n:nb(b.ordres)}),b.force?T("banc.bn.p.force","État forcé : {e}",{e:BN_ETATS[b.force]||b.force}):T("banc.bn.p.calcule","État calculé")]
+        .forEach(function(x){u.appendChild(h('li',null,x));});p1.appendChild(u);co.appendChild(p1);
+      var p2=h('div','bn-act'),bd=h('button','prim',T("banc.bn.detail","Détail et statistiques")),bf=h('button',null,T("banc.bn.pdf","Rapport PDF")),
+        sel=h('select');[['',T("banc.bn.f.calcule","État calculé")],['mort',BN_ETATS.mort],['vivant',BN_ETATS.vivant],['attaquant',BN_ETATS.attaquant],['orphelin',BN_ETATS.orphelin]]
+        .forEach(function(o){var op=h('option',null,o[1]);op.value=o[0];if((b.force||'')===o[0])op.selected=true;sel.appendChild(op);});
+      sel.setAttribute('aria-label',T("banc.bn.forcer","Forcer l'état"));sel.disabled=DEMO;
+      var bc=h('button',null,T("banc.bn.appliquer","Appliquer"));bc.type='button';bc.disabled=DEMO;
+      bc.addEventListener('click',function(){bnArmer(bc,function(){bnRegler(b.cle,{force:sel.value});});});
+      bd.type=bf.type='button';bd.addEventListener('click',function(){botnetDetail(b.cle);});
+      bf.addEventListener('click',function(){telecharger('botnets/'+b.cle+'/rapport.pdf','botnet-'+b.cle+'.pdf');});
+      p2.appendChild(bd);p2.appendChild(bf);p2.appendChild(sel);p2.appendChild(bc);co.appendChild(p2);de.appendChild(co);
+      de.addEventListener('toggle',hauteur);l.appendChild(de);});
+    hauteur();}
+  function botnetDetail(cle){if(!RE_BN.test(cle))return;lire('botnets/'+cle).then(function(d){if(!d||d.__statut)return;
+    var D=el('bnDetail'),s=d.statistiques||{},e=s.echanges||{};D.textContent='';
+    var t=h('h4');t.appendChild(h('span',null,(d.noms&&d.noms[0])||d.cle));t.appendChild(document.createTextNode(' '));t.appendChild(bnPastille(d.etat));
+    var bf=h('button',null,T("banc.bn.pdf","Rapport PDF")),bx=h('button',null,T("banc.bn.fermer","Fermer"));bf.type=bx.type='button';
+    bf.addEventListener('click',function(){telecharger('botnets/'+cle+'/rapport.pdf','botnet-'+cle+'.pdf');});bx.addEventListener('click',function(){D.hidden=true;hauteur();});
+    t.appendChild(bf);t.appendChild(bx);D.appendChild(t);
+    var tu=h('div','tuiles');[[T("banc.bn.t.passages","Passages liés"),s.passages],[T("banc.bn.t.pairs","Pairs"),s.pairs],[T("banc.bn.t.charges","Charges distinctes"),(s.charges||[]).length],
+      [T("banc.bn.t.conv","Conversations C2"),e.conversations],[T("banc.bn.t.ordres","Ordres captés"),e.ordres]]
+      .forEach(function(x){var q=h('div','tuile');q.appendChild(h('span','l',x[0]));q.appendChild(h('span','v',nb(x[1]||0)));tu.appendChild(q);});D.appendChild(tu);
+    var g=h('div','co');g.style.borderTop='0';
+    var pc=h('div');pc.appendChild(h('h4',null,T("banc.bn.charges","Charges utilisées")));var mx=Math.max.apply(null,(s.charges||[]).map(function(c){return c.passages;}).concat([1]));
+    (s.charges||[]).forEach(function(c){var r=h('div','bn-barre'),lb=h('span',null,c.nom+(c.arch?' · '+c.arch:'')),i=h('i'),b2=h('b');b2.style.width=(c.passages/mx*100)+'%';i.appendChild(b2);r.appendChild(lb);r.appendChild(h('b',null,nb(c.passages)));r.appendChild(i);pc.appendChild(r);});
+    if(!(s.charges||[]).length)pc.appendChild(h('p','note',T("banc.bn.aucune","aucune donnée")));g.appendChild(pc);
+    var pe=h('div'),ue=h('ul');pe.appendChild(h('h4',null,T("banc.bn.echanges","Échanges C2")));
+    [T("banc.bn.e.conv","{n} conversation(s) relayée(s)",{n:nb(e.conversations||0)}),T("banc.bn.e.msg","{n} message(s) du C2, {m} du robot",{n:nb(e.messages_c2||0),m:nb(e.messages_recus||0)}),
+     e.battement?T("banc.bn.e.batt","battement : {n} o",{n:e.battement}):T("banc.bn.e.nobatt","battement non établi")].forEach(function(x){ue.appendChild(h('li',null,x));});
+    (d.c2||[]).slice(0,8).forEach(function(c){ue.appendChild(h('li',null,c.c2+' — '+T("banc.bn.e.essais","{n} essai(s), dernière réponse {r}",{n:nb(c.essais||0),r:c.derniere_reponse?jour(c.derniere_reponse)+' '+heure(c.derniere_reponse):'—'})));});
+    pe.appendChild(ue);g.appendChild(pe);
+    var ps=h('div');ps.appendChild(h('h4',null,T("banc.bn.scripts","Aperçu des scripts")));
+    (s.scripts||[]).forEach(function(sc){ps.appendChild(h('small',null,sc.chemin));ps.appendChild(h('pre','mono',(sc.lignes||[]).join('\n')));});
+    if(!(s.scripts||[]).length)ps.appendChild(h('p','note',T("banc.bn.aucune","aucune donnée")));g.appendChild(ps);
+    var pp=h('div'),up=h('ul');pp.appendChild(h('h4',null,T("banc.bn.part","Particularités")));(s.particularites||[]).forEach(function(x){up.appendChild(h('li',null,x));});
+    if(!(s.particularites||[]).length)up.appendChild(h('li',null,T("banc.bn.aucune","aucune donnée")));pp.appendChild(up);g.appendChild(pp);
+    D.appendChild(g);D.hidden=false;D.scrollIntoView({behavior:'smooth',block:'nearest'});hauteur();});}
+
   function charger(){
     if(DEMO)return;
-    alertes();relaisLire();vivariumLire();
+    alertes();relaisLire();vivariumLire();botnetsLire();
     Promise.all([lire('passages'),lire('passages/en-cours')]).then(function(r){
       var L=r[0],E=r[1];el('heure').textContent=heure(Date.now());
       if(!L||L.__statut){ETAT.liste=null;tuiles();liste();if(L&&L.__statut)erreur(T("banc.err.api","API du banc indisponible ({s}).",{s:L.__statut}));return;}

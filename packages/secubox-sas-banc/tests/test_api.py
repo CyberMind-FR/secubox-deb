@@ -34,8 +34,12 @@ def test_api_gardes():
                                          "/passages/en-cours", "/passages/{ident}/analyse", "/passages/{ident}/direct",
                                          "/passages/{ident}/flux.pcap", "/passages/{ident}/rapport.pdf", "/alertes", "/relais",
                                          "/propositions", "/pensionnaire", "/pensionnaire/vivant", "/charges",
-                                         "/banc/charge-session/{ident}/{sha}.zip", "/rejouer"}
+                                         "/banc/charge-session/{ident}/{sha}.zip", "/rejouer",
+                                         "/botnets", "/botnets/{cle}", "/botnets/{cle}/rapport.pdf", "/botnets/{cle}/reglage"}
     assert require_jwt in gardes["/passages/{ident}/rapport.pdf"] and require_lecture in gardes["/alertes"]
+    # #4713 : registre des botnets — lecture, PDF et réglage administrateur
+    assert require_lecture in gardes["/botnets"] and require_lecture in gardes["/botnets/{cle}"]
+    assert require_jwt in gardes["/botnets/{cle}/rapport.pdf"] and require_jwt in gardes["/botnets/{cle}/reglage"]
 
 
 def test_passer_sans_jeton_refuse():

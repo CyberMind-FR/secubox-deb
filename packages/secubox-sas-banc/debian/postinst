@@ -20,6 +20,7 @@ if [ "$1" = "configure" ]; then
     grep -q '^secubox-sas-banc veth br-banc' /etc/lxc/lxc-usernet 2>/dev/null \
       || echo 'secubox-sas-banc veth br-banc 1' >> /etc/lxc/lxc-usernet
     install -d -o secubox-sas-banc -g secubox-sas-banc -m 0750 /var/lib/secubox-sas-banc
+    install -d -o secubox-sas-banc -g secubox-sas-banc -m 0750 /var/lib/secubox-sas-banc/botnets  # #4713
     getent group secubox >/dev/null || addgroup --system secubox >/dev/null
     adduser secubox-sas-banc secubox >/dev/null 2>&1 || true
     chown root:secubox-sas-banc /etc/secubox/sas-banc.toml

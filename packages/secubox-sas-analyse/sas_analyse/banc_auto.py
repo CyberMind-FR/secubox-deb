@@ -24,11 +24,14 @@ from __future__ import annotations
 import calendar
 import hashlib
 import json
+from datetime import datetime, timezone
 import logging
 import os
 import re
 import time
 from pathlib import Path
+
+from . import botnets
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -412,6 +415,15 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
             if not cmds:
                 marquer(ident)
                 continue
+            # #4713 : corrélation telnet + observation des botnets morts (écart seulement si ecart_morts = true)
+            try:
+                if botnets.observer(banc / "botnets", ident, cmds, auditer, bool(conf.get("ecart_morts")),
+                                    datetime.now(timezone.utc)):
+                    bilan["ecartes_morts"] = bilan.get("ecartes_morts", 0) + 1
+                    marquer(ident)
+                    continue
+            except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
+                pass  # registre indisponible : la session suit le chemin normal
             sig = signature_v2(cmds)
             if connue(etat["signatures"], cmds) is not None:
                 bilan["doublons"] += 1
@@ -457,6 +469,10 @@ def alimenter(banc: Path, echantillons: dict[str, str], conf: dict, auditer, lir
     bilan["restant"] = restant
     bilan["en_file"] = len(en_file(banc))
     ecrire_json(banc / "auto.json", etat)
+    try:  # #4713 : corrélation WAF en tâche de fond, une passe ; l'API ne fait que lire le résultat
+        botnets.correler(banc / "botnets", botnets.WAF_MENACES, datetime.now(timezone.utc))
+    except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
+        pass
     return bilan
 
 

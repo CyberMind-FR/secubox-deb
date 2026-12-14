@@ -1,3 +1,14 @@
+secubox-sas-analyse (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * #4713 : registre des botnets. Le rapport du banc peut porter resume.botnet
+    (revalidé, hors sceau) ; registre /var/lib/.../banc/botnets ; sessions telnet
+    reliées à un botnet (corrélation 1) ; botnets morts audités
+    sas_banc_ecart_observation, écartés du banc seulement si ecart_morts = true
+    (défaut faux) ; GET /botnets avec rafales WAF dans les 5 min après un ordre
+    (corrélation 2, confiance temporelle).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 09:05:10 +0100
+
 secubox-sas-analyse (0.1.26-1~trixie1) trixie; urgency=medium
 
   * #4666 : un rattrapage demandé ne tient que 24 h ; au-delà il est abandonné (audit sas_banc_rattrapage_abandonne)

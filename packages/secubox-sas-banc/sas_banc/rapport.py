@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import analyste
+from . import botnets as bt
 from . import honeyevent as h
 from . import zipae
 from .contacts import signature_propre
@@ -54,6 +55,9 @@ def enveloppe(echantillon: str | None, ev: dict, resume: dict | None = None, ses
             corps["resume"]["attaques"] = att
         if isinstance(resume.get("analyse_resume"), dict):
             corps["resume"]["analyse_resume"] = resume["analyse_resume"]
+        bn = bt.resume_propre(resume.get("botnet"))  # #4713 : registre des botnets, hors sceau
+        if bn:
+            corps["resume"]["botnet"] = bn
     return h.canonique(corps)
 
 
@@ -88,7 +92,12 @@ _ENVELOPPE = len(enveloppe("0" * 64, {}, {**{k: 2**31 - 1 for k in RESUME_CLES},
                                                              "cves": ["CVE-2026-1234567"] * 20, "kev": 20,
                                                              "passage": "0" * 14 + "-" + "0" * 8,
                                                              "premier": "2026-12-08T00:00:00.000000000Z",
-                                                             "dernier": "2026-12-08T00:00:00.000000000Z"}})) - 2
+                                                             "dernier": "2026-12-08T00:00:00.000000000Z"},
+                                          # #4713 : résumé de botnet au plus large (bornes de bt.resume_propre)
+                                          "botnet": {"cle": "b-" + "0" * 12, "etat": "attaquant",
+                                                     "c2": ["f" * 58 + ":65535"] * bt.C2_MAX,
+                                                     "noms": ["a" * 253] * bt.NOMS_MAX,
+                                                     "ordres": ["0" * 32] * bt.ORDRES_MAX}})) - 2
 
 
 def resume(dossier: Path) -> dict:
@@ -119,6 +128,9 @@ def resume(dossier: Path) -> dict:
         out["sortie_octets"] += sum(len(str(e.get("sortie") or "").encode()) for e in etapes or []
                                    if isinstance(e, dict))
     out = {k: max(0, min(v, 2**31 - 1)) for k, v in out.items()}
+    bn = bt.resume_propre(r.get("botnet"))  # #4713 : ajouté APRÈS le bornage des décomptes entiers
+    if bn:
+        out["botnet"] = bn
     att = attaques_propres(r.get("c2_groupes"))
     if att:
         out["attaques"] = att  # types d'attaque réels de la charge, vus par gk2 (jamais d'adresse)

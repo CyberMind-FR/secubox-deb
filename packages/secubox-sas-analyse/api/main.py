@@ -51,7 +51,7 @@ from pydantic import BaseModel
 from secubox_core.auth import require_jwt, require_lecture
 from secubox_core.compte_service import garde_compte_service
 
-from sas_analyse import banc_auto, honeyevent, rapports_depot, rapports_pdf, relance
+from sas_analyse import banc_auto, botnets, honeyevent, rapports_depot, rapports_pdf, relance
 
 #: #4574 : le banc simulateur tire la file et renvoie ses rapports par le maillage.
 require_sas_banc = garde_compte_service("sas-banc")
@@ -487,8 +487,8 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
             raise HTTPException(400, "empreinte invalide")
         ident, cle = None, sha
     resume = corps.get("resume", {})
-    if not isinstance(resume, dict) or set(resume) - set(banc_auto.RESUME_CLES) - {"attaques", "analyse_resume"} or not all(
-            type(v) is int and 0 <= v < RESUME_MAX for k, v in resume.items() if k not in ("attaques", "analyse_resume")):
+    if not isinstance(resume, dict) or set(resume) - set(banc_auto.RESUME_CLES) - {"attaques", "analyse_resume", "botnet"} or not all(
+            type(v) is int and 0 <= v < RESUME_MAX for k, v in resume.items() if k not in ("attaques", "analyse_resume", "botnet")):
         raise HTTPException(422, "resume : décomptes entiers attendus")
     if "attaques" in resume:  # #4574 : types d'attaque réels de la charge, validés (ni IP, ASCII imprimable, bornés)
         att = banc_auto.attaques_valides(resume["attaques"])
@@ -500,6 +500,11 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
         if an is None:
             raise HTTPException(422, "resume : analyse_resume mal formé")
         resume = resume | {"analyse_resume": an}
+    if "botnet" in resume:  # #4713 : registre des botnets du banc (hors sceau), revalidé strictement
+        bn = botnets.resume_valide(resume["botnet"])
+        if bn is None:
+            raise HTTPException(422, "resume : botnet mal formé")
+        resume = resume | {"botnet": bn}
     if not _en_file(cle):
         raise HTTPException(404, "échantillon non en file" if sha else "session non en file")
     erreurs = honeyevent.valider(ev)
@@ -521,10 +526,39 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     _ecrire_atomique(r / f"{cle}.json", honeyevent.canonique(ev))
     _ecrire_atomique(r / f"{cle}.resume.json",
                      json.dumps(resume | ({"site": site} if site else {}), sort_keys=True).encode())
+    if "botnet" in resume:
+        try:
+            botnets.integrer(_banc() / "botnets", cle, resume["botnet"], datetime.now(timezone.utc))
+        except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
+            _auditer("sas_banc_botnet_erreur", cle=cle)
     (_banc() / "file" / cle).unlink(missing_ok=True)
     if ident:
         (_banc() / "sessions" / f"{ident}.jsonl").unlink(missing_ok=True)
     return {"etat": "recu", "empreinte": ev["empreinte"]}
+
+
+_IP_BN = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.])"
+                    r"|\[?(?<![0-9A-Fa-f:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:)[0-9A-Fa-f:]{2,39}(?![0-9A-Fa-f:])\]?")
+
+
+def _masque_c2(c: str) -> str:
+    """Adresse masquée, port gardé : « <ip>:443 » (IPv4 et IPv6)."""
+    hote, _, port = c.rpartition(":")
+    return f"<ip>:{port}" if hote and port.isdigit() else _IP_BN.sub("<ip>", c)
+
+
+@app.get("/botnets", dependencies=[Depends(require_lecture)])
+def botnets_liste():
+    """Registre des botnets (#4713) : état prouvé par le banc, sessions telnet reliées, rafales WAF après chaque ordre
+    (confiance temporelle). Adresses des C2 masquées."""
+    reg = botnets.charger_ou_vide(_banc() / "botnets")  # rafales calculées par banc_auto, jamais ici
+    out = []
+    for k, b in reg["botnets"].items():
+        out.append({"cle": k, "etat": b.get("etat"), "c2": [_masque_c2(c) for c in b.get("c2", []) if isinstance(c, str)][:8],
+                    "noms": [_IP_BN.sub("<ip>", n) for n in b.get("noms", []) if isinstance(n, str)][:4],
+                    "elements": len(b.get("elements", [])), "telnet": b.get("telnet"),
+                    "ordres": [r for r in b.get("rafales", []) if isinstance(r, dict)][-10:], "maj": b.get("maj")})
+    return {"botnets": sorted(out, key=lambda x: x.get("maj") or "", reverse=True), "correle": reg.get("correle")}
 
 
 @app.get("/banc/rapports/{cle}", dependencies=[Depends(require_jwt)])

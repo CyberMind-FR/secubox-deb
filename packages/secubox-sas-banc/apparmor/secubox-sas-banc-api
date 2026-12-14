@@ -18,6 +18,8 @@ profile secubox-sas-banc-api {
   deny /usr/lib/secubox/sas-banc/** w,
   /usr/lib/python3/dist-packages/** mr,
   /usr/lib/python3.*/** r,
+  /usr/share/fonts/truetype/dejavu/ r,               # #4713 : rapport PDF d'un botnet, rendu par l'API
+  /usr/share/fonts/truetype/dejavu/*.ttf r,
   /usr/local/lib/python3*/** r,
   /usr/lib/@{multiarch}/** mr,
   /etc/secubox/ r,
@@ -52,6 +54,14 @@ profile secubox-sas-banc-api {
   /run/secubox-sas-banc/.demande-file.* rw,
   /proc/sys/net/core/somaxconn r,
   /var/lib/secubox-sas-banc/passages/ r,
+  # #4713 : registre des botnets (lecture), réglages manuels (seul fichier écrit), verrou partagé
+  /var/lib/secubox-sas-banc/botnets/ r,
+  /var/lib/secubox-sas-banc/botnets/{registre,reglages}.json r,
+  /var/lib/secubox-sas-banc/botnets/reglages.json.tmp rw,
+  /var/lib/secubox-sas-banc/botnets/.verrou rwk,
+  # #4713 : demandes d'audit des réglages, relayées vers audit.log par l'orchestrateur
+  /run/secubox-sas-banc/audit-botnet/ rw,
+  /run/secubox-sas-banc/audit-botnet/*.json w,
   /var/lib/secubox-sas-banc/passages/*/ r,
   /var/lib/secubox-sas-banc/passages/*/rapport.json r,
   /var/lib/secubox-sas-banc/passages/*/rapport.jsonl r,
