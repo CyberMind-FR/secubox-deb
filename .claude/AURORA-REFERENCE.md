@@ -70,6 +70,17 @@ conservée pour les pages non encore refondues) et ne le remplace pas.
 - À 420 px de large (téléphone) : pas de défilement horizontal de la page ; seuls tableaux, code et diagrammes défilent, chacun dans
   son conteneur.
 
+### 4 bis. Marge du menu latéral : une seule, et la même bordure partout (propriétaire, 2026-12-14, #4707)
+
+- Référence de mesure : `waf/settings.html`. Fenêtre 1400 px : contenu (`.app`) à **98 px** menu replié (rail 76 px),
+  **242 px** menu déplié (220 px), soit **22 px de vide** entre menu et contenu, des deux états ; le contenu s'élargit au maximum.
+- **Un seul élément porte la marge de 220 px** (le conteneur racine, `.principal` ou `.page`) ; `sidebar.js` la mesure et la fait suivre
+  l'état du menu (76 ↔ 220). Jamais de script de page qui recale la marge (`caler()` retiré de sas-banc).
+- `sidebar.js` pose `hybrid-main` (marge 220) sur le premier `<main>` : si ce `<main>` est **à l'intérieur** du conteneur margé,
+  l'annuler (`.page main.app.hybrid-main{margin-left:0!important}`), sinon la marge compte deux fois (sas-banc : 450 px).
+- Bord latéral : 12 px de chaque côté du conteneur (`padding-left/right:12px`, 0 sous 768 px) + `.cadre` 10 px.
+- Vérifier en headless (Playwright) le bord gauche de `.app` replié et déplié, comparé à la page WAF.
+
 ## 5. Vérité des données
 
 - **Données réelles uniquement.** Mesure absente = **« — »**, jamais 0 ; 0 est une mesure.
