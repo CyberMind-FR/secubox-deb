@@ -68,14 +68,29 @@ func (p *Puits) servirDNSUDP(pc net.PacketConn, puits netip.Addr) {
 			}
 			continue
 		}
-		rep, nom, err := RepondreDNS(buf[:n], puits)
-		id := p.Passage()
-		p.Journaliser(id, "dns", nom, 53, int64(n), "puits")
-		if err != nil {
-			continue
+		req := append([]byte(nil), buf[:n]...)
+		// Résolution Tor possible (#4666) : jamais bloquer la boucle UDP ; au plus dnsTorSimultanes en cours, sinon
+		// réponse immédiate (l'adresse du puits, comme avant).
+		select {
+		case p.semDNS <- struct{}{}:
+			go func() {
+				defer func() { <-p.semDNS }()
+				rep, nom, err := p.repondreDNS(req, puits)
+				if err != nil {
+					return
+				}
+				p.noterDNS(adresseDe(de), nom)
+				pc.WriteTo(rep, de)
+			}()
+		default:
+			rep, nom, err := RepondreDNS(req, puits)
+			p.Journaliser(p.Passage(), "dns", nom, 53, int64(n), "puits")
+			if err != nil {
+				continue
+			}
+			p.noterDNS(adresseDe(de), nom)
+			pc.WriteTo(rep, de)
 		}
-		p.noterDNS(adresseDe(de), nom)
-		pc.WriteTo(rep, de)
 	}
 }
 
@@ -90,8 +105,18 @@ func (p *Puits) servirDNSTCP(ln net.Listener, puits netip.Addr) {
 		if _, err := io.ReadFull(c, req); err != nil {
 			return
 		}
-		rep, nom, err := RepondreDNS(req, puits)
-		p.Journaliser(p.Passage(), "dns", nom, 53, int64(len(req)), "puits")
+		// Même borne que l'UDP (#4666) : au plus dnsTorSimultanes résolutions Tor en cours ; sinon, le puits.
+		var rep []byte
+		var nom string
+		var err error
+		select {
+		case p.semDNS <- struct{}{}:
+			rep, nom, err = p.repondreDNS(req, puits)
+			<-p.semDNS
+		default:
+			rep, nom, err = RepondreDNS(req, puits)
+			p.Journaliser(p.Passage(), "dns", nom, 53, int64(len(req)), "puits")
+		}
 		if err != nil {
 			return
 		}
