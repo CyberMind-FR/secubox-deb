@@ -488,7 +488,13 @@ func TestRelaisTransparentRetenteBoutEnBout(t *testing.T) {
 		t.Fatalf("second contact : relayé vers le vrai C2 : %q", r)
 	}
 	lignes := attendreLignes(t, b.p, "p-retente", 2)
-	if !strings.HasPrefix(lignes[0].Raison, "c2_transparent_premier_contact_") || lignes[1].Verdict != "relaye" {
-		t.Fatalf("raisons attendues premier_contact puis relaye : %+v / %+v", lignes[0], lignes[1])
+	// Ordre des lignes non garanti : chaque ligne s'écrit à la FIN de sa connexion (le 1er contact peut finir après).
+	premier, relaye := false, false
+	for _, l := range lignes {
+		premier = premier || strings.HasPrefix(l.Raison, "c2_transparent_premier_contact_")
+		relaye = relaye || l.Verdict == "relaye"
+	}
+	if !premier || !relaye {
+		t.Fatalf("raisons attendues premier_contact et relaye : %+v", lignes)
 	}
 }
