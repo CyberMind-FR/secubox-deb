@@ -412,6 +412,32 @@ func (p *Puits) tenterTransparent(id string) bool {
 	return true
 }
 
+// retenteTransparent (#4666) : compte une prise de contact de dest et dit si elle peut atteindre Tor : destination déjà
+// retenue (reconnexion d'un C2 relayé) ou contactée au moins TransparentContactsMin fois. Table bornée
+// (TransparentVusMax) : une destination nouvelle au-delà n'est plus comptée, donc reste contenue.
+func (p *Puits) retenteTransparent(id string, dest netip.AddrPort) (bool, bool) {
+	e := p.etat(id)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.relaisC2[dest] {
+		return true, false
+	}
+	if e.relaisVus == nil {
+		e.relaisVus = map[netip.AddrPort]int{}
+	}
+	n, connu := e.relaisVus[dest]
+	if !connu && len(e.relaisVus) >= TransparentVusMax {
+		return false, true // table pleine : raison distincte (capture manquée tracée)
+	}
+	n++
+	e.relaisVus[dest] = n
+	seuil := p.ContactsMin
+	if seuil <= 0 {
+		seuil = TransparentContactsMin
+	}
+	return n >= seuil, false
+}
+
 // placeTransparent (#4675) : PRÉ-contrôle du budget de C2 distincts, AVANT d'ouvrir Tor. Vrai si la destination est
 // déjà retenue (reconnexion d'un C2 connu) ou si le budget TransparentC2Max n'est pas plein. Faux = C2 NOUVEAU au-delà
 // du plafond : la connexion est contenue sans jamais composer Tor (ni relayer). Ne retient rien (la rétention définitive

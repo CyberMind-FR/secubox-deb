@@ -57,6 +57,12 @@ const (
 	// compris) ; au-delà, plus aucun contact n'atteint Tor (contenu, journalisé, pas d'audit). Le facteur 4 laisse de la
 	// marge aux reconnexions et à quelques C2 injoignables sans jamais laisser un balayage ouvrir des circuits sans fin.
 	TransparentTentativesMax = 32
+	// TransparentContactsMin (#4666) : prises de contact d'une même destination avant tout circuit Tor. Constat gk6
+	// 13/12 (Mirai 79c838ad) : 21 cibles de balayage vues une seule fois avaient épuisé TransparentTentativesMax avant
+	// que le vrai C2, retenté 4 fois, n'atteigne Tor. Les contacts précédents sont contenus (ReponseRien), jamais relayés.
+	TransparentContactsMin = 2
+	// TransparentVusMax : destinations distinctes comptées au plus par passage (mémoire bornée sous balayage).
+	TransparentVusMax = 4096
 )
 
 // ReglageC2 : réglage du passage courant ; absent, illisible ou invalide ⇒ « rien », relais coupé.

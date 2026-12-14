@@ -102,6 +102,8 @@ type Puits struct {
 	// SurBanc (#4666, Partie B) : vrai seulement là où le marqueur de banc existe (gk6). Gate l'adhésion DHT réelle (V5)
 	// côté puits, en plus de la grille d'armement (vivarium.py) : défense en profondeur. Posé par Nouveau ; tests.
 	SurBanc bool
+	// ContactsMin : seuil de retente du mode transparent ; 0 = TransparentContactsMin (tests seulement autrement).
+	ContactsMin int
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 	// OrigUDPPort (#4666, Partie B) : destination d'origine COMPLÈTE (IP:port) d'un datagramme de l'écouteur « autre »,
@@ -142,6 +144,10 @@ type etatPassage struct {
 	// global indifférencié (plafond TransparentC2Max) ; et tentatives Tor, balayage compris (plafond TransparentTentativesMax).
 	relaisC2         map[netip.AddrPort]bool
 	relaisTentatives int
+	// Contacts transparents par destination (#4666) : une destination n'atteint Tor qu'à partir de sa
+	// TransparentContactsMin-ième prise de contact (un C2 se reconnecte, un balayage ne touche qu'une fois). Table bornée
+	// (TransparentVusMax) : au-delà, une destination nouvelle n'est plus comptée, donc jamais relayée.
+	relaisVus map[netip.AddrPort]int
 	// Adhésion DHT réelle (#4666, Partie B, V5) : pairs DHT RÉELS distincts déjà joints pour ce passage (plafond
 	// AdhesionPairsMax) et datagrammes relayés sortants (plafond AdhesionDatagrammesMax) ; bornes par passage.
 	adhesionPairs       map[netip.AddrPort]bool
