@@ -170,3 +170,15 @@ def test_rejeu_local_sans_catalogue_inchange(c):
     vus = {}
     b = fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))
     assert b["etat"] == "passe" and b["catalogue"] == 0 and vus["catalogue"] is None
+
+
+def test_rejeu_local_avec_botnet_remonte_au_tour_suivant(c, monkeypatch):
+    """#4713 : le botnet prouvé par un rejeu local part vers la box d'analyse (renvoyer), jamais pendant le rejeu."""
+    from sas_banc import rapport
+    monkeypatch.setattr(rapport, "resume", lambda d: {"botnet": {"cle": "b-0123456789ab", "etat": "vivant"}})
+    _garder(c)
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+    t, appels = FauxTransport([SHA], {}), []
+    b = fb.tour(c, t, "gk6", faux_passer(c, appels))
+    assert b["etat"] == "passe" and t.envois == []
+    assert not (c.passages / b["passage"] / "envoye").exists()
