@@ -32,8 +32,6 @@ const (
 	dnsTorSimultanes = 4
 	// dnsTorDelai : un client DNS attend ~5 s ; au-delà, repli sur le puits.
 	dnsTorDelai = 4 * time.Second
-	// dnsTorTTL : TTL court rendu au robot (il redemande, on resert la même adresse depuis la table).
-	dnsTorTTL = 60
 )
 
 // ErrNomInvalide : nom refusé avant tout envoi à Tor (caractères, longueur).
@@ -131,7 +129,7 @@ func (p *Puits) adresseDNSTor(id, socks, nom string) (netip.Addr, bool) {
 	p.mu.Lock()
 	if a, ok := e.dnsTor[nom]; ok {
 		p.mu.Unlock()
-		return a, a.IsValid()
+		return a, a.IsValid() // invalide : échec déjà constaté ou résolution en cours (repli sur le puits)
 	}
 	if len(e.dnsTor) >= DNSTorMax {
 		p.mu.Unlock()

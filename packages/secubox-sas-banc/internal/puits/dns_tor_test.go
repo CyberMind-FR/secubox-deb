@@ -178,3 +178,33 @@ func TestResoudreTorProtocole(t *testing.T) {
 		t.Fatal("SOCKS non local : refusé")
 	}
 }
+
+// DNS/TCP : même borne de résolutions simultanées que l'UDP (sémaphore plein : le puits, sans Tor).
+func TestDNSTorTCPBorneSimultanees(t *testing.T) {
+	p, n := puitsDNS(t, regTransparentDNS, true, netip.MustParseAddr("93.184.216.34"))
+	for i := 0; i < dnsTorSimultanes; i++ {
+		p.semDNS <- struct{}{}
+	}
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go p.servirDNSTCP(ln, puitsAdr)
+	c, err := net.Dial("tcp4", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	q := requeteDNS("cnc.exemple.xyz", 1)
+	c.Write(append([]byte{byte(len(q) >> 8), byte(len(q))}, q...))
+	var lg [2]byte
+	if _, err := io.ReadFull(c, lg[:]); err != nil {
+		t.Fatal(err)
+	}
+	rep := make([]byte, int(lg[0])<<8|int(lg[1]))
+	io.ReadFull(c, rep)
+	if adresseRendue(t, rep) != puitsAdr || n.Load() != 0 {
+		t.Fatalf("sémaphore plein : le puits, aucune résolution Tor (%d)", n.Load())
+	}
+}

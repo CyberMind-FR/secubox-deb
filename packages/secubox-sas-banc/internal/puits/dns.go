@@ -105,7 +105,18 @@ func (p *Puits) servirDNSTCP(ln net.Listener, puits netip.Addr) {
 		if _, err := io.ReadFull(c, req); err != nil {
 			return
 		}
-		rep, nom, err := p.repondreDNS(req, puits)
+		// Même borne que l'UDP (#4666) : au plus dnsTorSimultanes résolutions Tor en cours ; sinon, le puits.
+		var rep []byte
+		var nom string
+		var err error
+		select {
+		case p.semDNS <- struct{}{}:
+			rep, nom, err = p.repondreDNS(req, puits)
+			<-p.semDNS
+		default:
+			rep, nom, err = RepondreDNS(req, puits)
+			p.Journaliser(p.Passage(), "dns", nom, 53, int64(len(req)), "puits")
+		}
 		if err != nil {
 			return
 		}
