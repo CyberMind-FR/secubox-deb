@@ -1,3 +1,13 @@
+secubox-sas-banc (0.38.0-1~trixie1) trixie; urgency=medium
+
+  * #4666 : DNS chiffré (DoT, port 853) répondu par le banc quand le relais transparent est armé. Constat gk6
+    13/12 (88441e29) : le robot résolvait son C2 par DoT vers un résolveur public, nom invisible une fois relayé.
+    Le puits termine le TLS (certificat autosigné), lit les requêtes DNS, les résout par Tor (mêmes bornes que
+    0.37.0) et répond ; nom journalisé (dns_tor). Robot qui refuse le certificat : serveur DoT noté pour le
+    passage, reconnexions relayées normalement (c2_dot_refus_). Hors armement ou hors banc : inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 08:30:00 +0100
+
 secubox-sas-banc (0.37.0-1~trixie1) trixie; urgency=medium
 
   * #4666 : résolution DNS réelle PAR TOR quand le relais transparent est armé. Constat gk6 14/12 : toute question A

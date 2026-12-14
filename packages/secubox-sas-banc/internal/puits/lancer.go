@@ -125,6 +125,7 @@ func (p *Puits) Lancer() error {
 	if err != nil {
 		return err
 	}
+	p.adresseDNS = a // avant tout « go » : lu par le DoT intercepté (#4666, dns_dot.go)
 	cert, err := certificatAutosigne()
 	if err != nil {
 		return err

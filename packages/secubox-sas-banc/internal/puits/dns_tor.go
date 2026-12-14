@@ -155,8 +155,12 @@ func (p *Puits) adresseDNSTor(id, socks, nom string) (netip.Addr, bool) {
 // repondreDNS : réponse à une requête DNS pour le passage courant. Par défaut l'adresse du puits ; question A avec le
 // relais transparent armé : la vraie adresse résolue par Tor (journal « relaye », dest = nom -> adresse masquée).
 func (p *Puits) repondreDNS(req []byte, puits netip.Addr) ([]byte, string, error) {
+	return p.repondreDNSPour(p.Passage(), req, puits)
+}
+
+// repondreDNSPour : comme repondreDNS, pour un passage donné (DoT : celui de la connexion, jamais relu en cours).
+func (p *Puits) repondreDNSPour(id string, req []byte, puits netip.Addr) ([]byte, string, error) {
 	rep, nom, err := RepondreDNS(req, puits)
-	id := p.Passage()
 	if err != nil {
 		p.Journaliser(id, "dns", nom, 53, int64(len(req)), "puits")
 		return rep, nom, err
