@@ -1,3 +1,11 @@
+secubox-sas-analyse (0.2.1-1~trixie1) trixie; urgency=medium
+
+  * #4713 : un échantillon collecté par le banc lui-même (hors file de cette
+    box) portant resume.botnet n'est plus refusé (404) : seul son botnet est
+    intégré au registre, rien n'est rangé ; audit sas_banc_rapport_hors_file.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 12:45:00 +0100
+
 secubox-sas-analyse (0.2.0-1~trixie1) trixie; urgency=medium
 
   * #4713 : registre des botnets. Le rapport du banc peut porter resume.botnet

@@ -522,3 +522,22 @@ def test_campagne_rattachee_par_signature_v2(tmp_path, monkeypatch):
     moteur.suivre_campagnes([])
     camp = json.loads((ana / "campagnes.json").read_text())["campagnes"][0]
     assert camp["banc"]["passages"] == 1 and camp["banc"]["contacts"] == 5
+
+
+def test_echantillon_hors_file_ne_garde_que_le_botnet(client):
+    """#4713 : un échantillon collecté par le banc lui-même (jamais en file ici) apporte son botnet, rien d'autre."""
+    c, tmp = client
+    ev = evenement()
+    bn = {"cle": "b-0123456789ab", "etat": "vivant", "c2": ["192.0.2.5:443"], "noms": ["c2.example"], "ordres": []}
+    assert c.post("/banc/rapport", content=json.dumps({"echantillon": SHA_DATA, "evenement": ev})).status_code == 404
+    assert c.post("/banc/rapport", content=json.dumps(
+        {"session": S3, "evenement": ev, "resume": {"botnet": bn}})).status_code == 404     # session : jamais hors file
+    mauvais = copy.deepcopy(ev)
+    mauvais["empreinte"] = "0" * 64
+    assert c.post("/banc/rapport", content=json.dumps(
+        {"echantillon": SHA_DATA, "evenement": mauvais, "resume": {"botnet": bn}})).status_code == 422
+    r = c.post("/banc/rapport", content=json.dumps({"echantillon": SHA_DATA, "evenement": ev, "resume": {"botnet": bn}}))
+    assert r.status_code == 200 and r.json()["etat"] == "botnet_seul"
+    assert not (tmp / "etat/banc/rapports" / f"{SHA_DATA}.json").exists()
+    assert c.get("/botnets").json()["botnets"][0]["etat"] == "vivant"
+    assert "sas_banc_rapport_hors_file" in (tmp / "audit.log").read_text()
