@@ -1,3 +1,13 @@
+secubox-sas-banc (0.38.1-1~trixie1) trixie; urgency=medium
+
+  * #4666 : le rejeu local reprend le catalogue du passage d'origine. Constat gk6 14/12 (rejeu de 4e730870,
+    88441e29) : le chargeur rejoué ne recevait plus pkgd.armv4l (serveur de distribution tombé), le robot ne
+    s'exécutait pas. Seules les charges inscrites au rapport du passage (nom + sha256) sont reprises, à
+    l'empreinte exacte ; passages/<ID>/catalogue/ relu par descripteurs sans suivre de lien, fichier régulier à
+    lien physique unique, 20 charges et ZIP_MAX au plus ; catalogue temporaire retiré même en échec.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 09:30:00 +0100
+
 secubox-sas-banc (0.38.0-1~trixie1) trixie; urgency=medium
 
   * #4666 : DNS chiffré (DoT, port 853) répondu par le banc quand le relais transparent est armé. Constat gk6
