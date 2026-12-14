@@ -98,21 +98,69 @@ def _passer_avec_catalogue(c, vus):
     return passer
 
 
+def _rapport_catalogue(c, charges):
+    (c.passages / SRC / "rapport.json").write_text(json.dumps({"catalogue": [
+        {"nom": n, "taille": len(b), "sha256": hashlib.sha256(b).hexdigest()} for n, b in charges.items()]}))
+
+
 def test_rejeu_local_reprend_le_catalogue_du_passage(c):
-    """#4666 : chargeur rejoué → les charges servies par le passage d'origine sont reprises ; liens, FIFO, noms
-    invalides ignorés ; le catalogue temporaire est retiré après le passage."""
+    """#4666 : chargeur rejoué → seules les charges INSCRITES au rapport du passage, à l'empreinte exacte, sont
+    reprises ; remplacée, liée, FIFO, lien physique, non inscrite : ignorées ; le catalogue temporaire est retiré."""
     _garder(c)
     cat = c.passages / SRC / "catalogue"
     cat.mkdir()
-    (cat / "pkgd.armv4l").write_bytes(b"\x7fELF robot")
+    bon, vrai = b"\x7fELF robot", b"\x7fELF vrai"
+    (cat / "pkgd.armv4l").write_bytes(bon)
+    (cat / "net.arm").write_bytes(b"\x7fELF pose par le puits")   # inscrit avec une autre empreinte
+    (cat / "ajout.x86").write_bytes(b"x")                          # jamais inscrit
     os.symlink("/etc/passwd", cat / "lien")
     os.mkfifo(cat / "fifo")
-    (cat / "nom invalide").write_bytes(b"x")
+    (cat / "dur").write_bytes(b"dur")
+    os.link(cat / "dur", cat / "dur2")
+    _rapport_catalogue(c, {"pkgd.armv4l": bon, "net.arm": vrai, "lien": b"", "fifo": b"", "dur": b"dur",
+                           "../x": b"x", "-opt": b"x"})
     (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
     vus = {}
     b = fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))
     assert b["etat"] == "passe" and b["catalogue"] == 1
-    assert vus["catalogue"] == [("pkgd.armv4l", b"\x7fELF robot")]
+    assert vus["catalogue"] == [("pkgd.armv4l", bon)]
+    assert not list((c.passages.parent / "entrants").iterdir())
+
+
+def test_rejeu_local_catalogue_rapport_illisible(c):
+    _garder(c)
+    (c.passages / SRC / "rapport.json").write_text("{pas du json")
+    (c.passages / SRC / "catalogue").mkdir()
+    (c.passages / SRC / "catalogue" / "a.arm").write_bytes(b"a")
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+    vus = {}
+    assert fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))["catalogue"] == 0
+    assert vus["catalogue"] is None
+
+
+def test_rejeu_local_catalogue_lien_vers_repertoire_refuse(c, tmp_path):
+    _garder(c)
+    ailleurs = tmp_path / "ailleurs"
+    ailleurs.mkdir()
+    (ailleurs / "a.arm").write_bytes(b"a")
+    os.symlink(ailleurs, c.passages / SRC / "catalogue")
+    _rapport_catalogue(c, {"a.arm": b"a"})
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+    vus = {}
+    assert fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))["catalogue"] == 0
+
+
+def test_rejeu_local_catalogue_retire_si_le_passage_echoue(c):
+    _garder(c)
+    (c.passages / SRC / "catalogue").mkdir()
+    (c.passages / SRC / "catalogue" / "a.arm").write_bytes(b"a")
+    _rapport_catalogue(c, {"a.arm": b"a"})
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+
+    def passer(entrant, chemins=None, catalogue=None):
+        assert catalogue is not None and (Path(catalogue) / "a.arm").exists()
+        raise fb.ErreurBanc("banc_occupe")
+    assert fb.tour(c, FauxTransport([], {}), "gk6", passer)["etat"] == "reporte"
     assert not list((c.passages.parent / "entrants").iterdir())
 
 

@@ -501,8 +501,9 @@ def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: d
     del clair
     # #4666 : les charges que le passage d'origine servait de son catalogue (chargeur rejoué) sont reprises ; sans
     # elles, le chargeur rejoué ne trouve plus son robot (serveur de distribution tombé) et rien ne s'exécute.
-    cat, bilan["catalogue"] = _catalogue_local(c, ident, sha[:16])
+    cat = None
     try:
+        cat, bilan["catalogue"] = _catalogue_local(c, ident, sha[:16])
         dossier = passer(entrant, chemins=c, catalogue=cat) if cat is not None else passer(entrant, chemins=c)
     except ErreurBanc as e:
         return dict(bilan, etat="reporte" if e.raison not in ("arch_inconnue", "echantillon_taille",
@@ -516,13 +517,38 @@ def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: d
     return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
-NOM_CHARGE = re.compile(r"[A-Za-z0-9._-]{1,64}")
+RAPPORT_REJEU_MAX = 4 * 1024 * 1024
+EMPREINTE = re.compile(r"[0-9a-f]{64}")
+
+
+def _lire_sans_lien(dfd: int, nom: str, maxi: int) -> bytes | None:
+    """Fichier régulier `nom` sous le répertoire dfd, ouvert SANS suivre de lien ni bloquer sur un FIFO, un seul lien
+    physique (jamais un fichier d'ailleurs lié dans le passage), lecture bornée à maxi. None : refusé ou absent."""
+    try:
+        fd = os.open(nom, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=dfd)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_size > maxi:
+            return None
+        bouts, lu = [], 0
+        while lu <= maxi:
+            b = os.read(fd, 1 << 20)
+            if not b:
+                break
+            bouts.append(b)
+            lu += len(b)
+        return None if lu > maxi else b"".join(bouts)
+    finally:
+        os.close(fd)
 
 
 def _catalogue_local(c: Chemins, ident: str, cle: str) -> tuple[Path | None, int]:
-    """Catalogue du passage gardé `passages/<ID>/catalogue/` → catalogue temporaire du rejeu (au plus
-    CATALOGUE_TIRE_MAX fichiers réguliers de ZIP_MAX octets au plus, noms simples). Chaque composant ouvert SANS
-    suivre de lien (le puits peut écrire sous `passages/`), sans bloquer sur un FIFO. (None, 0) : rien à reprendre."""
+    """Catalogue du passage gardé → catalogue temporaire du rejeu. Seules les charges INSCRITES au rapport du passage
+    (`rapport.json` → catalogue[] : nom, sha256, écrit par passage.py) sont reprises, et seulement si le fichier de
+    `passages/<ID>/catalogue/` a exactement cette empreinte : le puits peut écrire sous `passages/`, une charge
+    remplacée ou ajoutée n'est jamais servie au rejeu. Chaque composant ouvert sans suivre de lien. (None, 0) : rien."""
     fds: list[int] = []
     cat: Path | None = None
     n = 0
@@ -530,41 +556,46 @@ def _catalogue_local(c: Chemins, ident: str, cle: str) -> tuple[Path | None, int
         drap = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
         fds.append(os.open(c.passages, drap))
         fds.append(os.open(ident, drap, dir_fd=fds[-1]))
+        dpas = fds[-1]
+        brut = _lire_sans_lien(dpas, "rapport.json", RAPPORT_REJEU_MAX)
         try:
-            fds.append(os.open("catalogue", drap, dir_fd=fds[-1]))
+            inscrits = json.loads(brut).get("catalogue") if brut else None
+        except (ValueError, AttributeError):
+            inscrits = None
+        if not isinstance(inscrits, list):
+            return None, 0
+        voulus = {}
+        for x in inscrits[:CATALOGUE_TIRE_MAX]:
+            nom, sha = (x.get("nom"), x.get("sha256")) if isinstance(x, dict) else (None, None)
+            if (isinstance(nom, str) and isinstance(sha, str) and NOM_CHARGE.fullmatch(nom) and ".." not in nom
+                    and EMPREINTE.fullmatch(sha)):
+                voulus[nom] = sha
+        if not voulus:
+            return None, 0
+        try:
+            fds.append(os.open("catalogue", drap, dir_fd=dpas))
         except FileNotFoundError:
             return None, 0
-        noms = sorted(x for x in os.listdir(fds[-1]) if NOM_CHARGE.fullmatch(x) and x not in (".", ".."))
-        for nom in noms[:CATALOGUE_TIRE_MAX]:
-            try:
-                fd = os.open(nom, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fds[2])
-            except OSError:
+        dcat = fds[-1]
+        for nom, sha in sorted(voulus.items()):
+            clair = _lire_sans_lien(dcat, nom, ZIP_MAX)
+            if clair is None or hashlib.sha256(clair).hexdigest() != sha:
+                log.info("charge %s du passage %s non reprise (absente, refusée ou empreinte différente)", nom, ident)
                 continue
-            try:
-                st = os.fstat(fd)
-                if not stat.S_ISREG(st.st_mode) or st.st_size > ZIP_MAX:
-                    continue
-                bouts, lu = [], 0
-                while lu <= ZIP_MAX:
-                    b = os.read(fd, 1 << 20)
-                    if not b:
-                        break
-                    bouts.append(b)
-                    lu += len(b)
-                if lu > ZIP_MAX:
-                    continue
-            finally:
-                os.close(fd)
             if cat is None:
                 d = c.passages.parent / "entrants"
                 d.mkdir(mode=0o700, exist_ok=True)
                 cat = d / f"catalogue-{cle}"
                 _vider(cat)
                 cat.mkdir(mode=0o700)
-            _ecrire_0400(cat / nom, b"".join(bouts))
+            _ecrire_0400(cat / nom, clair)
             n += 1
     except OSError as e:
         log.info("catalogue du passage %s non repris : %s", ident, str(e)[:100])
+    except BaseException:
+        if cat is not None:
+            _vider(cat)
+        raise
     finally:
         for fd in reversed(fds):
             os.close(fd)
