@@ -1,3 +1,10 @@
+secubox-waf-ng (1.76.45-1~trixie1) trixie; urgency=medium
+
+  * Page « Botnets » du WAF (#4713) : registre des botnets reçu du banc gk6 (état prouvé mort / vivant / attaquant),
+    sessions du leurre reliées, rafales WAF après chaque ordre capté ; lecture seule, onglet Défense, en-US/de/es/it.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 10:00:00 +0100
+
 secubox-waf-ng (1.76.44-1~trixie1) trixie; urgency=medium
 
   * Leurres et page hôte du WAF en cartes-bandeau (#4666, idiome .bv de Captures) : une carte repliée par leurre
