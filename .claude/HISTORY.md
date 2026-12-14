@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-14 (suite 2) — Page Botnets du WAF gk2 (ref #4713, PR #4715)
+- **secubox-waf-ng 1.76.45** : `waf/botnets.html`, onglet Défense après Captures (`/waf/#botnets`), lecture seule. Lit `GET /api/v1/sas-analyse/botnets` : tuiles (connus, attaquants, vivants, morts, sessions telnet reliées, événements WAF après ordre + date de corrélation), une carte repliée par botnet (C2 masqués, noms Tor, éléments, sessions, ordres et rafales 5 min). Lien vers le banc gk6 pour détail, réglages et PDF. textContent seulement ; en-US/de-DE/es-ES/it-IT ; inventaires d'onglets des tests 3963/4362 mis à jour.
+- Tests : waf-ng 467 passés ; rendu sans navigateur (API simulée) sans erreur JS.
+- DÉPLOIEMENT : FAIT gk2 (apt, page 200). VALIDATION : NON TESTÉE avec données réelles — registre vide tant qu'aucun passage gk6 n'a contacté de C2.
+- Contrôle à blanc sur gk6 (code 0.40.0, dossier temporaire, rien écrit) du passage réel ordercatgo 20261214071839 : `b-a617d9f24123` vivant, 1 C2 :443, nom ordercatgo.duckdns.org, aucun ordre.
+
 ## 2026-12-14 (suite) — Registre des botnets gk6 + gk2 (ref #4713, PR #4714)
 - **sas-banc 0.40.0 (gk6)** : registre `/var/lib/secubox-sas-banc/botnets/` (registre.json écrit par le passage, reglages.json seul écrit par l'API). États prouvés mort / vivant / attaquant / orphelin / inconnu ; C2 = destination contactée ≥ 2 fois ou ayant répondu (contacts uniques = pairs, 53/853 exclus) ; ordre = message hors rythme après le 1er battement. Réglages audités (forcer, surveillance, pensionnaire), audit déposé AVANT application (503 sinon), relayé vers audit.log par l'orchestrateur. Panneau pleine largeur, détail, statistiques (pairs, charges, scripts, échanges C2, particularités), rapport PDF 2 pages. Résumé `botnet` dans l'enveloppe (hors sceau).
 - **sas-analyse 0.2.0 (gk2)** : réception de `resume.botnet`, sessions telnet du leurre reliées par les hôtes de leurs commandes, morts observés (écart seulement si `ecart_morts = true`, défaut false), rafales WAF [T, T+5 min] calculées en tâche de fond par banc_auto (une passe), l'API ne fait que lire ; masquage IPv4/IPv6 et des noms.
