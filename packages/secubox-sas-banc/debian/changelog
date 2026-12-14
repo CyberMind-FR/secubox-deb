@@ -1,3 +1,10 @@
+secubox-sas-banc (0.39.2-1~trixie1) trixie; urgency=medium
+
+  * #4666 : destination d'origine lue aussi sur une connexion bornée (écouteur 443) ;
+    le tri 0.39.0 ne voyait jamais la destination, le C2 non TLS restait au HTTPS.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 08:13:18 +0100
+
 secubox-sas-banc (0.39.1-1~trixie1) trixie; urgency=medium
 
   * #4707 : marge du contenu comptée une seule fois (hybrid-main annulé sur le
