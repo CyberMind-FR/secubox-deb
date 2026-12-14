@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  SecuBox — « SBXWAF » : registre des botnets vu par la box d'analyse (#4713). Page autonome en LECTURE SEULE.
+  DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/sas-analyse/botnets (session d'administrateur), qui rend
+    botnets[] → cle, etat (prouvé par le banc gk6), c2[] (adresses masquées par l'API), noms[], elements (échantillons
+                et sessions rattachés), telnet {sessions, derniere} (sessions du leurre reliées par les hôtes de leurs
+                commandes), ordres[] {t, evenements, sources, confiance} (rafales WAF dans [T, T + 5 min] après un ordre
+                capté, calculées en tâche de fond), maj ;
+    correle    → date de la dernière corrélation WAF.
+  Le détail, les réglages (surveillance, pensionnaire, forcer un état) et le rapport PDF restent sur le banc gk6.
+  Une mesure absente s'affiche « — », jamais 0. Tout est posé en textContent.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="botnets.titre_page">SBXWAF — registre des botnets</title>
+<style>
+  :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
+    --cyan:#29b6f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),transparent 60%),var(--fond);color:var(--texte);
+       font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.35}
+  .cadre{container-type:inline-size;container-name:a;padding:10px}
+  .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));padding:12px;display:grid;gap:10px}
+  .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .tete b{font-size:1.3rem;font-weight:800} .tete small{display:block;color:var(--cyan);font-size:.72rem}
+  .droite{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--doux);font-size:.74rem}
+  .droite a{color:var(--cyan)}
+  .bandeau{border-radius:8px;padding:6px 10px;font-size:.8rem} .err{background:rgba(255,77,94,.14);border:1px solid var(--rouge)}
+  .tuiles{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+  @container a (min-width:600px){.tuiles{grid-template-columns:repeat(3,1fr)}}
+  @container a (min-width:900px){.tuiles{grid-template-columns:repeat(6,1fr)}}
+  .tuile{border:1px solid var(--trait);border-radius:12px;padding:9px 11px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
+  .tuile .v{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums} .tuile .l{color:var(--doux);font-size:.74rem}
+  .tuile .s{color:var(--faible);font-size:.68rem}
+  .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);display:grid;gap:8px;min-width:0}
+  h2{margin:0;font-size:1.05rem} .note{color:var(--doux);font-size:.78rem;margin:0}
+  details.bv{border:1px solid var(--trait);border-radius:10px;background:rgba(8,18,38,.55)}
+  details.bv>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 10px;min-height:40px}
+  details.bv>summary::-webkit-details-marker{display:none}
+  details.bv>summary .cle{font-family:ui-monospace,monospace;font-size:.8rem;color:var(--doux)}
+  details.bv>summary .m{margin-left:auto;color:var(--doux);font-size:.76rem;font-variant-numeric:tabular-nums}
+  .corps{padding:4px 12px 12px;display:grid;gap:6px}
+  .corps h3{margin:6px 0 0;font-size:.82rem;font-weight:600;color:var(--doux)}
+  .etat{border-radius:999px;padding:2px 10px;font-size:.72rem;font-weight:700;border:1px solid}
+  .etat.vivant{color:var(--vert);border-color:var(--vert);background:rgba(46,204,113,.12)}
+  .etat.attaquant{color:var(--rouge);border-color:var(--rouge);background:rgba(255,77,94,.12)}
+  .etat.mort{color:var(--faible);border-color:var(--faible);background:rgba(159,179,214,.08)}
+  .etat.orphelin,.etat.inconnu{color:var(--jaune);border-color:var(--jaune);background:rgba(255,210,63,.08)}
+  .puces{display:flex;flex-wrap:wrap;gap:4px}
+  .puce{background:rgba(59,130,246,.16);border:1px solid var(--trait);border-radius:6px;padding:0 6px;font-size:.74rem;font-family:ui-monospace,monospace}
+  table{width:100%;border-collapse:collapse;font-size:.8rem} th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--trait)}
+  th{color:var(--doux);font-weight:600} td.n{font-variant-numeric:tabular-nums}
+  .barre{display:inline-block;height:8px;border-radius:4px;background:var(--orange);vertical-align:middle;margin-right:6px;min-width:2px}
+  .vide{color:var(--doux);font-size:.85rem;padding:8px}
+  [hidden]{display:none!important}
+</style>
+<div class="cadre" id="cadre"><div class="app">
+  <div class="tete">
+    <div><b><span aria-hidden="true">🕸️</span> <span data-i18n="botnets.titre">Registre des botnets</span></b>
+      <small data-i18n="botnets.sous_titre">État prouvé par le banc gk6 · sessions du leurre reliées · rafales WAF après un ordre capté</small></div>
+    <span class="droite"><a href="https://admin.gk6.secubox.in/sas-banc/#pBotnets" target="_blank" rel="noopener" data-i18n="botnets.lien_banc">Détail, réglages et PDF sur le banc gk6</a><span id="maj">—</span></span>
+  </div>
+  <p class="bandeau err" id="session" hidden data-i18n="botnets.session">Session d'administrateur requise pour lire le registre.</p>
+  <p class="bandeau err" id="erreur" hidden></p>
+  <div class="tuiles">
+    <div class="tuile"><div class="l" data-i18n="botnets.t.total">Botnets connus</div><div class="v" id="vTotal">—</div></div>
+    <div class="tuile"><div class="l" data-i18n="botnets.t.attaquants">Vivants et attaquants</div><div class="v" id="vAtt">—</div><div class="s" data-i18n="botnets.t.attaquants_s">ordre capté par le banc</div></div>
+    <div class="tuile"><div class="l" data-i18n="botnets.t.vivants">Vivants</div><div class="v" id="vViv">—</div><div class="s" data-i18n="botnets.t.vivants_s">C2 qui répond</div></div>
+    <div class="tuile"><div class="l" data-i18n="botnets.t.morts">Morts</div><div class="v" id="vMort">—</div><div class="s" data-i18n="botnets.t.morts_s">C2 muet ≥ 7 jours</div></div>
+    <div class="tuile"><div class="l" data-i18n="botnets.t.telnet">Sessions telnet reliées</div><div class="v" id="vTel">—</div></div>
+    <div class="tuile"><div class="l" data-i18n="botnets.t.rafales">Événements WAF après ordre</div><div class="v" id="vRaf">—</div><div class="s" id="sRaf">—</div></div>
+  </div>
+  <section class="pan"><h2><span aria-hidden="true">🕸️</span> <span data-i18n="botnets.p.liste">Botnets</span></h2>
+    <p class="note" data-i18n="botnets.note">L'état vient des passages du banc (mort, vivant, attaquant) ; la corrélation WAF est temporelle (fenêtre de 5 minutes après chaque ordre), pas une preuve d'origine.</p>
+    <div id="liste"></div>
+  </section>
+</div></div>
+<script src="/shared/i18n.js"></script>
+<script>
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+(async function(){
+  'use strict';
+  await window.sbxI18n?.charger("waf");
+  var API='/api/v1/sas-analyse/';
+  var ORDRE={attaquant:0,vivant:1,orphelin:2,inconnu:3,mort:4};
+  var ETATS={attaquant:['⚔️','botnets.etat.attaquant','vivant et attaquant'],vivant:['💓','botnets.etat.vivant','vivant'],
+    mort:['🪦','botnets.etat.mort','mort'],orphelin:['🧭','botnets.etat.orphelin','orphelin'],inconnu:['❔','botnets.etat.inconnu','inconnu']};
+  var ouverts={};
+  function el(i){return document.getElementById(i);}
+  function cree(tag,cls,texte){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=String(texte);return e;}
+  function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
+  function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
+  function date(t){if(!t)return '—';var d=new Date(t);if(isNaN(d))return '—';return d.toLocaleDateString(LOCALE(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
+  function entetes(){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;return h;}
+  function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'botnets'},location.origin);}catch(e){}}}
+  function erreur(m){var e=el('erreur');e.textContent=m||'';e.hidden=!m;hauteur();}
+  function etiquette(etat){var e=ETATS[etat]||ETATS.inconnu;return cree('span','etat '+(ETATS[etat]?etat:'inconnu'),e[0]+' '+T(e[1],e[2]));}
+  function puces(liste,vide_){var d=cree('div','puces');if(!liste||!liste.length){d.appendChild(cree('span','note',vide_||'—'));return d;}
+    liste.forEach(function(x){d.appendChild(cree('span','puce',x));});return d;}
+  function carte(b){
+    var det=cree('details','bv');det.open=!!ouverts[b.cle];
+    det.addEventListener('toggle',function(){ouverts[b.cle]=det.open;hauteur();});
+    var ordres=Array.isArray(b.ordres)?b.ordres:[];var tel=b.telnet||{};
+    var s=add(cree('summary'),etiquette(b.etat),cree('span','cle',b.cle),
+      cree('span',null,(b.noms&&b.noms[0])||(b.c2&&b.c2[0])||''),
+      cree('span','m',T('botnets.resume','{c2} C2 · {ord} ordres · {tel} sessions telnet',{c2:nb((b.c2||[]).length),ord:nb(ordres.length),tel:nb(tel.sessions)})));
+    var c=cree('div','corps');
+    add(c,cree('h3',null,T('botnets.d.c2','Serveurs de commande (adresses masquées)')),puces(b.c2));
+    add(c,cree('h3',null,T('botnets.d.noms','Noms résolus par Tor')),puces(b.noms,T('botnets.d.aucun_nom','aucun nom')));
+    var info=cree('table');add(info,add(cree('tbody'),
+      add(cree('tr'),cree('th',null,T('botnets.d.elements','Échantillons et sessions rattachés')),cree('td','n',nb(b.elements))),
+      add(cree('tr'),cree('th',null,T('botnets.d.telnet','Sessions telnet reliées / dernière')),cree('td','n',nb(tel.sessions)+' · '+date(tel.derniere))),
+      add(cree('tr'),cree('th',null,T('botnets.d.maj','Dernier état reçu du banc')),cree('td',null,date(b.maj)))));
+    c.appendChild(info);
+    c.appendChild(cree('h3',null,T('botnets.d.ordres','Ordres captés et rafales WAF (5 min après)')));
+    if(!ordres.length){c.appendChild(cree('p','note',T('botnets.d.aucun_ordre','Aucun ordre capté : le banc n\'a vu que la poignée de main et les battements.')));}
+    else{var max=Math.max.apply(null,ordres.map(function(o){return o.evenements||0;}).concat([1]));
+      var tb=cree('tbody');ordres.slice().reverse().forEach(function(o){var bar=cree('span','barre');bar.style.width=Math.round(80*(o.evenements||0)/max)+'px';bar.setAttribute('aria-hidden','true');
+        add(tb,add(cree('tr'),cree('td',null,date(o.t)),add(cree('td','n'),bar,document.createTextNode(nb(o.evenements))),cree('td','n',nb(o.sources))));});
+      add(c,add(cree('table'),add(cree('thead'),add(cree('tr'),cree('th',null,T('botnets.col.ordre','Ordre')),cree('th',null,T('botnets.col.evenements','Événements WAF')),cree('th',null,T('botnets.col.sources','Sources distinctes')))),tb));}
+    return add(det,s,c);
+  }
+  async function charger(){
+    var r;try{r=await fetch(API+'botnets',{headers:entetes(),credentials:'same-origin',cache:'no-store'});}catch(e){erreur(T('botnets.injoignable','API injoignable.'));return;}
+    if(r.status===401||r.status===403){el('session').hidden=false;hauteur();return;}
+    if(!r.ok){erreur(T('botnets.erreur','Lecture du registre impossible ({code}).',{code:r.status}));return;}
+    var d=await r.json().catch(function(){return null;});if(!d||!Array.isArray(d.botnets)){erreur(T('botnets.illisible','Réponse illisible.'));return;}
+    el('session').hidden=true;erreur('');
+    var bs=d.botnets.slice().sort(function(a,b){return (ORDRE[a.etat]??9)-(ORDRE[b.etat]??9)||String(b.maj||'').localeCompare(String(a.maj||''));});
+    var n=function(e){return bs.filter(function(b){return b.etat===e;}).length;};
+    el('vTotal').textContent=nb(bs.length);el('vAtt').textContent=nb(n('attaquant'));el('vViv').textContent=nb(n('vivant'));el('vMort').textContent=nb(n('mort'));
+    el('vTel').textContent=nb(bs.reduce(function(s,b){return s+((b.telnet&&typeof b.telnet.sessions==='number')?b.telnet.sessions:0);},0));
+    el('vRaf').textContent=nb(bs.reduce(function(s,b){return s+(b.ordres||[]).reduce(function(x,o){return x+(o.evenements||0);},0);},0));
+    el('sRaf').textContent=d.correle?T('botnets.t.correle','corrélé le {d}',{d:date(d.correle)}):T('botnets.t.non_correle','pas encore corrélé');
+    var l=vide(el('liste'));
+    if(!bs.length){l.appendChild(cree('p','vide',T('botnets.aucun','Aucun botnet reçu du banc pour l\'instant : le registre se remplit quand un passage contacte un C2.')));}
+    bs.forEach(function(b){l.appendChild(carte(b));});
+    el('maj').textContent=T('botnets.lu','lu à {h}',{h:new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})});
+    hauteur();
+  }
+  await charger();setInterval(charger,60000);
+})();
+</script>
