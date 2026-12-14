@@ -486,7 +486,8 @@ def _ouvrir_echantillon(c: Chemins, ident: str) -> bytes | None:
 
 def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: dict) -> dict:
     """Rejoue l'échantillon GARDÉ par un passage du banc (`passages/<ID>/echantillon`), sans la box d'analyse :
-    rien n'est tiré ni renvoyé, aucun contact avec elle pendant ce tour (elle ne l'attend pas en file ; `envoye` posé d'office)."""
+    rien n'est tiré ni renvoyé, aucun contact avec elle pendant ce tour (elle ne l'attend pas en file). `envoye` posé
+    d'office, sauf si le passage prouve un botnet (#4713) : son rapport part au tour suivant."""
     from .passage import audit  # noqa: PLC0415
     bilan["rejeu_local"] = ident
     clair = _ouvrir_echantillon(c, ident)
@@ -513,7 +514,10 @@ def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: d
         if cat is not None:
             _vider(cat)
     rapport.ecrire(Path(dossier), site)
-    (Path(dossier) / "envoye").touch()
+    # #4713 : un rejeu qui prouve un botnet est remonté (renvoyer, au tour suivant) : la box d'analyse n'en garde que
+    # le botnet (échantillon hors de sa file). Sans botnet, rien à lui apprendre : `envoye` posé d'office.
+    if not isinstance((rapport.resume(Path(dossier)) or {}).get("botnet"), dict):
+        (Path(dossier) / "envoye").touch()
     return dict(bilan, etat="passe", passage=Path(dossier).name)
 
 
