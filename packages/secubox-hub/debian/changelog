@@ -1,3 +1,11 @@
+secubox-hub (1.13.32-1~trixie1) trixie; urgency=medium
+
+  * #4707 : menu latéral, le contenu suit l'état du menu sur toutes les pages : calé au bord du rail replié
+    (76 px, vide minimal) et décalé quand le menu se déplie (220 px), largeur maximale dans les deux cas, avec la
+    même transition que le menu. Écran tactile (#3672) : inchangé, le menu déplié passe par-dessus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 10:30:00 +0100
+
 secubox-hub (1.13.31-1~trixie1) trixie; urgency=medium
 
   * espaces.json : entrée « sensor » (page Sonde de la sonde en coupure) rangée dans l'espace surveillance (ref #4604).

@@ -2637,15 +2637,31 @@
         if (EMBARQUE || window.innerWidth <= 768) return false;
         try { return localStorage.getItem('sbx_menu_rail') !== '0'; } catch (e) { return true; }
     }
+    // #4707 : le contenu SUIT l'état du menu — calé au bord du rail replié (vide minimal) et décalé quand le menu se
+    // déplie (largeur maximale dans les deux cas, plus de menu posé par-dessus le contenu). Écran tactile (#3672, « rien
+    // ne bouge sous le doigt ») : le contenu reste au bord du rail, le menu déplié passe par-dessus comme avant.
+    function railCible() {
+        var nav = document.getElementById('sidebar');
+        if (!nav || railTactile()) return RAIL_LARGEUR;
+        return (nav.classList.contains('rail-ouvert') || nav.matches(':focus-within')) ? 220 : RAIL_LARGEUR;
+    }
     function railMarges(actif) {
         // Chaque page pose sa propre marge de 220 px : on mesure au lieu de lister cent feuilles de style.
+        var cible = railCible();
         document.querySelectorAll('body > *, body > * > main, .principal, main').forEach(function (e) {
             if (e.id === 'sidebar' || e.classList.contains('sidebar')) return;
             if (actif) {
-                var m = parseFloat(getComputedStyle(e).marginLeft);
-                if (m >= 200 && m <= 260) { e.style.setProperty('margin-left', RAIL_LARGEUR + 'px', 'important'); e.dataset.sbxRail = '1'; }
+                if (!e.dataset.sbxRail) {
+                    var m = parseFloat(getComputedStyle(e).marginLeft);
+                    if (m < 200 || m > 260) return;
+                    e.dataset.sbxRail = '1';
+                }
+                e.style.setProperty('margin-left', cible + 'px', 'important');
             } else if (e.dataset.sbxRail) { e.style.removeProperty('margin-left'); delete e.dataset.sbxRail; }
         });
+    }
+    function railSuivre() {
+        if (document.documentElement.classList.contains('sbx-rail')) railMarges(true);
     }
     function railReplier() {
         clearTimeout(_railMinuteur);
@@ -2675,7 +2691,10 @@
             // #3672 tactile : mêmes positions replié/déplié (les icônes ne bougent pas), aucune animation.
             'html.sbx-rail.sbx-tactile .sidebar{transition:none!important}' +
             'html.sbx-rail.sbx-tactile .sidebar:not(:focus-within):not(.rail-ouvert) .nav-section-title{justify-content:flex-start}' +
-            '@media (prefers-reduced-motion:reduce){html.sbx-rail .sidebar{transition:none}}';
+            // #4707 : le contenu glisse avec le menu (même durée que la largeur du menu).
+            'html.sbx-rail [data-sbx-rail]{transition:margin-left .22s ease}' +
+            'html.sbx-rail.sbx-tactile [data-sbx-rail]{transition:none}' +
+            '@media (prefers-reduced-motion:reduce){html.sbx-rail .sidebar,html.sbx-rail [data-sbx-rail]{transition:none}}';
         document.head.appendChild(st);
         var nav = document.getElementById('sidebar');
         // Au toucher, pas de survol : le premier appui déplie, le suivant suit le lien ; repli seul ou en touchant ailleurs.
@@ -2705,6 +2724,10 @@
             }, RAIL_SORTIE);
         });
         document.addEventListener('click', function (e) { if (!nav.contains(e.target)) railReplier(); });
+        // #4707 : ouverture/fermeture du menu (survol, toucher, clavier) → le contenu suit.
+        if (window.MutationObserver) new MutationObserver(railSuivre).observe(nav, { attributes: true, attributeFilter: ['class'] });
+        nav.addEventListener('focusin', railSuivre);
+        nav.addEventListener('focusout', function () { setTimeout(railSuivre, 0); });
         window.addEventListener('resize', railAppliquer);
         railAppliquer();
         // Les pages finissent leur mise en page après le menu.
