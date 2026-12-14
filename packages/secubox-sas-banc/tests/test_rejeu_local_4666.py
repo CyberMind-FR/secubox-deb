@@ -84,3 +84,41 @@ def test_route_rejouer(client):
     r = client.post("/rejouer", json={"passage": ID}, headers=hd)
     assert r.status_code == 200 and r.json()["rejouer"] == ID
     assert json.loads((tmp_path / "run" / "demande-file").read_text()) == {"acteur": "admin", "rejouer": ID}
+
+
+def _passer_avec_catalogue(c, vus):
+    def passer(entrant, chemins=None, catalogue=None):
+        vus["catalogue"] = sorted((p.name, p.read_bytes()) for p in Path(catalogue).iterdir()) if catalogue else None
+        d = c.passages / "20261214000000-0000cafe"
+        (d / "charges").mkdir(parents=True)
+        (d / "rapport.json").write_text(json.dumps({
+            "id": d.name, "arch": "arm", "sha256": SHA, "debut": "2026-12-14T00:00:00Z", "fin": "2026-12-14T00:01:00Z",
+            "echeance": False, "erreur": None, "fichiers": []}))
+        return d
+    return passer
+
+
+def test_rejeu_local_reprend_le_catalogue_du_passage(c):
+    """#4666 : chargeur rejoué → les charges servies par le passage d'origine sont reprises ; liens, FIFO, noms
+    invalides ignorés ; le catalogue temporaire est retiré après le passage."""
+    _garder(c)
+    cat = c.passages / SRC / "catalogue"
+    cat.mkdir()
+    (cat / "pkgd.armv4l").write_bytes(b"\x7fELF robot")
+    os.symlink("/etc/passwd", cat / "lien")
+    os.mkfifo(cat / "fifo")
+    (cat / "nom invalide").write_bytes(b"x")
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+    vus = {}
+    b = fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))
+    assert b["etat"] == "passe" and b["catalogue"] == 1
+    assert vus["catalogue"] == [("pkgd.armv4l", b"\x7fELF robot")]
+    assert not list((c.passages.parent / "entrants").iterdir())
+
+
+def test_rejeu_local_sans_catalogue_inchange(c):
+    _garder(c)
+    (c.run / "demande-file").write_text(json.dumps({"acteur": "admin", "rejouer": SRC}))
+    vus = {}
+    b = fb.tour(c, FauxTransport([], {}), "gk6", _passer_avec_catalogue(c, vus))
+    assert b["etat"] == "passe" and b["catalogue"] == 0 and vus["catalogue"] is None

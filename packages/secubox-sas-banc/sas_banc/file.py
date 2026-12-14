@@ -499,16 +499,76 @@ def _tour_local(c: Chemins, site: str, passer, ident: str, acteur: str, bilan: d
     audit("banc_rejeu", ident, f"{acteur}:{sha}")
     entrant = _ecrire_entrant(c, sha, clair)
     del clair
+    # #4666 : les charges que le passage d'origine servait de son catalogue (chargeur rejoué) sont reprises ; sans
+    # elles, le chargeur rejoué ne trouve plus son robot (serveur de distribution tombé) et rien ne s'exécute.
+    cat, bilan["catalogue"] = _catalogue_local(c, ident, sha[:16])
     try:
-        dossier = passer(entrant, chemins=c)
+        dossier = passer(entrant, chemins=c, catalogue=cat) if cat is not None else passer(entrant, chemins=c)
     except ErreurBanc as e:
         return dict(bilan, etat="reporte" if e.raison not in ("arch_inconnue", "echantillon_taille",
                                                               "echantillon_invalide") else "refuse", raison=e.raison)
     finally:
         entrant.unlink(missing_ok=True)
+        if cat is not None:
+            _vider(cat)
     rapport.ecrire(Path(dossier), site)
     (Path(dossier) / "envoye").touch()
     return dict(bilan, etat="passe", passage=Path(dossier).name)
+
+
+NOM_CHARGE = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+
+def _catalogue_local(c: Chemins, ident: str, cle: str) -> tuple[Path | None, int]:
+    """Catalogue du passage gardé `passages/<ID>/catalogue/` → catalogue temporaire du rejeu (au plus
+    CATALOGUE_TIRE_MAX fichiers réguliers de ZIP_MAX octets au plus, noms simples). Chaque composant ouvert SANS
+    suivre de lien (le puits peut écrire sous `passages/`), sans bloquer sur un FIFO. (None, 0) : rien à reprendre."""
+    fds: list[int] = []
+    cat: Path | None = None
+    n = 0
+    try:
+        drap = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+        fds.append(os.open(c.passages, drap))
+        fds.append(os.open(ident, drap, dir_fd=fds[-1]))
+        try:
+            fds.append(os.open("catalogue", drap, dir_fd=fds[-1]))
+        except FileNotFoundError:
+            return None, 0
+        noms = sorted(x for x in os.listdir(fds[-1]) if NOM_CHARGE.fullmatch(x) and x not in (".", ".."))
+        for nom in noms[:CATALOGUE_TIRE_MAX]:
+            try:
+                fd = os.open(nom, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=fds[2])
+            except OSError:
+                continue
+            try:
+                st = os.fstat(fd)
+                if not stat.S_ISREG(st.st_mode) or st.st_size > ZIP_MAX:
+                    continue
+                bouts, lu = [], 0
+                while lu <= ZIP_MAX:
+                    b = os.read(fd, 1 << 20)
+                    if not b:
+                        break
+                    bouts.append(b)
+                    lu += len(b)
+                if lu > ZIP_MAX:
+                    continue
+            finally:
+                os.close(fd)
+            if cat is None:
+                d = c.passages.parent / "entrants"
+                d.mkdir(mode=0o700, exist_ok=True)
+                cat = d / f"catalogue-{cle}"
+                _vider(cat)
+                cat.mkdir(mode=0o700)
+            _ecrire_0400(cat / nom, b"".join(bouts))
+            n += 1
+    except OSError as e:
+        log.info("catalogue du passage %s non repris : %s", ident, str(e)[:100])
+    finally:
+        for fd in reversed(fds):
+            os.close(fd)
+    return cat, n
 
 
 def _tour_echantillon(c: Chemins, t: Transport, site: str, passer, sha: str, bilan: dict) -> dict:
