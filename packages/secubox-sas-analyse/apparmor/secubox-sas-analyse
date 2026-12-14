@@ -81,6 +81,12 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /var/lib/secubox-sas-analyse/banc/sessions/* rw,
   /var/lib/secubox-sas-analyse/banc/rapports/ r,
   /var/lib/secubox-sas-analyse/banc/rapports/* r,
+  # #4713 : registre des botnets (verrou, écriture atomique par .tmp exclusif).
+  /var/lib/secubox-sas-analyse/banc/botnets/ rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/registre.json rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/registre.json.tmp rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/.verrou rwk,
+  /var/log/secubox/waf-threats.log r,                         # #4713 : rafales après un ordre (corrélation)
   # Sessions du sas telnet (lecture seule, groupe secubox-sas-telnet) : seules les commandes en sont recopiées.
   /var/lib/secubox-sas-telnet/capture/ r,
   /var/lib/secubox-sas-telnet/capture/sessions/ r,

@@ -67,6 +67,11 @@ profile secubox-sas-analyse-api {
   /var/lib/secubox-sas-analyse/banc/sessions/ r,
   /var/lib/secubox-sas-analyse/banc/sessions/* rw,
   /var/lib/secubox-sas-analyse/banc/auto.json r,
+  # #4713 : registre des botnets (verrou, écriture atomique par .tmp exclusif).
+  /var/lib/secubox-sas-analyse/banc/botnets/ rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/registre.json rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/registre.json.tmp rw,
+  /var/lib/secubox-sas-analyse/banc/botnets/.verrou rwk,
   # Catalogue des charges collectées (nom de fichier → sha256) pour le rejeu des sessions.
   /data/secubox/sas/echantillons/historique.jsonl r,
   /data/secubox/sas/echantillons/index.json r,

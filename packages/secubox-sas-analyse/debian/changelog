@@ -1,3 +1,11 @@
+secubox-sas-analyse (0.2.2-1~trixie1) trixie; urgency=medium
+
+  * #4713 : AppArmor — banc/botnets/ (registre, .tmp, .verrou) permis à l'API
+    et à l'analyseur ; waf-threats.log en lecture pour la corrélation. Sans
+    ces règles, chaque intégration échouait (sas_banc_botnet_erreur, 503).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 15:00:00 +0100
+
 secubox-sas-analyse (0.2.1-1~trixie1) trixie; urgency=medium
 
   * #4713 : un échantillon collecté par le banc lui-même (hors file de cette
