@@ -8,9 +8,11 @@ package puits
 import (
 	"crypto/tls"
 	"encoding/binary"
+	"errors"
 	"io"
 	"net"
 	"net/netip"
+	"os"
 	"time"
 )
 
@@ -58,10 +60,14 @@ func (p *Puits) noterDotRefus(id string, dest netip.AddrPort) {
 	if e.dotRefus == nil {
 		e.dotRefus = map[netip.AddrPort]bool{}
 	}
-	if len(e.dotRefus) < dotRefusMax {
+	plein := len(e.dotRefus) >= dotRefusMax && !e.dotRefus[dest]
+	if !plein {
 		e.dotRefus[dest] = true
 	}
 	p.mu.Unlock()
+	if plein {
+		p.journalPuits("puits : table des refus DoT pleine (passage %s), %s reste intercepté", id, masquerAddrPort(dest))
+	}
 	p.retenteTransparent(id, dest) // ce contact compte : la reconnexion suivante est relayée sans attendre
 }
 
@@ -73,6 +79,10 @@ func (p *Puits) servirDoT(c net.Conn, flux io.Reader, enreg io.Writer, id string
 	t := tls.Server(connFlux{Conn: c, r: compte}, p.tlsConf)
 	c.SetDeadline(time.Now().Add(dotPoigneeDelai))
 	if err := t.Handshake(); err != nil {
+		if errors.Is(err, os.ErrDeadlineExceeded) {
+			// Robot muet ou trop lent : rien de conclu sur le certificat, rien n'est noté (pas de relais déclenché).
+			return compte.n, "puits", "c2_dot_delai_"
+		}
 		p.noterDotRefus(id, dest)
 		p.journalPuits("puits : DoT intercepté refusé par le robot (passage %s : %v), relais transparent ensuite", id, err)
 		return compte.n, "puits", "c2_dot_refus_"
@@ -91,7 +101,7 @@ func (p *Puits) servirDoT(c net.Conn, flux io.Reader, enreg io.Writer, id string
 		if _, err := io.ReadFull(t, req); err != nil {
 			break
 		}
-		rep, _, err := p.repondreDNS(req, p.adresseDNS)
+		rep, _, err := p.repondreDNSPour(id, req, p.adresseDNS)
 		if err != nil {
 			break
 		}

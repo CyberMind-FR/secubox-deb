@@ -117,3 +117,41 @@ func TestDoTNonArméRelaisInchangé(t *testing.T) {
 		t.Fatalf("hors banc : comportement transparent inchangé : %q", r)
 	}
 }
+
+// Entrées hostiles : longueur 0 ou > 4096 ferment la connexion ; au plus dotRequetesMax requêtes servies.
+func TestDoTEntréesHostiles(t *testing.T) {
+	for _, lg := range []uint16{0, dotRequeteMax + 1} {
+		b := bancDoT(t, "p-dot-hostile")
+		brut, err := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		brut.SetDeadline(time.Now().Add(10 * time.Second))
+		c := tls.Client(brut, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // robot qui ne vérifie pas
+		var x [2]byte
+		binary.BigEndian.PutUint16(x[:], lg)
+		c.Write(x[:])
+		if _, err := c.Read(make([]byte, 1)); err == nil {
+			t.Fatalf("longueur %d : connexion fermée sans réponse", lg)
+		}
+		c.Close()
+	}
+	b := bancDoT(t, "p-dot-max")
+	brut, err := net.Dial("tcp4", b.p.Lies["autre-tcp"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	brut.SetDeadline(time.Now().Add(10 * time.Second))
+	c := tls.Client(brut, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // robot qui ne vérifie pas
+	defer c.Close()
+	for i := 0; i < dotRequetesMax; i++ {
+		questionDoT(t, c, "cnc.exemple.xyz")
+	}
+	q := requeteDNS("cnc.exemple.xyz", 1)
+	var x [2]byte
+	binary.BigEndian.PutUint16(x[:], uint16(len(q)))
+	c.Write(append(x[:], q...))
+	if _, err := io.ReadFull(c, x[:]); err == nil {
+		t.Fatal("au-delà de dotRequetesMax : plus de réponse")
+	}
+}
