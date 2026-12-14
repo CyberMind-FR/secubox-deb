@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-14 (suite 3) — Publication de la bêta 4 (v3.0.0-beta.4), README, wiki, sites
+- **Release** : notes `docs/release-notes/v3.0.0-beta.4.md` (« du robot capturé au botnet identifié » : Vivarium, C2 par Tor, registre des botnets, DeviceLab, sas telnet, WAF, robustesse) ; tag `v3.0.0-beta.4` poussé tel quel depuis master → workflow Release (run 49253499678) lancé, images en construction (≈ 3 h pour la bêta 3).
+- **README** : section « Current release » passée à beta.4 (+ rappel bêta 3), état au 14/12 ; README de sas-banc (routes et états du registre), sas-analyse (réception, corrélations), waf-ng (page Botnets).
+- **Affiche** : `docs/BETA4-POSTER-PROMPT.md` (Gemini / Imagen) ; image générée par le propriétaire, à poser en `docs/assets/poster/secubox-beta4.jpg` puis rebrancher dans les notes, le README et la wiki.
+- **Wiki** (clone `.wiki`, poussé `5532a1e`) : version courante beta.4 sur 17 pages (Home FR/DE/ZH, Installation, Live-USB, VirtualBox, Roadmap, barre latérale), page `Beta-4` ; 2 commits locaux anciens (Bêta 1) poussés au passage.
+- **secubox.in** : servi par **gk6** (route sbxwaf `10.10.0.11:8900`, pas gk2) : guide `wall` passé de alpha.19 à beta.4, bandeau « Bêta 4 publiée », jalons bêtas 2-4, « plus de 210 paquets » ; posé sur gk6 et gk2 (copies `.avant-beta4-20261214`), cache sbxwaf purgé, vérifié en public.
+- **devel.cybermind.fr / devel.gk2.secubox.in** (gk6) : jalon beta.4 et bêtas 1-3 dans la frise, activité « Released v3.0.0-beta.4 ». **Écart à la source** : dépôts Gitea `gandalf/metablog-dev` et `metablog-devel` NON mis à jour (Gitea en veille voulue) — à pousser au prochain réveil, sinon une synchro écrasera.
+- **live.secubox.in** : feuille de route remplie par `[[feuille_de_route]]` dans `/etc/secubox/live.toml` de gk2 (bêtas 1-4 publiées, version 3.0 à venir ; copie `.avant-beta4-20261214`).
+- Registre des botnets validé sur gk6 par un rejeu réel d'ordercatgo (passage `20261214085236-fec68e4f`, `b-a617d9f24123` vivant, `registre.json` écrit).
+
 ## 2026-12-14 (suite 2) — Page Botnets du WAF gk2 (ref #4713, PR #4715)
 - **secubox-waf-ng 1.76.45** : `waf/botnets.html`, onglet Défense après Captures (`/waf/#botnets`), lecture seule. Lit `GET /api/v1/sas-analyse/botnets` : tuiles (connus, attaquants, vivants, morts, sessions telnet reliées, événements WAF après ordre + date de corrélation), une carte repliée par botnet (C2 masqués, noms Tor, éléments, sessions, ordres et rafales 5 min). Lien vers le banc gk6 pour détail, réglages et PDF. textContent seulement ; en-US/de-DE/es-ES/it-IT ; inventaires d'onglets des tests 3963/4362 mis à jour.
 - Tests : waf-ng 467 passés ; rendu sans navigateur (API simulée) sans erreur JS.
