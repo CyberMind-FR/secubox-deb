@@ -9,6 +9,15 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-14 — Banc gk6 : relais transparent à la retente, DNS réel par Tor (ref #4666)
+
+- **sas-banc 0.36.0** (PR #4702) installé gk6 : collecte hors session par Tor ; pensionnaire Mozi c5e3dfdd retiré (mort après 1 h, cause non trouvée).
+- **0.36.1** (PR #4703) : en mode transparent, Tor seulement à la 2e prise de contact d'une destination (balayage ne vide plus le plafond 32) ; table bornée 4096, raison `vus_plein`.
+- **0.37.0** (PR #4704) : relais transparent armé + banc → question DNS A résolue par SOCKS RESOLVE de Tor, vraie adresse publique rendue (32 noms, 4 simultanés UDP/TCP, 4 s ; `.onion/.local/.arpa` refusés) ; journal `dns_tor`/`dns_tor_echec`.
+- Validé gk6 : 79c838ad (2e contact relayé, Tor refuse) ; 7351b092 (`t.me` résolu 22× par Tor, simple test de connectivité).
+- Constat : le C2 `<ip>:25565` commun à 22 passages Mirai est hors service (aucun port joignable par Tor) ; Mozi sans maître depuis l'arrêt signé de 2023 ; `88441e29` passe par DNS chiffré Quad9 (853, relayé, nom invisible).
+- Sur demande de désinfection par le C2/DHT : refusé (accès non autorisé, art. 323-1) ; piste légitime = indicateurs au CERT-FR.
+
 ## 2026-12-13 (suite 3) — Adhésion DHT V5, relais de collecte, bandeau du passage choisi (ref #4666)
 - **sas-banc 0.32.0 → 0.32.4 installés gk6** (publiés apt, gk6 au repos vérifié avant chaque installation).
 - 0.32.0/0.32.1 : adhésion réelle à la DHT Mozi (V5, TPROXY, `CAP_NET_ADMIN`, double garde gk6 `SurBanc`), geste page

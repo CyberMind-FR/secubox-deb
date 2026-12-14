@@ -8,6 +8,7 @@
 # WIP — chantier en cours + Next Up
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
+- ⬜ **Next Up (2026-12-14, #4666)** : sas-banc 0.37.0 sur gk6 (relais transparent + DNS réel par Tor). Collection Mirai actuelle : C2 commun mort → attendre des échantillons frais (gk2) ; options : DNS chiffré (853) répondu par le banc pour 88441e29, liste d'indicateurs pour le CERT-FR. Valider le SMS quotidien 20:00 puis fermer #4696.
 - ⬜ **Next Up (2026-12-13 soir, #4666)** : sas-banc 0.32.4 sur gk6 (HISTORY 13/12 suite 3). (1) Regard du propriétaire
   sur la maquette de refonte du Vivarium (https://claude.ai/artifact/6q5BotHo1f64TrJ9yKwA3x), puis la coder. (2) Relance
   d'un échantillon de rejeu : compte de service `sas-analyse` (common/ → secubox-core d'abord), route gk6
