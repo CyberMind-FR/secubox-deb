@@ -19,7 +19,10 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 - sas-banc 0.40.1 (PR #4717) : rejeu local avec botnet remonté au tour suivant (renvoyer). Publié, installé gk6 (aucun
   clone actif) ; `envoye` du rejeu ordercatgo 20261214114425-5ab7859d retiré pour renvoi. Tests 575 OK.
   Non relu par relecteur-securite.
-- VALIDATION : NON TESTÉE — réception du botnet sur gk2 pas encore constatée.
+- Troisième cause : profils AppArmor (API et analyseur) sans `banc/botnets/` → 14 `sas_banc_botnet_erreur`.
+  sas-analyse 0.2.2 (PR #4718) : règles ajoutées (+ `waf-threats.log` r), validées `apparmor_parser -QK`, installé gk2.
+- VALIDÉ gk2 13:56 UTC : registre `banc/botnets/registre.json` écrit, `b-a617d9f24123` vivant, C2 `<ip>:443`,
+  ordercatgo.duckdns.org, élément 88441e29… ; gk6 a marqué le rapport `envoye` ; plus aucune erreur depuis.
 - gk2.net : page vitrine déployée (`/srv/metablogizer/sites/www/public/index.html`, ancienne `.avant-vitrine-20261214`) ;
   certificat gk2.net étendu à www.gk2.net (certbot webroot, `certsctl deploy --apply`), 200 sur les deux, échéance 14/03/2027.
 - Release v3.0.0-beta.4 publiée (run 49253499678, succès 12:29 UTC, 28 fichiers) ; live USB rpi400 et rpi4-dsi absents
