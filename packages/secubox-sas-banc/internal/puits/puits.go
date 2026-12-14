@@ -104,6 +104,9 @@ type Puits struct {
 	SurBanc bool
 	// ContactsMin : seuil de retente du mode transparent ; 0 = TransparentContactsMin (tests seulement autrement).
 	ContactsMin int
+	// ResoudreTor : résolution SOCKS RESOLVE par Tor (#4666, dns_tor.go) ; remplacée par les tests.
+	ResoudreTor func(ctx context.Context, socks, nom string) (netip.Addr, error)
+	semDNS      chan struct{}
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 	// OrigUDPPort (#4666, Partie B) : destination d'origine COMPLÈTE (IP:port) d'un datagramme de l'écouteur « autre »,
@@ -148,6 +151,8 @@ type etatPassage struct {
 	// TransparentContactsMin-ième prise de contact (un C2 se reconnecte, un balayage ne touche qu'une fois). Table bornée
 	// (TransparentVusMax) : au-delà, une destination nouvelle n'est plus comptée, donc jamais relayée.
 	relaisVus map[netip.AddrPort]int
+	// Résolutions DNS par Tor (#4666, dns_tor.go) : nom -> adresse réelle (invalide = échec), au plus DNSTorMax noms.
+	dnsTor map[string]netip.Addr
 	// Adhésion DHT réelle (#4666, Partie B, V5) : pairs DHT RÉELS distincts déjà joints pour ce passage (plafond
 	// AdhesionPairsMax) et datagrammes relayés sortants (plafond AdhesionDatagrammesMax) ; bornes par passage.
 	adhesionPairs       map[netip.AddrPort]bool
@@ -203,6 +208,12 @@ func (p *Puits) init() {
 	}
 	if p.ComposerUDP == nil {
 		p.ComposerUDP = func() (net.PacketConn, error) { return net.ListenPacket("udp4", ":0") }
+	}
+	if p.ResoudreTor == nil {
+		p.ResoudreTor = resoudreTor
+	}
+	if p.semDNS == nil {
+		p.semDNS = make(chan struct{}, dnsTorSimultanes)
 	}
 	if p.ComposerTor == nil {
 		p.ComposerTor = composerTor

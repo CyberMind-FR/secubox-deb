@@ -1,3 +1,14 @@
+secubox-sas-banc (0.37.0-1~trixie1) trixie; urgency=medium
+
+  * #4666 : résolution DNS réelle PAR TOR quand le relais transparent est armé. Constat gk6 14/12 : toute question A
+    recevait l'adresse du puits, donc un C2 désigné par un NOM n'était jamais relayé (destination privée). Armé et
+    sur le banc : SOCKS RESOLVE de Tor (jamais le résolveur de l'hôte), vraie adresse rendue si publique ; la
+    connexion suivante passe par le relais transparent et ses plafonds. Au plus 32 noms par passage, 4 résolutions
+    simultanées, 4 s ; .onion/.local/.arpa refusés ; échec ou adresse privée : le puits, comme avant. Nom résolu
+    journalisé (dns_tor / dns_tor_echec). Hors armement ou avec autorisation DeviceLab : inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 07:30:00 +0100
+
 secubox-sas-banc (0.36.1-1~trixie1) trixie; urgency=medium
 
   * #4666 : relais transparent, garde de retente AVANT Tor. Constat gk6 13/12 (Mirai 79c838ad, passage 5ce0b1b5) :
