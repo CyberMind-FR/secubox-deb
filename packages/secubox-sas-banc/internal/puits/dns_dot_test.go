@@ -116,6 +116,9 @@ func TestDoTNonArméRelaisInchangé(t *testing.T) {
 	if r := dialAcceptant(t, b, "HELLO\n"); r != "ORDRE HELLO\n" {
 		t.Fatalf("hors banc : comportement transparent inchangé : %q", r)
 	}
+	if l := attendreLignes(t, b.p, "p-dot-hors", 1); l[0].Verdict != "relaye" {
+		t.Fatalf("hors banc : relais transparent normal, jamais d'interception : %+v", l[0])
+	}
 }
 
 // Entrées hostiles : longueur 0 ou > 4096 ferment la connexion ; au plus dotRequetesMax requêtes servies.
