@@ -117,3 +117,16 @@ def test_api_rapport_accepte_botnet_et_ancien(tmp_path):
     from sas_analyse import botnets as b2
     assert b2.resume_valide({"cle": "b-0123456789ab", "etat": "vivant"}) == {"cle": "b-0123456789ab", "etat": "vivant",
                                                                             "c2": [], "noms": [], "ordres": []}
+
+
+def test_hors_file_jamais_d_eviction(tmp_path, monkeypatch):
+    import pytest
+    from datetime import datetime, timezone
+    from sas_analyse import botnets as b2
+    monkeypatch.setattr(b2, "BOTNETS_MAX", 1)
+    t = datetime.now(timezone.utc)
+    b2.integrer(tmp_path, "a" * 64, {"cle": "b-000000000001", "etat": "vivant"}, t)
+    with pytest.raises(b2.RegistrePlein):
+        b2.integrer(tmp_path, "b" * 64, {"cle": "b-000000000002", "etat": "vivant"}, t, evincer=False)
+    b2.integrer(tmp_path, "b" * 64, {"cle": "b-000000000001", "etat": "mort"}, t, evincer=False)  # connu : permis
+    assert list(b2.charger(tmp_path)["botnets"]) == ["b-000000000001"]

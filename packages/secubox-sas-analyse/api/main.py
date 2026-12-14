@@ -37,6 +37,7 @@ Cette API ne lit jamais de clé : elles ne sont passées qu'au passage d'analyse
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -465,7 +466,8 @@ def banc_echantillon(sha: str):
 @app.post("/banc/rapport")
 async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     """Événement `banc_rapport` scellé d'un passage (corps ≤ 16 Kio, borné par la garde) ; l'échantillon ou la session
-    doit être en file. Conforme au contrat HoneyEvent (empreinte comprise) ou refusé (422). `resume` facultatif :
+    doit être en file — sauf un échantillon hors file portant `resume.botnet` (#4713) : seul le botnet est intégré,
+    rien n'est rangé. Conforme au contrat HoneyEvent (empreinte comprise) ou refusé (422). `resume` facultatif :
     décomptes entiers (contacts, c2, catalogue, sortie_octets, etapes), hors sceau, gardés à côté. Range, retire de la
     file, audite."""
     try:
@@ -505,7 +507,8 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
         if bn is None:
             raise HTTPException(422, "resume : botnet mal formé")
         resume = resume | {"botnet": bn}
-    if not _en_file(cle):
+    hors_file = not _en_file(cle)
+    if hors_file and not (sha and "botnet" in resume):
         raise HTTPException(404, "échantillon non en file" if sha else "session non en file")
     erreurs = honeyevent.valider(ev)
     if not erreurs and ev.get("type") != "banc_rapport":
@@ -518,6 +521,19 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     if erreurs:
         _auditer("sas_banc_rapport_refuse", sha256=sha, session=ident, raison=erreurs[0][:120])
         raise HTTPException(422, "événement refusé : " + erreurs[0][:120])
+    if hors_file:  # #4713 : échantillon trouvé par le banc lui-même (collecte gk6) : seul le botnet est retenu
+        _auditer("sas_banc_rapport_hors_file", sha256=sha, passage=ev["session"], empreinte=ev["empreinte"],
+                 botnet=resume["botnet"]["cle"], compte=compte.get("sub") if isinstance(compte, dict) else None)
+        try:
+            await asyncio.to_thread(botnets.integrer, _banc() / "botnets", cle, resume["botnet"],
+                                    datetime.now(timezone.utc), evincer=False)
+        except botnets.RegistrePlein:
+            _auditer("sas_banc_botnet_erreur", cle=cle, sha256=sha, raison="registre plein")
+            raise HTTPException(409, "registre des botnets plein : botnet neuf hors file refusé") from None
+        except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
+            _auditer("sas_banc_botnet_erreur", cle=cle, sha256=sha)
+            raise HTTPException(503, "registre des botnets indisponible") from None
+        return {"etat": "botnet_seul", "empreinte": ev["empreinte"]}
     r = _banc() / "rapports"
     # Site d'origine (#4489) : connu de CETTE box (mise en file automatique), jamais déclaré par le banc.
     site = banc_auto.lire_etat(_banc(), _json)["origines"].get(cle)
@@ -528,7 +544,7 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
                      json.dumps(resume | ({"site": site} if site else {}), sort_keys=True).encode())
     if "botnet" in resume:
         try:
-            botnets.integrer(_banc() / "botnets", cle, resume["botnet"], datetime.now(timezone.utc))
+            await asyncio.to_thread(botnets.integrer, _banc() / "botnets", cle, resume["botnet"], datetime.now(timezone.utc))
         except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
             _auditer("sas_banc_botnet_erreur", cle=cle)
     (_banc() / "file" / cle).unlink(missing_ok=True)

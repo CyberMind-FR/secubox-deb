@@ -144,13 +144,20 @@ def _iso(t: datetime) -> str:
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def integrer(dossier: Path, element: str, resume: dict, maintenant: datetime) -> None:
-    """Dernier état reçu du banc pour ce botnet ; l'élément (sha ou s-<session>) y est rattaché."""
+class RegistrePlein(Exception):
+    """Botnet neuf refusé : registre plein et éviction interdite (rapport hors file, #4713)."""
+
+
+def integrer(dossier: Path, element: str, resume: dict, maintenant: datetime, evincer: bool = True) -> None:
+    """Dernier état reçu du banc pour ce botnet ; l'élément (sha ou s-<session>) y est rattaché. `evincer=False`
+    (rapport hors file) : un botnet neuf ne chasse jamais un botnet connu, il est refusé (RegistrePlein)."""
     r = resume_valide(resume)
     if r is None or not _ELEMENT.fullmatch(element or ""):
         return
     with _Verrou(dossier):
         reg = charger(dossier)
+        if not evincer and r["cle"] not in reg["botnets"] and len(reg["botnets"]) >= BOTNETS_MAX:
+            raise RegistrePlein(r["cle"])
         b = reg["botnets"].setdefault(r["cle"], {"elements": [], "telnet": {"sessions": 0, "derniere": None},
                                                  "cree": _iso(maintenant)})
         b.update({"etat": r["etat"], "c2": r["c2"], "noms": r["noms"], "ordres": r["ordres"], "maj": _iso(maintenant)})
