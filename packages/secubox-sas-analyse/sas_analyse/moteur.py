@@ -48,7 +48,8 @@ NOM_SITE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 DEFAUT = {"reputation": True, "partage_echantillons": False, "cache_h": 24, "vt_par_minute": 4, "vt_par_jour": 500,
           "vt_par_passage": 20, "abuse_par_passage": 60, "urls_par_echantillon": 5,
           # #4574 : analyseur automatique (chaque attaque passe au banc), file bornée rechargée à chaque passage
-          "banc_auto": True, "banc_auto_en_file": 20, "banc_auto_expiration_h": 48}
+          "banc_auto": True, "banc_auto_en_file": 20, "banc_auto_expiration_h": 48,
+          "ecart_morts": False}  # #4713 : botnets morts en observation seulement (audit), écart sur décision
 DORMIR = time.sleep  # remplacé par les tests
 
 
