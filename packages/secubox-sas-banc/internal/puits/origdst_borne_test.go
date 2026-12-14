@@ -18,7 +18,13 @@ func TestOrigDstSysDeballeBorne(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	go func() { c, _ := net.Dial("tcp4", ln.Addr().String()); if c != nil { defer c.Close(); time.Sleep(time.Second) } }()
+	go func() {
+		c, _ := net.Dial("tcp4", ln.Addr().String())
+		if c != nil {
+			defer c.Close()
+			time.Sleep(time.Second)
+		}
+	}()
 	c, err := borne(ln).Accept()
 	if err != nil {
 		t.Fatal(err)
