@@ -27,6 +27,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .arch import detecter_arch
@@ -35,6 +36,7 @@ from .clone import (RELAIS_PASSAGE_MAX, Chemins, Clone, ErreurBanc, ctl, lire_c2
 from .contacts import analyser_pcap, lire_c2_groupes
 from .diff import PREFIXE_TRACE, TEXTES_MAX, persistant, tmpfs_depuis_tar
 from . import alerte as al
+from . import botnets as bt
 from . import permanence as pm
 from . import agents as ag
 from . import analyste
@@ -1302,6 +1304,14 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             pm.proposer(c.run / "propositions.jsonl", rapport)
         except Exception as e:  # noqa: BLE001 — la proposition ne doit jamais empêcher le rapport
             rapport["proposition_erreur"] = type(e).__name__
+        try:  # #4713 : registre des botnets (état prouvé) ; jamais bloquant pour le rapport
+            bn = bt.mettre_a_jour_passage(c.passages.parent / "botnets", dossier, rapport,
+                                          datetime.now(timezone.utc))
+            if bn:
+                rapport["botnet"] = bn
+                _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
+        except Exception as e:  # noqa: BLE001
+            rapport["botnet_erreur"] = type(e).__name__
         try:  # SBX Vivarium (#4663) : relaie les signalements déposés par le puits confiné → audit, puis les consomme
             _relayer_alertes_garde(c)
         except Exception as e:  # noqa: BLE001 — jamais bloquant, mais tracé dans le rapport

@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import analyste
+from . import botnets as bt
 from . import honeyevent as h
 from . import zipae
 from .contacts import signature_propre
@@ -54,6 +55,9 @@ def enveloppe(echantillon: str | None, ev: dict, resume: dict | None = None, ses
             corps["resume"]["attaques"] = att
         if isinstance(resume.get("analyse_resume"), dict):
             corps["resume"]["analyse_resume"] = resume["analyse_resume"]
+        bn = bt.resume_propre(resume.get("botnet"))  # #4713 : registre des botnets, hors sceau
+        if bn:
+            corps["resume"]["botnet"] = bn
     return h.canonique(corps)
 
 
@@ -119,6 +123,9 @@ def resume(dossier: Path) -> dict:
         out["sortie_octets"] += sum(len(str(e.get("sortie") or "").encode()) for e in etapes or []
                                    if isinstance(e, dict))
     out = {k: max(0, min(v, 2**31 - 1)) for k, v in out.items()}
+    bn = bt.resume_propre(r.get("botnet"))  # #4713 : ajouté APRÈS le bornage des décomptes entiers
+    if bn:
+        out["botnet"] = bn
     att = attaques_propres(r.get("c2_groupes"))
     if att:
         out["attaques"] = att  # types d'attaque réels de la charge, vus par gk2 (jamais d'adresse)
