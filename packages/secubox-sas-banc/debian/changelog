@@ -1,3 +1,9 @@
+secubox-sas-banc (0.38.2-1~trixie1) trixie; urgency=medium
+
+  * #4707 : calage maison caler() retiré, la page suit le menu partagé (secubox-hub 1.13.32) comme les autres.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 10:30:00 +0100
+
 secubox-sas-banc (0.38.1-1~trixie1) trixie; urgency=medium
 
   * #4666 : le rejeu local reprend le catalogue du passage d'origine. Constat gk6 14/12 (rejeu de 4e730870,
