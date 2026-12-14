@@ -16,6 +16,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"os"
 	"sync"
 	"time"
 )
@@ -30,10 +31,12 @@ type ecouteurTriTLS struct {
 	ch    chan net.Conn
 	ferme chan struct{}
 	une   sync.Once
+	semC2 chan struct{} // borne propre aux sessions C2 : elles ne prennent jamais les places TLS du 443
 }
 
 func (p *Puits) trierTLS(ln net.Listener) net.Listener {
-	l := &ecouteurTriTLS{Listener: ln, p: p, ch: make(chan net.Conn), ferme: make(chan struct{})}
+	l := &ecouteurTriTLS{Listener: ln, p: p, ch: make(chan net.Conn), ferme: make(chan struct{}),
+		semC2: make(chan struct{}, max(1, ConnexionsMax/2))} // la moitié au plus : le TLS garde sa part
 	go l.boucle()
 	return l
 }
@@ -46,7 +49,8 @@ func (l *ecouteurTriTLS) boucle() {
 				l.Close()
 				return
 			}
-			time.Sleep(50 * time.Millisecond)
+			l.p.journalPuits("puits : écouteur 443 : %v", err)
+			time.Sleep(time.Second)
 			continue
 		}
 		go l.aiguiller(c)
@@ -55,16 +59,31 @@ func (l *ecouteurTriTLS) boucle() {
 
 // aiguiller : TLS (ou hors transparent) → serveur HTTPS ; sinon corps C2, connexion fermée ensuite.
 func (l *ecouteurTriTLS) aiguiller(c net.Conn) {
+	if !l.p.SurBanc {
+		l.remettre(c)
+		return
+	}
 	if ap, err := l.p.OrigDst(c); err == nil {
 		id := l.p.Passage()
-		if l.p.SurBanc && l.p.transparentPermis(id, ap, l.p.reglageC2().Relais) {
-			tete := make([]byte, 1)
+		if l.p.transparentPermis(id, ap, l.p.reglageC2().Relais) {
+			tete := make([]byte, 2)
 			c.SetReadDeadline(time.Now().Add(triDelai))
-			n, _ := io.ReadFull(c, tete)
+			n, err := io.ReadFull(c, tete)
 			c.SetReadDeadline(time.Time{})
 			flux := io.MultiReader(bytes.NewReader(tete[:n]), c)
-			if n != 1 || tete[0] != octetTLS {
+			if n == 0 && err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+				c.Close() // fermé aussitôt : rien à enregistrer
+				return
+			}
+			// TLS = 0x16 puis version 0x03 ; un client muet (C2 « serveur d'abord ») part au corps C2.
+			if n != 2 || tete[0] != octetTLS || tete[1] != 0x03 {
 				defer c.Close()
+				select {
+				case l.semC2 <- struct{}{}:
+					defer func() { <-l.semC2 }()
+				default:
+					return // sessions C2 au plafond : connexion fermée
+				}
 				l.p.journalPuits("puits : flux non TLS vers %s (passage %s), corps C2", ap, id)
 				l.p.traiterC2(c, flux, ap.Addr().String(), int(ap.Port()), false)
 				return
@@ -72,6 +91,10 @@ func (l *ecouteurTriTLS) aiguiller(c net.Conn) {
 			c = connFlux{Conn: c, r: flux}
 		}
 	}
+	l.remettre(c)
+}
+
+func (l *ecouteurTriTLS) remettre(c net.Conn) {
 	select {
 	case l.ch <- c:
 	case <-l.ferme:

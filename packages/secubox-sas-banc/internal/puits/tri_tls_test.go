@@ -7,8 +7,10 @@ package puits
 
 import (
 	"bufio"
+	"context"
 	"crypto/tls"
 	"net"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +80,26 @@ func TestTriTLSHorsBancInchange(t *testing.T) {
 	b := bancTransparent(t, "p-443gk2", reg, []string{"8.8.4.4:443"}, nil)
 	if r := dialHTTPS(t, b, "AAAA\n"); strings.HasPrefix(r, "ORDRE") {
 		t.Fatalf("relayé hors banc : %q", r)
+	}
+}
+
+// C2 « serveur d'abord » : client muet 3 s → corps C2, bannière du vrai C2 reçue par Tor.
+func TestTriTLSClientMuetRelaye(t *testing.T) {
+	b := bancTransparent(t, "p-443muet", `{"relais":{"actif":true,"mode":"transparent","socks":"127.0.0.1:9","duree_max":5}}`,
+		[]string{"8.8.4.4:443"}, func(context.Context, string, netip.AddrPort, string) (net.Conn, error) {
+			return pipeBanner("BONJOUR\n"), nil
+		})
+	b.p.SurBanc = true
+	c, err := net.Dial("tcp4", b.p.Lies["https"].String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.SetDeadline(time.Now().Add(10 * time.Second))
+	if x, _ := bufio.NewReader(c).ReadString('\n'); x != "BONJOUR\n" {
+		t.Fatalf("bannière du C2 non relayée : %q", x)
+	}
+	if b.sorties.Load() != 0 {
+		t.Fatal("sortie hors Tor")
 	}
 }
