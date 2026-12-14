@@ -1,3 +1,12 @@
+secubox-sas-banc (0.39.0-1~trixie1) trixie; urgency=medium
+
+  * #4666 : en relais transparent armé sur le banc, un flux NON TLS vers le port 443
+    (C2 Mirai « ordercatgo » en binaire sur 443) part au relais C2 réel par Tor au lieu
+    d'être avalé par le serveur HTTPS du puits ; poignée TLS inchangée, hors banc ou
+    hors transparent : aucun tri.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 07:39:10 +0100
+
 secubox-sas-banc (0.38.2-1~trixie1) trixie; urgency=medium
 
   * #4707 : calage maison caler() retiré, la page suit le menu partagé (secubox-hub 1.13.32) comme les autres.

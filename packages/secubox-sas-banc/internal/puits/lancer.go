@@ -208,7 +208,7 @@ func (p *Puits) Lancer() error {
 	go p.servirDNSUDP(dnsU, a)
 	go p.servirDNSTCP(dnsT, a)
 	go sh.Serve(borne(h))
-	go shs.Serve(tls.NewListener(borne(hs), p.tlsConf))
+	go shs.Serve(tls.NewListener(p.trierTLS(borne(hs)), p.tlsConf)) // #4666 : C2 non TLS sur 443 → corps C2 (transparent)
 	go p.accepter(f, p.servirFTP)
 	go p.servirTFTP(t)
 	go p.servirAutreTCP(autT)
