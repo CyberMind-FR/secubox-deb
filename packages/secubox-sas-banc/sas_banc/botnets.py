@@ -298,3 +298,46 @@ def mettre_a_jour_reglage(dossier_reg: Path, cle: str, force, surveillance, pens
         b = regler(regs, cle, force, surveillance, pensionnaire, acteur)
         enregistrer(dossier_reg / REGLAGES, regs)
         return b
+
+
+AUDITS_MAX = 200
+_ACTEUR = re.compile(r"[A-Za-z0-9._@-]{1,64}")
+
+
+def deposer_audit(dossier: Path, cle: str, acteur: str, champs: dict) -> None:
+    """API (sans ctl root) : dépose la demande d'audit d'un réglage ; relayée par l'orchestrateur. Jamais bloquant."""
+    try:
+        dossier.mkdir(mode=0o750, exist_ok=True)
+        if sum(1 for _ in dossier.iterdir()) >= AUDITS_MAX:
+            return
+        nom = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S%f}-{cle}.json"
+        fd = os.open(dossier / nom, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+        with os.fdopen(fd, "w") as f:
+            json.dump({"cle": cle, "acteur": acteur, "champs": champs}, f)
+    except OSError:
+        pass
+
+
+def relayer_audits(dossier: Path, auditer) -> int:
+    """Orchestrateur : chaque demande valide → auditer("sas_banc_botnet_reglage", clé, raison), puis consommée."""
+    n = 0
+    try:
+        noms = sorted(p.name for p in dossier.iterdir() if p.name.endswith(".json"))[:AUDITS_MAX]
+    except OSError:
+        return 0
+    for nom in noms:
+        p = dossier / nom
+        try:
+            d = json.loads(_lire(p, 4096) or b"")
+        except ValueError:
+            d = None
+        if isinstance(d, dict) and re.fullmatch(r"b-[0-9a-f]{12}", str(d.get("cle"))) and _ACTEUR.fullmatch(str(d.get("acteur"))):
+            ch = d.get("champs") if isinstance(d.get("champs"), dict) else {}
+            raison = d["acteur"] + ":" + ",".join(f"{k}={ch[k]}" for k in sorted(ch) if k in REGLAGE_DEFAUT)[:200]
+            auditer("sas_banc_botnet_reglage", d["cle"], raison)
+            n += 1
+        try:
+            p.unlink()
+        except OSError:
+            pass
+    return n

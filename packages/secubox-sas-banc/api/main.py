@@ -61,7 +61,8 @@ import json
 import os
 import re
 import time
-from datetime import datetime
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -71,6 +72,8 @@ from secubox_core.auth import require_jwt, require_lecture
 from secubox_core.compte_service import require_sas_analyse
 
 from sas_banc import alerte, analyste, bandeau, reglage
+from sas_banc import botnets as bt
+from sas_banc import rapport_botnet as rb
 from sas_banc import permanence as pm
 from sas_banc import conversations as cv
 from sas_banc.contacts import lire_c2_groupes
@@ -606,6 +609,79 @@ def rejouer(d: Rejeu, request: Request, utilisateur=Depends(require_jwt)):
     if not (ech.is_dir() and any(re.fullmatch(r"[0-9a-f]{64}\.zip", x.name) for x in ech.iterdir())):
         raise HTTPException(409, "ce passage ne garde pas d'échantillon rejouable")
     return _demander_tour(request, utilisateur, {"rejouer": d.passage})
+
+
+# ---------------------------------------------------------------- registre des botnets (0.40.0, #4713)
+BOTNETS = Path(os.environ.get("SBX_SAS_BANC_BOTNETS", "/var/lib/secubox-sas-banc/botnets"))
+CLE_BOTNET = re.compile(r"b-[0-9a-f]{12}")
+ORDRE_ETATS = {"attaquant": 0, "vivant": 1, "orphelin": 2, "inconnu": 3, "mort": 4}
+
+
+def _registre():
+    return bt.charger(BOTNETS / bt.REGISTRE)["botnets"], bt.charger(BOTNETS / bt.REGLAGES)
+
+
+def _botnet(cle: str):
+    if not CLE_BOTNET.fullmatch(cle):
+        raise HTTPException(400, "clé invalide")
+    bots, regs = _registre()
+    if cle not in bots:
+        raise HTTPException(404, "botnet inconnu")
+    return bots[cle], bt.reglage_de(regs, cle)
+
+
+@app.get("/botnets", dependencies=[Depends(require_lecture)])
+def botnets():
+    """Liste des botnets, état prouvé, adresses masquées ; attaquants d'abord."""
+    bots, regs = _registre()
+    m = datetime.now(timezone.utc)
+    out = []
+    for k, b in bots.items():
+        rg = bt.reglage_de(regs, k)
+        out.append({"cle": k, "etat": bt.etat(b, m, rg), "force": rg["force"], "surveillance": rg["surveillance"],
+                    "pensionnaire": rg["pensionnaire"], "c2": [masquer(c) for c in sorted(b.get("c2", {}))][:8],
+                    "noms": b.get("noms", [])[:4], "echantillons": len(b.get("echantillons", [])), "pairs": b.get("pairs", 0),
+                    "ordres": len(b.get("ordres", [])), "passages": len(b.get("preuves", [])), "vu": b.get("vu")})
+    out.sort(key=lambda x: (ORDRE_ETATS.get(x["etat"], 9), x["vu"] or ""), reverse=False)
+    return {"botnets": out, "compteurs": dict(Counter(x["etat"] for x in out))}
+
+
+@app.get("/botnets/{cle}", dependencies=[Depends(require_lecture)])
+def botnet_detail(cle: str):
+    b, rg = _botnet(cle)
+    return rb.detail(cle, b, PASSAGES, datetime.now(timezone.utc), rg)
+
+
+@app.get("/botnets/{cle}/rapport.pdf", dependencies=[Depends(require_jwt)])
+def botnet_pdf(cle: str):
+    b, rg = _botnet(cle)
+    return Response(rb.pdf(cle, b, PASSAGES, datetime.now(timezone.utc), rg), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="botnet-{cle}.pdf"'})
+
+
+class ReglageBotnet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    force: str | None = Field(None, pattern=r"^(|inconnu|vivant|attaquant|mort|orphelin)$")
+    surveillance: bool | None = None
+    pensionnaire: bool | None = None
+
+
+@app.post("/botnets/{cle}/reglage")
+def botnet_reglage(cle: str, d: ReglageBotnet, request: Request, utilisateur=Depends(require_jwt)):
+    """Réglage manuel (état forcé, surveillance, pensionnaire permis) : seul fichier écrit par l'API, audité."""
+    if request.headers.get("x-sbx-geste") != "1":
+        raise HTTPException(400, "geste requis (X-SBX-Geste: 1)")
+    _botnet(cle)
+    sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
+    acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    try:
+        b = bt.mettre_a_jour_reglage(BOTNETS, cle, d.force, d.surveillance, d.pensionnaire, acteur)
+    except OSError:
+        raise HTTPException(503, "registre indisponible") from None
+    if b is None:
+        raise HTTPException(404, "botnet inconnu")
+    bt.deposer_audit(RUN / "audit-botnet", cle, acteur, {k: v for k, v in d.model_dump().items() if v is not None})
+    return {"cle": cle, "reglage": b}
 
 
 # ---------------------------------------------------------------- relais Tor du simulateur de C2 (0.15.0, #4634)

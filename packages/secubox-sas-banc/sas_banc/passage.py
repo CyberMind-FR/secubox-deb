@@ -1312,6 +1312,10 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
                 _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
         except Exception as e:  # noqa: BLE001
             rapport["botnet_erreur"] = type(e).__name__
+        try:  # #4713 : audits des réglages manuels de botnets déposés par l'API
+            bt.relayer_audits(c.run / "audit-botnet", audit)
+        except Exception as e:  # noqa: BLE001
+            rapport["botnet_audit_erreur"] = type(e).__name__
         try:  # SBX Vivarium (#4663) : relaie les signalements déposés par le puits confiné → audit, puis les consomme
             _relayer_alertes_garde(c)
         except Exception as e:  # noqa: BLE001 — jamais bloquant, mais tracé dans le rapport

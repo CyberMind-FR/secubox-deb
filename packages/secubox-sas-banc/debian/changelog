@@ -1,3 +1,17 @@
+secubox-sas-banc (0.40.0-1~trixie1) trixie; urgency=medium
+
+  * #4713 : registre des botnets. État prouvé à la fin de chaque passage (mort,
+    vivant, attaquant, orphelin ; C2 = destination contactée au moins deux fois
+    ou qui a répondu, résolveurs exclus) dans /var/lib/secubox-sas-banc/botnets/.
+  * API : GET /botnets, /botnets/{cle} (détail et statistiques : pairs,
+    charges, aperçus de scripts, échanges C2, particularités), /botnets/{cle}/
+    rapport.pdf ; POST /botnets/{cle}/reglage (état forcé, surveillance,
+    pensionnaire permis ; audit relayé par l'orchestrateur).
+  * Page : panneau « Botnets » pleine largeur, détail, PDF.
+  * Résumé du botnet transmis à la box d'analyse dans l'enveloppe du rapport.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 09:00:11 +0100
+
 secubox-sas-banc (0.39.2-1~trixie1) trixie; urgency=medium
 
   * #4666 : destination d'origine lue aussi sur une connexion bornée (écouteur 443) ;
