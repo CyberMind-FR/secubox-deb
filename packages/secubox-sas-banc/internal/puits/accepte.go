@@ -256,6 +256,14 @@ func (p *Puits) relaisTransparent(c net.Conn, flux io.Reader, w io.Writer, conv 
 		p.journalPuits("puits : relais transparent (passage %s) : plafond de C2 distincts atteint, contact contenu", id)
 		return p.contenirTransparent(c, flux, w, conv), "puits", "c2_transparent_plafond_c2_"
 	}
+	// Garde anti-balayage AVANT Tor (#4666) : une destination n'ouvre un circuit qu'une fois RETENTÉE (un C2 se
+	// reconnecte, une cible de balayage non). Premier contact contenu, sans réponse fabriquée, sans tentative consommée.
+	if ok, plein := p.retenteTransparent(id, dest); !ok {
+		if plein {
+			return p.contenirTransparent(c, flux, w, conv), "puits", "c2_transparent_vus_plein_"
+		}
+		return p.contenirTransparent(c, flux, w, conv), "puits", "c2_transparent_premier_contact_"
+	}
 	// Plafond d'amplification : au-delà, le contact est contenu, jamais relayé, sans réponse fabriquée.
 	if !p.tenterTransparent(id) {
 		p.journalPuits("puits : relais transparent (passage %s) : plafond de tentatives Tor atteint, contact contenu", id)

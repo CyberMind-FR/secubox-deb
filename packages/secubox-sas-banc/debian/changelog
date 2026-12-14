@@ -1,3 +1,14 @@
+secubox-sas-banc (0.36.1-1~trixie1) trixie; urgency=medium
+
+  * #4666 : relais transparent, garde de retente AVANT Tor. Constat gk6 13/12 (Mirai 79c838ad, passage 5ce0b1b5) :
+    21 cibles de balayage contactées une seule fois avaient épuisé le plafond de tentatives Tor ; le vrai C2, retenté
+    4 fois, n'a jamais été relayé. Une destination n'ouvre désormais un circuit qu'à sa 2e prise de contact
+    (TransparentContactsMin) ; le premier contact est contenu sans réponse fabriquée et ne consomme aucune
+    tentative (raison c2_transparent_premier_contact_). Table des destinations bornée (TransparentVusMax 4096) ;
+    reconnexion d'un C2 déjà retenu inchangée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 14 Dec 2026 06:30:00 +0100
+
 secubox-sas-banc (0.36.0-1~trixie1) trixie; urgency=medium
 
   * #4666 : collecte hors session PAR TOR. Constat gk6 13/12 (pensionnaire Mozi c5e3dfdd, collecte armée) :

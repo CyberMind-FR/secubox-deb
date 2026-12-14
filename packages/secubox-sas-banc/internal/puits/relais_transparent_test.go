@@ -37,6 +37,7 @@ func bancTransparent(t *testing.T, id, reglage string, dests []string,
 			n := int(i.Add(1) - 1)
 			return netip.MustParseAddrPort(dests[min(n, len(dests)-1)]), nil
 		}
+		b.p.ContactsMin = 1 // tests historiques : relais dès le premier contact (la retente a ses propres tests)
 		if tor != nil {
 			b.p.ComposerTor = tor
 		}
@@ -433,5 +434,61 @@ func TestReglageC2Transparent(t *testing.T) {
 	if r.Relais == nil || r.Relais.Mode != ModeRelaisTransparent || r.Relais.Destination != "" ||
 		len(r.Relais.Destinations) != 0 {
 		t.Fatalf("réglage transparent : pas de destination ni liste : %+v", r.Relais)
+	}
+}
+
+// #4666 : une destination n'atteint Tor qu'une fois retentée ; un balayage (un contact par cible) n'use aucune
+// tentative ; la table des destinations est bornée ; un C2 déjà retenu passe toujours.
+func TestTransparentRetente(t *testing.T) {
+	p := &Puits{etats: map[string]*etatPassage{}}
+	c2 := netip.MustParseAddrPort("85.1.2.3:25565")
+	if ok, _ := p.retenteTransparent("p", c2); ok {
+		t.Fatal("premier contact : contenu, jamais de Tor")
+	}
+	if ok, _ := p.retenteTransparent("p", c2); !ok {
+		t.Fatal("second contact de la même destination : Tor permis")
+	}
+	for i := 0; i < 50; i++ {
+		d := netip.AddrPortFrom(netip.AddrFrom4([4]byte{11, 0, byte(i), 1}), uint16(1000+i))
+		if ok, _ := p.retenteTransparent("p", d); ok {
+			t.Fatalf("cible de balayage %d (un seul contact) : jamais de Tor", i)
+		}
+	}
+	if p.etat("p").relaisTentatives != 0 {
+		t.Fatal("la garde de retente ne consomme aucune tentative Tor")
+	}
+	q := &Puits{etats: map[string]*etatPassage{}}
+	for i := 0; i < TransparentVusMax; i++ {
+		q.retenteTransparent("p", netip.AddrPortFrom(netip.AddrFrom4([4]byte{11, byte(i >> 8), byte(i), 1}), 80))
+	}
+	neuf := netip.MustParseAddrPort("12.0.0.1:80")
+	if ok, plein := q.retenteTransparent("p", neuf); ok || !plein {
+		t.Fatal("table pleine : une destination nouvelle n'est jamais relayée")
+	}
+	if len(q.etat("p").relaisVus) != TransparentVusMax {
+		t.Fatal("table des destinations bornée")
+	}
+	r := &Puits{etats: map[string]*etatPassage{}}
+	r.retenirTransparent("p", c2)
+	if ok, _ := r.retenteTransparent("p", c2); !ok {
+		t.Fatal("C2 déjà retenu : reconnexion relayée dès le premier contact")
+	}
+}
+
+// #4666 : bout en bout, seuil réel : premier contact contenu (aucune réponse, raison premier_contact), le second relayé.
+func TestRelaisTransparentRetenteBoutEnBout(t *testing.T) {
+	reg := `{"relais":{"actif":true,"mode":"transparent","socks":"127.0.0.1:9","duree_max":5}}`
+	b := bancTransparent(t, "p-retente", reg, []string{"8.8.4.4:9111"},
+		func(context.Context, string, netip.AddrPort, string) (net.Conn, error) { return pipeEcho(), nil })
+	b.p.ContactsMin = 0 // seuil réel
+	if r := dialAcceptant(t, b, "AAAA\n"); r != "" {
+		t.Fatalf("premier contact : aucune réponse fabriquée, rien relayé : %q", r)
+	}
+	if r := dialAcceptant(t, b, "BBBB\n"); r != "ORDRE BBBB\n" {
+		t.Fatalf("second contact : relayé vers le vrai C2 : %q", r)
+	}
+	lignes := attendreLignes(t, b.p, "p-retente", 2)
+	if !strings.HasPrefix(lignes[0].Raison, "c2_transparent_premier_contact_") || lignes[1].Verdict != "relaye" {
+		t.Fatalf("raisons attendues premier_contact puis relaye : %+v / %+v", lignes[0], lignes[1])
 	}
 }
