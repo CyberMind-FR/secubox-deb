@@ -33,9 +33,9 @@
 ---
 
 <p align="center">
-  <a href="#-current-release-v300-beta4"><img src="docs/assets/poster/secubox-beta3.jpg" alt="SecuBox 3.0 — Bêta 3 : six langues, sas des robots, labo d'analyse, DMZ protégée, WAF plus clair, courbes complètes" width="900"></a>
+  <a href="#-current-release-v300-beta4"><img src="docs/assets/poster/secubox-beta4.jpg" alt="SecuBox 3.0 — Bêta 4 : Vivarium, C2 réel par Tor, DeviceLab, registre des botnets, sas telnet, rapports PDF" width="900"></a>
 </p>
-<p align="center"><sub><b>SecuBox 3.0 — Bêta 4</b> · <a href="#-current-release-v300-beta4">What's new</a> · <a href="docs/assets/poster/secubox-beta1.jpg">affiche bêta 1</a></sub></p>
+<p align="center"><sub><b>SecuBox 3.0 — Bêta 4</b> · <a href="#-current-release-v300-beta4">What's new</a> · <a href="docs/assets/poster/secubox-beta3.jpg">affiche bêta 3</a></sub></p>
 
 <p align="center">
   <img src="docs/assets/poster/secubox-affiche-bilingue.jpg" alt="SecuBox — Reprenez le contrôle de votre réseau. Your network. Your rules." width="900">
