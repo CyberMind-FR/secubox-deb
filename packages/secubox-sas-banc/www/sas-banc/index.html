@@ -39,6 +39,9 @@
   @media (max-width:900px){body:not(.sm) .page{margin-left:0}}
   .mono{font-family:ui-monospace,"IBM Plex Mono","JetBrains Mono",Menlo,monospace}
   .cadre{container-type:inline-size;container-name:a;padding:10px}
+  /* #4707 : sidebar.js pose hybrid-main (marge 220 px) sur ce <main> déjà dans .page : marge comptée deux fois. Seule .page la porte, comme la page WAF. */
+  .page main.app.hybrid-main{margin-left:0!important;padding:14px!important}
+  body:not(.sm) .page{padding-left:12px;padding-right:12px} @media (max-width:768px){body:not(.sm) .page{padding-left:0;padding-right:0}}
   .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));
     box-shadow:0 0 28px rgba(41,182,246,.08);padding:14px;display:grid;gap:10px;min-width:0}
   .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
