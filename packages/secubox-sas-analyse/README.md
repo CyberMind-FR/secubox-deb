@@ -212,3 +212,17 @@ donc une indication, jamais une preuve : les verdicts de cette box (YARA, règle
   sans réseau, profil AppArmor `secubox-sas-rapports`. Rangement `/var/lib/secubox-sas-analyse/rapports/` :
   `jour/` (30 gardés), `semaine/` (12), `acteurs/` (64 Mo, 200 fichiers au plus), `demandes/`.
 - À la main : `sbx-sas-rapports fiche jour 2026-12-08`, `sbx-sas-rapports acteur <clé>` (en `secubox-sas-analyse`).
+
+## Registre des botnets reçu du banc (0.2.0, #4713)
+
+Le rapport du banc peut porter `resume.botnet` (`cle`, `etat`, `c2`, `noms`, `ordres`), validé (422 si malformé) puis
+rangé dans `banc/botnets/registre.json` avec l'élément reçu (sha256 ou `s-<session>`).
+
+- **Sessions telnet** : à chaque passe, `banc_auto` relie une session du leurre au botnet dont un C2 ou un nom
+  apparaît dans ses commandes (`telnet.sessions`). Une session d'un botnet **mort** est auditée
+  (`sas_banc_ecart_observation`) et écartée du banc seulement si `ecart_morts = true` (défaut `false`).
+- **Rafales WAF** : en fin de passe, `banc_auto` compte en UNE lecture de `/var/log/secubox/waf/waf-threats.log`
+  les événements et sources distinctes dans [T, T + 5 min] après chaque ordre (corrélation temporelle, pas une
+  preuve d'origine) et les range au registre.
+- `GET /botnets` (`require_lecture`) : liste en lecture seule, adresses IPv4/IPv6 masquées, `correle` = date de la
+  dernière corrélation. Page « Botnets » du WAF : `/waf/#botnets` (secubox-waf-ng 1.76.45).

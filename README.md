@@ -33,9 +33,9 @@
 ---
 
 <p align="center">
-  <a href="#-current-release-v300-beta2"><img src="docs/assets/poster/secubox-beta3.jpg" alt="SecuBox 3.0 — Bêta 3 : six langues, sas des robots, labo d'analyse, DMZ protégée, WAF plus clair, courbes complètes" width="900"></a>
+  <a href="#-current-release-v300-beta4"><img src="docs/assets/poster/secubox-beta3.jpg" alt="SecuBox 3.0 — Bêta 3 : six langues, sas des robots, labo d'analyse, DMZ protégée, WAF plus clair, courbes complètes" width="900"></a>
 </p>
-<p align="center"><sub><b>SecuBox 3.0 — Bêta 2</b> · <a href="#-current-release-v300-beta2">What's new</a> · <a href="docs/assets/poster/secubox-beta1.jpg">affiche bêta 1</a></sub></p>
+<p align="center"><sub><b>SecuBox 3.0 — Bêta 4</b> · <a href="#-current-release-v300-beta4">What's new</a> · <a href="docs/assets/poster/secubox-beta1.jpg">affiche bêta 1</a></sub></p>
 
 <p align="center">
   <img src="docs/assets/poster/secubox-affiche-bilingue.jpg" alt="SecuBox — Reprenez le contrôle de votre réseau. Your network. Your rules." width="900">
@@ -88,7 +88,7 @@ Packages are built as `~trixie1` and published in the `trixie` suite of
 
 ## 🧭 Where we are
 
-*State on 2026-12-04, beta 2. SecuBox is neither certified nor ready for every use: CSPN (ANSSI) certification is a goal, not an achievement.*
+*State on 2026-12-14, beta 4. SecuBox is neither certified nor ready for every use: CSPN (ANSSI) certification is a goal, not an achievement.*
 
 | Level | Components | Note |
 |---|---|---|
@@ -204,30 +204,33 @@ Flashing, U-Boot and first-boot steps:
 [ARM / U-Boot](https://github.com/CyberMind-FR/secubox-deb/wiki/ARM-Installation) ·
 [Supported hardware](https://github.com/CyberMind-FR/secubox-deb/wiki/Hardware)
 
-### 🧪 Current release: `v3.0.0-beta.2`
+### 🧪 Current release: `v3.0.0-beta.4`
 
-**Second beta: consolidation.** Beta 2 fixes what the beta 1 images revealed, makes the admin pages easier to read
-and lets several SecuBox boxes serve each other from one site to another. Still a beta: install it on a spare
-machine, not on the link your household depends on. Full notes:
-[v3.0.0-beta.2](https://github.com/CyberMind-FR/secubox-deb/releases/tag/v3.0.0-beta.2).
+**Fourth beta: from captured bot to identified botnet.** Beta 4 carries the beta 3 telnet trap through the whole
+chain: an attack caught on the exposed box is replayed on an isolated bench box, its payload runs under emulation,
+its exchanges with its command server (C2) are watched over Tor only, and the botnet behind it enters a register
+with a proven state. Nothing from beta 3 is removed; the six languages stay. Full notes:
+[v3.0.0-beta.4](https://github.com/CyberMind-FR/secubox-deb/releases/tag/v3.0.0-beta.4).
 
-- **Try it in one command.** `secubox-vbox.sh` / `secubox-vbox.ps1` download a ready image (or the installer),
-  check its SHA256 and boot it in VirtualBox, without cloning the repository (see Quick Start).
-- **Installer.** USB stick (`.img.gz`) or `.iso.gz`; it now registers its own UEFI boot entry, so the PC boots the
-  installed system even if the stick stays plugged in. Its default GRUB entry is now **SecuBox Install** (after 10 s;
-  a disk that already holds partitions is never erased without a console), **SecuBox Live** comes second. The Premier Pas wizard offers profiles from the lightest
-  (hardened gateway, minimal, mobile, lite) to the complete one, in French.
-- **Lighter boxes.** Collectors run on demand or as resident loops instead of 60 s timers, heavy WAF/SOC/hub
-  computations run in the background, far fewer calls to systemd.
-- **Monitoring and defence.** SOC watch (situations to decide, correlated incidents), signed security posture
-  probes, WAF curves over rolling 24 h windows, administration closed to the Internet (LAN and mesh only).
-- **Several boxes, several sites.** A box on another site joins the mesh over the Internet; a domain can be served
-  by another mesh box behind the main box's WAF; a LAN device can be shared with one mesh box only.
-- **Robustness.** Login lock created with the right owner (no more false "invalid credentials"), module manifests
-  written atomically (a power cut on first boot no longer leaves empty files), boot partitions of 512 MiB minimum
-  (1 GiB on Raspberry Pi).
+- **Analysis bench ("Vivarium", `secubox-sas-banc`).** Every captured sample or telnet session is queued and replayed
+  in a disposable LXC clone with no route to your network: full packet capture, exploits identified (CVE only when
+  grounded, KEV catalogue), ATT&CK techniques, one PDF report per run. Everything is off by default and audited.
+- **Real C2 contact, over Tor only.** Transparent relay to the real command server, real DNS through Tor, non-TLS
+  traffic on port 443 recognised. Never the box's own address.
+- **Botnet register.** Proven state per botnet: dead (C2 silent for more than 7 days, with proofs), alive, alive and
+  attacking (order captured). Details, statistics and a PDF per botnet; on the exposed box, a new **Botnets** tab in
+  the WAF links decoy sessions and attack bursts in the 5 minutes after an order.
+- **DeviceLab** (`secubox-devicelab`): emulated IoT models (ARM, MIPS) on which a payload is executed.
+- **Telnet trap, WAF, network.** Real 7-day ban at the end of a session (audited); Captures and Decoys pages as
+  folded cards; requests and unique human visitors per site; fixed DHCP leases on the LAN.
+- **Robustness.** `audit.log` stays writable after rotation; multi-line values refused by root tools; Go binaries
+  built at package time, no longer stored in the repository.
 
-Known limits: no disk encryption yet (SBX Trust comes later); change the default password at first login; ARM
+Beta 3 (2026-12-07) brought the interface in six languages (French source, English US/UK, German, Spanish,
+Italian), the telnet trap and its analysis lab, the protected DMZ and a clearer WAF:
+[v3.0.0-beta.3](https://github.com/CyberMind-FR/secubox-deb/releases/tag/v3.0.0-beta.3).
+
+Known limits: no disk encryption yet (SBX Trust comes later); the analysis bench needs a dedicated box with Tor and LXC, and no attack order has been captured from a live C2 yet; change the default password at first login; ARM
 board images were not booted on hardware for this release (VMs only, amd64 and emulated arm64).
 
 Images: the amd64 installer (`.img.gz` for a USB stick, `.iso.gz`), VM images (minimal, mobile, lite; x64 and

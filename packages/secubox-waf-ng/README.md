@@ -787,3 +787,10 @@ journal d'accès. sbxwaf écrit désormais une ligne par requête relayée vers 
 - Amont « nginx local » = adresse de bouclage sur un port de `--direct-access-nginx-ports` (défaut `80,9080`) :
   non journalisé, nginx le fait déjà. `--direct-access-log ""` coupe le journal.
 - Rotation : `/etc/logrotate.d/secubox-waf` (quotidienne, 50 Mo, 7 jours). Lu par secubox-metrics (`vhost_stats.py`).
+
+## Page « Botnets » (#4713, 1.76.45)
+
+Onglet Défense après Captures (`/waf/#botnets`, page `waf/botnets.html`), lecture seule : registre des botnets reçu
+du banc gk6 par `GET /api/v1/sas-analyse/botnets` — état prouvé (mort, vivant, attaquant), C2 masqués, noms résolus
+par Tor, sessions du leurre reliées, rafales WAF dans les 5 minutes après chaque ordre capté. Détail, réglages et
+PDF restent sur le banc (`/sas-banc/#pBotnets`).

@@ -561,3 +561,29 @@ rapport renvoyé pour chaque session. Une candidate non servie ou illisible pass
 - **Charge de l'architecture de l'hôte** (bot.aarch64 sur gk6) : exécutée nativement, sans qemu ni ptrace (refusé par
   le seccomp du clone) : section `trace = "absente"`. Pour la tracer : la passer comme échantillon (un ELF passe
   toujours sous `qemu-<arch>-static -strace`, même natif).
+
+## Registre des botnets (0.40.0, #4713)
+
+Dossier `/var/lib/secubox-sas-banc/botnets/` (0750, `secubox-sas-banc`) :
+
+- `registre.json` — écrit par l'orchestrateur à la fin de chaque passage qui contacte un C2 (verrou `.verrou`, écriture
+  atomique, 16 Mio au plus ; un registre illisible n'est **jamais** réécrit) ;
+- `reglages.json` — seul fichier écrit par l'API (réglages manuels).
+
+Clé d'un botnet : `b-` + 12 hex du sha256 de la plus petite clé de C2 ; deux passages qui partagent un C2 fusionnent.
+Un C2 est une destination contactée au moins deux fois ou qui a répondu (contacts uniques = pairs ; ports 53/853 exclus).
+Un ordre est un message reçu hors du rythme des battements, après le premier battement.
+
+États : `force` (réglage) > `mort` (tous les C2 muets ≥ 24 h entre premier et dernier essai et ≥ 7 jours depuis la
+dernière réponse) > `attaquant` (ordre capté) > `vivant` > `orphelin` > `inconnu`.
+
+| Route | Garde | Rôle |
+|---|---|---|
+| `GET /botnets` | `require_lecture` | liste, attaquants d'abord, adresses masquées |
+| `GET /botnets/{cle}` | `require_jwt` | détail et statistiques (pairs, charges, scripts, échanges C2, particularités) |
+| `GET /botnets/{cle}/rapport.pdf` | `require_jwt` | rapport PDF (2 pages, sans adresse IP) |
+| `POST /botnets/{cle}/reglage` | `require_jwt` + `X-SBX-Geste` | `{force, surveillance, pensionnaire}` ; audit déposé AVANT application (503 sinon) |
+
+L'audit d'un réglage est déposé dans `/run/secubox-sas-banc/audit-botnet/` et relayé vers `audit.log` par
+l'orchestrateur. Le résumé `botnet` (clé, état, C2, noms, ordres) part dans l'enveloppe du rapport vers la box
+d'analyse, hors sceau. Panneau « Botnets » en bas de `/sas-banc/`.
