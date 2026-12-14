@@ -107,6 +107,8 @@ type Puits struct {
 	// ResoudreTor : résolution SOCKS RESOLVE par Tor (#4666, dns_tor.go) ; remplacée par les tests.
 	ResoudreTor func(ctx context.Context, socks, nom string) (netip.Addr, error)
 	semDNS      chan struct{}
+	// adresseDNS : adresse du puits rendue par défaut aux questions A (UDP, TCP et DoT intercepté).
+	adresseDNS netip.Addr
 	// OrigUDP : destination d'origine d'un datagramme TFTP, lue dans ses octets de contrôle (marque nft) ; tests.
 	OrigUDP func(oob []byte) (netip.Addr, bool)
 	// OrigUDPPort (#4666, Partie B) : destination d'origine COMPLÈTE (IP:port) d'un datagramme de l'écouteur « autre »,
@@ -153,6 +155,8 @@ type etatPassage struct {
 	relaisVus map[netip.AddrPort]int
 	// Résolutions DNS par Tor (#4666, dns_tor.go) : nom -> adresse réelle (invalide = échec), au plus DNSTorMax noms.
 	dnsTor map[string]netip.Addr
+	// Serveurs DoT dont le robot a refusé le certificat du puits (#4666, dns_dot.go) : relayés ensuite.
+	dotRefus map[netip.AddrPort]bool
 	// Adhésion DHT réelle (#4666, Partie B, V5) : pairs DHT RÉELS distincts déjà joints pour ce passage (plafond
 	// AdhesionPairsMax) et datagrammes relayés sortants (plafond AdhesionDatagrammesMax) ; bornes par passage.
 	adhesionPairs       map[netip.AddrPort]bool

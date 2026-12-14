@@ -204,6 +204,7 @@ func (p *Puits) Lancer() error {
 	shh.SetKeepAlivesEnabled(false)
 	p.httpHaut = nouvelEcouteurInterne(autT.Addr())
 	go shh.Serve(p.httpHaut)
+	p.adresseDNS = a // adresse rendue par défaut aussi au DoT intercepté (#4666, dns_dot.go)
 	go p.servirDNSUDP(dnsU, a)
 	go p.servirDNSTCP(dnsT, a)
 	go sh.Serve(borne(h))

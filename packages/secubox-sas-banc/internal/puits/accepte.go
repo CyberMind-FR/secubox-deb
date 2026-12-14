@@ -205,6 +205,10 @@ func (p *Puits) traiterC2(c net.Conn, flux io.Reader, dest string, port int, can
 			conv.echeance = time.Time{}                   // relais tenté : jamais de canal tenu
 			n = simuler(c, flux, sortie, conv, reg.Reponse)
 		}
+	case transparent && p.dotIntercepte(id, ap):
+		// #4666 : DNS chiffré (DoT) répondu par le banc, le nom du C2 devient visible (dns_dot.go).
+		conv.e.Mode, conv.e.Reponse = "dot_intercepte", ""
+		n, verdict, raison = p.servirDoT(c, flux, sortie, id, ap)
 	case transparent:
 		n, verdict, raison = p.relaisTransparent(c, flux, sortie, conv, ap, reg, id)
 	default:

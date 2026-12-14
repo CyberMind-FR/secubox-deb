@@ -40,8 +40,8 @@ func TestConfigMoziDecode(t *testing.T) {
 func TestConfigMoziSansTagRefuse(t *testing.T) {
 	for _, b := range [][]byte{
 		[]byte(""),
-		[]byte("d1:y1:qe"),                // un KRPC ordinaire n'est pas une config
-		[]byte("[zz]x[yy]y"),              // aucun tag d'ordre connu
+		[]byte("d1:y1:qe"),   // un KRPC ordinaire n'est pas une config
+		[]byte("[zz]x[yy]y"), // aucun tag d'ordre connu
 		[]byte("rien du tout sans crochet"),
 	} {
 		if _, ok := decoderConfigMozi(b); ok {
