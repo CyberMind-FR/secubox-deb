@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-14 (suite) — Registre des botnets gk6 + gk2 (ref #4713, PR #4714)
+- **sas-banc 0.40.0 (gk6)** : registre `/var/lib/secubox-sas-banc/botnets/` (registre.json écrit par le passage, reglages.json seul écrit par l'API). États prouvés mort / vivant / attaquant / orphelin / inconnu ; C2 = destination contactée ≥ 2 fois ou ayant répondu (contacts uniques = pairs, 53/853 exclus) ; ordre = message hors rythme après le 1er battement. Réglages audités (forcer, surveillance, pensionnaire), audit déposé AVANT application (503 sinon), relayé vers audit.log par l'orchestrateur. Panneau pleine largeur, détail, statistiques (pairs, charges, scripts, échanges C2, particularités), rapport PDF 2 pages. Résumé `botnet` dans l'enveloppe (hors sceau).
+- **sas-analyse 0.2.0 (gk2)** : réception de `resume.botnet`, sessions telnet du leurre reliées par les hôtes de leurs commandes, morts observés (écart seulement si `ecart_morts = true`, défaut false), rafales WAF [T, T+5 min] calculées en tâche de fond par banc_auto (une passe), l'API ne fait que lire ; masquage IPv4/IPv6 et des noms.
+- Relecture `relecteur-securite` (2 bloquants, 6 importants) corrigée avant déploiement : registre illisible ou > 16 Mio jamais réécrit (RegistreIllisible), fichiers ordinaires seulement, .tmp exclusif, verrou borné 10 s, AppArmor API (botnets, audit-botnet, polices DejaVu du PDF).
+- Tests : sas-banc 574 passés ; sas-analyse 261 passés + 2 échecs préexistants (identiques sur master).
+- DÉPLOIEMENT : FAIT gk2 (0.2.0, `/botnets` 401 sans jeton) puis gk6 hors passage (0.40.0, API + puits actifs, profil chargé, 0 refus AppArmor). VALIDATION : NON TESTÉE — registre vide jusqu'au prochain passage réel.
+
 ## 2026-12-14 — Banc gk6 : relais transparent à la retente, DNS réel par Tor (ref #4666)
 
 - **sas-banc 0.36.0** (PR #4702) installé gk6 : collecte hors session par Tor ; pensionnaire Mozi c5e3dfdd retiré (mort après 1 h, cause non trouvée).
