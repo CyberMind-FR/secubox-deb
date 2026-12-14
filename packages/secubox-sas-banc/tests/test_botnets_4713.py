@@ -1,3 +1,4 @@
+import pytest
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
@@ -124,7 +125,9 @@ def test_force_survit():
 def test_charger_corrompu(tmp_path):
     p = tmp_path / "botnets.json"
     p.write_text("{pas du json")
-    assert bt.charger(p)["botnets"] == {}
+    with pytest.raises(bt.RegistreIllisible):  # jamais rechargé vide puis écrasé
+        bt.charger(p)
+    assert bt.charger_ou_vide(p)["botnets"] == {}
     reg = bt.charger_vide()
     bt.integrer(reg, "p", "a" * 64, _c(["1.2.3.4:443"]), T0)
     bt.enregistrer(p, reg)
@@ -180,3 +183,23 @@ def test_contacts_uniques_sont_des_pairs(tmp_path):
 def test_resolveurs_pas_des_c2(tmp_path):
     lignes = [_tcp("9.9.9.9", 853, "relaye", "c2_tor_transparent_1s", envoyes=40)] * 2
     assert bt.constats_passage(_passage(tmp_path, lignes))["c2"] == {}
+
+
+def test_trop_grand_jamais_ecrase(tmp_path, monkeypatch):
+    p = tmp_path / bt.REGISTRE
+    p.write_text('{"version":1,"botnets":{}}' + " " * 64)
+    monkeypatch.setattr(bt, "FICHIER_MAX", 16)
+    with pytest.raises(bt.RegistreIllisible):
+        bt.charger(p)
+
+
+def test_entree_invalide_filtree(tmp_path):
+    p = tmp_path / bt.REGISTRE
+    p.write_text('{"version":1,"botnets":{"b-x":{"c2":[]},"b-y":{"c2":{}}}}')
+    assert list(bt.charger(p)["botnets"]) == ["b-y"]
+
+
+def test_audit_refuse_si_plein(tmp_path, monkeypatch):
+    monkeypatch.setattr(bt, "AUDITS_MAX", 1)
+    assert bt.deposer_audit(tmp_path / "a", "b-x", "admin", {"surveillance": True})
+    assert not bt.deposer_audit(tmp_path / "a", "b-x", "admin", {"surveillance": True})

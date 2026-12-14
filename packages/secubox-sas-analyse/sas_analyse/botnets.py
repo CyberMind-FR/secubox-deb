@@ -17,15 +17,18 @@ import fcntl
 import json
 import os
 import re
+import stat
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REGISTRE, VERROU = "registre.json", ".verrou"
 ETATS = ("inconnu", "vivant", "attaquant", "mort", "orphelin")
 BOTNETS_MAX, C2_MAX, NOMS_MAX, ORDRES_MAX, ELEMENTS_MAX = 500, 32, 16, 100, 200
-FICHIER_MAX = 2 << 20
+FICHIER_MAX = 16 << 20
 LOG_MAX = 8 << 20
 FENETRE = timedelta(minutes=5)
+WAF_MENACES = Path(os.environ.get("SBX_WAF_MENACES", "/var/log/secubox/waf/waf-threats.log"))
 _CLE = re.compile(r"b-[0-9a-f]{12}")
 _C2 = re.compile(r"[0-9a-fA-F.:\[\]]{3,64}:\d{1,5}")
 _NOM = re.compile(r"[A-Za-z0-9.-]{1,253}")
@@ -42,30 +45,76 @@ def resume_valide(x) -> dict | None:
             "ordres": liste("ordres", _T, ORDRES_MAX)}
 
 
+class RegistreIllisible(Exception):
+    """Registre présent mais illisible : on n'écrit RIEN par-dessus."""
+
+
 def _lire(p: Path, maxi: int) -> bytes | None:
+    """Fichier ordinaire seulement (jamais lien, FIFO, périphérique) ; None si absent, refusé ou trop grand."""
     try:
         fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except OSError:
         return None
     try:
-        if os.fstat(fd).st_size > maxi and maxi == FICHIER_MAX:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size > maxi:
             return None
-        return os.read(fd, maxi)
+        morceaux, reste = [], maxi + 1
+        while reste > 0:
+            b = os.read(fd, min(reste, 1 << 20))
+            if not b:
+                break
+            morceaux.append(b)
+            reste -= len(b)
+        brut = b"".join(morceaux)
+        return None if len(brut) > maxi else brut
     finally:
         os.close(fd)
 
 
+def _entree_valide(b) -> bool:
+    return (isinstance(b, dict) and isinstance(b.get("elements", []), list)
+            and all(isinstance(b.get(k, []), list) for k in ("c2", "noms", "ordres"))
+            and isinstance(b.get("telnet", {}) or {}, dict))
+
+
 def charger(dossier: Path) -> dict:
+    """Absent : vide. Présent mais illisible : RegistreIllisible (jamais d'écrasement silencieux)."""
+    p = dossier / REGISTRE
     try:
-        r = json.loads(_lire(dossier / REGISTRE, FICHIER_MAX) or b"")
+        os.lstat(p)
+    except FileNotFoundError:
+        return {"version": 1, "botnets": {}}
+    except OSError as e:
+        raise RegistreIllisible(type(e).__name__) from None
+    brut = _lire(p, FICHIER_MAX)
+    if brut is None:
+        raise RegistreIllisible("lecture refusée ou trop grand")
+    try:
+        r = json.loads(brut)
     except ValueError:
-        r = None
-    return r if isinstance(r, dict) and isinstance(r.get("botnets"), dict) else {"version": 1, "botnets": {}}
+        raise RegistreIllisible("JSON") from None
+    if not isinstance(r, dict) or not isinstance(r.get("botnets"), dict):
+        raise RegistreIllisible("forme")
+    r["botnets"] = {k: v for k, v in r["botnets"].items() if isinstance(k, str) and _CLE.fullmatch(k) and _entree_valide(v)}
+    return r
+
+
+def charger_ou_vide(dossier: Path) -> dict:
+    """Lecture seule (API) : illisible s'affiche vide, sans jamais être réécrit."""
+    try:
+        return charger(dossier)
+    except RegistreIllisible:
+        return {"version": 1, "botnets": {}}
 
 
 def _enregistrer(dossier: Path, reg: dict) -> None:
     tmp = dossier / (REGISTRE + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        os.unlink(tmp)  # création exclusive : jamais un .tmp posé par un autre
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
     with os.fdopen(fd, "w") as f:
         json.dump(reg, f, ensure_ascii=False)
     os.replace(tmp, dossier / REGISTRE)
@@ -77,9 +126,15 @@ class _Verrou:
 
     def __enter__(self):
         self.d.mkdir(mode=0o750, exist_ok=True)
-        self.fd = os.open(self.d / VERROU, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
-        fcntl.flock(self.fd, fcntl.LOCK_EX)
-        return self
+        self.fd = os.open(self.d / VERROU, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, 0o640)
+        for _ in range(100):  # 10 s au plus
+            try:
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except BlockingIOError:
+                time.sleep(0.1)
+        os.close(self.fd)
+        raise RegistreIllisible("verrou occupé")
 
     def __exit__(self, *a):
         os.close(self.fd)
@@ -136,7 +191,8 @@ def observer(dossier: Path, session: str, cmds: list[dict], auditer, ecart: bool
         if cle is None:
             return False
         b = reg["botnets"][cle]
-        b["telnet"] = {"sessions": int((b.get("telnet") or {}).get("sessions", 0)) + 1, "derniere": _iso(maintenant)}
+        n = (b.get("telnet") or {}).get("sessions", 0)
+        b["telnet"] = {"sessions": (n if type(n) is int and n >= 0 else 0) + 1, "derniere": _iso(maintenant)}
         _enregistrer(dossier, reg)
         mort = b.get("etat") == "mort"
     if mort:
@@ -152,24 +208,50 @@ def _quand(s) -> datetime | None:
     return t if t.tzinfo else None
 
 
-def rafales(log: Path, ordre: str, fenetre: timedelta = FENETRE) -> dict:
-    """Corrélation (2) : événements du WAF et sources distinctes dans [T, T + fenêtre] après un ordre capté."""
-    t0 = _quand(ordre)
-    n, sources = 0, set()
-    if t0 is not None:
+def rafales_toutes(log: Path, ordres: list[str], fenetre: timedelta = FENETRE) -> dict[str, dict]:
+    """Corrélation (2), UNE passe sur la fin du journal WAF pour tous les ordres captés."""
+    bornes = {o: _quand(o) for o in ordres}
+    bornes = {o: t for o, t in bornes.items() if t is not None}
+    comptes = {o: [0, set()] for o in bornes}
+    if bornes:
         try:
-            taille = os.stat(log, follow_symlinks=False).st_size
-            with open(log, "rb") as f:
-                f.seek(max(0, taille - LOG_MAX))
-                for ligne in f:
-                    try:
-                        x = json.loads(ligne)
-                    except ValueError:
-                        continue
-                    t = _quand(x.get("timestamp")) if isinstance(x, dict) else None
-                    if t is not None and t0 <= t <= t0 + fenetre:
-                        n += 1
-                        sources.add(str(x.get("client_ip", ""))[:64])
+            fd = os.open(log, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         except OSError:
-            pass
-    return {"t": ordre, "evenements": n, "sources": len(sources), "confiance": "temporelle"}
+            fd = None
+        if fd is not None:
+            with os.fdopen(fd, "rb") as f:
+                st = os.fstat(f.fileno())
+                if stat.S_ISREG(st.st_mode):
+                    f.seek(max(0, st.st_size - LOG_MAX))
+                    for ligne in f:
+                        try:
+                            x = json.loads(ligne)
+                        except ValueError:
+                            continue
+                        t = _quand(x.get("timestamp")) if isinstance(x, dict) else None
+                        if t is None:
+                            continue
+                        for o, t0 in bornes.items():
+                            if t0 <= t <= t0 + fenetre:
+                                comptes[o][0] += 1
+                                comptes[o][1].add(str(x.get("client_ip", ""))[:64])
+    return {o: {"t": o, "evenements": n, "sources": len(src), "confiance": "temporelle"} for o, (n, src) in comptes.items()}
+
+
+def rafales(log: Path, ordre: str, fenetre: timedelta = FENETRE) -> dict:
+    return rafales_toutes(log, [ordre], fenetre).get(ordre) or {"t": ordre, "evenements": 0, "sources": 0,
+                                                                "confiance": "temporelle"}
+
+
+def correler(dossier: Path, log: Path, maintenant: datetime) -> None:
+    """Tâche de fond (passe banc_auto) : calcule les rafales WAF et les range au registre ; l'API ne fait que lire."""
+    if not (dossier / REGISTRE).exists():
+        return
+    with _Verrou(dossier):
+        reg = charger(dossier)
+        ordres = sorted({o for b in reg["botnets"].values() for o in b.get("ordres", []) if isinstance(o, str)})
+        r = rafales_toutes(log, ordres)
+        for b in reg["botnets"].values():
+            b["rafales"] = [r[o] for o in b.get("ordres", []) if o in r][-ORDRES_MAX:]
+        reg["correle"] = _iso(maintenant)
+        _enregistrer(dossier, reg)

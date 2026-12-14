@@ -92,7 +92,12 @@ _ENVELOPPE = len(enveloppe("0" * 64, {}, {**{k: 2**31 - 1 for k in RESUME_CLES},
                                                              "cves": ["CVE-2026-1234567"] * 20, "kev": 20,
                                                              "passage": "0" * 14 + "-" + "0" * 8,
                                                              "premier": "2026-12-08T00:00:00.000000000Z",
-                                                             "dernier": "2026-12-08T00:00:00.000000000Z"}})) - 2
+                                                             "dernier": "2026-12-08T00:00:00.000000000Z"},
+                                          # #4713 : résumé de botnet au plus large (bornes de bt.resume_propre)
+                                          "botnet": {"cle": "b-" + "0" * 12, "etat": "attaquant",
+                                                     "c2": ["f" * 58 + ":65535"] * bt.C2_MAX,
+                                                     "noms": ["a" * 253] * bt.NOMS_MAX,
+                                                     "ordres": ["0" * 32] * bt.ORDRES_MAX}})) - 2
 
 
 def resume(dossier: Path) -> dict:

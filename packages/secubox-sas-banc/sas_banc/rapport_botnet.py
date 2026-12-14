@@ -65,21 +65,21 @@ def statistiques(passages: Path, b: dict) -> dict:
                 scripts.append({"chemin": ch, "lignes": [masquer(x)[:300] for x in lignes[:LIGNES_SCRIPT]]})
         for c in _liste(r, "c2_conversations"):
             conv += 1
-            recus += int(c.get("recus") or 0)
-            envoyes += int(c.get("envoyes") or 0)
-            tailles.update(s.get("octets") for s in _liste(c, "segments") if s.get("sens") == "envoye")
+            recus += c["recus"] if type(c.get("recus")) is int else 0
+            envoyes += c["envoyes"] if type(c.get("envoyes")) is int else 0
+            tailles.update(s["octets"] for s in _liste(c, "segments") if s.get("sens") == "envoye" and type(s.get("octets")) is int)
         dot += sum(1 for c in _liste(r, "c2") if str(c.get("raison", "")).startswith("c2_dot_intercepte"))
         agents += len(_liste(r, "agents_c2"))
     part = []
     if b.get("noms"):
-        part.append("Noms résolus par Tor : " + ", ".join(b["noms"][:5]))
+        part.append("Noms résolus par Tor : " + ", ".join(masquer(n) for n in b["noms"][:5]))
     if dot:
         part.append(f"DNS chiffré (DoT) intercepté : {dot}")
     if agents:
         part.append(f"Agents C2 (iothunt / DHT) relevés : {agents}")
     if b.get("orphelin"):
         part.append("Pairs P2P sans maître (orphelin)")
-    ports = sorted({int(k.rsplit(":", 1)[1]) for k in b.get("c2", {})})
+    ports = sorted({int(k.rsplit(":", 1)[1]) for k in b.get("c2", {}) if re.fullmatch(r".+:\d{1,5}", k)})
     if ports:
         part.append("Ports des C2 : " + ", ".join(map(str, ports[:8])))
     battement = tailles.most_common(1)[0][0] if tailles and tailles.most_common(1)[0][1] >= 3 else None
@@ -96,7 +96,7 @@ def detail(cle: str, b: dict, passages: Path, maintenant: datetime, reglage: dic
     return {"cle": cle, "etat": bt.etat(b, maintenant, reglage), "reglage": reglage or dict(bt.REGLAGE_DEFAUT),
             "c2": [{"c2": masquer(k), **{x: v.get(x) for x in ("premier_essai", "dernier_essai", "derniere_reponse", "essais")}}
                    for k, v in sorted(b.get("c2", {}).items())],
-            "noms": list(b.get("noms", [])), "cree": b.get("cree"), "vu": b.get("vu"),
+            "noms": [masquer(n) for n in b.get("noms", [])], "cree": b.get("cree"), "vu": b.get("vu"),
             "preuves": b.get("preuves", [])[-50:], "echantillons": b.get("echantillons", [])[-50:],
             "ordres": [{"t": o.get("t"), "c2": masquer(o.get("c2")), "octets": o.get("octets")} for o in b.get("ordres", [])],
             "statistiques": statistiques(passages, b)}

@@ -1310,8 +1310,12 @@ def _passer_verrouille(c: Chemins, octets: bytes, arch: str, duree: int, catalog
             if bn:
                 rapport["botnet"] = bn
                 _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 — tracé dans rapport.json (réécrit), jamais bloquant
             rapport["botnet_erreur"] = type(e).__name__
+            try:
+                _ecrire_atomique(dossier / "rapport.json", json.dumps(rapport, ensure_ascii=False, indent=1) + "\n", 0o640)
+            except OSError:
+                pass
         try:  # #4713 : audits des réglages manuels de botnets déposés par l'API
             bt.relayer_audits(c.run / "audit-botnet", audit)
         except Exception as e:  # noqa: BLE001

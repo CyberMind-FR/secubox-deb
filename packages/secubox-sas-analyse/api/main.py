@@ -529,7 +529,7 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     if "botnet" in resume:
         try:
             botnets.integrer(_banc() / "botnets", cle, resume["botnet"], datetime.now(timezone.utc))
-        except OSError:
+        except (OSError, ValueError, TypeError, AttributeError, botnets.RegistreIllisible):
             _auditer("sas_banc_botnet_erreur", cle=cle)
     (_banc() / "file" / cle).unlink(missing_ok=True)
     if ident:
@@ -537,21 +537,28 @@ async def banc_rapport(request: Request, compte=Depends(require_sas_banc)):
     return {"etat": "recu", "empreinte": ev["empreinte"]}
 
 
-WAF_MENACES = Path(os.environ.get("SBX_WAF_MENACES", "/var/log/secubox/waf/waf-threats.log"))
-_IP_BN = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.])")
+_IP_BN = re.compile(r"(?<![0-9.])(?:\d{1,3}\.){3}\d{1,3}(?![0-9.])"
+                    r"|\[?(?<![0-9A-Fa-f:])(?=[0-9A-Fa-f:]*:[0-9A-Fa-f:]*:)[0-9A-Fa-f:]{2,39}(?![0-9A-Fa-f:])\]?")
+
+
+def _masque_c2(c: str) -> str:
+    """Adresse masquée, port gardé : « <ip>:443 » (IPv4 et IPv6)."""
+    hote, _, port = c.rpartition(":")
+    return f"<ip>:{port}" if hote and port.isdigit() else _IP_BN.sub("<ip>", c)
 
 
 @app.get("/botnets", dependencies=[Depends(require_lecture)])
 def botnets_liste():
     """Registre des botnets (#4713) : état prouvé par le banc, sessions telnet reliées, rafales WAF après chaque ordre
     (confiance temporelle). Adresses des C2 masquées."""
-    reg = botnets.charger(_banc() / "botnets")
+    reg = botnets.charger_ou_vide(_banc() / "botnets")  # rafales calculées par banc_auto, jamais ici
     out = []
     for k, b in reg["botnets"].items():
-        out.append({"cle": k, "etat": b.get("etat"), "c2": [_IP_BN.sub("<ip>", c) for c in b.get("c2", [])][:8],
-                    "noms": b.get("noms", [])[:4], "elements": len(b.get("elements", [])), "telnet": b.get("telnet"),
-                    "ordres": [botnets.rafales(WAF_MENACES, t) for t in b.get("ordres", [])[-10:]], "maj": b.get("maj")})
-    return {"botnets": sorted(out, key=lambda x: x.get("maj") or "", reverse=True)}
+        out.append({"cle": k, "etat": b.get("etat"), "c2": [_masque_c2(c) for c in b.get("c2", []) if isinstance(c, str)][:8],
+                    "noms": [_IP_BN.sub("<ip>", n) for n in b.get("noms", []) if isinstance(n, str)][:4],
+                    "elements": len(b.get("elements", [])), "telnet": b.get("telnet"),
+                    "ordres": [r for r in b.get("rafales", []) if isinstance(r, dict)][-10:], "maj": b.get("maj")})
+    return {"botnets": sorted(out, key=lambda x: x.get("maj") or "", reverse=True), "correle": reg.get("correle")}
 
 
 @app.get("/banc/rapports/{cle}", dependencies=[Depends(require_jwt)])

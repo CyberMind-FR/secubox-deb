@@ -618,7 +618,7 @@ ORDRE_ETATS = {"attaquant": 0, "vivant": 1, "orphelin": 2, "inconnu": 3, "mort":
 
 
 def _registre():
-    return bt.charger(BOTNETS / bt.REGISTRE)["botnets"], bt.charger(BOTNETS / bt.REGLAGES)
+    return bt.charger_ou_vide(BOTNETS / bt.REGISTRE)["botnets"], bt.charger_ou_vide(BOTNETS / bt.REGLAGES)
 
 
 def _botnet(cle: str):
@@ -640,7 +640,7 @@ def botnets():
         rg = bt.reglage_de(regs, k)
         out.append({"cle": k, "etat": bt.etat(b, m, rg), "force": rg["force"], "surveillance": rg["surveillance"],
                     "pensionnaire": rg["pensionnaire"], "c2": [masquer(c) for c in sorted(b.get("c2", {}))][:8],
-                    "noms": b.get("noms", [])[:4], "echantillons": len(b.get("echantillons", [])), "pairs": b.get("pairs", 0),
+                    "noms": [masquer(n) for n in b.get("noms", [])[:4]], "echantillons": len(b.get("echantillons", [])), "pairs": b.get("pairs", 0),
                     "ordres": len(b.get("ordres", [])), "passages": len(b.get("preuves", [])), "vu": b.get("vu")})
     out.sort(key=lambda x: (ORDRE_ETATS.get(x["etat"], 9), x["vu"] or ""), reverse=False)
     return {"botnets": out, "compteurs": dict(Counter(x["etat"] for x in out))}
@@ -674,13 +674,15 @@ def botnet_reglage(cle: str, d: ReglageBotnet, request: Request, utilisateur=Dep
     _botnet(cle)
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (re.sub(r"[^A-Za-z0-9._@-]", "", str(sub or "admin")) or "admin")[:64]
+    champs = {k: v for k, v in d.model_dump().items() if v is not None}
+    if not bt.deposer_audit(RUN / "audit-botnet", cle, acteur, champs):  # audit d'abord : sans audit, pas de réglage
+        raise HTTPException(503, "audit indisponible : réglage refusé")
     try:
         b = bt.mettre_a_jour_reglage(BOTNETS, cle, d.force, d.surveillance, d.pensionnaire, acteur)
-    except OSError:
+    except (OSError, bt.RegistreIllisible):
         raise HTTPException(503, "registre indisponible") from None
     if b is None:
         raise HTTPException(404, "botnet inconnu")
-    bt.deposer_audit(RUN / "audit-botnet", cle, acteur, {k: v for k, v in d.model_dump().items() if v is not None})
     return {"cle": cle, "reglage": b}
 
 
