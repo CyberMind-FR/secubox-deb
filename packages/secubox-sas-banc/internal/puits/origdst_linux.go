@@ -16,6 +16,18 @@ import (
 
 // origDstSys : destination d'origine d'un flux TCP redirigé par nft (SO_ORIGINAL_DST, IPv4).
 func origDstSys(c net.Conn) (netip.AddrPort, error) {
+	// #4666 : l'écouteur 443 passe par borne() ; sans ce déballage, SO_ORIGINAL_DST échouait en silence (C2 non relayé).
+	for {
+		switch w := c.(type) {
+		case *connBornee:
+			c = w.Conn
+			continue
+		case connFlux:
+			c = w.Conn
+			continue
+		}
+		break
+	}
 	tc, ok := c.(*net.TCPConn)
 	if !ok {
 		return netip.AddrPort{}, errOrigDst
