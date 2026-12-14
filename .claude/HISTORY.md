@@ -9,6 +9,22 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-14 (suite 4) — Botnet de gk6 vers gk2 (PR #4716, #4717), vitrine et certificat gk2.net, bêta 4 publiée (ref #4713)
+
+- Constat : registre botnets de gk2 vide. Deux causes : gk2 refusait (404) le rapport d'un échantillon hors de sa file
+  (collecté par gk6) ; un rejeu local gk6 posait `envoye` d'office, rien ne partait.
+- sas-analyse 0.2.1 (PR #4716) : échantillon hors file avec `resume.botnet` → seul le botnet est intégré, audit
+  `sas_banc_rapport_hors_file`, pas d'éviction (409 si plein), `asyncio.to_thread`. relecteur-securite : 2 constats corrigés.
+  Publié, installé gk2. Tests 263 OK (2 échecs préexistants).
+- sas-banc 0.40.1 (PR #4717) : rejeu local avec botnet remonté au tour suivant (renvoyer). Publié, installé gk6 (aucun
+  clone actif) ; `envoye` du rejeu ordercatgo 20261214114425-5ab7859d retiré pour renvoi. Tests 575 OK.
+  Non relu par relecteur-securite.
+- VALIDATION : NON TESTÉE — réception du botnet sur gk2 pas encore constatée.
+- gk2.net : page vitrine déployée (`/srv/metablogizer/sites/www/public/index.html`, ancienne `.avant-vitrine-20261214`) ;
+  certificat gk2.net étendu à www.gk2.net (certbot webroot, `certsctl deploy --apply`), 200 sur les deux, échéance 14/03/2027.
+- Release v3.0.0-beta.4 publiée (run 49253499678, succès 12:29 UTC, 28 fichiers) ; live USB rpi400 et rpi4-dsi absents
+  des fichiers de la release (jobs en succès) : à vérifier.
+
 ## 2026-12-14 (suite 3) — Publication de la bêta 4 (v3.0.0-beta.4), README, wiki, sites
 - **Release** : notes `docs/release-notes/v3.0.0-beta.4.md` (« du robot capturé au botnet identifié » : Vivarium, C2 par Tor, registre des botnets, DeviceLab, sas telnet, WAF, robustesse) ; tag `v3.0.0-beta.4` poussé tel quel depuis master → workflow Release (run 49253499678) lancé, images en construction (≈ 3 h pour la bêta 3).
 - **README** : section « Current release » passée à beta.4 (+ rappel bêta 3), état au 14/12 ; README de sas-banc (routes et états du registre), sas-analyse (réception, corrélations), waf-ng (page Botnets).
