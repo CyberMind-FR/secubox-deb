@@ -361,6 +361,7 @@ suggere:
   - secubox-daemon
   - secubox-meshtastic
   - secubox-mirrornet           # MirrorNet v1 (#3645) : plan de contrôle services/données/contributions, phase 2 lecture seule
+  - secubox-sites-miroir        # miroir signé des sites publics du maître sur les nœuds (#4757)
 
 meta: secubox-service-waf
 niveau: service

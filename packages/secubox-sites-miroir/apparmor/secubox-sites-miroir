@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE du tour du miroir (#4757), nommé par AppArmorProfile= dans secubox-sites-miroir.service.
+# LECTURE du code, de la conf, des sources du maître (pages publiques), du journal nginx du vhost ; ÉCRITURE du seul
+# état /var/lib/secubox-sites-miroir et de audit.log ; clé de signature reçue par LoadCredential. Pas de secrets.
+
+#include <tunables/global>
+
+profile secubox-sites-miroir flags=(attach_disconnected) {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  /usr/bin/python3* rix,
+  /usr/sbin/secubox-sites-miroir r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+
+  /etc/secubox/sites-miroir.toml r,
+  /etc/secubox/sites-miroir/ r,
+  /etc/secubox/sites-miroir/maitre.pub r,
+  deny /etc/secubox/secrets/** rwklx,
+  /run/credentials/secubox-sites-miroir.service/ r,
+  /run/credentials/secubox-sites-miroir.service/signature r,
+
+  # Sources de l'instantané (maître) : pages publiques.
+  /usr/share/secubox/www/noeud/ r,
+  /usr/share/secubox/www/noeud/** r,
+  /usr/share/secubox/www/live/ r,
+  /usr/share/secubox/www/live/** r,
+  /var/cache/secubox/live/etat.json r,
+  /srv/metablogizer/sites/wall/public/ r,
+  /srv/metablogizer/sites/wall/public/** r,
+
+  # État : instantané publié (maître), objets, versions, lien courant, statistiques (nœud).
+  /var/lib/secubox-sites-miroir/ rw,
+  /var/lib/secubox-sites-miroir/** rwl,
+
+  /var/log/nginx/secubox-sites-miroir.log* r,
+  /var/log/secubox/audit.log w,
+  /dev/null rw,
+  owner @{PROC}/@{pid}/** r,
+  network inet stream,
+}

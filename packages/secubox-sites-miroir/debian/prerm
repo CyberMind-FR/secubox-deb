@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+set -e
+if [ -d /run/systemd/system ]; then
+    systemctl stop secubox-sites-miroir.timer secubox-sites-miroir.service 2>/dev/null || true
+    [ "$1" = "remove" ] && systemctl disable secubox-sites-miroir.timer 2>/dev/null || true
+fi
+#DEBHELPER#
+exit 0

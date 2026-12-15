@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# #4757 — un tour du miroir : maître = instantané signé ; nœud = tirage par le maillage, vérification, bascule
+# atomique, puis comptage des visites. Compte dédié, aucune capacité, réseau borné au maillage.
+[Unit]
+Description=SecuBox — miroir des sites publics du maître (instantané signé, tirage, bascule) [#4757]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4757
+After=network-online.target nginx.service
+ConditionPathExists=/etc/secubox/sites-miroir.toml
+
+[Service]
+Type=oneshot
+User=secubox-sites-miroir
+Group=secubox
+# Journal nginx du vhost (www-data:adm 0640) : lu pour compter les requêtes par jour.
+SupplementaryGroups=adm
+ExecStart=/usr/sbin/secubox-sites-miroir cycle
+TimeoutStartSec=15min
+# Clé de signature (maître seulement) : root 0600, remise par systemd ; absente sur un nœud (« - »).
+LoadCredential=-signature:/etc/secubox/secrets/sites-miroir-signature.key
+AppArmorProfile=-secubox-sites-miroir
+StateDirectory=secubox-sites-miroir
+# Contenu PUBLIC servi par nginx : lisible par tous.
+StateDirectoryMode=0755
+UMask=0022
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/var/log/secubox/audit.log
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=10.10.0.0/24
+MemoryMax=192M
+Nice=10

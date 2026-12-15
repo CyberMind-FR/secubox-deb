@@ -345,7 +345,8 @@ Suggests: secubox-assist,
          secubox-mesh,
          secubox-daemon,
          secubox-meshtastic,
-         secubox-mirrornet
+         secubox-mirrornet,
+         secubox-sites-miroir
 Description: SecuBox — service « Maillage »
  Annuaire-miroir, pair à pair, fédération SBX.
  .

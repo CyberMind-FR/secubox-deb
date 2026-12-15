@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+set -e
+case "$1" in
+    remove|purge)
+        # Retirer le vhost et la location du maillage, puis rendre son accueil à secubox-noeud.
+        _chg=""
+        for f in /etc/nginx/conf.d/secubox-sites-miroir.conf /etc/nginx/secubox-mesh.d/sites-miroir.conf; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then rm -f "$f"; _chg=1; fi
+        done
+        if [ -n "$_chg" ] && [ -d /run/systemd/system ] && nginx -t -q 2>/dev/null; then
+            systemctl reload nginx || true
+            command -v secubox-noeud >/dev/null 2>&1 && secubox-noeud appliquer >/dev/null 2>&1 || true
+        fi
+        ;;
+esac
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/secubox-sites-miroir
+    rm -f /etc/secubox/sites-miroir.toml
+fi
+#DEBHELPER#
+exit 0

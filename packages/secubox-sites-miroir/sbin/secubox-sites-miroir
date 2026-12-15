@@ -1,0 +1,815 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-sites-miroir (#4757) — miroir des sites publics du MAÎTRE (gk2) sur chaque nœud du maillage.
+
+Étape 1 : chaque box sert, sous son propre nom `<nœud>.secubox.in`, la même version que gk2 de l'accueil 3D du nœud
+(`/usr/share/secubox/www/noeud`, secubox-core), et garde une copie locale de secubox.in (site metablogizer `wall`) et de
+live.secubox.in (page de secubox-live + un instantané de `etat.json`, en lecture seule), prêtes pour les noms partagés
+(étape 2, round robin DNS : hors périmètre).
+
+Rôles (`/etc/secubox/sites-miroir.toml`, `role`) :
+- `maitre` : `publier` fait un INSTANTANÉ. Chaque fichier régulier des sources devient un objet nommé par son sha256
+  (`publie/objets/<sha256>`) ; le MANIFESTE (chemin -> sha256, taille ; série croissante) est signé Ed25519 par la clé
+  du maître (`/etc/secubox/secrets/sites-miroir-signature.key`, root 0600, remise au service par LoadCredential).
+  L'ensemble est servi en lecture seule sur l'écouteur du MAILLAGE :8799 (10.10.0.0/24), jamais sur Internet.
+- `noeud` : `tirer` lit le manifeste par le maillage, vérifie la signature avec la clé publique ÉPINGLÉE à la main,
+  refuse une série plus ancienne, les chemins absolus, les `..`, tout nom hors liste ; tire les objets manquants et
+  vérifie taille et sha256 ; construit la version dans un NOUVEAU dossier (création exclusive, jamais de lien suivi),
+  puis échange atomiquement le lien `courant`. Deux versions précédentes sont gardées (`revenir`).
+- vide (défaut) : rien n'est fait.
+
+Pas d'archive tar : les objets nommés par empreinte (comme les objets MirrorNet) SONT l'archive. Rien n'est jamais
+« extrait » : chaque fichier est écrit par ce programme, à un chemin validé, avec un contenu dont l'empreinte est
+vérifiée (RULES-CODE § 1 : aucun extractall, aucun lien ni périphérique possible).
+
+Sous-commandes : cle | publier | tirer | cycle | revenir | reprendre | stats | poser | etat
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None
+
+CONF = os.environ.get("SECUBOX_SITES_MIROIR_CONF", "/etc/secubox/sites-miroir.toml")
+ETAT_DIR = os.environ.get("SECUBOX_SITES_MIROIR_ETAT", "/var/lib/secubox-sites-miroir")
+AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+CLE_PRIVEE = os.environ.get("SECUBOX_SITES_MIROIR_CLE", "/etc/secubox/secrets/sites-miroir-signature.key")
+CLE_PUBLIQUE_MAITRE = "/etc/secubox/sites-miroir/maitre.pub"
+JOURNAL = os.environ.get("SECUBOX_SITES_MIROIR_JOURNAL", "/var/log/nginx/secubox-sites-miroir.log")
+VHOST = os.environ.get("SECUBOX_SITES_MIROIR_VHOST", "/etc/nginx/conf.d/secubox-sites-miroir.conf")
+MAILLE = os.environ.get("SECUBOX_SITES_MIROIR_MAILLE", "/etc/nginx/secubox-mesh.d/sites-miroir.conf")
+MAILLE_MODELE = "/usr/share/secubox/sites-miroir/sites-miroir-maillage.conf"
+
+SITES = ("noeud", "live", "wall")
+GARDER = 3                      # la version courante + 2 précédentes
+MANIFESTE_MAX = 4 * 1024 * 1024
+FICHIER_MAX = 64 * 1024 * 1024
+TOTAL_MAX = 256 * 1024 * 1024
+FICHIERS_MAX = 5000
+PROFONDEUR_MAX = 16
+MARGE_DISQUE = 64 * 1024 * 1024
+RE_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,127}")
+RE_SHA = re.compile(r"[0-9a-f]{64}")
+RE_DOMAINE = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+RE_VERSION = re.compile(r"[0-9]{1,20}-[0-9a-f]{12}")
+EXCLUS = (re.compile(r"\..*"), re.compile(r".*\.avant.*"), re.compile(r".*~"), re.compile(r".*\.(bak|orig|swp|tmp)"))
+
+DEFAUT = {
+    "role": "",
+    "maitre": {
+        "noeud": "/usr/share/secubox/www/noeud",
+        "live": "/usr/share/secubox/www/live",
+        "live_etat": "/var/cache/secubox/live/etat.json",
+        "wall": "/srv/metablogizer/sites/wall/public",
+        "nom": "gk2",
+    },
+    "noeud": {
+        "source": "http://10.10.0.1:8799/secubox/sites-miroir",
+        "reseau_maillage": "10.10.0.0/24",
+        "cle_publique": CLE_PUBLIQUE_MAITRE,
+        "domaine": "",
+        "noms_partages": False,
+    },
+}
+
+
+class Refus(Exception):
+    """Instantané refusé (signature, empreinte, chemin, série, taille) : rien n'a changé."""
+
+
+# ── Outils ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+def maintenant() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def log(msg: str) -> None:
+    print(f"sites-miroir: {msg}", file=sys.stderr)
+
+
+def audit(action: str, resultat: str, **champs) -> None:
+    """Une ligne JSON dans audit.log (ajout seul, jamais créé ici, jamais un lien suivi)."""
+    ligne = {"ts": maintenant(), "module": "sites-miroir", "action": action, "resultat": resultat, **champs}
+    try:
+        fd = os.open(AUDIT_LOG, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as e:
+        log(f"audit.log non écrit ({e.__class__.__name__}) : {json.dumps(ligne, ensure_ascii=False)}")
+        return
+    try:
+        os.write(fd, (json.dumps(ligne, ensure_ascii=False, sort_keys=True) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def lire_conf(chemin: str | None = None) -> dict:
+    chemin = chemin or CONF
+    brut: dict = {}
+    if os.path.exists(chemin):
+        if tomllib is None:  # pragma: no cover
+            raise ValueError("tomllib absent")
+        with open(chemin, "rb") as f:
+            brut = tomllib.load(f)
+    c = {"role": brut.get("role", DEFAUT["role"]),
+         "maitre": {**DEFAUT["maitre"], **{k: v for k, v in (brut.get("maitre") or {}).items() if k in DEFAUT["maitre"]}},
+         "noeud": {**DEFAUT["noeud"], **{k: v for k, v in (brut.get("noeud") or {}).items() if k in DEFAUT["noeud"]}}}
+    if c["role"] not in ("", "maitre", "noeud"):
+        raise ValueError("role : maitre | noeud | vide")
+    n = c["noeud"]
+    reseau = ipaddress.ip_network(str(n["reseau_maillage"]))
+    if not reseau.is_private:
+        raise ValueError("reseau_maillage : réseau privé exigé")
+    verifier_source(str(n["source"]), reseau)
+    if n["domaine"] and not RE_DOMAINE.fullmatch(str(n["domaine"])):
+        raise ValueError("noeud.domaine invalide")
+    if not isinstance(n["noms_partages"], bool):
+        raise ValueError("noeud.noms_partages : booléen")
+    if not RE_SEGMENT.fullmatch(str(c["maitre"]["nom"])):
+        raise ValueError("maitre.nom invalide")
+    return c
+
+
+def verifier_source(url: str, reseau) -> None:
+    """La source est sur le MAILLAGE : http(s)://<IPv4 du maillage>:<port>/..., jamais un nom (DNS), jamais Internet."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.query or u.fragment:
+        raise ValueError("noeud.source : URL http(s)://<adresse du maillage>:<port>/<chemin>")
+    try:
+        ip = ipaddress.ip_address(u.hostname)
+    except ValueError:
+        raise ValueError("noeud.source : adresse IP du maillage exigée, pas un nom") from None
+    if ip not in reseau:
+        raise ValueError(f"noeud.source : {ip} hors du maillage {reseau}")
+
+
+def ecrire_atomique(chemin: str, donnees: bytes, mode: int = 0o644) -> None:
+    d = os.path.dirname(chemin) or "."
+    tmp = os.path.join(d, f".{os.path.basename(chemin)}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, mode)
+    try:
+        os.write(fd, donnees)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, chemin)
+
+
+def lire_json(chemin: str, defaut, maxi: int = MANIFESTE_MAX):
+    try:
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return defaut
+    with os.fdopen(fd, "rb") as f:
+        brut = f.read(maxi + 1)
+    if len(brut) > maxi:
+        raise ValueError(f"{chemin} : trop grand")
+    return json.loads(brut)
+
+
+def sha256_fichier(chemin: str) -> tuple[str, int]:
+    h, n = hashlib.sha256(), 0
+    fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        while bloc := f.read(1 << 20):
+            h.update(bloc)
+            n += len(bloc)
+    return h.hexdigest(), n
+
+
+# ── Manifeste : forme, chemins, signature ────────────────────────────────────────────────────────────────────
+
+def chemin_valide(rel: str) -> bool:
+    """`<site>/<segment>/...` : jamais absolu, jamais `..` ni `.`, jamais `\\`, segments en liste blanche."""
+    if not isinstance(rel, str) or not rel or len(rel) > 1024 or rel.startswith("/") or "\\" in rel or "\x00" in rel:
+        return False
+    segs = rel.split("/")
+    if len(segs) < 2 or len(segs) > PROFONDEUR_MAX or segs[0] not in SITES:
+        return False
+    return all(s not in (".", "..") and RE_SEGMENT.fullmatch(s) for s in segs)
+
+
+def valider_charge(c: dict) -> dict:
+    if not isinstance(c, dict) or c.get("version") != 1:
+        raise Refus("manifeste : version inconnue")
+    if not isinstance(c.get("serie"), int) or isinstance(c.get("serie"), bool) or c["serie"] <= 0:
+        raise Refus("manifeste : série invalide")
+    fichiers = c.get("fichiers")
+    if not isinstance(fichiers, dict) or not fichiers or len(fichiers) > FICHIERS_MAX:
+        raise Refus("manifeste : liste de fichiers invalide")
+    total = 0
+    for rel, f in fichiers.items():
+        if not chemin_valide(rel):
+            raise Refus(f"manifeste : chemin refusé {rel[:120]!r}")
+        if not isinstance(f, dict) or not RE_SHA.fullmatch(str(f.get("sha256", ""))):
+            raise Refus(f"manifeste : empreinte invalide pour {rel!r}")
+        t = f.get("taille")
+        if not isinstance(t, int) or isinstance(t, bool) or not 0 <= t <= FICHIER_MAX:
+            raise Refus(f"manifeste : taille invalide pour {rel!r}")
+        total += t
+    if total > TOTAL_MAX:
+        raise Refus("manifeste : taille totale au-delà du plafond")
+    # Un chemin ne peut pas être à la fois fichier et dossier (`a` et `a/b`).
+    prefixes = {"/".join(r.split("/")[:i]) for r in fichiers for i in range(1, r.count("/") + 1)}
+    if prefixes & set(fichiers):
+        raise Refus("manifeste : un chemin est à la fois fichier et dossier")
+    return c
+
+
+def signer(cle, charge: dict) -> bytes:
+    brut = json.dumps(charge, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    return json.dumps({"charge": base64.b64encode(brut).decode(),
+                       "signature": base64.b64encode(cle.sign(brut)).decode()}).encode()
+
+
+def verifier_manifeste(donnees: bytes, pub_pem: bytes) -> dict:
+    """Signature Ed25519 avec la clé ÉPINGLÉE, puis forme. Lève Refus sinon."""
+    from cryptography.exceptions import InvalidSignature  # noqa: PLC0415
+    from cryptography.hazmat.primitives import serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey  # noqa: PLC0415
+    try:
+        p = json.loads(donnees)
+        brut = base64.b64decode(p["charge"], validate=True)
+        sig = base64.b64decode(p["signature"], validate=True)
+        pub = serialization.load_pem_public_key(pub_pem)
+        if not isinstance(pub, Ed25519PublicKey):
+            raise Refus("clé publique épinglée : Ed25519 exigée")
+        pub.verify(sig, brut)
+        charge = json.loads(brut)
+    except InvalidSignature:
+        raise Refus("signature invalide") from None
+    except (ValueError, KeyError, TypeError) as e:
+        raise Refus(f"manifeste illisible ({type(e).__name__})") from None
+    return valider_charge(charge)
+
+
+# ── Maître : instantané ──────────────────────────────────────────────────────────────────────────────────────
+
+def exclu(nom: str) -> bool:
+    return any(r.fullmatch(nom) for r in EXCLUS)
+
+
+def parcourir(site: str, racine: str, ignores: list) -> dict:
+    """Fichiers réguliers sous `racine` : liens, périphériques, noms hors liste et sauvegardes ignorés (et comptés)."""
+    out: dict = {}
+    if not os.path.isdir(racine) or os.path.islink(racine):
+        raise ValueError(f"source {site} : {racine} n'est pas un vrai dossier")
+    for d, dossiers, fichiers in os.walk(racine, followlinks=False):
+        rel_d = os.path.relpath(d, racine)
+        garder = []
+        for x in sorted(dossiers):
+            p = os.path.join(d, x)
+            if os.path.islink(p) or exclu(x) or not RE_SEGMENT.fullmatch(x):
+                ignores.append(f"{site}/{os.path.normpath(os.path.join(rel_d, x))}")
+            else:
+                garder.append(x)
+        dossiers[:] = garder
+        for x in sorted(fichiers):
+            p = os.path.join(d, x)
+            rel = f"{site}/{os.path.normpath(os.path.join(rel_d, x))}"
+            st = os.lstat(p)
+            if not stat.S_ISREG(st.st_mode) or exclu(x) or not chemin_valide(rel):
+                ignores.append(rel)
+                continue
+            out[rel] = p
+    return out
+
+
+def publier(c: dict, cle=None) -> dict:
+    """Instantané du maître : objets par empreinte, puis manifeste signé écrit en DERNIER (atomique)."""
+    m = c["maitre"]
+    pub_dir = os.path.join(ETAT_DIR, "publie")
+    obj_dir = os.path.join(pub_dir, "objets")
+    os.makedirs(obj_dir, mode=0o755, exist_ok=True)
+    ignores: list = []
+    sources: dict = {}
+    for site in ("noeud", "live", "wall"):
+        sources.update(parcourir(site, m[site], ignores))
+    if m.get("live_etat") and os.path.isfile(m["live_etat"]) and not os.path.islink(m["live_etat"]):
+        sources["live/etat.json"] = m["live_etat"]
+    fichiers = {}
+    for rel, src in sorted(sources.items()):
+        emp, taille = sha256_fichier(src)
+        cible = os.path.join(obj_dir, emp)
+        if not os.path.exists(cible):
+            tmp = f"{cible}.{os.getpid()}.tmp"
+            shutil.copyfile(src, tmp, follow_symlinks=False)
+            if sha256_fichier(tmp)[0] != emp:       # source modifiée pendant la copie : on refera au prochain tour
+                os.unlink(tmp)
+                raise ValueError(f"{rel} a changé pendant la copie")
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, cible)
+        fichiers[rel] = {"sha256": emp, "taille": taille}
+    courant = lire_json(os.path.join(pub_dir, "charge.json"), {})
+    if courant.get("fichiers") == fichiers:
+        return {"publie": False, "serie": courant.get("serie"), "fichiers": len(fichiers), "ignores": len(ignores)}
+    serie = max(int(dt.datetime.now(dt.timezone.utc).timestamp()), int(courant.get("serie") or 0) + 1)
+    charge = valider_charge({"version": 1, "serie": serie, "emis": maintenant(), "maitre": m["nom"],
+                             "fichiers": fichiers})
+    cle = cle or charger_cle()
+    if courant:
+        ecrire_atomique(os.path.join(pub_dir, "charge.precedente.json"),
+                        json.dumps(courant, sort_keys=True).encode())
+    ecrire_atomique(os.path.join(pub_dir, "manifeste.json"), signer(cle, charge))
+    ecrire_atomique(os.path.join(pub_dir, "charge.json"), json.dumps(charge, sort_keys=True).encode())
+    # Objets gardés : manifeste courant + précédent (un nœud en cours de tirage ne perd rien).
+    utiles = {f["sha256"] for f in fichiers.values()}
+    utiles |= {f["sha256"] for f in (courant.get("fichiers") or {}).values()}
+    for nom in os.listdir(obj_dir):
+        if nom not in utiles:
+            os.unlink(os.path.join(obj_dir, nom))
+    audit("publier", "fait", serie=serie, fichiers=len(fichiers), ignores=len(ignores))
+    return {"publie": True, "serie": serie, "fichiers": len(fichiers), "ignores": len(ignores)}
+
+
+def charger_cle(chemin: str | None = None):
+    from cryptography.hazmat.primitives import serialization  # noqa: PLC0415
+    cred = os.environ.get("CREDENTIALS_DIRECTORY")
+    chemin = chemin or (os.path.join(cred, "signature") if cred else CLE_PRIVEE)
+    with open(chemin, "rb") as f:
+        return serialization.load_pem_private_key(f.read(), password=None)
+
+
+def cmd_cle() -> int:
+    """Root, sur le maître : crée la clé si absente (0600), écrit la clé publique à épingler sur les nœuds."""
+    from cryptography.hazmat.primitives import serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: PLC0415
+    if not os.path.exists(CLE_PRIVEE):
+        k = Ed25519PrivateKey.generate()
+        pem = k.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                              serialization.NoEncryption())
+        old = os.umask(0o077)
+        try:
+            ecrire_atomique(CLE_PRIVEE, pem, 0o600)
+        finally:
+            os.umask(old)
+        audit("cle_creee", "fait")
+    k = charger_cle(CLE_PRIVEE)
+    pub = k.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+    os.makedirs(os.path.dirname(CLE_PUBLIQUE_MAITRE), mode=0o755, exist_ok=True)
+    ecrire_atomique(CLE_PUBLIQUE_MAITRE, pub, 0o644)
+    sys.stdout.write(pub.decode())
+    return 0
+
+
+# ── Nœud : tirage, vérification, bascule ─────────────────────────────────────────────────────────────────────
+
+class _PasDeRedirection(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # noqa: D401 — une redirection pourrait sortir du maillage
+        raise urllib.error.URLError("redirection refusée")
+
+
+def telecharger(url: str, maxi: int) -> bytes:
+    ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}), _PasDeRedirection())
+    with ouvreur.open(url, timeout=30) as r:                 # noqa: S310 — URL bornée au maillage (lire_conf)
+        brut = r.read(maxi + 1)
+    if len(brut) > maxi:
+        raise Refus(f"{url} : réponse au-delà de {maxi} octets")
+    return brut
+
+
+def lire_etat() -> dict:
+    return lire_json(os.path.join(ETAT_DIR, "etat.json"), {})
+
+
+def ecrire_etat(e: dict) -> None:
+    ecrire_atomique(os.path.join(ETAT_DIR, "etat.json"), json.dumps(e, sort_keys=True, indent=1).encode())
+
+
+def versions() -> list:
+    d = os.path.join(ETAT_DIR, "versions")
+    try:
+        noms = [x for x in os.listdir(d) if RE_VERSION.fullmatch(x)]
+    except FileNotFoundError:
+        return []
+    return sorted(noms, key=lambda x: int(x.split("-")[0]))
+
+
+def version_courante() -> str | None:
+    try:
+        cible = os.readlink(os.path.join(ETAT_DIR, "courant"))
+    except OSError:
+        return None
+    nom = os.path.basename(cible)
+    return nom if RE_VERSION.fullmatch(nom) else None
+
+
+def basculer(nom: str) -> None:
+    """Échange atomique du lien `courant` (rename d'un lien neuf par-dessus l'ancien)."""
+    if not RE_VERSION.fullmatch(nom) or not os.path.isdir(os.path.join(ETAT_DIR, "versions", nom)):
+        raise Refus(f"version {nom!r} absente")
+    neuf = os.path.join(ETAT_DIR, f".courant.{os.getpid()}")
+    try:
+        os.unlink(neuf)
+    except FileNotFoundError:
+        pass
+    os.symlink(os.path.join("versions", nom), neuf)
+    os.replace(neuf, os.path.join(ETAT_DIR, "courant"))
+
+
+def _ecrire_dans(racine_fd: int, rel: str, source: str) -> None:
+    """Écrit `rel` sous le dossier ouvert `racine_fd`, segment par segment, sans jamais suivre un lien."""
+    segs = rel.split("/")
+    fd = os.dup(racine_fd)
+    try:
+        for s in segs[:-1]:
+            try:
+                os.mkdir(s, 0o755, dir_fd=fd)
+            except FileExistsError:
+                pass
+            nfd = os.open(s, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+            os.close(fd)
+            fd = nfd
+        out = os.open(segs[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644, dir_fd=fd)
+        with os.fdopen(out, "wb") as dst, open(source, "rb") as src:
+            shutil.copyfileobj(src, dst, 1 << 20)
+    finally:
+        os.close(fd)
+
+
+def construire(charge: dict, obj_dir: str) -> str:
+    """Nouvelle version dans un dossier NEUF ; chaque objet est revérifié (sha256) avant d'y être écrit."""
+    nom = f"{charge['serie']}-{hashlib.sha256(json.dumps(charge['fichiers'], sort_keys=True).encode()).hexdigest()[:12]}"
+    vdir = os.path.join(ETAT_DIR, "versions")
+    os.makedirs(vdir, mode=0o755, exist_ok=True)
+    tmp = os.path.join(vdir, f".{nom}.{os.getpid()}")
+    os.mkdir(tmp, 0o755)
+    try:
+        rfd = os.open(tmp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            for rel, f in sorted(charge["fichiers"].items()):
+                _ecrire_dans(rfd, rel, os.path.join(obj_dir, f["sha256"]))
+        finally:
+            os.close(rfd)
+        # Contrôle final : tout ce qui est dans le dossier est attendu, régulier, à la bonne empreinte.
+        vus = {}
+        for d, _ds, fs in os.walk(tmp, followlinks=False):
+            for x in fs:
+                p = os.path.join(d, x)
+                if not stat.S_ISREG(os.lstat(p).st_mode):
+                    raise Refus(f"entrée non régulière {x!r}")
+                vus[os.path.relpath(p, tmp)] = sha256_fichier(p)[0]
+        if vus != {r: f["sha256"] for r, f in charge["fichiers"].items()}:
+            raise Refus("version construite différente du manifeste")
+        final = os.path.join(vdir, nom)
+        if os.path.exists(final):
+            shutil.rmtree(tmp)
+        else:
+            os.rename(tmp, final)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return nom
+
+
+def elaguer(garder: int = GARDER) -> list:
+    """Garde la courante et les `garder - 1` plus récentes ; objets non référencés retirés."""
+    tous, cour = versions(), version_courante()
+    a_garder = set(tous[-garder:]) | ({cour} if cour else set())
+    retires = []
+    for v in tous:
+        if v not in a_garder:
+            shutil.rmtree(os.path.join(ETAT_DIR, "versions", v))
+            retires.append(v)
+    return retires
+
+
+def espace_libre(chemin: str) -> int:
+    s = os.statvfs(chemin)
+    return s.f_bavail * s.f_frsize
+
+
+def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None) -> dict:
+    n = c["noeud"]
+    etat = lire_etat()
+    if etat.get("suspendu"):
+        log("tirage suspendu (retour arrière manuel) : `secubox-sites-miroir reprendre` pour repartir")
+        return {"tire": False, "motif": "suspendu"}
+    source = str(n["source"]).rstrip("/")
+    try:
+        if pub_pem is None:
+            with open(n["cle_publique"], "rb") as f:
+                pub_pem = f.read(16384)
+        charge = verifier_manifeste(charger(source + "/manifeste.json", MANIFESTE_MAX), pub_pem)
+        serie_cour = int(etat.get("serie") or 0)
+        if charge["serie"] == serie_cour and version_courante():
+            return {"tire": False, "motif": "à jour", "serie": serie_cour}
+        if charge["serie"] < serie_cour:
+            raise Refus(f"série {charge['serie']} plus ancienne que la courante {serie_cour}")
+        obj_dir = os.path.join(ETAT_DIR, "objets")
+        os.makedirs(obj_dir, mode=0o755, exist_ok=True)
+        besoin = sum(f["taille"] for f in charge["fichiers"].values()) * 2 + MARGE_DISQUE
+        if espace_libre(ETAT_DIR) < besoin:
+            raise Refus(f"espace disque insuffisant ({besoin // (1 << 20)} Mo demandés)")
+        for rel, f in charge["fichiers"].items():
+            cible = os.path.join(obj_dir, f["sha256"])
+            if os.path.isfile(cible) and not os.path.islink(cible) and sha256_fichier(cible) == (f["sha256"], f["taille"]):
+                continue
+            brut = charger(f"{source}/objets/{f['sha256']}", f["taille"])
+            if len(brut) != f["taille"] or hashlib.sha256(brut).hexdigest() != f["sha256"]:
+                raise Refus(f"empreinte fausse pour {rel!r}")
+            ecrire_atomique(cible, brut, 0o644)
+        nom = construire(charge, obj_dir)
+        avant = version_courante()
+        basculer(nom)
+    except Refus as e:
+        audit("tirer", "refus", motif=str(e)[:300])
+        log(f"REFUS : {e} — la version servie ne change pas")
+        return {"tire": False, "motif": str(e)}
+    retires = elaguer()
+    utiles = set()
+    for v in versions():
+        for d, _ds, fs in os.walk(os.path.join(ETAT_DIR, "versions", v)):
+            for x in fs:
+                utiles.add(sha256_fichier(os.path.join(d, x))[0])
+    for x in os.listdir(os.path.join(ETAT_DIR, "objets")):
+        if x not in utiles:
+            os.unlink(os.path.join(ETAT_DIR, "objets", x))
+    etat.update({"serie": charge["serie"], "version": nom, "maitre": charge.get("maitre"), "bascule": maintenant(),
+                 "emis": charge.get("emis")})
+    ecrire_etat(etat)
+    audit("bascule", "fait", serie=charge["serie"], version=nom, precedente=avant, retirees=retires)
+    return {"tire": True, "serie": charge["serie"], "version": nom}
+
+
+def revenir() -> int:
+    """Retour à la version précédente gardée ; le tirage est SUSPENDU (sinon il reviendrait à la plus récente)."""
+    tous, cour = versions(), version_courante()
+    prec = [v for v in tous if cour is None or int(v.split("-")[0]) < int(cour.split("-")[0])]
+    if not prec:
+        audit("revenir", "refus", motif="aucune version précédente")
+        log("aucune version précédente gardée")
+        return 2
+    basculer(prec[-1])
+    etat = lire_etat()
+    etat.update({"suspendu": True, "version": prec[-1], "serie": int(prec[-1].split("-")[0]), "bascule": maintenant()})
+    ecrire_etat(etat)
+    audit("revenir", "fait", version=prec[-1], depuis=cour)
+    return 0
+
+
+def reprendre() -> int:
+    etat = lire_etat()
+    etat.pop("suspendu", None)
+    ecrire_etat(etat)
+    audit("reprendre", "fait")
+    return 0
+
+
+# ── Statistiques de visite (requêtes par jour et par nom, journal sans adresse) ──────────────────────────────
+
+RE_LIGNE = re.compile(r"(\d{4}-\d{2}-\d{2})T\S+ (\S+) (\d{3})")
+
+
+def stats(journaux: list | None = None, jours: int = 90) -> dict:
+    """Compte les requêtes du journal du vhost (format sbx_miroir : date ISO, hôte, statut). Ajout au cumul."""
+    chemin = os.path.join(ETAT_DIR, "stats.json")
+    cumul = lire_json(chemin, {"jours": {}, "position": {}})
+    for j in journaux or [JOURNAL]:
+        try:
+            st = os.stat(j)
+        except FileNotFoundError:
+            continue
+        pos = cumul["position"].get(j) or {}
+        debut = pos.get("octet", 0) if pos.get("ino") == st.st_ino and pos.get("octet", 0) <= st.st_size else 0
+        with open(j, "rb") as f:
+            f.seek(debut)
+            for brut in f:
+                if not brut.endswith(b"\n"):
+                    break
+                debut += len(brut)
+                m = RE_LIGNE.match(brut.decode("utf-8", "replace"))
+                if not m:
+                    continue
+                jour, hote = m.group(1), m.group(2).lower()[:253]
+                cumul["jours"].setdefault(jour, {})
+                cumul["jours"][jour][hote] = cumul["jours"][jour].get(hote, 0) + 1
+        cumul["position"][j] = {"ino": st.st_ino, "octet": debut}
+    for jour in sorted(cumul["jours"])[:-jours]:
+        del cumul["jours"][jour]
+    ecrire_atomique(chemin, json.dumps(cumul, sort_keys=True).encode())
+    return cumul
+
+
+# ── Pose nginx (root) ────────────────────────────────────────────────────────────────────────────────────────
+
+def domaine_noeud(c: dict) -> str:
+    dom = str(c["noeud"]["domaine"] or "")
+    if not dom:
+        try:
+            r = subprocess.run(["secubox-domaine"], check=True, timeout=30, capture_output=True, text=True)
+            dom = r.stdout.strip().lower().rstrip(".")
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"domaine de la box inconnu ({e.__class__.__name__})")
+            return ""
+    return dom if RE_DOMAINE.fullmatch(dom) else ""
+
+
+ENTETES = ('    add_header X-Content-Type-Options "nosniff" always;\n'
+           '    add_header Referrer-Policy "no-referrer" always;\n'
+           '    add_header X-Frame-Options "DENY" always;\n')
+
+
+def rendre_vhost(dom: str, partages: bool) -> str:
+    r = ETAT_DIR + "/courant"
+    csp = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; "
+           "font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+    texte = f"""# GÉNÉRÉ par /usr/sbin/secubox-sites-miroir poser (#4757) — ne pas éditer.
+# Copie locale, synchronisée et signée, des sites du maître. Joint par sbxwaf (route du nom vers :9080) ; jamais
+# exposé sans le WAF. Ce fichier nomme {dom} : secubox-noeud retire alors son propre accueil (« l'existant gagne »).
+log_format sbx_miroir '$time_iso8601 $host $status';
+map $http_accept_language $sbx_miroir_langue {{
+    default "";
+    "~*^\\s*fr" "";
+    "~*^\\s*en-gb" ".en-GB";
+    "~*^\\s*en" ".en-US";
+    "~*^\\s*de" ".de-DE";
+    "~*^\\s*es" ".es-ES";
+    "~*^\\s*it" ".it-IT";
+}}
+server {{
+    listen 9080;
+    server_name {dom};
+    access_log {JOURNAL} sbx_miroir;
+    root {r}/noeud;
+{ENTETES}    error_page 404 /_noeud/404.html;
+    location = /_noeud/404.html {{
+        internal;
+        alias {r}/noeud/404$sbx_miroir_langue.html;
+        add_header Content-Security-Policy "{csp}" always;
+        add_header Cache-Control "no-store" always;
+    }}
+    location = / {{
+        limit_except GET HEAD {{ deny all; }}
+        rewrite ^ /index$sbx_miroir_langue.html break;
+        add_header Content-Security-Policy "{csp}" always;
+        add_header Vary "Accept-Language" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-cache" always;
+    }}
+    location ^~ /_noeud/ {{
+        limit_except GET HEAD {{ deny all; }}
+        alias {r}/noeud/;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-cache" always;
+    }}
+    location = /api/v1/health {{
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 200 '{{"status": "ok"}}';
+    }}
+    location / {{ return 404; }}
+}}
+"""
+    if partages:
+        texte += f"""# Noms partagés (prêts pour l'étape 2, round robin) : copies en lecture seule.
+server {{
+    listen 9080;
+    server_name live.secubox.in;
+    access_log {JOURNAL} sbx_miroir;
+    root {r}/live;
+{ENTETES}    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+    location = / {{ limit_except GET HEAD {{ deny all; }} expires -1; try_files /index.html =404; }}
+    location = /etat.json {{ limit_except GET HEAD {{ deny all; }} default_type application/json; expires 60s; try_files /etat.json =404; }}
+    location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri =404; }}
+}}
+server {{
+    listen 9080;
+    server_name secubox.in;
+    access_log {JOURNAL} sbx_miroir;
+    root {r}/wall;
+    index index.html;
+{ENTETES}    location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri $uri/ =404; }}
+}}
+"""
+    return texte
+
+
+def cmd_poser(c: dict) -> int:
+    """Root : maître -> location du maillage ; nœud -> vhost local. nginx -t avant tout rechargement, sinon retour."""
+    if c["role"] == "maitre":
+        cible, texte = MAILLE, open(MAILLE_MODELE, encoding="utf-8").read()
+        retirer = VHOST
+    elif c["role"] == "noeud":
+        dom = domaine_noeud(c)
+        if not dom:
+            audit("poser", "refus", motif="domaine de la box inconnu")
+            return 2
+        cible, texte, retirer = VHOST, rendre_vhost(dom, c["noeud"]["noms_partages"]), MAILLE
+    else:
+        cible, texte, retirer = None, "", None
+    changes = []
+    for chemin in (VHOST, MAILLE):
+        if chemin != cible and os.path.exists(chemin):
+            os.replace(chemin, chemin + ".retire")
+            changes.append((chemin, chemin + ".retire"))
+    avant = None
+    if cible:
+        avant = open(cible, encoding="utf-8").read() if os.path.exists(cible) else None
+        if avant != texte:
+            os.makedirs(os.path.dirname(cible), mode=0o755, exist_ok=True)
+            ecrire_atomique(cible, texte.encode(), 0o644)
+            changes.append((cible, None))
+    if not changes:
+        return 0
+    try:
+        subprocess.run(["nginx", "-t", "-q"], check=True, timeout=60, capture_output=True, text=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        for chemin, sauve in changes:
+            if sauve:
+                os.replace(sauve, chemin)
+            elif avant is not None:
+                ecrire_atomique(chemin, avant.encode(), 0o644)
+            else:
+                os.unlink(chemin)
+        audit("poser", "echec", role=c["role"], motif=f"nginx -t ({e.__class__.__name__})")
+        return 1
+    for _chemin, sauve in changes:
+        if sauve:
+            os.unlink(sauve)
+    subprocess.run(["systemctl", "reload", "nginx"], check=True, timeout=60, capture_output=True, text=True)
+    if c["role"] == "noeud" and shutil.which("secubox-noeud"):
+        # secubox-noeud voit notre server_name et retire son propre accueil (route :9080 inchangée).
+        subprocess.run(["secubox-noeud", "appliquer"], check=False, timeout=120, capture_output=True, text=True)
+    audit("poser", "fait", role=c["role"] or "aucun", fichier=cible or retirer)
+    return 0
+
+
+def etat_json(c: dict) -> dict:
+    e = lire_etat()
+    cumul = lire_json(os.path.join(ETAT_DIR, "stats.json"), {"jours": {}})
+    derniers = dict(sorted(cumul.get("jours", {}).items())[-7:])
+    return {"role": c["role"] or None, "version": version_courante(), "versions": versions(),
+            "serie": e.get("serie"), "suspendu": bool(e.get("suspendu")), "bascule": e.get("bascule"),
+            "requetes_par_jour": derniers}
+
+
+def main(argv: list) -> int:
+    if len(argv) < 2:
+        print(__doc__)
+        return 64
+    verbe = argv[1]
+    try:
+        c = lire_conf()
+    except (OSError, ValueError) as e:
+        log(f"{CONF} invalide ({e}) : rien n'est fait")
+        audit(verbe, "refus", motif=f"configuration invalide : {e}"[:300])
+        return 2
+    if verbe == "cle":
+        return cmd_cle()
+    if verbe == "poser":
+        return cmd_poser(c)
+    if verbe == "etat":
+        print(json.dumps(etat_json(c), indent=1, ensure_ascii=False))
+        return 0
+    if verbe == "stats":
+        stats()
+        return 0
+    if verbe == "revenir":
+        return revenir()
+    if verbe == "reprendre":
+        return reprendre()
+    if verbe in ("publier", "tirer", "cycle"):
+        role = {"publier": "maitre", "tirer": "noeud"}.get(verbe, c["role"])
+        if not c["role"]:
+            log("aucun rôle (role = \"\") : rien n'est fait")
+            return 0
+        if role != c["role"]:
+            log(f"{verbe} demande le rôle {role}, la box est {c['role']}")
+            return 2
+        try:
+            r = publier(c) if role == "maitre" else tirer(c)
+        except (OSError, ValueError) as e:
+            audit(verbe, "echec", motif=f"{e.__class__.__name__}: {e}"[:300])
+            log(f"échec : {e}")
+            return 1
+        if role == "noeud":
+            try:
+                stats()
+            except (OSError, ValueError) as e:
+                log(f"statistiques non comptées ({e.__class__.__name__})")
+        print(json.dumps(r, ensure_ascii=False))
+        return 0 if r.get("tire", True) or r.get("motif") in ("à jour", "suspendu") else 1
+    print(__doc__)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
