@@ -427,3 +427,13 @@ def test_nft_gk2_seul_conteneur_mail(env, tmp_path):
     with pytest.raises(RuntimeError):
         C.poser_nft_gk2("mail", conf(serveur="10.10.0.11"), run, chemin=str(tmp_path / "g.nft"))
     assert not any(c[:2] == ["nft", "-f"] for c in appels)
+
+
+def test_unite_garde_cap_setfcap_pour_lxc_attach():
+    # gk2 15/12 : sans CAP_SETFCAP dans le CapabilityBoundingSet, lxc-attach échoue sous l'unité durcie.
+    import pathlib
+    for f in ("packages/secubox-mail/debian/secubox-mail-clamav.service",
+              "packages/secubox-clamav/systemd/secubox-clamav-sbx.service"):
+        ligne = [l for l in (pathlib.Path(__file__).resolve().parents[3] / f).read_text().splitlines()
+                 if l.startswith("CapabilityBoundingSet=")][0]
+        assert "CAP_SETFCAP" in ligne and "CAP_SYS_ADMIN" in ligne
