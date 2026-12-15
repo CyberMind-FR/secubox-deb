@@ -30,6 +30,9 @@ function sbx_externe_usurpation(task, dmarc, spf, dkim)
   local f = task:get_from('mime')
   if not f or not f[1] or not f[1].addr then return false end
   if not adresses[f[1].addr:lower()] then return false end
+  -- IP client inconnue (filtrage d'une boîte externe sans Authentication-Results reconnu) : SPF ne compte pas.
+  local ip = task:get_from_ip()
+  if not ip or not ip:is_valid() then spf = 'none' end
   local r = dmarc == 'fail' or (dkim ~= 'allow' and spf ~= 'pass')
   if r then rspamd_logger.infox(task, 'sbx_externes: usurpation d\'une adresse externe') end
   return r

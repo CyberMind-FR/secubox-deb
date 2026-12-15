@@ -281,8 +281,10 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
 - **Filtrer maintenant** (`POST /externes/{boîte}/filtrer`, aucune minuterie) : `mailctl externes run BOITE` lit les seuls
   messages NOUVEAUX de l'INBOX distante (UIDVALIDITY + dernier UID ; premier passage : seulement les messages arrivés
   après la déclaration de la boîte, INTERNALDATE ; date inconnue : point de départ, rien d'ancien), en `BODY.PEEK[]` borné
-  (rien n'est marqué lu), les fait noter par rspamd `/checkv2` (X-SBX-* venus de dehors retirés, IP du premier `Received`
-  public : couleur, liens publicitaires, usurpation ; `Flags: no_log,no_stat` : ni historique rspamd ni apprentissage
+  (rien n'est marqué lu), les fait noter par rspamd `/checkv2` (X-SBX-* venus de dehors retirés) :
+  couleur, liens publicitaires, usurpation ; l'IP du client n'est envoyée que si le premier `Authentication-Results`
+  porte l'authserv-id connu du profil (Gmail : `mx.google.com` ; OVH et IMAP libre : aucun, donc pas d'IP et SPF ignoré
+  pour l'usurpation) ; `Flags: no_log,no_stat` : ni historique rspamd ni apprentissage
   Bayes), puis applique **chez le fournisseur** les règles de la boîte. **Observation par défaut** (case « appliquer les
   déplacements » décochée, `POST /externes/{boîte}/deplacer {"actif": bool}`) : seul le mot-clé est posé, le dossier
   prévu est journalisé (`prevu`). Déplacements activés :
@@ -294,6 +296,10 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   `[Gmail]/Spam` chez Gmail) ; règles de la boîte `promotions`, `a_verifier`, `factures` (dossiers), `alerte_paiement`
   (mot-clé `$SbxPaiement`, sujet seulement). Hors du sous-ensemble : renvoi `renvoi_vert`, mots du corps, script
   personnel (liste affichée dans le panneau). Un message n'est qu'à un endroit chez le fournisseur : le premier dossier retenu l'emporte.
+- **Garde-fous** : un seul filtrage à la fois par boîte (verrou `flock` non bloquant, `409` sinon) ; après des échecs
+  d'authentification, `429` avec `prochain_essai` tant que l'attente court, sauf `{"forcer": true}` demandé
+  explicitement (confirmation dans le panneau) ; profil IMAP libre : jamais d'adresse littérale ni de nom qui
+  résout en privé ou bouclage (vérifié à la déclaration, avant la connexion et sur l'adresse jointe).
 - **Ce que garde la box** : `/var/lib/secubox/mail/externes/<boîte>.json` (UID atteint, compteurs de couleurs, dernier
   état) et une ligne d'audit `mail_externe_action` par action (UID, dossier, mots-clés ; jamais sujet, expéditeur ni
   contenu). Identifiants : `/etc/secubox/secrets/mail/externes/<boîte>.json` (root 0600), transmis au filtrage
@@ -305,7 +311,9 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   seulement (`check_sender_access` après `reject_known_sender_login_mismatch`), SASL par expéditeur ; jamais de carte
   de transport globale (pas de relais ouvert par alias, renvoi ou liste) ; port 25 : les clients de `mynetworks`
   soumis au même contrôle du propriétaire. Cartes 0600 root dans `/etc/postfix/sbx-externes/`, `postfix check` puis
-  rechargement, retour arrière sinon.
+  rechargement, retour arrière sinon. **Exception assumée** : la carte SASL (`/etc/postfix/sbx-externes/sasl`, 0600 root,
+  `.db` 0600) recopie le mot de passe du fournisseur DANS le conteneur `mail` ; Postfix ne sait pas lire un secret
+  ailleurs. Elle n'existe que pour les boîtes dont l'envoi est activé, et disparaît avec la boîte.
 - **Usurpation** : `templates/rspamd/sbx_externes.lua` + `/etc/rspamd/sbx_externes.map` : From = adresse externe déclarée,
   hors session de la box, non authentifié (DMARC en échec, ou ni DKIM ni SPF) → violet, raison `usurpation`.
   Désactivable : `mail.toml` `[externes] usurpation = false`.

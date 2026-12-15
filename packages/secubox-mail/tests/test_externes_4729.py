@@ -122,7 +122,7 @@ def filtrage(serveur, etat=None, plafonds=None, analyser=None, plan=None, deplac
     req = {"boite": "moi@secubox.in", "imap": {"host": "h", "port": 993, "user": "u", "password": SECRET},
            "plan": PLAN if plan is None else plan, "etat": etat or {}, "plafonds": plafonds or {},
            "deplacer": deplacer, "depuis": depuis}
-    return R.Filtrage(req, imap_fabrique=lambda *a: serveur, analyser_fn=analyser or (lambda b, bo, d: rep()))
+    return R.Filtrage(req, imap_fabrique=lambda *a: serveur, analyser_fn=analyser or (lambda b, bo, d, *_: rep()))
 
 
 def test_premier_passage_puis_seulement_les_nouveaux():
@@ -149,7 +149,7 @@ def test_rien_n_est_rapatrie_ni_garde():
 
 def test_violet_quarantaine_cree_puis_move_et_mot_cle_avant():
     s = FauxImap({1: msg(1)})
-    out = filtrage(s, analyser=lambda b, bo, d: rep("violet", "usurpation")).executer()
+    out = filtrage(s, analyser=lambda b, bo, d, *_: rep("violet", "usurpation")).executer()
     assert s.ailleurs == {1: '"Quarantaine"'} and 1 not in s.inbox and '"Quarantaine"' in s.dossiers
     cmds = [c for c, _a in s.ordres]
     assert cmds.index("STORE") < cmds.index("MOVE") and "CREATE" in cmds
@@ -158,28 +158,28 @@ def test_violet_quarantaine_cree_puis_move_et_mot_cle_avant():
 
 def test_spam_vers_le_junk_annonce_par_le_serveur():
     s = FauxImap({1: msg(1)}, lignes=[b'(\\HasNoChildren) "/" "INBOX"', b'(\\HasNoChildren \\Junk) "/" "[Gmail]/Spam"'])
-    filtrage(s, analyser=lambda b, bo, d: rep("orange", "score", spam=True)).executer()
+    filtrage(s, analyser=lambda b, bo, d, *_: rep("orange", "score", spam=True)).executer()
     assert s.ailleurs == {1: '"[Gmail]/Spam"'}
     s2 = FauxImap({1: msg(1)})
-    filtrage(s2, analyser=lambda b, bo, d: rep("rouge", "score", action="add header")).executer()
+    filtrage(s2, analyser=lambda b, bo, d, *_: rep("rouge", "score", action="add header")).executer()
     assert s2.ailleurs == {1: '"Junk"'}
 
 
 def test_regle_de_boite_promotions_et_dossier_accentue_en_utf7():
     assert R.mutf7("À vérifier") == "&AMA- v&AOk-rifier" and R.mutf7("a&b") == "a&-b" and R.mutf7("Junk") == "Junk"
     s = FauxImap({1: msg(1)})
-    filtrage(s, analyser=lambda b, bo, d: rep("orange", "publicitaire"),
+    filtrage(s, analyser=lambda b, bo, d, *_: rep("orange", "publicitaire"),
              plan=[{"si": {"couleurs": ["orange"]}, "dossier": "À vérifier"}]).executer()
     assert s.ailleurs == {1: '"&AMA- v&AOk-rifier"'}
 
 
 def test_sans_move_copy_deleted_uid_expunge_sinon_reste_en_place():
     s = FauxImap({1: msg(1)}, caps=("IMAP4REV1", "UIDPLUS"))
-    filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus")).executer()
+    filtrage(s, analyser=lambda b, bo, d, *_: rep("violet", "virus")).executer()
     assert [c for c, _a in s.ordres if c in ("COPY", "STORE", "EXPUNGE")] == ["STORE", "COPY", "STORE", "EXPUNGE"]
     assert 1 not in s.inbox
     s2 = FauxImap({1: msg(1)}, caps=("IMAP4REV1",))
-    out = filtrage(s2, analyser=lambda b, bo, d: rep("violet", "virus")).executer()
+    out = filtrage(s2, analyser=lambda b, bo, d, *_: rep("violet", "virus")).executer()
     assert 1 in s2.inbox and not s2.ailleurs and out["actions"][0]["refus"] == "deplacement_non_supporte"
     assert not any(c == "EXPUNGE" for c, _a in s2.ordres)          # jamais un EXPUNGE nu
 
@@ -196,7 +196,7 @@ def test_deplacement_manque_retire_le_mot_cle_et_n_avance_pas():
                 return "OK", [b""]
             return super().uid(cmd, *a)
     s = Refuse({1: msg(1)})
-    r = filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus"))
+    r = filtrage(s, analyser=lambda b, bo, d, *_: rep("violet", "virus"))
     with pytest.raises(R.ErreurReleve):
         r.executer()
     assert s.mots[1] == [] and 1 in s.inbox and r.etat["dossiers"]["INBOX"]["dernier_uid"] == 0
@@ -222,15 +222,46 @@ def test_evaluer_premier_dossier_stop_et_sujet():
     assert R.evaluer([{"si": {}, "mot": "$a b"}], {"couleur": None}) == {"dossier": None, "mots": []}
 
 
-def test_ip_origine_premiere_publique_et_enveloppe():
-    assert R.ip_origine(msg(1)) == "80.67.169.12"
+GMAIL = ("Authentication-Results: mx.google.com;\r\n spf=pass smtp.mailfrom=a@ext.test\r\n"
+         "Received: by 2002:a05::1 with SMTP id x; Tue, 15 Dec 2026\r\n"
+         "Received: from mail.ext.test (mail.ext.test. [80.67.169.40])\r\n by mx.google.com with ESMTPS id y\r\n")
+
+
+def test_ip_origine_seulement_par_l_authserv_connu_du_fournisseur():
+    # Received le plus haut = adresse interne du fournisseur (Gmail IPv6) : jamais prise.
+    g = (GMAIL + "Message-ID: <1@t>\r\nSubject: s\r\n\r\nx").encode()
+    assert R.ip_origine(g, "mx.google.com") == "80.67.169.40"
+    assert R.ip_origine(g, None) is None                           # OVH / IMAP : aucun authserv connu
+    assert R.ip_origine(msg(1), "mx.google.com") is None           # pas d'Authentication-Results du fournisseur
+    faux = ("Authentication-Results: mx.attaquant.test; spf=pass\r\n" + GMAIL[GMAIL.index("Received"):]).encode() + b"\r\n\r\nx"
+    assert R.ip_origine(faux, "mx.google.com") is None             # le premier AR n'est pas celui du fournisseur
+    prive = g.replace(b"80.67.169.40", b"10.1.2.3")
+    assert R.ip_origine(prive, "mx.google.com") is None
+    assert "IP" not in R.entetes_requete(msg(1), "moi@secubox.in")
+    assert R.entetes_requete(g, "moi@secubox.in", "mx.google.com")["IP"] == "80.67.169.40"
     assert R.expediteur_enveloppe(msg(1)) == "a@ext.test"
+
+
+def test_hote_imap_libre_jamais_prive_ni_litteral(monkeypatch):
+    with pytest.raises(R.ErreurReleve) as e:
+        R.hote_public("127.0.0.1", 993)
+    assert e.value.code == "hote_interdit"
+    monkeypatch.setattr(R.socket, "getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("192.168.1.5", 993))])
+    with pytest.raises(R.ErreurReleve):
+        R.hote_public("imap.piege.test", 993)
+    monkeypatch.setattr(R.socket, "getaddrinfo", lambda *a, **k: [(0, 0, 0, "", ("80.67.169.12", 993))])
+    R.hote_public("imap.ok.test", 993)
+
+
+def test_dossier_junk_douteux_repli():
+    assert R.dossier_junk([b'(\\Junk) "/" "Sp\x01am"']) is None
+    assert R.dossier_junk([b'(\\Junk) "/" "Spam"']) == '"Spam"'
 
 
 def test_entetes_sbx_venus_de_dehors_retires_avant_rspamd():
     vus = []
     s = FauxImap({1: msg(1)})
-    filtrage(s, analyser=lambda b, bo, d: vus.append(b) or rep()).executer()
+    filtrage(s, analyser=lambda b, bo, d, *_: vus.append(b) or rep()).executer()
     assert b"raison=forge" not in vus[0] and b"X-suite" not in vus[0]
 
 
@@ -245,7 +276,7 @@ def test_plafonds_taille_et_nombre():
 def test_panne_systeme_arrete_sans_avancer():
     s = FauxImap({1: msg(1)})
 
-    def analyser(b, bo, d):
+    def analyser(b, bo, d, *_):
         raise R.ErreurReleve("rspamd_indisponible")
     r = filtrage(s, analyser=analyser)
     with pytest.raises(R.ErreurReleve):
@@ -267,13 +298,13 @@ def test_echec_authentification_signale_sans_secret(capsys, monkeypatch):
 
 def test_rspamd_sans_historique_ni_apprentissage():
     h = R.entetes_requete(msg(1), "moi@secubox.in")
-    assert h["Flags"] == "no_log,no_stat" and h["IP"] == "80.67.169.12" and h["Rcpt"] == "moi@secubox.in"
-    assert "entetes_requete(brut, boite)" in (PKG / "lib" / "mail" / "externes_releve.py").read_text()
+    assert h["Flags"] == "no_log,no_stat" and h["Rcpt"] == "moi@secubox.in"
+    assert "entetes_requete(brut, boite, authserv)" in (PKG / "lib" / "mail" / "externes_releve.py").read_text()
 
 
 def test_observation_par_defaut_mots_cles_seulement():
     s = FauxImap({1: msg(1)})
-    out = filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus"), deplacer=False).executer()
+    out = filtrage(s, analyser=lambda b, bo, d, *_: rep("violet", "virus"), deplacer=False).executer()
     assert 1 in s.inbox and not s.ailleurs and not any(c in ("MOVE", "COPY", "CREATE") for c, _a in s.ordres)
     assert s.mots[1] == ["$SBX-violet"] and out["observes"] == 1 and out["deplaces"] == 0
     assert out["actions"] == [{"uid": 1, "dossier": None, "mots": ["$SBX-violet"], "prevu": "Quarantaine"}]
@@ -354,7 +385,7 @@ def test_cartes_postfix_et_reglages(X):
     assert ("postconf -P submission/inet/smtpd_sender_restrictions=reject_known_sender_login_mismatch,"
             "check_sender_access,hash:/etc/postfix/sbx-externes/transport") in cmds
     # Port 25 : seuls les clients de mynetworks entrent dans la classe ; jamais un refus global de l'entrant.
-    assert "postconf -e smtpd_restriction_classes=sbx_externe_proprio" in cmds
+    assert "sh -c " + X.SCRIPT_CLASSE + " sbx sbx_externe_proprio" in cmds
     assert "postconf -e sbx_externe_proprio=reject_known_sender_login_mismatch" in cmds
     assert not any(c.startswith("postconf -e smtpd_sender_restrictions=reject") for c in cmds)
     assert "check_client_access cidr:$f" in X.SCRIPT_RELAIS and "postconf -h mynetworks" in X.SCRIPT_RELAIS
@@ -473,7 +504,7 @@ def test_plan_traduit_le_sieve_de_la_box(X):
         X.plan_regles({"violet": "aucun"}, {})                                       # violet jamais assoupli
     # Bout à bout : le plan traduit range un violet en Quarantaine chez le fournisseur.
     s = FauxImap({1: msg(1)})
-    filtrage(s, analyser=lambda b, bo, d: rep("violet", "usurpation"), plan=p).executer()
+    filtrage(s, analyser=lambda b, bo, d, *_: rep("violet", "usurpation"), plan=p).executer()
     assert s.ailleurs == {1: '"Quarantaine"'}
 
 
@@ -528,6 +559,76 @@ def test_ajout_en_observation_date_et_reglage_deplacer(X):
     assert 'id="eDeplacer"' in html and 'id="eDeplacer" checked' not in html
     assert 'id="extNonAppliquees"' in html and "renvoi" in html and "corps du message" in html and "script Sieve personnel" in html
     assert "/deplacer'" in (PKG / "www" / "mail" / "externes.js").read_text()
+
+
+def test_verrou_par_boite_et_etat(X):
+    ajout(X, Exec())
+    fd = X.verrou("moi@secubox.in")
+    try:
+        assert X.etat_boite("moi@secubox.in")["en_cours"] is True
+        ex = Exec()
+        assert X.relever("mail", "moi@secubox.in", executer=ex)["moi@secubox.in"]["erreur"] == "filtrage_en_cours"
+        assert not any(c[:2] == ("python3", "-I") for _ct, c, _e in ex.appels)
+    finally:
+        X.lacher(fd)
+    assert X.etat_boite("moi@secubox.in") == {"local_user": "moi@secubox.in", "en_cours": False, "attente": False,
+                                              "prochain_essai": None}
+    oct(__import__("os").stat(X._tmp / "etat" / "moi@secubox.in.lock").st_mode & 0o777) == "0o600"
+
+
+def test_api_forcer_explicite_409_et_429():
+    api = (PKG / "api" / "routers" / "externes.py").read_text()
+    corps = api.split("async def externes_filtrer", 1)[1]
+    assert "forcer: bool = False" in api and '(["--forcer"] if forcer else [])' in corps
+    assert '"--forcer"]' not in corps.replace('(["--forcer"] if', "")
+    assert "HTTPException(409" in corps and "HTTPException(429" in corps and '"prochain_essai"' in corps
+    js = (PKG / "www" / "mail" / "externes.js").read_text()
+    assert "res.statut === 429" in js and "{ forcer: true }" in js and "prochain_essai" in js
+
+
+def test_usurpation_sans_ip_fiable_spf_ignore(X):
+    a = {"moi@perso.fr"}
+    assert not X.usurpation_externe(a, "moi@perso.fr", False, "na", "pass", "none")
+    assert X.usurpation_externe(a, "moi@perso.fr", False, "na", "pass", "none", ip_connue=False)
+    lua = (PKG / "templates" / "rspamd" / "sbx_externes.lua").read_text()
+    assert "task:get_from_ip()" in lua and "spf = 'none'" in lua
+
+
+def test_requete_porte_l_authserv_du_profil(X):
+    ajout(X, Exec())
+    assert X.requete(X.entrees()[0], {})["authserv"] is None          # OVH : inconnu, aucune IP envoyée
+    assert X.PROFILS["gmail"]["authserv"] == "mx.google.com"
+
+
+def test_remarques_revue(X):
+    with pytest.raises(ValueError):
+        X.hote("10.0.0.1")
+    with pytest.raises(ValueError):
+        X.hote_public("imap.piege.test", resoudre=lambda n: ["127.0.0.1"])
+    assert X.hote_public("imap.ok.test", resoudre=lambda n: ["80.67.169.12"]) == "imap.ok.test"
+    ex = Exec()
+    X.deployer_postfix("mail", [], ex)
+    scripts = [c[2] for _ct, c, _e in ex.appels if c[:2] == ("sh", "-c")]
+    assert scripts[0] == X.SCRIPT_NETTOYER and scripts[1] == X.SCRIPT_SAUVER
+    assert ["sh", "-c", X.SCRIPT_CLASSE, "sbx", X.CLASSE] in X.commandes_postconf()
+    assert not any(c[:3] == ["postconf", "-e", "smtpd_restriction_classes=" + X.CLASSE] for c in X.commandes_postconf())
+    with pytest.raises(ValueError):
+        X.sql_identites([], {("a'b@x.fr", "c@d.fr")})
+    readme = (PKG / "README.md").read_text()
+    assert "Exception assumée" in readme and "carte SASL" in readme
+
+
+def test_script_classe_sans_ecraser(tmp_path):
+    b = tmp_path / "bin"
+    b.mkdir()
+    (b / "postconf").write_text('#!/bin/sh\ncase "$1" in -h) cat "$(dirname "$0")/cur";; -e) printf "%s" "$2" | sed "s/^smtpd_restriction_classes=//" > "$(dirname "$0")/cur";; esac\n')
+    (b / "postconf").chmod(0o755)
+    (b / "cur").write_text("autre_classe")
+    X_ = charger("externes_c", PKG / "lib" / "mail" / "externes.py")
+    for _ in range(2):
+        subprocess.run(["sh", "-c", X_.SCRIPT_CLASSE, "sbx", "sbx_externe_proprio"], env={"PATH": f"{b}:/usr/bin:/bin"},
+                       check=True, timeout=20)
+    assert (b / "cur").read_text() == "autre_classe sbx_externe_proprio"
 
 
 def test_secrets_a_part_des_rapatriements_3033(X):

@@ -59,8 +59,14 @@
         const lu = b.dataset.extRun || b.dataset.extDel;
         if (b.dataset.extDel && !window.confirm('Retirer ' + lu + ' ? Les messages restent chez le fournisseur, là où le filtrage les a rangés ; identifiants, envoi et identité du webmail sont retirés.')) return;
         b.disabled = true;
-        const res = b.dataset.extRun ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/filtrer') : await ecrire('DELETE', '/externes/' + encodeURIComponent(lu));
-        b.disabled = false; g('mExt').textContent = reussi(res) ? (b.dataset.extRun ? 'Filtrage lancé : nouveaux messages seulement, le résultat s’affiche dans la liste.' : 'Fait.') : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        const url = '/externes/' + encodeURIComponent(lu);
+        let res = b.dataset.extRun ? await ecrire('POST', url + '/filtrer', {}) : await ecrire('DELETE', url);
+        const det = res.data && res.data.detail;
+        // Attente après échecs d'authentification : forcer reste un geste explicite (risque de verrouillage du compte).
+        if (b.dataset.extRun && res.statut === 429 && window.confirm('Connexion refusée récemment par le fournisseur ; prochain essai prévu ' + (det && det.prochain_essai ? new Date(det.prochain_essai).toLocaleString() : 'plus tard') + '. Réessayer trop tôt peut faire verrouiller le compte chez lui. Forcer quand même ?')) res = await ecrire('POST', url + '/filtrer', { forcer: true });
+        b.disabled = false;
+        const motif = res.statut === 409 ? 'un filtrage de cette boîte est déjà en cours.' : res.statut === 429 ? 'en attente après des échecs de connexion' + (det && det.prochain_essai ? ' (prochain essai ' + new Date(det.prochain_essai).toLocaleString() + ')' : '') + '.' : ((res.data && (typeof res.data.detail === 'string' ? res.data.detail : '')) || res.statut || 'réseau');
+        g('mExt').textContent = reussi(res) ? (b.dataset.extRun ? 'Filtrage lancé : nouveaux messages seulement, le résultat s’affiche dans la liste.' : 'Fait.') : 'Échec : ' + motif;
         charger();
     });
     document.addEventListener('change', async ev => {

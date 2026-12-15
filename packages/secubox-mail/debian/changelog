@@ -10,7 +10,10 @@ secubox-mail (2.24.0-1~trixie1) trixie; urgency=medium
     ligne d'audit par action. Webmail : boîte distante lue directement,
     identité Roundcube ; envoi par le SMTP du fournisseur (submission seule,
     jamais de relais ouvert) ; usurpation d'une adresse externe repérée ;
-    profils préremplis. smtp-relay : une saisie n'est plus écrasée par le
+    profils préremplis. Revue : IP client seulement par l'Authentication-Results
+    connu du fournisseur (sinon SPF ignoré), un filtrage à la fois par
+    boîte, attente après échecs d'authentification respectée sauf forçage
+    explicite, hôtes IMAP privés ou littéraux refusés. smtp-relay : une saisie n'est plus écrasée par le
     rechargement de la configuration.
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 15:00:00 +0100

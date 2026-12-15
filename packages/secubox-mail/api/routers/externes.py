@@ -113,16 +113,29 @@ async def externes_deplacer(local_user: str, req: Deplacer, qui: dict = Depends(
                                    _acteur(qui))
 
 
+class Filtrer(BaseModel):
+    forcer: bool = False            # passer outre l'attente après échecs d'authentification : geste explicite seulement
+
+
 @router.post("/externes/{local_user}/filtrer", dependencies=[Depends(require_jwt)])
-async def externes_filtrer(local_user: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
+async def externes_filtrer(local_user: str, background_tasks: BackgroundTasks, req: Optional[Filtrer] = None,
+                           qui: dict = Depends(require_jwt)):
     lu = _boite(local_user)
+    forcer = bool(req and req.forcer)
+    etat = await asyncio.to_thread(_mailctl, ["etat", lu], None, 20)
+    if etat.get("en_cours"):
+        raise HTTPException(409, "filtrage déjà en cours")
+    if etat.get("attente") and not forcer:
+        # Attente après échecs d'authentification : réessayer trop tôt peut faire verrouiller le compte chez le fournisseur.
+        raise HTTPException(429, {"erreur": "attente_authentification", "prochain_essai": etat.get("prochain_essai")})
     env = {**os.environ, "SBX_ACTEUR": _acteur(qui)}
+    args = [MAILCTL, "externes", "run", lu] + (["--forcer"] if forcer else [])
 
     # Geste MANUEL (aucune minuterie) : filtrage des seuls nouveaux messages de la boîte distante, appliqué chez le
     # fournisseur. Tâche de fond : le passage peut durer (plafond 600 s) ; le résultat se lit dans la liste.
     def do():
         try:
-            subprocess.run([MAILCTL, "externes", "run", lu, "--forcer"], capture_output=True, text=True, timeout=1000,
+            subprocess.run(args, capture_output=True, text=True, timeout=1000,
                            check=False, env=env)
         except (OSError, subprocess.SubprocessError) as exc:
             logger.warning("externes : filtrage de %s non lancé (%s)", lu, exc.__class__.__name__)

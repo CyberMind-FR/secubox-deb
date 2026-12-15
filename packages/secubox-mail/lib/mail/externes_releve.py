@@ -111,6 +111,8 @@ def dossier_junk(lignes_list: list) -> str | None:
         m = RE_LIST.match(ligne)
         if m and "\\junk" in {d.lower() for d in m.group("drapeaux").decode("ascii", "replace").split()}:
             n = _nom_imap(m.group("nom"))
+            if not n or any(ord(c) < 0x20 or ord(c) == 0x7F for c in n):
+                return None                               # nom douteux : repli sur « Junk »
             return '"' + n.replace("\\", "\\\\").replace('"', '\\"') + '"'    # déjà en UTF-7 modifié : recité tel quel
     return None
 
@@ -163,18 +165,31 @@ def valeur_entete(brut: bytes, nom: str) -> str | None:
     return None
 
 
-def ip_origine(brut: bytes) -> str | None:
-    """Adresse publique du client vue par le MX du fournisseur : premier Received (le plus haut) qui en porte une."""
+def ip_origine(brut: bytes, authserv: str | None) -> str | None:
+    """Adresse du client vue par le MX du FOURNISSEUR, seulement si on sait la lire : le premier Authentication-Results
+    (le plus haut, posé par le fournisseur) porte l'authserv-id connu du profil (gmail : mx.google.com), puis le premier
+    Received « by <authserv-id> » donne l'adresse dans sa partie « from ». Sinon None : jamais l'IP du Received le plus
+    haut au hasard (souvent une adresse interne du fournisseur, qui ferait passer SPF à un message forgé)."""
+    if not authserv:
+        return None
+    a = authserv.lower()
+    ar = valeur_entete(brut, "Authentication-Results") or ""
+    if ar.split(";", 1)[0].strip().lower() != a:
+        return None
     for c in _champs(_decouper(brut)[0]):
         if not c.lower().startswith(b"received:"):
             continue
-        for cand in RE_RECU_IP.findall(c.decode("utf-8", "replace")):
+        t = re.sub(r"\s+", " ", c.decode("utf-8", "replace"))
+        m = re.search(r"\sby\s+(\S+)", t)
+        if not m or m.group(1).lower().rstrip(".") != a:
+            continue
+        for cand in RE_RECU_IP.findall(t[:m.start()]):
             try:
                 ip = ipaddress.ip_address(cand)
             except ValueError:
                 continue
-            if ip.is_global:
-                return str(ip)
+            return str(ip) if ip.is_global else None
+        return None
     return None
 
 
@@ -244,11 +259,11 @@ def plafonds(brut: dict | None) -> dict:
 
 
 # ─── Effets (rspamd, IMAP) ───────────────────────────────────────────────────
-def entetes_requete(brut: bytes, boite: str) -> dict:
+def entetes_requete(brut: bytes, boite: str, authserv: str | None = None) -> dict:
     """En-têtes de /checkv2 : destinataire, IP et enveloppe d'origine, et Flags sans trace (historique, Bayes)."""
     entetes = {"Rcpt": boite, "Deliver-To": boite, "Hostname": "externe.secubox.invalid", "Pass": "all",
                "Flags": FLAGS_SANS_TRACE}
-    ip = ip_origine(brut)
+    ip = ip_origine(brut, authserv)
     if ip:
         entetes["IP"] = ip
     exp = expediteur_enveloppe(brut)
@@ -264,8 +279,8 @@ def depuis_epoch(v) -> float | None:
         return None
 
 
-def analyser(brut: bytes, boite: str, delai: int) -> dict:
-    entetes = entetes_requete(brut, boite)
+def analyser(brut: bytes, boite: str, delai: int, authserv: str | None = None) -> dict:
+    entetes = entetes_requete(brut, boite, authserv)
     c = http.client.HTTPConnection(*RSPAMD, timeout=delai)
     try:
         c.request("POST", "/checkv2", body=brut, headers=entetes)
@@ -278,6 +293,22 @@ def analyser(brut: bytes, boite: str, delai: int) -> dict:
         raise ErreurReleve("rspamd_indisponible") from exc
     finally:
         c.close()
+
+
+def hote_public(host: str, port: int) -> None:
+    """Profil IMAP libre : jamais une adresse littérale ni un nom qui résout en privé, bouclage, lien local, etc."""
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        raise ErreurReleve("hote_interdit")
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ErreurReleve("connexion") from exc
+    for info in infos:
+        if not ipaddress.ip_address(info[4][0].split("%")[0]).is_global:
+            raise ErreurReleve("hote_interdit")
 
 
 def _ok(typ, code: str):
@@ -299,8 +330,13 @@ class Filtrage:
         self.junk, self.caps, self.mots_permis, self.crees = JUNK, set(), True, set()
 
     def _imap(self, host: str, port: int, delai: int):
+        hote_public(host, port)
         ctx = ssl.create_default_context()          # vérification du certificat et du nom : jamais désactivée
-        return imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=delai)
+        m = imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=delai)
+        if not ipaddress.ip_address(m.sock.getpeername()[0].split("%")[0]).is_global:   # résolution changée entre-temps
+            m.shutdown()
+            raise ErreurReleve("hote_interdit")
+        return m
 
     def executer(self) -> dict:
         imap = self.req.get("imap") or {}
@@ -394,7 +430,7 @@ class Filtrage:
             self.res["ignores_taille"] += 1
             return 0
         propre = retirer_entetes_sbx(brut)
-        f = faits(propre, self.analyser(propre, self.req.get("boite", ""), self.p["delai_s"]))
+        f = faits(propre, self.analyser(propre, self.req.get("boite", ""), self.p["delai_s"], self.req.get("authserv")))
         del brut, propre                                  # rien du contenu n'est gardé ni renvoyé
         dec = evaluer(self.req.get("plan") or [], f)
         self._appliquer(m, uid, dec)
