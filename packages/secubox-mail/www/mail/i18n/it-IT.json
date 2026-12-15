@@ -506,5 +506,7 @@
   "mc.ext.g.ok": "Casella collegata tramite Google.",
   "mc.ext.g.echec": "Connessione a Google rifiutata: {m}.",
   "ext.webmail_absent": "Webmail non installata su questa box",
-  "ext.webmail_inconnu": "Indirizzo della webmail sconosciuto"
+  "ext.webmail_inconnu": "Indirizzo della webmail sconosciuto",
+  "mc.ext.g.navigateur": "connessione aperta da un altro browser: ricominciare da questa pagina",
+  "mc.ext.g.session": "accedere a SecuBox, poi ricominciare"
 }

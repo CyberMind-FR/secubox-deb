@@ -506,5 +506,7 @@
   "mc.ext.g.ok": "Postfach über Google verbunden.",
   "mc.ext.g.echec": "Google-Verbindung abgelehnt: {m}.",
   "ext.webmail_absent": "Webmail auf dieser Box nicht installiert",
-  "ext.webmail_inconnu": "Webmail-Adresse unbekannt"
+  "ext.webmail_inconnu": "Webmail-Adresse unbekannt",
+  "mc.ext.g.navigateur": "Verbindung in einem anderen Browser geöffnet: von dieser Seite aus neu beginnen",
+  "mc.ext.g.session": "bei SecuBox anmelden und neu beginnen"
 }

@@ -334,7 +334,7 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   state (32 octets) sous son empreinte dans `/var/lib/secubox/mail/externes/oauth/` (0600, 10 min, 5 flux par porteur).
   Google ramène le navigateur sur `GET /api/v1/mail/externes/oauth/callback` (**sans JWT** : un navigateur redirigé ne
   joint pas l'en-tête ; preuve = state à usage unique lié à la boîte, au propriétaire et au porteur, cookie de session
-  du même porteur s'il est joint ; exception inscrite dans `.claude/RULES-CODE.md` § 3). Le code est échangé (urllib,
+  du même porteur s'il est joint, EXIGÉE en libre-service ; cookie `sbx_oauth_lien` HttpOnly/Secure/SameSite=Lax posé au début et EXIGÉ au retour : une URL transmise à un tiers ne termine rien ; exception inscrite dans `.claude/RULES-CODE.md` § 3). Remplacement d'une boîte vers une autre adresse ou vers le mot de passe : jeton révoqué puis vidé. Le code est échangé (urllib,
   TLS vérifié), le compte autorisé doit être l'adresse déclarée (profil Gmail, sinon accès révoqué), le `refresh_token`
   va dans le fichier secret de la boîte (0600, atomique), puis redirection 303 vers `/mail/` ou
   `/mail/mon-courrier.html` avec `?oauth=ok` ou `?oauth=echec&motif=<code court>`. Couper : `POST …/{id}/oauth/revoquer`

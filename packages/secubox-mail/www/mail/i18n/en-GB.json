@@ -113,5 +113,7 @@
   "mc.ext.g.ok": "Mailbox connected via Google.",
   "mc.ext.g.echec": "Google connection refused: {m}.",
   "ext.webmail_absent": "Webmail not installed on this box",
-  "ext.webmail_inconnu": "Webmail address unknown"
+  "ext.webmail_inconnu": "Webmail address unknown",
+  "mc.ext.g.navigateur": "connection opened from another browser: start again from this page",
+  "mc.ext.g.session": "sign in to SecuBox, then start again"
 }

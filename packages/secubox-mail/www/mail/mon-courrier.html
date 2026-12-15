@@ -137,7 +137,7 @@
         // ── Boîtes externes (#4740) ──
         const EXT = API + '/externes', fx = $('fExt');
         let OAUTH = false;
-        const MOTIFS_G = { refus_google: T("mc.ext.g.refus", "accès refusé chez Google"), autre_compte_google: T("mc.ext.g.autre", "le compte Google choisi n’est pas l’adresse déclarée"), state_expire: T("mc.ext.g.expire", "délai de 10 minutes dépassé"), state_inconnu_ou_rejoue: T("mc.ext.g.rejoue", "lien déjà utilisé"), autre_porteur: T("mc.ext.g.porteur", "connexion ouverte par une autre session") };
+        const MOTIFS_G = { refus_google: T("mc.ext.g.refus", "accès refusé chez Google"), autre_compte_google: T("mc.ext.g.autre", "le compte Google choisi n’est pas l’adresse déclarée"), state_expire: T("mc.ext.g.expire", "délai de 10 minutes dépassé"), state_inconnu_ou_rejoue: T("mc.ext.g.rejoue", "lien déjà utilisé"), autre_porteur: T("mc.ext.g.porteur", "connexion ouverte par une autre session"), navigateur_inconnu: T("mc.ext.g.navigateur", "connexion ouverte depuis un autre navigateur : recommencez depuis cette page"), session_requise: T("mc.ext.g.session", "connectez-vous à SecuBox, puis recommencez"), session_illisible: T("mc.ext.g.session", "connectez-vous à SecuBox, puis recommencez") };
         async function versGoogle(id) {
             const r = await appel('POST', EXT + '/' + encodeURIComponent(id) + '/oauth', {});
             if (r.ok && r.d && typeof r.d.url === 'string' && r.d.url.indexOf('https://accounts.google.com/') === 0) { window.location.assign(r.d.url); return true; }

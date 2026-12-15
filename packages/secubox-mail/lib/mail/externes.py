@@ -462,8 +462,15 @@ def _ajouter_sous_verrou(brut: dict) -> dict:
             raise Inconnue("boîte inconnue")
         e["id"], e["proprietaire"], e["suspendu"] = avant["id"], avant.get("proprietaire"), avant.get("suspendu") is True
         e["depuis"], e["deplacer"] = avant.get("depuis") or e["depuis"], avant.get("deplacer") is True
-        if e["auth"] == "oauth" and avant.get("oauth"):
-            e["oauth"] = avant["oauth"]             # connexion Google gardée au remplacement
+        refresh = (avant.get("oauth") or {}).get("refresh_token")
+        if refresh and e["auth"] == "oauth" and avant.get("adresse") == e["adresse"] and avant.get("id") == e["id"]:
+            e["oauth"] = avant["oauth"]             # même boîte, même adresse : connexion Google gardée
+        elif refresh:
+            # Autre adresse ou retour au mot de passe : l'accès accordé à la box est rendu à Google, puis oublié.
+            google = _oauth().revoquer(refresh)
+            _oauth().oublier(refresh)
+            audit("mail_externe_oauth_revocation", id=e["id"], proprietaire=e.get("proprietaire"), motif="remplacement",
+                  google=google)
     else:
         e["id"] = nouvel_id()
         while trouver(e["id"]):
@@ -1090,7 +1097,8 @@ def oauth_fin(brut: dict) -> dict:
     o = _oauth()
     brut = brut if isinstance(brut, dict) else {}
     try:
-        rec = o.consommer(ETAT, str(brut.get("state") or ""), str(brut.get("porteur") or "") or None)
+        rec = o.consommer(ETAT, str(brut.get("state") or ""), str(brut.get("porteur") or "") or None,
+                          lien=str(brut.get("lien") or "") or None)
     except o.StateRefuse as exc:
         audit("mail_externe_oauth_refus", motif=exc.motif)
         return {"ok": False, "motif": exc.motif, "retour": "admin"}
@@ -1112,11 +1120,15 @@ def oauth_fin(brut: dict) -> dict:
             return refus("boite_changee")
         try:
             d = o.echanger(str(brut.get("code") or ""), str(rec.get("verificateur") or ""))
-            compte = o.adresse_du_compte(d["access_token"])
         except o.StateRefuse as exc:
             return refus(exc.motif)
         except (o.Indisponible, o.NonConfigure):
             return refus("google_injoignable")
+        try:
+            compte = o.adresse_du_compte(d["access_token"])
+        except (o.StateRefuse, o.Indisponible) as exc:
+            o.revoquer(d["refresh_token"])          # accès accordé mais compte non vérifié : rendu à Google
+            return refus(exc.motif if isinstance(exc, o.StateRefuse) else "google_injoignable")
         if compte != e["adresse"]:
             o.revoquer(d["refresh_token"])
             return refus("autre_compte_google")

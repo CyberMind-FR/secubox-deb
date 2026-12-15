@@ -14,6 +14,10 @@ par le contexte par défaut : certificats système, nom d'hôte contrôlé).
 - State : 32 octets aléatoires, gardé SOUS SON EMPREINTE (sha256) dans /var/lib/secubox/mail/externes/oauth/ (0700/0600),
   avec la boîte, son propriétaire, le porteur qui a ouvert le flux, le vérificateur PKCE et l'échéance (10 min).
   Consommé par renommage atomique AVANT tout contrôle : un state rejoué, même après un échec, ne vaut plus rien.
+- Lien au NAVIGATEUR (relecture #4751, fixation) : chaque flux tire aussi un aléa `lien`, posé par l'API en cookie
+  HttpOnly; Secure; SameSite=Lax (chemin /api/v1/mail/externes/oauth/) et gardé ici sous son empreinte. Le retour exige
+  ce cookie : une URL d'autorisation transmise à un tiers (A déclare le Gmail de B et lui envoie l'URL) ne termine
+  rien dans le navigateur de B. Libre-service : la session au retour doit en plus être celle du porteur.
 - Jetons : le refresh_token va dans le fichier secret de la boîte (externes.enregistrer : 0600, écriture atomique) ; le
   jeton d'accès ne vit qu'en mémoire du processus, jusqu'à son expiration (moins une marge). Jamais journalisés, jamais
   rendus par l'API : les erreurs ne recopient jamais la réponse de Google, seulement un code court.
@@ -45,6 +49,8 @@ CHEMIN_RAPPEL = "/api/v1/mail/externes/oauth/callback"
 TTL_STATE_S = 600
 MAX_STATES = 64                 # tous porteurs confondus : borne le dossier
 MAX_STATES_PORTEUR = 5          # flux ouverts en même temps par un porteur
+MAX_STATES_PROPRIO = 3          # flux ouverts en même temps pour les boîtes d'une même personne
+RESERVE_ADMIN = 16              # places que le libre-service ne peut jamais prendre
 MARGE_S = 60                    # jeton d'accès considéré expiré une minute avant son échéance
 DELAI_HTTP_S = 20
 RE_CLIENT_ID = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,200}\.apps\.googleusercontent\.com$")
@@ -64,6 +70,10 @@ class ReconnexionRequise(RuntimeError):
 
 class Indisponible(RuntimeError):
     """Google injoignable ou réponse illisible : réessayer plus tard (aucune attente exponentielle)."""
+
+
+def _hacher(v: str) -> str:
+    return hashlib.sha256(v.encode()).hexdigest()
 
 
 class StateRefuse(ValueError):
@@ -132,11 +142,21 @@ def poser_client(brut: dict) -> dict:
     d = os.path.dirname(CLIENT)
     os.makedirs(d, mode=0o700, exist_ok=True)
     tmp = CLIENT + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    try:
+        os.unlink(tmp)                  # reste d'une pose interrompue (jamais suivi : unlink ne suit pas un lien)
+    except FileNotFoundError:
+        pass
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(texte)
-    os.chmod(tmp, 0o600)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, CLIENT)
+    fdd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fdd)
+    finally:
+        os.close(fdd)
     return statut()
 
 
@@ -204,11 +224,16 @@ def ouvrir(etat: str, ident: str, proprio: str | None, porteur: str, adresse: st
         raise ValueError("porteur inconnu")
     t = time.time() if t is None else t
     vivants = purger(etat, t)
-    if len(vivants) >= MAX_STATES or sum(1 for r in vivants if r.get("porteur") == porteur) >= MAX_STATES_PORTEUR:
+    personnes = [r for r in vivants if r.get("retour") == "personne"]
+    plein = (len(vivants) >= MAX_STATES
+             or sum(1 for r in vivants if r.get("porteur") == porteur) >= MAX_STATES_PORTEUR
+             or (retour == "personne" and (len(personnes) >= MAX_STATES - RESERVE_ADMIN
+                                           or sum(1 for r in personnes if r.get("proprietaire") == proprio) >= MAX_STATES_PROPRIO)))
+    if plein:
         raise ValueError("trop de connexions Google en cours : réessayez dans quelques minutes")
-    state, verif = secrets.token_urlsafe(32), secrets.token_urlsafe(64)
+    state, verif, lien = secrets.token_urlsafe(32), secrets.token_urlsafe(64), secrets.token_urlsafe(32)
     rec = {"id": ident, "proprietaire": proprio, "porteur": porteur, "verificateur": verif, "retour": retour,
-           "expire": t + TTL_STATE_S}
+           "lien": _hacher(lien), "expire": t + TTL_STATE_S}
     f = os.path.join(_dossier(etat), empreinte(state) + ".json")
     fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
@@ -216,12 +241,14 @@ def ouvrir(etat: str, ident: str, proprio: str | None, porteur: str, adresse: st
     q = {"client_id": c["client_id"], "redirect_uri": c["redirect_uri"], "response_type": "code", "scope": PORTEE,
          "access_type": "offline", "prompt": "consent", "login_hint": adresse, "state": state,
          "code_challenge": defi_pkce(verif), "code_challenge_method": "S256"}
-    return {"url": AUTORISATION + "?" + urllib.parse.urlencode(q), "expire": int(rec["expire"])}
+    # `lien` : pour le cookie du navigateur seulement (posé par l'API, jamais rendu dans le corps JSON).
+    return {"url": AUTORISATION + "?" + urllib.parse.urlencode(q), "expire": int(rec["expire"]), "lien": lien}
 
 
-def consommer(etat: str, state: str, porteur: str | None = None, t: float | None = None) -> dict:
-    """Usage unique : le fichier est retiré par renommage atomique AVANT les contrôles. `porteur` : identité de la
-    session du navigateur au retour, si elle est connue ; différente de celle qui a ouvert le flux : refus."""
+def consommer(etat: str, state: str, porteur: str | None = None, t: float | None = None, lien: str | None = None) -> dict:
+    """Usage unique : le fichier est retiré par renommage atomique AVANT les contrôles. `lien` : cookie du navigateur
+    qui a ouvert le flux, EXIGÉ. `porteur` : session du navigateur au retour ; différente : refus ; absente : refus en
+    libre-service (le propriétaire doit être connecté)."""
     if not RE_STATE.match(str(state or "")):
         raise StateRefuse("state_invalide")
     t = time.time() if t is None else t
@@ -240,8 +267,13 @@ def consommer(etat: str, state: str, porteur: str | None = None, t: float | None
             pass
     if not r or not isinstance(r.get("expire"), (int, float)) or r["expire"] <= t:
         raise StateRefuse("state_expire")
+    import hmac  # noqa: PLC0415
+    if not lien or not isinstance(r.get("lien"), str) or not hmac.compare_digest(_hacher(str(lien)), r["lien"]):
+        raise StateRefuse("navigateur_inconnu")
     if porteur and porteur != r.get("porteur"):
         raise StateRefuse("autre_porteur")
+    if r.get("retour") == "personne" and not porteur:
+        raise StateRefuse("session_requise")
     return r
 
 

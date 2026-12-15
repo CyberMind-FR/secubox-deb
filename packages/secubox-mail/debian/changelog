@@ -8,6 +8,13 @@ secubox-mail (2.27.0-1~trixie1) trixie; urgency=medium
     state ; exception RULES-CODE § 3). refresh_token dans le fichier secret de
     la boîte (0600), jeton d'accès en mémoire seulement ; compte Google
     autorisé = adresse déclarée, sinon accès révoqué.
+  * Relecture #4751 : flux lié au navigateur (cookie sbx_oauth_lien HttpOnly,
+    Secure, SameSite=Lax, empreinte gardée avec le state, exigé au retour) ;
+    libre-service : session du propriétaire exigée au retour ; remplacement
+    d'une boîte (autre adresse ou retour au mot de passe) : jeton révoqué puis
+    vidé ; compte non vérifié : jeton révoqué ; places de flux réservées à
+    l'administrateur, 3 par propriétaire ; client posé par O_EXCL + fsync ;
+    session invérifiable : retour refusé.
   * Relevé IMAP par XOAUTH2 ; mot de passe d'application toujours accepté.
     invalid_grant ou jeton refusé : « reconnexion Google requise », sans
     attente exponentielle.

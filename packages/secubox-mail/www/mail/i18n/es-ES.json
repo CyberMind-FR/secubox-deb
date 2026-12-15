@@ -506,5 +506,7 @@
   "mc.ext.g.ok": "Buzón conectado mediante Google.",
   "mc.ext.g.echec": "Conexión con Google rechazada: {m}.",
   "ext.webmail_absent": "Webmail no instalado en esta caja",
-  "ext.webmail_inconnu": "Dirección del webmail desconocida"
+  "ext.webmail_inconnu": "Dirección del webmail desconocida",
+  "mc.ext.g.navigateur": "conexión abierta desde otro navegador: vuelva a empezar desde esta página",
+  "mc.ext.g.session": "inicie sesión en SecuBox y vuelva a empezar"
 }

@@ -34,7 +34,7 @@ import subprocess
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from secubox_core.auth import require_jwt, require_lecture, require_personne
 
@@ -363,11 +363,28 @@ async def mes_externes_filtrer(ident: str, background_tasks: BackgroundTasks, qu
 
 
 # ─── Gmail par OAuth2 (#4750) ────────────────────────────────────────────────
+COOKIE_LIEN = "sbx_oauth_lien"
+_RE_LIEN = re.compile(r"^[A-Za-z0-9_-]{40,64}$")
+
+
+def _avec_cookie(d: dict) -> JSONResponse:
+    """Rend l'URL d'autorisation et pose l'aléa `lien` en cookie HttpOnly; Secure; SameSite=Lax limité au chemin du
+    rappel : seul CE navigateur peut terminer le flux (relecture #4751, fixation). L'aléa n'est jamais dans le corps."""
+    lien = str(d.pop("lien", "") or "")
+    if not _RE_LIEN.match(lien):
+        raise HTTPException(502, "mailctl externes : flux OAuth incomplet")
+    r = JSONResponse(d, headers={"Cache-Control": "no-store"})
+    r.set_cookie(COOKIE_LIEN, lien, max_age=600, path="/api/v1/mail/externes/oauth/", httponly=True, secure=True,
+                 samesite="lax")
+    return r
+
+
 @router.post("/externes/{ident}/oauth", dependencies=[Depends(require_jwt)])
 async def externes_oauth(ident: str, qui: dict = Depends(require_jwt)):
     """URL d'autorisation Google (portée mail, accès hors ligne, PKCE S256, state à usage unique lié à ce porteur)."""
     a = _acteur(qui)
-    return await asyncio.to_thread(_mailctl, ["oauth-debut", _ident(ident)], {"porteur": a, "retour": "admin"}, 30, a)
+    return _avec_cookie(await asyncio.to_thread(_mailctl, ["oauth-debut", _ident(ident)],
+                                                {"porteur": a, "retour": "admin"}, 30, a))
 
 
 @router.post("/externes/{ident}/oauth/revoquer", dependencies=[Depends(require_jwt)])
@@ -380,8 +397,8 @@ async def mes_externes_oauth(ident: str, qui: dict = Depends(require_personne)):
     p = _personne(qui)
     e = await _mienne(ident, p)
     a = _acteur(qui)
-    return await asyncio.to_thread(_mailctl, ["oauth-debut", e["id"], "--proprietaire", p],
-                                   {"porteur": a, "retour": "personne"}, 30, a)
+    return _avec_cookie(await asyncio.to_thread(_mailctl, ["oauth-debut", e["id"], "--proprietaire", p],
+                                                {"porteur": a, "retour": "personne"}, 30, a))
 
 
 @router.post("/mon-courrier/externes/{ident}/oauth/revoquer")
@@ -394,15 +411,40 @@ async def mes_externes_oauth_revoquer(ident: str, qui: dict = Depends(require_pe
 _RE_PARAM = re.compile(r"^[A-Za-z0-9/_.~+-]{1,512}$")
 
 
+class SessionIllisible(Exception):
+    """Cookie de session joint mais invérifiable : le retour est REFUSÉ, jamais traité comme « sans session »."""
+
+
+def _valideur_session():
+    """Validation d'un jeton de session par secubox-core. Fonction publique si le cœur en offre une (`valider_jeton`) ;
+    sinon celle du cœur déjà déployé (`_validate_token`, même contrat : payload ou None, sans exception). Aucune des
+    deux : None, et l'appelant refuse (aucune dépendance nouvelle sur secubox-core)."""
+    from secubox_core import auth as core_auth
+    for nom in ("valider_jeton", "_validate_token"):
+        f = getattr(core_auth, nom, None)
+        if callable(f):
+            return f, getattr(core_auth, "SESSION_COOKIE", "secubox_session")
+    return None, getattr(core_auth, "SESSION_COOKIE", "secubox_session")
+
+
 def _porteur_du_cookie(request: Request) -> Optional[str]:
-    """Identité de la session SecuBox du navigateur (cookie), si elle est jointe et valide ; sinon None."""
+    """Porteur de la session SecuBox du navigateur ; None si aucun cookie de session n'est joint. Cookie joint mais
+    invérifiable (cœur sans validateur, erreur, jeton refusé) : SessionIllisible."""
     try:
-        from secubox_core import auth as _auth
-        tok = request.cookies.get(_auth.SESSION_COOKIE)
-        payload = _auth._validate_token(tok) if tok else None
-    except Exception:  # noqa: BLE001 — cookie illisible : simplement absent
-        payload = None
-    return _acteur(payload) or None if payload else None
+        valider, nom = _valideur_session()
+        tok = request.cookies.get(nom)
+        if not tok:
+            return None
+        if valider is None:
+            raise SessionIllisible("aucun validateur de session")
+        payload = valider(tok)
+    except SessionIllisible:
+        raise
+    except Exception as exc:  # noqa: BLE001 — garde-fou : on refuse, on n'avale pas
+        raise SessionIllisible(exc.__class__.__name__) from exc
+    if not isinstance(payload, dict) or not _acteur(payload):
+        raise SessionIllisible("session refusée")
+    return _acteur(payload)
 
 
 @router.get("/externes/oauth/callback")
@@ -413,12 +455,20 @@ async def externes_oauth_retour(request: Request, state: str = "", code: str = "
     La preuve est le `state` : 32 octets aléatoires remis par une route gardée (require_jwt / require_personne) au
     seul porteur qui a ouvert le flux, gardé sous son empreinte par mailctl (root), à usage unique (consommé avant tout
     contrôle), valable 10 min, lié à la boîte, à son propriétaire et au porteur. Si le navigateur joint un cookie de
-    session SecuBox, il doit être celui du même porteur. Le code n'est échangé qu'avec le vérificateur PKCE (jamais
+    session SecuBox, il doit être celui du même porteur (libre-service : session du porteur EXIGÉE). Le cookie
+    `sbx_oauth_lien` (HttpOnly, Secure, SameSite=Lax, posé par la route gardée) est EXIGÉ : une URL transmise à un
+    tiers ne termine rien dans son navigateur (fixation, relecture #4751). Le code n'est échangé qu'avec le vérificateur PKCE (jamais
     sorti de la box) : un code intercepté ne sert à rien. Cette route n'écrit que le refresh_token de la boîte désignée
     par le state ; elle ne rend rien d'autre qu'une redirection vers une page FIXE de la box, avec un code court."""
+    try:
+        porteur = _porteur_du_cookie(request)
+    except SessionIllisible:
+        return RedirectResponse(RETOURS["admin"] + "?oauth=echec&motif=session_illisible", status_code=303,
+                                headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    lien = request.cookies.get(COOKIE_LIEN) or ""
     corps = {"state": state if _RE_PARAM.match(state or "") else "",
              "code": code if _RE_PARAM.match(code or "") else "",
-             "error": (error or "")[:64], "porteur": _porteur_du_cookie(request)}
+             "error": (error or "")[:64], "porteur": porteur, "lien": lien if _RE_LIEN.match(lien) else ""}
     try:
         r = await asyncio.to_thread(subprocess.run, [MAILCTL, "externes", "oauth-fin"], input=json.dumps(corps),
                                     capture_output=True, text=True, timeout=60, check=False)
@@ -430,6 +480,9 @@ async def externes_oauth_retour(request: Request, state: str = "", code: str = "
     motif = str(d.get("motif") or "erreur")
     motif = motif if re.fullmatch(r"[a-z_]{1,40}", motif) else "erreur"
     suite = "oauth=ok" if d.get("ok") is True else "oauth=echec&motif=" + motif
-    # 303 vers un chemin relatif de la box, sans le code ni le state : rien de sensible dans l'historique.
-    return RedirectResponse(page + "?" + suite, status_code=303, headers={"Cache-Control": "no-store",
-                                                                           "Referrer-Policy": "no-referrer"})
+    # 303 vers un chemin relatif de la box, sans le code ni le state : rien de sensible dans l'historique. Le cookie de
+    # lien est effacé (usage unique, comme le state).
+    rep = RedirectResponse(page + "?" + suite, status_code=303, headers={"Cache-Control": "no-store",
+                                                                          "Referrer-Policy": "no-referrer"})
+    rep.delete_cookie(COOKIE_LIEN, path="/api/v1/mail/externes/oauth/", secure=True, httponly=True, samesite="lax")
+    return rep
