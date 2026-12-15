@@ -1,3 +1,11 @@
+secubox-appstore (0.12.0-1~trixie1) trixie; urgency=medium
+
+  * Boutique intégrée à l'admin webui (ref #4765) : entrée de menu « Boutique » (/appstore/boutique.html), barre
+    latérale partagée chargée hors iframe ; boutique.<domaine> réduit à une redirection 301 vers
+    admin.<domaine>/appstore/boutique.html (plus aucune page ni appel d'API sur ce vhost public).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 19:20:00 +0100
+
 secubox-appstore (0.11.5-1~trixie1) trixie; urgency=medium
 
   * i18n lot F3 (ref #4377) : Boutique (boutique.html) traduite : copie locale de i18n.js, emplacements nginx exacts sur boutique.<domaine> (aucune regex de plus), catégories par clé construite ; fiches et besoins restent en français.
