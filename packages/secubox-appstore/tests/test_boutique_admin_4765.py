@@ -35,3 +35,10 @@ def test_page_charge_la_barre_laterale_sous_admin_hors_iframe():
     assert "location.pathname.indexOf('/appstore/')===0&&!Q.get('embed')" in PAGE
     assert "sb.src='/shared/sidebar.js'" in PAGE
     assert "//hall.'" not in PAGE  # plus de connexion par le Hall de boutique.<domaine>
+
+
+def test_postinst_pose_vhost_route_waf_et_haproxy_apres_nginx_t():
+    postinst = (P / "debian/postinst").read_text()
+    i = postinst.index("boutique.conf")
+    assert postinst.index("nginx -t", i) < postinst.index("secubox-waf-route") < postinst.index("haproxyctl vhost add")
+    assert "sbxwaf_inspector" in postinst  # la redirection passe elle aussi par le WAF
