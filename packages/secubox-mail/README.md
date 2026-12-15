@@ -307,6 +307,13 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   d'authentification : attente 15 min doublée (24 h au plus), audit sans mot de passe.
 - **Webmail** : Roundcube lit la boîte distante directement (greffon `ident_switch`, #3028) ; la box ajoute l'identité de
   l'adresse externe à la boîte locale (sqlite), retirée avec elle.
+- **Greffon `ident_switch`** (#4738) : Debian ne le fournit pas ; le paquet embarque la version épinglée
+  `Gecka-Apps/roundcube-ident_switch` 5.0.4 (AGPL-3.0, Roundcube 1.6+, `roundcube/vendor/README.md` : URL, commit,
+  sha256). `mailctl webmail-greffons` (manuel, jamais lancé par le postinst) le pose avec `zipjointes` dans le conteneur
+  **webmail** (`webmail_container`), ajoute `$config['plugins'][] = '<nom>';` à `config.inc.php.local` s'il manque,
+  crée la table `ident_switch` dans la base SQLite si elle manque, `php -l` sinon restauration, puis relance
+  `php<version>-fpm` (version détectée). Le panneau affiche « greffon inactif — mailctl webmail-greffons » tant que ce
+  n'est pas fait.
 - **Envoi** : transport Postfix `sbxext` (TLS implicite 465, certificat vérifié), choisi sur submission/submissions
   seulement (`check_sender_access` après `reject_known_sender_login_mismatch`), SASL par expéditeur ; jamais de carte
   de transport globale (pas de relais ouvert par alias, renvoi ou liste) ; port 25 : les clients de `mynetworks`

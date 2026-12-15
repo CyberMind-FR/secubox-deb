@@ -1,3 +1,19 @@
+secubox-mail (2.24.1-1~trixie1) trixie; urgency=medium
+
+  * Greffon Roundcube ident_switch embarqué et activé (#4738) : Debian ne le
+    fournit pas, il manquait dans le conteneur roundcube de gk2. Version
+    épinglée Gecka-Apps/roundcube-ident_switch 5.0.4 (AGPL-3.0, Roundcube
+    1.6+), copiée sans modification dans roundcube/vendor/ (URL, commit,
+    sha256 de l'archive dans roundcube/vendor/README.md).
+  * mailctl webmail-greffons réécrit : vise le conteneur webmail (et non
+    mail), ajoute des lignes $config['plugins'][] idempotentes (la
+    substitution sed ne trouvait jamais la liste réelle), crée la table
+    ident_switch SQLite si elle manque, php -l puis restauration en cas
+    d'échec, version de PHP détectée (plus de php8.2 en dur).
+  * webmail-comptes reconnaît les deux graphies de la liste des greffons.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 18:00:00 +0100
+
 secubox-mail (2.24.0-1~trixie1) trixie; urgency=medium
 
   * Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage SUR PLACE
