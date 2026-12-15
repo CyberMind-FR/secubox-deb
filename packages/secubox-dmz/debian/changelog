@@ -1,3 +1,16 @@
+secubox-dmz (0.5.1-1~trixie1) trixie; urgency=medium
+
+  * Redirection par nom « partage = true » (ref #4762) : noms partagés avec le
+    maître (secubox.in, live.secubox.in) servis par la DMZ de gk1 vers le vhost
+    local du miroir signé. Seule cible en boucle locale admise :
+    http://127.0.0.1:9080, et seulement avec partage. Le DNS public peut nommer
+    le maître (actif/passif) : le certificat se prouve par la sonde HTTP-01
+    publique, toujours faite (le maître relaie les défis inconnus aux nœuds),
+    pas par « A = mon IP ». AAAA toujours refusé. Rien ne change pour les
+    autres entrées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 22:00:00 +0100
+
 secubox-dmz (0.5.0-1~trixie1) trixie; urgency=medium
 
   * Accès L4 des redirections dnat (#4642) : compteur nommé acces_<id> des nouvelles connexions et ensemble

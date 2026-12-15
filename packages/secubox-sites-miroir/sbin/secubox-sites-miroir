@@ -289,7 +289,12 @@ def parcourir(site: str, racine: str, ignores: list) -> dict:
     out: dict = {}
     if not os.path.isdir(racine) or os.path.islink(racine):
         raise ValueError(f"source {site} : {racine} n'est pas un vrai dossier")
-    for d, dossiers, fichiers in os.walk(racine, followlinks=False):
+    def _erreur(e: OSError) -> None:
+        # #4762 : sur gk2, AppArmor refusait /data/metablogizer (cible du lien /srv/metablogizer) ; os.walk taisait
+        # l'erreur et wall partait VIDE dans chaque instantané. Un dossier illisible arrête la publication.
+        raise ValueError(f"source {site} : {e.filename} illisible ({e.__class__.__name__})")
+
+    for d, dossiers, fichiers in os.walk(racine, followlinks=False, onerror=_erreur):
         rel_d = os.path.relpath(d, racine)
         garder = []
         for x in sorted(dossiers):

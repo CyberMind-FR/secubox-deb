@@ -1,3 +1,15 @@
+secubox-dns (1.6.11-1~trixie1) trixie; urgency=medium
+
+  * secubox-dns-joker publier --partage <nom> <ips> <zone> et lire --partage
+    <nom> <zone> (ref #4762) : noms servis par plusieurs box (secubox.in à
+    l'apex, rrset « @ » ; live.secubox.in). Seul le rrset A est remplacé (MX,
+    TXT, NS de l'apex intacts), TTL 300. Refus : nom absent de noms_partages
+    (hisper.toml, vide par défaut), IP hors du parc, liste vide, rrset étranger,
+    CNAME. Relecture après écriture, retour à l'état lu sinon. Audit
+    dns_publier avec les valeurs d'avant.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 22:00:00 +0100
+
 secubox-dns (1.6.10-1~trixie1) trixie; urgency=medium
 
   * publier : hisper.toml déménage dans /etc/secubox/hisper/ (root:root 0755, dossier vérifié) ; /etc/secubox

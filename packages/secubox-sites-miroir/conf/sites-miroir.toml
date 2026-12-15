@@ -28,3 +28,27 @@ cle_publique = "/etc/secubox/sites-miroir/maitre.pub"
 domaine = ""
 # true : sert aussi secubox.in et live.secubox.in (étape 2, round robin) ; false par défaut.
 noms_partages = false
+
+[partage]
+# #4762 — noms partagés secubox.in / live.secubox.in : santé croisée (toutes les box) et bascule DNS (maître seul).
+# actif = false : ni sonde ni bascule. observation = true : la bascule audite ce qu'elle écrirait, sans rien écrire.
+actif = false
+observation = true
+# secours (défaut) : le maître seul publié tant qu'il est sain ; un nœud de secours le remplace s'il est déclaré en
+# panne, le maître reprend sa place à son retour. tourniquet : tous les nœuds sains publiés (round robin).
+mode = "secours"
+maitre = "gk2"
+zone = "secubox.in"
+noms = ["secubox.in", "live.secubox.in"]
+# Hystérésis (sonde chaque minute) : retiré après N échecs publics consécutifs, remis après M succès.
+retrait_apres = 3
+retour_apres = 3
+# ip_publique : dans hisper.toml ips_wan (refusé sinon). ip_maillage : 10.10.0.0/24, qualifie un échec public.
+# [[partage.noeuds]]
+# nom = "gk2"
+# ip_publique = "82.67.100.75"
+# ip_maillage = "10.10.0.1"
+# [[partage.noeuds]]
+# nom = "gk1"
+# ip_publique = "82.65.224.119"
+# ip_maillage = "10.10.0.8"

@@ -1,0 +1,468 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-sites-miroir-partage (#4762) — noms partagés secubox.in / live.secubox.in : santé croisée et bascule DNS.
+
+Priorité au MAÎTRE (gk2, « global web master ») : mode `secours` (défaut, actif/passif). En temps normal seul le
+maître est publié ; un nœud de secours (gk1) n'est publié qu'une fois le maître déclaré en panne (hystérésis), et le
+maître reprend sa place dès son retour. Mode `tourniquet` (round robin : tous les nœuds sains publiés) en option.
+
+Sous-commandes :
+  sonder   (toutes les box, compte secubox-sites-miroir, minuteur 1 min) : pour chaque nom et chaque nœud, GET https
+           avec SNI, certificat VÉRIFIÉ, contenu attendu. Deux chemins, notés à part :
+             public   : l'IP publique du nœud (la box elle-même : 127.0.0.1:443, même frontal HAProxy → sbxwaf) ;
+             maillage : l'IP du nœud sur le maillage (10.10.0.0/24), même requête.
+           Seul le chemin PUBLIC décide (c'est lui que sert le DNS) ; le maillage qualifie l'échec : public KO et
+           maillage OK = « public non prouvé » (routeur du site, NAT), pas « en panne ». Hystérésis : retiré après
+           `retrait_apres` échecs publics consécutifs, remis après `retour_apres` succès.
+  bascule  (maître seulement, root : clés Gandi) : lit la santé, les IP publiées (secubox-dns-joker lire --partage),
+           décide, puis publie par `secubox-dns-joker publier --partage` (TTL 300). Observation par défaut : rien
+           n'est écrit, la décision est auditée (« bascule_simulee »). Jamais une liste vide : le dernier nœud publié
+           reste. Jamais une IP hors du parc (hisper.toml ips_wan).
+  etat     : par nom, IP publiées, santé de chaque nœud (public, maillage), dernier changement.
+
+Limite assumée (DNS) : seul le maître écrit chez Gandi. Maître entièrement hors service = plus aucune écriture. En
+mode secours, le DNS garde alors le seul maître (les noms tombent avec lui jusqu'à son retour) ; en mode tourniquet,
+les deux IP restent publiées et les navigateurs essaient d'eux-mêmes l'adresse restante.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None
+
+CONF = os.environ.get("SECUBOX_SITES_MIROIR_CONF", "/etc/secubox/sites-miroir.toml")
+ETAT_DIR = os.environ.get("SECUBOX_SITES_MIROIR_ETAT", "/var/lib/secubox-sites-miroir")
+AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+HISPER = os.environ.get("SECUBOX_HISPER_TOML_LECTURE", "/etc/secubox/hisper/hisper.toml")
+JOKER = "/usr/sbin/secubox-dns-joker"
+SANTE = "sante.json"
+BASCULE = "bascule.json"
+FRAICHEUR_S = 300                 # une santé plus vieille ne décide rien
+CORPS_MAX = 4 * 1024 * 1024
+DELAI_S = 10
+MAILLAGE = ipaddress.ip_network("10.10.0.0/24")
+RE_NOEUD = re.compile(r"[a-z][a-z0-9-]{0,30}")
+RE_DOMAINE = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+# Nom partagé -> site du miroir dont l'index.html est le contenu attendu.
+SITE_DU_NOM = {"secubox.in": "wall", "live.secubox.in": "live"}
+
+DEFAUT = {"actif": False, "observation": True, "mode": "secours", "zone": "secubox.in",
+          "noms": ["secubox.in", "live.secubox.in"], "maitre": "gk2", "retrait_apres": 3, "retour_apres": 3,
+          "noeuds": []}
+
+
+class Refus(Exception):
+    pass
+
+
+def maintenant() -> str:
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def epoque(ts: str | None) -> float:
+    try:
+        return dt.datetime.strptime(str(ts), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def log(msg: str) -> None:
+    print(f"sites-miroir-partage: {msg}", file=sys.stderr)
+
+
+def audit(action: str, resultat: str, **champs) -> None:
+    ligne = {"ts": maintenant(), "module": "sites-miroir", "action": action, "resultat": resultat, **champs}
+    try:
+        fd = os.open(AUDIT_LOG, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as e:
+        log(f"audit.log non écrit ({e.__class__.__name__}) : {json.dumps(ligne, ensure_ascii=False)}")
+        return
+    try:
+        os.write(fd, (json.dumps(ligne, ensure_ascii=False, sort_keys=True) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def ecrire_atomique(chemin: str, donnees: bytes, mode: int = 0o640) -> None:
+    fd, tmp = tempfile.mkstemp(prefix=f".{os.path.basename(chemin)}.", suffix=".tmp", dir=os.path.dirname(chemin))
+    try:
+        try:
+            os.fchmod(fd, mode)
+            os.write(fd, donnees)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, chemin)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def lire_json(chemin: str, defaut):
+    try:
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return defaut
+    with os.fdopen(fd, "rb") as f:
+        brut = f.read(CORPS_MAX + 1)
+    if len(brut) > CORPS_MAX:
+        raise ValueError(f"{chemin} : trop grand")
+    return json.loads(brut)
+
+
+# ── Configuration ───────────────────────────────────────────────────────────────────────────────────────────
+
+def ips_du_parc(chemin: str | None = None) -> set[str]:
+    """ips_wan de hisper.toml (lecture ; la garde d'écriture reste celle de secubox-dns-joker)."""
+    try:
+        with open(chemin or HISPER, "rb") as f:
+            parc = tomllib.load(f).get("parc", {})
+    except (OSError, ValueError):
+        return set()
+    ips = parc.get("ips_wan", []) if isinstance(parc, dict) else []
+    return {str(x).strip() for x in ips if isinstance(x, str)} if isinstance(ips, list) else set()
+
+
+def lire_conf(chemin: str | None = None, parc: set[str] | None = None) -> dict:
+    brut = {}
+    chemin = chemin or CONF
+    if os.path.exists(chemin):
+        with open(chemin, "rb") as f:
+            brut = tomllib.load(f).get("partage") or {}
+    c = {**DEFAUT, **{k: v for k, v in brut.items() if k in DEFAUT}}
+    for k in ("actif", "observation"):
+        if not isinstance(c[k], bool):
+            raise ValueError(f"partage.{k} : booléen")
+    if c["mode"] not in ("secours", "tourniquet"):
+        raise ValueError("partage.mode : secours | tourniquet")
+    for k in ("retrait_apres", "retour_apres"):
+        if not isinstance(c[k], int) or isinstance(c[k], bool) or not 1 <= c[k] <= 60:
+            raise ValueError(f"partage.{k} : entier de 1 à 60")
+    zone = str(c["zone"]).lower()
+    if not RE_DOMAINE.fullmatch(zone):
+        raise ValueError("partage.zone invalide")
+    noms = c["noms"]
+    if not isinstance(noms, list) or not all(isinstance(n, str) and n in SITE_DU_NOM for n in noms):
+        raise ValueError(f"partage.noms : parmi {', '.join(SITE_DU_NOM)}")
+    if not all(n == zone or n.endswith("." + zone) for n in noms):
+        raise ValueError("partage.noms : hors de partage.zone")
+    parc = ips_du_parc() if parc is None else parc
+    noeuds, vus = [], set()
+    for i, n in enumerate(c["noeuds"] or []):
+        ou = f"partage.noeuds[{i}]"
+        if not isinstance(n, dict) or not RE_NOEUD.fullmatch(str(n.get("nom", ""))) or n["nom"] in vus:
+            raise ValueError(f"{ou}.nom invalide ou en double")
+        pub = ipaddress.ip_address(str(n.get("ip_publique", "")))
+        if pub.version != 4 or not pub.is_global:
+            raise ValueError(f"{ou}.ip_publique : IPv4 publique exigée")
+        if str(pub) not in parc:
+            raise ValueError(f"{ou}.ip_publique {pub} hors du parc (hisper.toml ips_wan)")
+        mai = n.get("ip_maillage", "")
+        if mai and ipaddress.ip_address(str(mai)) not in MAILLAGE:
+            raise ValueError(f"{ou}.ip_maillage : hors de {MAILLAGE}")
+        vus.add(n["nom"])
+        noeuds.append({"nom": n["nom"], "ip_publique": str(pub), "ip_maillage": str(mai or "")})
+    if c["actif"] and c["maitre"] not in vus:
+        raise ValueError("partage.maitre absent de partage.noeuds")
+    c["noeuds"], c["zone"] = noeuds, zone
+    return c
+
+
+# ── Sonde ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+def attendus(etat_dir: str | None = None) -> dict[str, set[str]]:
+    """sha256 attendus de l'index de chaque site : manifestes connus ici (maître : publié et précédent ; nœud :
+    versions gardées). Un décalage de publication n'est donc pas pris pour une panne."""
+    d = etat_dir or ETAT_DIR
+    charges = [lire_json(os.path.join(d, "publie", x), {}) for x in ("charge.json", "charge.precedente.json")]
+    mdir = os.path.join(d, "manifestes")
+    try:
+        charges += [lire_json(os.path.join(mdir, x), {}) for x in sorted(os.listdir(mdir)) if x.endswith(".json")]
+    except FileNotFoundError:
+        pass
+    sortie: dict[str, set[str]] = {}
+    for ch in charges:
+        for site in SITE_DU_NOM.values():
+            f = (ch.get("fichiers") or {}).get(f"{site}/index.html")
+            if isinstance(f, dict) and f.get("sha256"):
+                sortie.setdefault(site, set()).add(f["sha256"])
+    return sortie
+
+
+def requete(ip: str, nom: str, delai: float = DELAI_S) -> tuple[int, bytes]:
+    """GET https://<nom>/ en joignant `ip` (équivalent de curl --resolve) ; certificat vérifié pour `nom`."""
+    ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    with socket.create_connection((ip, 443), timeout=delai) as brut, ctx.wrap_socket(brut, server_hostname=nom) as s:
+        s.settimeout(delai)
+        s.sendall(f"GET / HTTP/1.1\r\nHost: {nom}\r\nUser-Agent: secubox-sante/4762\r\n"
+                  "Accept: text/html\r\nConnection: close\r\n\r\n".encode())
+        morceaux, total = [], 0
+        while total <= CORPS_MAX:
+            m = s.recv(65536)
+            if not m:
+                break
+            morceaux.append(m)
+            total += len(m)
+    reponse = b"".join(morceaux)
+    tete, _, corps = reponse.partition(b"\r\n\r\n")
+    try:
+        statut = int(tete.split(b" ", 2)[1])
+    except (IndexError, ValueError):
+        return 0, b""
+    if b"transfer-encoding: chunked" in tete.lower():
+        corps = dechunker(corps)
+    return statut, corps
+
+
+def dechunker(corps: bytes) -> bytes:
+    sortie, i = [], 0
+    while i < len(corps):
+        j = corps.find(b"\r\n", i)
+        if j < 0:
+            break
+        try:
+            n = int(corps[i:j].split(b";")[0], 16)
+        except ValueError:
+            break
+        if n == 0:
+            break
+        sortie.append(corps[j + 2:j + 2 + n])
+        i = j + 2 + n + 2
+    return b"".join(sortie)
+
+
+def sonder_un(ip: str, nom: str, empreintes: set[str], exiger_empreinte: bool, req=requete) -> dict:
+    """{"ok": bool, "motif": str, "empreinte": str|None}."""
+    try:
+        statut, corps = req(ip, nom)
+    except ssl.SSLCertVerificationError as e:
+        return {"ok": False, "motif": f"certificat refusé ({e.verify_message})"[:200], "empreinte": None}
+    except (OSError, ssl.SSLError) as e:
+        return {"ok": False, "motif": f"injoignable ({e.__class__.__name__})", "empreinte": None}
+    emp = hashlib.sha256(corps).hexdigest()
+    if statut != 200:
+        return {"ok": False, "motif": f"HTTP {statut}", "empreinte": emp}
+    if exiger_empreinte and empreintes and emp not in empreintes:
+        return {"ok": False, "motif": "contenu différent du miroir signé", "empreinte": emp}
+    if b"<html" not in corps[:4096].lower():
+        return {"ok": False, "motif": "réponse sans page HTML", "empreinte": emp}
+    return {"ok": True, "motif": "", "empreinte": emp}
+
+
+def suivre(avant: dict, ok: bool, retrait: int, retour: int) -> dict:
+    """Hystérésis : etat dedans | dehors | inconnu ; `retrait` échecs de suite -> dehors, `retour` succès -> dedans."""
+    e = {"etat": avant.get("etat", "inconnu"), "echecs": int(avant.get("echecs", 0)),
+         "succes": int(avant.get("succes", 0)), "depuis": avant.get("depuis")}
+    if ok:
+        e["succes"], e["echecs"] = e["succes"] + 1, 0
+        if e["etat"] != "dedans" and e["succes"] >= retour:
+            e["etat"], e["depuis"] = "dedans", maintenant()
+    else:
+        e["echecs"], e["succes"] = e["echecs"] + 1, 0
+        if e["etat"] != "dehors" and e["echecs"] >= retrait:
+            e["etat"], e["depuis"] = "dehors", maintenant()
+    return e
+
+
+def qualifier(public_ok: bool, maillage: dict | None) -> str:
+    """Santé PUBLIQUE (ce que voit Internet, ce qui décide) et santé du MAILLAGE (le service lui-même)."""
+    if public_ok:
+        return "sain"
+    if maillage and maillage.get("ok"):
+        return "public non prouvé"          # le service répond par le maillage : routeur, NAT ou filtrage du site
+    return "en panne" if maillage else "injoignable"
+
+
+def sonder(c: dict, soi: str | None = None, req=requete, etat_dir: str | None = None) -> dict:
+    d = etat_dir or ETAT_DIR
+    soi = soi or socket.gethostname().split(".")[0].lower()
+    precedent = lire_json(os.path.join(d, SANTE), {})
+    emp = attendus(d)
+    sortie = {"ts": maintenant(), "soi": soi, "noms": {}}
+    for nom in c["noms"]:
+        sortie["noms"][nom] = {}
+        site = SITE_DU_NOM[nom]
+        for n in c["noeuds"]:
+            local = n["nom"] == soi
+            # Le maître est la source : son contenu peut précéder sa publication. Un nœud doit servir le miroir signé.
+            exiger = n["nom"] != c["maitre"]
+            pub = sonder_un("127.0.0.1" if local else n["ip_publique"], nom, emp.get(site, set()), exiger, req)
+            mai = sonder_un(n["ip_maillage"], nom, emp.get(site, set()), exiger, req) \
+                if n["ip_maillage"] and not local else None
+            avant = ((precedent.get("noms") or {}).get(nom) or {}).get(n["nom"]) or {}
+            h = suivre(avant, pub["ok"], c["retrait_apres"], c["retour_apres"])
+            sante = qualifier(pub["ok"], mai)
+            if h["etat"] != avant.get("etat") and h["etat"] != "inconnu":
+                audit("sante", "fait", nom=nom, noeud=n["nom"], etat=h["etat"], sante=sante,
+                      motif=pub["motif"], maillage=(mai or {}).get("ok"))
+            sortie["noms"][nom][n["nom"]] = {**h, "sante": sante, "chemin_public": "local" if local else "public",
+                                             "public": pub, "maillage": mai}
+    ecrire_atomique(os.path.join(d, SANTE), json.dumps(sortie, sort_keys=True, indent=1).encode())
+    return sortie
+
+
+# ── Décision et bascule (maître) ────────────────────────────────────────────────────────────────────────────
+
+def decider(c: dict, sante_nom: dict, publiees: list[str]) -> tuple[list[str], str]:
+    """(IP à publier, raison). Jamais vide : sans nœud sain, l'existant reste (le dernier n'est jamais retiré)."""
+    ip = {n["nom"]: n["ip_publique"] for n in c["noeuds"]}
+
+    def etat(nom: str) -> str:
+        e = (sante_nom.get(nom) or {}).get("etat", "inconnu")
+        # inconnu : on garde ce qui est publié (pas de décision sans preuve), jamais un ajout.
+        return "dedans" if e == "inconnu" and ip[nom] in publiees else e
+
+    sains = [n["nom"] for n in c["noeuds"] if etat(n["nom"]) == "dedans"]
+    if c["mode"] == "tourniquet":
+        voulu, raison = sorted(ip[n] for n in sains), "tourniquet : nœuds sains"
+    elif c["maitre"] in sains:
+        voulu, raison = [ip[c["maitre"]]], "maître sain : maître seul"
+    else:
+        voulu = sorted(ip[n] for n in sains if n != c["maitre"])
+        raison = "maître en panne : secours"
+    if not voulu:
+        return sorted(publiees), "aucun nœud sain : publié inchangé (jamais le dernier retiré)"
+    return voulu, raison
+
+
+def lancer_joker(args: list[str]) -> dict:
+    r = subprocess.run([JOKER, *args], check=False, timeout=180, capture_output=True, text=True)
+    try:
+        sortie = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {}
+    except ValueError:
+        sortie = {}
+    if r.returncode != 0:
+        raise Refus(sortie.get("erreur") or f"secubox-dns-joker code {r.returncode}")
+    return sortie
+
+
+def bascule(c: dict, joker=lancer_joker, parc: set[str] | None = None, etat_dir: str | None = None) -> dict:
+    d = etat_dir or ETAT_DIR
+    parc = ips_du_parc() if parc is None else parc
+    sante = lire_json(os.path.join(d, SANTE), {})
+    memoire = lire_json(os.path.join(d, BASCULE), {"noms": {}})
+    sortie = {"ts": maintenant(), "observation": c["observation"], "mode": c["mode"], "noms": {}}
+    vieille = not sante or (dt.datetime.now(dt.timezone.utc).timestamp() - epoque(sante.get("ts"))) > FRAICHEUR_S
+    for nom in c["noms"]:
+        m = dict((memoire.get("noms") or {}).get(nom) or {})
+        try:
+            publiees = sorted(joker(["lire", "--partage", nom, c["zone"]]).get("ips") or [])
+        except (Refus, OSError, subprocess.SubprocessError) as e:
+            m.update({"erreur": f"lecture DNS : {e}"[:300], "lu": maintenant()})
+            sortie["noms"][nom] = m
+            continue
+        m.update({"publiees": publiees, "lu": maintenant(), "erreur": ""})
+        if vieille:
+            m["decision"] = "santé absente ou trop vieille : rien n'est décidé"
+            sortie["noms"][nom] = m
+            continue
+        voulu, raison = decider(c, (sante.get("noms") or {}).get(nom) or {}, publiees)
+        m.update({"voulu": voulu, "raison": raison})
+        hors = sorted(set(voulu) - parc)
+        if hors:
+            audit("bascule", "refus", nom=nom, motif=f"IP hors du parc : {', '.join(hors)}")
+            m["decision"] = "refus : IP hors du parc"
+        elif voulu == publiees:
+            m["decision"] = "inchangé"
+            m.pop("simule", None)
+        elif c["observation"]:
+            if m.get("simule") != voulu:          # audité une fois par décision, pas chaque minute
+                audit("bascule_simulee", "observation", nom=nom, avant=publiees, apres=voulu, raison=raison)
+            m.update({"simule": voulu, "decision": "observation : serait écrit (rien n'est écrit)"})
+        else:
+            try:
+                r = joker(["publier", "--partage", nom, ",".join(voulu), c["zone"]])
+                audit("bascule", "fait", nom=nom, avant=publiees, apres=voulu, raison=raison, etat=r.get("etat"))
+                m.update({"publiees": voulu, "decision": "écrit", "dernier_changement":
+                          {"ts": maintenant(), "avant": publiees, "apres": voulu, "raison": raison}})
+            except (Refus, OSError, subprocess.SubprocessError) as e:
+                audit("bascule", "echec", nom=nom, avant=publiees, apres=voulu, motif=str(e)[:300])
+                m["decision"] = f"échec : {e}"[:300]
+        sortie["noms"][nom] = m
+    ecrire_atomique(os.path.join(d, BASCULE), json.dumps(sortie, sort_keys=True, indent=1).encode())
+    _rendre_au_service(os.path.join(d, BASCULE))
+    return sortie
+
+
+def _rendre_au_service(chemin: str) -> None:
+    """Root : bascule.json lisible par le compte du service (etat), comme le reste de l'état."""
+    if os.geteuid() != 0:
+        return
+    try:
+        st = os.stat(os.path.dirname(chemin))
+        os.chown(chemin, st.st_uid, st.st_gid, follow_symlinks=False)
+    except OSError as e:
+        log(f"propriétaire de {chemin} non rendu ({e.__class__.__name__})")
+
+
+def etat(c: dict, etat_dir: str | None = None) -> dict:
+    d = etat_dir or ETAT_DIR
+    sante = lire_json(os.path.join(d, SANTE), {})
+    b = lire_json(os.path.join(d, BASCULE), {})
+    sortie = {"actif": c["actif"], "observation": c["observation"], "mode": c["mode"], "maitre": c["maitre"],
+              "sonde": sante.get("ts"), "sonde_par": sante.get("soi"), "bascule": b.get("ts"), "noms": {}}
+    for nom in c["noms"]:
+        bn = (b.get("noms") or {}).get(nom) or {}
+        sortie["noms"][nom] = {
+            "publiees": bn.get("publiees"), "lu": bn.get("lu"), "voulu": bn.get("voulu"), "decision": bn.get("decision"),
+            "dernier_changement": bn.get("dernier_changement"),
+            "noeuds": {k: {"etat": v.get("etat"), "sante": v.get("sante"), "public": (v.get("public") or {}).get("ok"),
+                           "motif_public": (v.get("public") or {}).get("motif"),
+                           "maillage": (v.get("maillage") or {}).get("ok") if v.get("maillage") else None,
+                           "depuis": v.get("depuis")}
+                       for k, v in ((sante.get("noms") or {}).get(nom) or {}).items()}}
+    return sortie
+
+
+def main(argv: list) -> int:
+    verbe = argv[1] if len(argv) > 1 else ""
+    if verbe not in ("sonder", "bascule", "etat"):
+        print(__doc__)
+        return 64
+    try:
+        c = lire_conf()
+    except (OSError, ValueError) as e:
+        log(f"{CONF} [partage] invalide ({e}) : rien n'est fait")
+        if verbe != "etat":
+            audit(f"partage_{verbe}", "refus", motif=f"configuration invalide : {e}"[:300])
+        return 2
+    if verbe == "etat":
+        print(json.dumps(etat(c), indent=1, ensure_ascii=False))
+        return 0
+    if not c["actif"]:
+        return 0
+    if verbe == "sonder":
+        sonder(c)
+        return 0
+    if socket.gethostname().split(".")[0].lower() != c["maitre"] or not os.path.exists(JOKER):
+        log(f"bascule : seul le maître ({c['maitre']}) écrit le DNS ; rien à faire ici")
+        return 0
+    if os.geteuid() != 0:
+        log("bascule : root exigé (clés d'API du DNS)")
+        return 1
+    print(json.dumps(bascule(c), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

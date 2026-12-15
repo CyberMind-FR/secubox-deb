@@ -220,3 +220,109 @@ async def _retour_arriere(adaptateur, zone, touches, avant, ecrire, effacer) -> 
         except Exception:
             restes.append(nom)
     return restes
+
+
+# ── Noms partagés par plusieurs box (#4762) : secubox.in (apex) et live.secubox.in, round robin ─────────────────────
+
+APEX = "@"                                                  # nom du rrset d'apex chez Gandi LiveDNS
+
+
+async def _zone_du_nom(fournisseurs: list[tuple[str, Any]], nom: str) -> tuple:
+    """(id, zone, libellé, adaptateur) pour nom = <zone> (libellé « @ ») ou <libellé>.<zone> (un seul libellé)."""
+    pannes, choix = [], None
+    for fid, adaptateur in fournisseurs:
+        try:
+            domaines = await adaptateur.list_domains()
+        except Exception as exc:                            # un fournisseur en panne n'arrête pas les autres
+            pannes.append(f"{fid} : {getattr(exc, 'detail', None) or exc}")
+            continue
+        for d in domaines:
+            zone = str(d.get("name", "")).strip().lower().rstrip(".")
+            if not zone:
+                continue
+            if nom == zone:
+                libelle = APEX
+            elif nom.endswith("." + zone) and _LIBELLE.fullmatch(nom[: -len(zone) - 1]):
+                libelle = nom[: -len(zone) - 1]
+            else:
+                continue
+            if choix is None or len(zone) > len(choix[1]):
+                choix = (fid, zone, libelle, adaptateur)
+    if choix is None:
+        if pannes:
+            raise Echec("aucune zone lisible : " + " ; ".join(pannes))
+        raise Refus(f"aucune zone gérée ici ne porte {nom} (apex ou <libellé>.<zone>)")
+    return choix
+
+
+def _nom_partage(nom: str, partages: Iterable[str]) -> str:
+    nom = str(nom or "").strip().lower().rstrip(".")
+    if not _NOM.fullmatch(nom):
+        raise Refus(f"nom invalide : « {nom[:253]} »")
+    permis = {str(p).strip().lower().rstrip(".") for p in partages if str(p).strip()}
+    if nom not in permis:
+        raise Refus(f"{nom} n'est pas un nom partagé de hisper.toml (noms_partages : {', '.join(sorted(permis)) or 'aucun'})")
+    return nom
+
+
+async def lire_partage(fournisseurs: list[tuple[str, Any]], nom: str, partages: Iterable[str]) -> dict:
+    """Valeurs A publiées d'un nom partagé (lecture seule) : {"zone", "nom", "rrset", "ips", "ttl", "fournisseur"}."""
+    nom = _nom_partage(nom, partages)
+    fid, zone, libelle, adaptateur = await _zone_du_nom(fournisseurs, nom)
+    lus = [r for r in await adaptateur.list_records(zone) if r.get("name") == libelle and r.get("type") == "A"]
+    ttls = sorted({int(r["ttl"]) for r in lus if r.get("ttl")})
+    return {"zone": zone, "nom": nom, "rrset": libelle, "ips": sorted({str(r.get("value")) for r in lus}),
+            "ttl": ttls[0] if ttls else None, "fournisseur": fid}
+
+
+async def publier_partage(fournisseurs: list[tuple[str, Any]], nom: str, ips: list[str], connues: Iterable[str],
+                          partages: Iterable[str], ecrire: Callable[..., Any], zones_autorisees: Iterable[str],
+                          effacer: Callable[..., Any] | None = None) -> dict:
+    """Round robin d'un nom PARTAGÉ (#4762) : remplace le seul rrset A de `nom` (apex « @ » ou un libellé sous la
+    zone) par `ips`, TTL 300. Garde-fous, tous vérifiés avant la première écriture :
+    - `nom` doit figurer dans noms_partages de hisper.toml (jamais un nom choisi par l'appelant seul) ;
+    - CHAQUE IP publiée doit être une IP du parc (ips_wan) : jamais une adresse hors parc ;
+    - liste non vide (le dernier nœud n'est jamais retiré : l'appelant garde l'existant) ;
+    - le rrset existant n'est remplacé que si toutes ses valeurs sont du parc (« jamais écrasé ») ;
+    - aucun CNAME sur le nom (incompatible avec un A) ; les autres types de l'apex (MX, TXT, NS…) ne sont pas touchés.
+    Relecture après écriture (valeurs, TTL) ; écart = retour à l'état lu avant, puis Echec."""
+    nom = _nom_partage(nom, partages)
+    ips = _ipv4_publiques(ips or [])
+    if not ips:
+        raise Refus("aucune adresse à publier : le dernier nœud n'est jamais retiré")
+    connues = {str(c).strip() for c in connues if str(c).strip()}
+    hors = sorted(set(ips) - connues)
+    if hors:
+        raise Refus(f"{', '.join(hors)} hors du parc (hisper.toml ips_wan) : jamais publié sur un nom partagé")
+    autorisees = {str(z).strip().lower().rstrip(".") for z in zones_autorisees if str(z).strip()}
+    fid, zone, libelle, adaptateur = await _zone_du_nom(fournisseurs, nom)
+    if zone not in autorisees:
+        raise Refus(f"zone {zone} non autorisée (autorisées : {', '.join(sorted(autorisees)) or 'aucune'})")
+    sortie = {"zone": zone, "noms": [libelle], "ips": ips, "fournisseur": fid}
+    enregistrements = await adaptateur.list_records(zone)
+    if any(r.get("name") == libelle and r.get("type") == "CNAME" for r in enregistrements):
+        raise Refus(f"{nom} porte un CNAME : rien n'est publié")
+    lus = [r for r in enregistrements if r.get("name") == libelle and r.get("type") == "A"]
+    vus = {str(r.get("value")) for r in lus}
+    ttls = [int(r["ttl"]) for r in lus if r.get("ttl")]
+    if vus == set(ips) and all(t == TTL_PUBLIE for t in ttls):
+        return {"etat": "inchange", **sortie}
+    etrangers = vus - connues
+    if etrangers:
+        raise Refus(f"{nom} existe déjà vers {', '.join(sorted(etrangers))} (hors du parc) : jamais écrasé")
+    avant = {libelle: (sorted(vus), ttls[0] if ttls else TTL_PUBLIE)}
+    try:
+        await ecrire(adaptateur, zone, libelle, list(ips), TTL_PUBLIE)
+        relus = [r for r in await adaptateur.list_records(zone) if r.get("name") == libelle and r.get("type") == "A"]
+        if {str(r.get("value")) for r in relus} != set(ips):
+            raise Echec(f"{nom} ne porte pas {', '.join(ips)} après son écriture")
+        if any(r.get("ttl") not in (None, TTL_PUBLIE) for r in relus):
+            raise Echec(f"{nom} relu avec un TTL différent de {TTL_PUBLIE}")
+    except BaseException as exc:                            # CancelledError, KeyboardInterrupt : rétablir aussi
+        restes = await _retour_arriere(adaptateur, zone, [libelle], avant, ecrire, effacer)
+        if not isinstance(exc, Exception):
+            raise
+        motif = getattr(exc, "detail", None) or str(exc) or exc.__class__.__name__
+        suite = f" ; retour arrière incomplet : {', '.join(restes)}" if restes else " ; état précédent rétabli"
+        raise Echec(f"publication interrompue ({motif}){suite}") from exc
+    return {"etat": "modifie" if vus else "cree", "avant": sorted(vus), **sortie}

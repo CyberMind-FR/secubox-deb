@@ -75,3 +75,11 @@ PUT sans verrou chez Gandi. Sortie JSON, codes 0 / 2 / 3 / 1 comme `assurer` ; a
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
 See [LICENCE-CMSD-1.0.md](../../LICENCE-CMSD-1.0.md).
+
+## Noms partagés (`publier --partage`, `lire --partage`, 1.6.11, #4762)
+
+`secubox-dns-joker publier --partage <nom> <ip1,…> <zone>` remplace le seul rrset A d'un nom servi par plusieurs box
+(`secubox.in` = apex, rrset `@` ; `live.secubox.in`), TTL 300 ; MX/TXT/NS de l'apex jamais touchés. Le nom doit
+figurer dans `[parc] noms_partages` de `hisper.toml` (vide par défaut), chaque IP dans `ips_wan` ; refus d'une liste
+vide, d'un rrset existant hors parc, d'un CNAME. `lire --partage <nom> <zone>` rend les valeurs publiées (lecture
+seule). Appelé par `secubox-sites-miroir-partage bascule` sur le maître.

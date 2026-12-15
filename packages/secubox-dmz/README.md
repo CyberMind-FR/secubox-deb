@@ -77,6 +77,23 @@ actif = true
   occupé (22, 23, 25, 110, 143, 465, 587, 993, 995, 4190, 8080, 8404, 8443, 8880, 9180, 9443…), deux protocoles sur un
   même port ; à `verifier`/`appliquer` (root) : un port déjà écouté par un autre programme que HAProxy.
 
+## Noms partagés avec le maître (`partage = true`, 0.5.1, #4762)
+
+Une redirection `type = "nom"` peut porter `partage = true` : noms servis aussi par le maître gk2 (`secubox.in`,
+`live.secubox.in`), servis ici par le vhost local du miroir signé (`secubox-sites-miroir`, `noms_partages = true`).
+Seule cible en boucle locale admise : `http://127.0.0.1:9080`, et seulement avec `partage`. Le DNS public peut
+nommer le maître seul (actif/passif) : au lieu de « A = mon IP », le certificat exige un A public, aucun AAAA, et la
+sonde HTTP-01 publique (toujours faite) qui revient ici, relais `[acme]` du maître compris.
+
+```toml
+[[redirection]]
+id = "sites-partages"
+type = "nom"
+noms = ["secubox.in", "live.secubox.in"]
+cible = "http://127.0.0.1:9080"
+partage = true
+```
+
 ## Contrôleur `secubox-dmzctl` (root)
 
 | Verbe | Rôle |
