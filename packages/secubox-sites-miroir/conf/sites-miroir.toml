@@ -44,11 +44,12 @@ noms = ["secubox.in", "live.secubox.in"]
 retrait_apres = 3
 retour_apres = 3
 # ip_publique : dans hisper.toml ips_wan (refusé sinon). ip_maillage : 10.10.0.0/24, qualifie un échec public.
+# Exemple (adresses de documentation, RFC 5737) :
 # [[partage.noeuds]]
 # nom = "gk2"
-# ip_publique = "82.67.100.75"
+# ip_publique = "192.0.2.2"
 # ip_maillage = "10.10.0.1"
 # [[partage.noeuds]]
 # nom = "gk1"
-# ip_publique = "82.65.224.119"
+# ip_publique = "192.0.2.1"
 # ip_maillage = "10.10.0.8"

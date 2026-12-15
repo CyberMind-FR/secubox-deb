@@ -108,3 +108,12 @@ def test_cli_partage_sans_noms_partages_refuse(capsys, tmp_path, monkeypatch):
                               monkeypatch, sans)
     assert code == 3 and "noms_partages" in sortie["erreur"] and g.ecrits == []
     assert json.dumps(sortie)
+
+
+def test_cli_lire_exception_imprevue_rend_du_json(capsys, tmp_path, monkeypatch):
+    class Casse(Faux):
+        async def list_records(self, zone):
+            raise KeyError("rrset_name")
+    code, sortie, _ = _lancer(capsys, ["lire", "--partage", "secubox.in", "secubox.in"], Casse(["secubox.in"]),
+                              tmp_path, monkeypatch, PARC)
+    assert code == 1 and "inattendu" in sortie["erreur"]

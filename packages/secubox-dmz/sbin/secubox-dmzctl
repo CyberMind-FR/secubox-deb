@@ -174,6 +174,7 @@ def duree_s(texte: str) -> int:
 # ───────────────────────────────── réglage ─────────────────────────────────
 
 CIBLE_MIROIR = "http://127.0.0.1:9080"   # vhost local de secubox-sites-miroir (#4762), noms partagés seulement
+NOMS_PARTAGES = frozenset({"secubox.in", "live.secubox.in"})   # seuls noms admis avec partage = true
 
 
 def _ipv4(valeur, ou: str, boucle: bool = False) -> str:
@@ -364,7 +365,13 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         ou = f"redirection « {rid} »"
         sorte = e.get("type")
         cible = None
-        if sorte == "nom" and e.get("partage") is True and e.get("cible") == CIBLE_MIROIR:
+        if sorte == "nom" and e.get("partage") is True:
+            # #4762 (relecture #4764) : partage = noms partagés connus ET vhost du miroir, rien d'autre.
+            noms_p = e.get("noms", [])
+            if (e.get("cible") != CIBLE_MIROIR or not isinstance(noms_p, list) or not noms_p
+                    or not all(isinstance(n, str) and n.lower() in NOMS_PARTAGES for n in noms_p)):
+                raise Erreur(f"{ou} : partage = true exige noms parmi {', '.join(sorted(NOMS_PARTAGES))} "
+                             f"et cible = « {CIBLE_MIROIR} »")
             # #4762 : seule cible en boucle locale admise, le vhost du miroir signé (secubox-sites-miroir, :9080).
             cible = ("http", "127.0.0.1", 9080, "")
             e = dict(e, destination="127.0.0.1")

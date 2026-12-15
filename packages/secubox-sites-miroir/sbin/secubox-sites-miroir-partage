@@ -37,6 +37,7 @@ import os
 import re
 import socket
 import ssl
+import stat
 import subprocess
 import sys
 import tempfile
@@ -46,10 +47,17 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     tomllib = None
 
-CONF = os.environ.get("SECUBOX_SITES_MIROIR_CONF", "/etc/secubox/sites-miroir.toml")
-ETAT_DIR = os.environ.get("SECUBOX_SITES_MIROIR_ETAT", "/var/lib/secubox-sites-miroir")
-AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
-HISPER = os.environ.get("SECUBOX_HISPER_TOML_LECTURE", "/etc/secubox/hisper/hisper.toml")
+
+
+def _chemin(variable: str, defaut: str) -> str:
+    """Variable d'environnement de chemin honorée HORS root seulement (essais) : la bascule tourne en root."""
+    return os.environ.get(variable, defaut) if os.geteuid() != 0 else defaut
+
+
+CONF = _chemin("SECUBOX_SITES_MIROIR_CONF", "/etc/secubox/sites-miroir.toml")
+ETAT_DIR = _chemin("SECUBOX_SITES_MIROIR_ETAT", "/var/lib/secubox-sites-miroir")
+AUDIT_LOG = _chemin("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+HISPER = _chemin("SECUBOX_HISPER_TOML_LECTURE", "/etc/secubox/hisper/hisper.toml")
 JOKER = "/usr/sbin/secubox-dns-joker"
 SANTE = "sante.json"
 BASCULE = "bascule.json"
@@ -356,12 +364,52 @@ def lancer_joker(args: list[str]) -> dict:
     return sortie
 
 
-def bascule(c: dict, joker=lancer_joker, parc: set[str] | None = None, etat_dir: str | None = None) -> dict:
+def lire_sante_sure(chemin: str, uid_service: int) -> dict:
+    """Root lit un fichier écrit par un compte NON privilégié (#4764, relecture) : jamais un lien, un fichier régulier
+    du seul compte du service, sans écriture pour le groupe ni les autres, plafonné. Lève ValueError sinon."""
+    try:
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return {}
+    except OSError as e:
+        raise ValueError(f"ouverture refusée ({e.__class__.__name__}, lien symbolique ?)") from None
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("pas un fichier régulier")
+        if st.st_uid != uid_service:
+            raise ValueError(f"propriétaire {st.st_uid}, attendu {uid_service}")
+        if st.st_mode & 0o022:
+            raise ValueError(f"mode {oct(st.st_mode & 0o777)} : inscriptible par un autre compte")
+        brut = f.read(CORPS_MAX + 1)
+    if len(brut) > CORPS_MAX:
+        raise ValueError("trop grand")
+    sante = json.loads(brut)
+    if not isinstance(sante, dict):
+        raise ValueError("forme invalide")
+    return sante
+
+
+def bascule(c: dict, joker=lancer_joker, parc: set[str] | None = None, etat_dir: str | None = None,
+            uid_service: int | None = None) -> dict:
     d = etat_dir or ETAT_DIR
     parc = ips_du_parc() if parc is None else parc
-    sante = lire_json(os.path.join(d, SANTE), {})
     memoire = lire_json(os.path.join(d, BASCULE), {"noms": {}})
+    # Propriétaire attendu : celui du dossier d'état (StateDirectory, compte secubox-sites-miroir).
+    uid_service = os.lstat(d).st_uid if uid_service is None else uid_service
+    try:
+        sante = lire_sante_sure(os.path.join(d, SANTE), uid_service)
+        memoire.pop("sante_refus", None)
+    except ValueError as e:
+        motif = f"sante.json refusé : {e}"[:300]
+        if memoire.get("sante_refus") != motif:
+            audit("sante_refusee", "refus", motif=motif)
+        log(motif)
+        sante = {}
+        memoire["sante_refus"] = motif
     sortie = {"ts": maintenant(), "observation": c["observation"], "mode": c["mode"], "noms": {}}
+    if memoire.get("sante_refus"):
+        sortie["sante_refus"] = memoire["sante_refus"]
     vieille = not sante or (dt.datetime.now(dt.timezone.utc).timestamp() - epoque(sante.get("ts"))) > FRAICHEUR_S
     for nom in c["noms"]:
         m = dict((memoire.get("noms") or {}).get(nom) or {})

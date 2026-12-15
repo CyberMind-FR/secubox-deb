@@ -221,6 +221,8 @@ def lire(args, charger):
         return _repondre({"erreur": str(exc)}, 3)
     except (joker.Echec, *erreurs) as exc:
         return _repondre({"erreur": getattr(exc, "detail", None) or str(exc)}, 1)
+    except Exception as exc:                                # imprévu : JSON plutôt qu'une trace (appelant root)
+        return _repondre({"erreur": f"échec inattendu : {exc.__class__.__name__}"}, 1)
     return _repondre(r, 0)
 
 

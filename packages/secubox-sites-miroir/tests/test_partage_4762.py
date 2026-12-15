@@ -251,3 +251,69 @@ def test_source_illisible_arrete_la_publication(sm, tmp_path):
 def test_profil_apparmor_lit_la_cible_du_lien():
     p = (Path(__file__).resolve().parent.parent / "apparmor" / "secubox-sites-miroir").read_text()
     assert "/data/metablogizer/sites/wall/public/** r," in p and "/etc/secubox/hisper/hisper.toml r," in p
+
+
+# ── relecture sécurité de la PR #4764 ─────────────────────────────────────────
+
+RACINE = Path(__file__).resolve().parents[3]
+UNITE = Path(__file__).resolve().parent.parent / "debian" / "secubox-sites-miroir-bascule.service"
+
+
+def test_unite_bascule_durcie_et_exception_ecrite():
+    u = UNITE.read_text()
+    assert "SystemCallFilter=@system-service" in u and "ProtectProc=invisible" in u
+    assert "CAP_FOWNER" not in u
+    regles = (RACINE / ".claude" / "RULES-CODE.md").read_text()
+    ligne = [x for x in regles.splitlines() if "secubox-sites-miroir-bascule.service" in x]
+    assert ligne and "test_unite_bascule_durcie_et_exception_ecrite" in ligne[0]
+
+
+def _sante_valide(pm):
+    sante(pm, {"secubox.in": {"gk2": "dehors", "gk1": "dedans"}, "live.secubox.in": {"gk2": "dedans"}})
+    return os.path.join(pm.ETAT_DIR, pm.SANTE)
+
+
+def test_sante_lien_symbolique_refuse(pm, tmp_path):
+    c = conf(pm, tmp_path, observation=False)
+    vrai = _sante_valide(pm)
+    os.rename(vrai, vrai + ".vrai")
+    os.symlink(vrai + ".vrai", vrai)
+    j = Joker({"secubox.in": [GK2], "live.secubox.in": [GK2]})
+    r = pm.bascule(c, joker=j, parc=PARC)
+    assert j.ecrits == [] and "rien" in r["noms"]["secubox.in"]["decision"]
+    assert any(a["action"] == "sante_refusee" for a in audits(tmp_path))
+
+
+@pytest.mark.parametrize("mode", [0o662, 0o646])
+def test_sante_inscriptible_par_autrui_refusee(pm, tmp_path, mode):
+    c = conf(pm, tmp_path, observation=False)
+    os.chmod(_sante_valide(pm), mode)
+    j = Joker({"secubox.in": [GK2], "live.secubox.in": [GK2]})
+    pm.bascule(c, joker=j, parc=PARC)
+    assert j.ecrits == []
+
+
+def test_sante_d_un_autre_proprietaire_refusee(pm, tmp_path):
+    c = conf(pm, tmp_path, observation=False)
+    _sante_valide(pm)
+    j = Joker({"secubox.in": [GK2], "live.secubox.in": [GK2]})
+    pm.bascule(c, joker=j, parc=PARC, uid_service=os.getuid() + 1)
+    assert j.ecrits == []
+    pm.bascule(c, joker=j, parc=PARC, uid_service=os.getuid())
+    assert j.ecrits == [("secubox.in", GK1)]
+
+
+def test_variables_de_chemin_ignorees_en_root(monkeypatch, tmp_path):
+    monkeypatch.setenv("SECUBOX_SITES_MIROIR_ETAT", str(tmp_path))
+    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "a.log"))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    loader = importlib.machinery.SourceFileLoader("smp_root", str(SCRIPT))
+    spec = importlib.util.spec_from_loader("smp_root", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    assert mod.ETAT_DIR == "/var/lib/secubox-sites-miroir" and mod.AUDIT_LOG == "/var/log/secubox/audit.log"
+
+
+def test_exemple_sans_ip_reelle():
+    t = (Path(__file__).resolve().parent.parent / "conf" / "sites-miroir.toml").read_text()
+    assert GK1 not in t and GK2 not in t and "192.0.2." in t

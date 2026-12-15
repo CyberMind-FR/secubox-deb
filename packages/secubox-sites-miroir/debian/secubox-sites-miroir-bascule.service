@@ -21,8 +21,16 @@ UMask=0027
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/secubox-sites-miroir -/var/lib/secubox/dns-provider -/var/log/secubox/audit.log
-CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+# CAP_DAC_OVERRIDE : écrire bascule.json dans l'état du compte du service (0750) ; CAP_CHOWN : le lui rendre.
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Sortie IP non restreinte par adresse : api.gandi.net est derrière un CDN aux adresses changeantes (IPAddressAllow=
+# ne prend que des préfixes figés, une liste périmée couperait la bascule en silence) ; résolution DNS par la box.
+# Bornes : le programme ne joint que secubox-dns-joker (lui-même ne joint que l'API du fournisseur configuré).
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+ProcSubset=pid
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
