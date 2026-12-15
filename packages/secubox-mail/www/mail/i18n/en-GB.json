@@ -88,5 +88,10 @@
   "mc.ext.retiree": "Mailbox removed.",
   "mc.ext.aucune": "No external mailbox.",
   "mc.ext.preconfig": "The mailbox is declared, but the webmail has not been updated yet: the administrator is informed.",
-  "mc.ext.declaree": "Mailbox declared: nothing is filtered until you click “Filter now”."
+  "mc.ext.declaree": "Mailbox declared: nothing is filtered until you click “Filter now”.",
+  "mc.ext.lier": "Link to my local mailbox (webmail reading)",
+  "mc.ext.lier.aucune": "No: filtering only",
+  "mc.ext.lier.s": "Without a local mailbox, the box is filtered at the provider, but neither read nor used to write from the box webmail.",
+  "mc.ext.liee": "Read in the webmail of {b}.",
+  "mc.ext.nonliee": "Filtering only: not linked to a local mailbox."
 }

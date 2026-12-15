@@ -338,6 +338,9 @@ def X(tmp_path, monkeypatch):
     monkeypatch.setenv("SECUBOX_MAIL_ETAT", str(tmp_path / "arc"))
     m = charger("externes", PKG / "lib" / "mail" / "externes.py")
     m._tmp = tmp_path
+    m._vrai_comptes_lies = m.comptes_lies
+    m.comptes_lies = lambda u: type("Tout", (), {"__contains__": lambda self, x: True})()   # liaison : test dédié #4746
+    m.RESOLVEUR = lambda n: ["80.67.169.12"]                                                 # pas de DNS en test
     return m
 
 
@@ -360,7 +363,8 @@ def ajout(X, ex, **k):
 def test_ajout_secret_0600_et_aucun_secret_en_argv_ni_audit(X):
     ex = Exec()
     p = ajout(X, ex)
-    f = X._tmp / "secrets" / "moi@secubox.in.json"
+    f = X._tmp / "secrets" / "admin" / (p["id"] + ".json")
+    assert oct(f.parent.stat().st_mode & 0o777) == "0o700"
     assert oct(f.stat().st_mode & 0o777) == "0o600" and json.loads(f.read_text())["password"] == SECRET
     assert "password" not in p and p["host"] == "ssl0.ovh.net" and p["smtp_port"] == 465
     for _ct, cmd, _e in ex.appels:
@@ -425,18 +429,18 @@ def test_attente_apres_echecs_auth(X):
 
 
 def test_relever_saute_si_en_attente_et_ne_recopie_pas_stderr(X):
-    ajout(X, Exec())
+    i = ajout(X, Exec())["id"]
     (X._tmp / "etat").mkdir(exist_ok=True)
-    (X._tmp / "etat" / "moi@secubox.in.json").write_text(json.dumps({"prochain_essai": "2999-01-01T00:00:00Z"}))
+    (X._tmp / "etat" / (i + ".json")).write_text(json.dumps({"prochain_essai": "2999-01-01T00:00:00Z"}))
     ex = Exec()
-    assert X.relever("mail", executer=ex)["moi@secubox.in"]["erreur"] == "attente_authentification"
+    assert X.relever("mail", executer=ex)[i]["erreur"] == "attente_authentification"
     assert not any(c[:2] == ("python3", "-I") for _ct, c, _e in ex.appels)
 
     def ex2(ct, *cmd, entree=None, timeout=120):
         return subprocess.CompletedProcess(cmd, 0 if cmd[0] == "sh" else 1, "", "Traceback ... " + SECRET)
     r = X.relever("mail", executer=ex2, forcer=True)
-    assert r["moi@secubox.in"]["erreur"] == "sortie_illisible"
-    assert SECRET not in (X._tmp / "etat" / "moi@secubox.in.json").read_text()
+    assert r[i]["erreur"] == "sortie_illisible"
+    assert SECRET not in (X._tmp / "etat" / (i + ".json")).read_text()
 
 
 def test_usurpation_miroir_et_lua(X):
@@ -470,8 +474,8 @@ def test_validation_refuse(X):
 def test_api_et_panneau_geste_manuel_sans_minuterie():
     api = (PKG / "api" / "routers" / "externes.py").read_text()
     assert '@router.get("/externes/profils", dependencies=[Depends(require_lecture)])' in api
-    for route in ('@router.get("/externes"', '@router.post("/externes"', '@router.delete("/externes/{local_user}"',
-                  '@router.post("/externes/{local_user}/filtrer"'):
+    for route in ('@router.get("/externes"', '@router.post("/externes"', '@router.delete("/externes/{ident}"',
+                  '@router.post("/externes/{ident}/filtrer"'):
         assert route + ", dependencies=[Depends(require_jwt)])" in api
     assert "/convertir" not in api and "/run\"" not in api and "envoyes" not in api
     assert "input=json.dumps(entree)" in api and "MAILCTL_PASSWORD" not in api
@@ -520,7 +524,7 @@ def test_regles_de_la_boite_lues_dans_arc_db(X):
 
 
 def test_relever_plan_sur_stdin_et_audit_par_action_sans_contenu(X):
-    ajout(X, Exec())
+    i = ajout(X, Exec())["id"]
     sortie = {"ok": True, "filtres": 2, "deplaces": 1, "couleurs": {"violet": 1, "bleu": 1},
               "etat": {"dossiers": {"INBOX": {"uidvalidity": 7, "dernier_uid": 9}}},
               "actions": [{"uid": 8, "dossier": "Quarantaine", "mots": ["$SBX-violet", "$x y"]},
@@ -530,14 +534,14 @@ def test_relever_plan_sur_stdin_et_audit_par_action_sans_contenu(X):
     def ex(ct, *cmd, entree=None, timeout=120):
         vus.append((cmd, entree))
         return subprocess.CompletedProcess(cmd, 0, json.dumps(sortie) + "\n" if cmd[0] == "python3" else "", "")
-    r = X.relever("mail", "moi@secubox.in", executer=ex)
-    assert r["moi@secubox.in"]["filtres"] == 2
+    r = X.relever("mail", i, executer=ex)
+    assert r[i]["filtres"] == 2
     cmd, entree = [v for v in vus if v[0][0] == "python3"][0]
     assert SECRET not in " ".join(cmd) and json.loads(entree)["plan"][0]["dossier"] == "Quarantaine"
     audit = [json.loads(x) for x in (X._tmp / "audit.log").read_text().splitlines()]
     actions = [x for x in audit if x["action"] == "mail_externe_action"]
     assert len(actions) == 1 and actions[0]["uid"] == 8 and actions[0]["mots"] == ["$SBX-violet"]
-    etat = json.loads((X._tmp / "etat" / "moi@secubox.in.json").read_text())
+    etat = json.loads((X._tmp / "etat" / (i + ".json")).read_text())
     assert etat["dossiers"]["INBOX"]["dernier_uid"] == 9 and etat["deplaces_total"] == 1
     assert set(etat) <= {"dernier", "ok", "erreur", "reste", "dossiers", "dernier_ok", "echecs_auth", "prochain_essai",
                          "compteurs", "filtres_total", "deplaces_total", "lancement"}
@@ -549,11 +553,11 @@ def test_ajout_en_observation_date_et_reglage_deplacer(X):
     e = X.entrees()[0]
     req = X.requete(e, {})
     assert req["deplacer"] is False and req["depuis"] == e["depuis"]
-    assert X.regler_deplacer("moi@secubox.in", True)["deplacer"] is True
+    assert X.regler_deplacer(p["id"], True)["deplacer"] is True
     assert X.requete(X.entrees()[0], {})["deplacer"] is True
     assert "mail_externe_deplacer" in (X._tmp / "audit.log").read_text()
     api = (PKG / "api" / "routers" / "externes.py").read_text()
-    assert '@router.post("/externes/{local_user}/deplacer", dependencies=[Depends(require_jwt)])' in api
+    assert '@router.post("/externes/{ident}/deplacer", dependencies=[Depends(require_jwt)])' in api
     assert "deplacer: bool = False" in api
     html = (PKG / "www" / "mail" / "index.html").read_text()
     assert 'id="eDeplacer"' in html and 'id="eDeplacer" checked' not in html
@@ -562,19 +566,19 @@ def test_ajout_en_observation_date_et_reglage_deplacer(X):
 
 
 def test_verrou_par_boite_et_etat(X):
-    ajout(X, Exec())
-    fd = X.verrou("moi@secubox.in")
+    i = ajout(X, Exec())["id"]
+    fd = X.verrou(i)
     try:
-        assert X.etat_boite("moi@secubox.in")["en_cours"] is True
+        assert X.etat_boite(i)["en_cours"] is True
         ex = Exec()
-        assert X.relever("mail", "moi@secubox.in", executer=ex)["moi@secubox.in"]["erreur"] == "filtrage_en_cours"
+        assert X.relever("mail", i, executer=ex)[i]["erreur"] == "filtrage_en_cours"
         assert not any(c[:2] == ("python3", "-I") for _ct, c, _e in ex.appels)
     finally:
         X.lacher(fd)
-    assert X.etat_boite("moi@secubox.in") == {"local_user": "moi@secubox.in", "en_cours": False, "attente": False,
+    assert X.etat_boite(i) == {"id": i, "local_user": "moi@secubox.in", "en_cours": False, "attente": False,
                                               "prochain_essai": None, "suspendu": False, "trop_tot": False,
                                                   "delai_s": 60}
-    oct(__import__("os").stat(X._tmp / "etat" / "moi@secubox.in.lock").st_mode & 0o777) == "0o600"
+    assert oct(__import__("os").stat(X._tmp / "etat" / (i + ".lock")).st_mode & 0o777) == "0o600"
 
 
 def test_api_forcer_explicite_409_et_429():
@@ -654,25 +658,29 @@ def test_pas_de_transport_global_relais_ouvert_alias(X):
 
 def test_deploiement_defait_signale_et_code_3(X, capsys, monkeypatch):
     ex = Exec(echoue=lambda cmd: cmd == ("postfix", "check"))
-    ajout(X, ex)
+    i = ajout(X, ex)["id"]
     dep = X.lister()["deploiement"]
     assert dep["ok"] is False and any("check" in e for e in dep["erreurs"])
     monkeypatch.setattr(X, "attach", ex)
     monkeypatch.setattr(X, "appliquer_tout", lambda ct, wc, executer=None, forcer=False: ["postfix : échec (check)"])
     assert X.main(["deploy"]) == 3
     monkeypatch.setattr(X.sys, "stdin", __import__("io").StringIO(json.dumps(
-        {"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": SECRET, "remplacer": True})))
+        {"id": i, "local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": SECRET,
+         "remplacer": True})))
     assert X.main(["add"]) == 3
     assert SECRET not in capsys.readouterr().out
 
 
 def test_ajout_sans_ecrasement_silencieux(X, capsys, monkeypatch):
-    ajout(X, Exec())
+    i = ajout(X, Exec())["id"]
+    f = X._tmp / "secrets" / "admin" / (i + ".json")
     with pytest.raises(X.Conflit):
-        ajout(X, Exec(), password="autre")
-    assert json.loads((X._tmp / "secrets" / "moi@secubox.in.json").read_text())["password"] == SECRET
-    ajout(X, Exec(), password="autre", remplacer=True)
-    assert json.loads((X._tmp / "secrets" / "moi@secubox.in.json").read_text())["password"] == "autre"
+        ajout(X, Exec(), password="autre")          # même adresse externe : jamais deux entrées
+    assert json.loads(f.read_text())["password"] == SECRET
+    with pytest.raises(ValueError):
+        ajout(X, Exec(), password="autre", id=i)    # identifiant sans « remplacer »
+    assert ajout(X, Exec(), password="autre", id=i, remplacer=True)["id"] == i
+    assert json.loads(f.read_text())["password"] == "autre" and len(X.entrees()) == 1
     monkeypatch.setattr(X.sys, "stdin", __import__("io").StringIO(json.dumps(
         {"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": "x"})))
     assert X.main(["add"]) == 4
