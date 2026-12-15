@@ -252,7 +252,19 @@
     // couleur par couleur ; tout texte presque blanc sur fond clair passe à --texte. Inline et marqué (data-sbx-clair), rendu
     // tel quel au retour vers Aurora. Les bandeaux opaques colorés (.demo) gardent leur texte blanc. Chaque élément n'est
     // examiné qu'une fois par document ; les rendus suivants sont repris par un observateur (différé, un par document).
-    var vus = typeof WeakSet === 'function' ? new WeakSet() : null;
+    // Un ensemble « déjà examiné » par document (WeakMap document → WeakSet) ; valeurs en ligne d'origine (valeur ET
+    // priorité) gardées par élément avant d'être écrasées, remises telles quelles au retour vers Aurora.
+    var vusPar = typeof WeakMap === 'function' && typeof WeakSet === 'function' ? new WeakMap() : null;
+    function vusDe(d) { if (!vusPar) return null; var v = vusPar.get(d); if (!v) { v = new WeakSet(); vusPar.set(d, v); } return v; }
+    var origines = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function poser(el, p, v) {
+        if (origines) {
+            var o = origines.get(el);
+            if (!o) { o = {}; origines.set(el, o); }
+            if (!(p in o)) o[p] = [el.style.getPropertyValue(p), el.style.getPropertyPriority(p)];
+        }
+        el.style.setProperty(p, v, 'important');
+    }
     var RGBA = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/g;
     function rgba(v) {
         var m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:\s*[,/]\s*([\d.]+)(%?))?/.exec(v || '');
@@ -270,6 +282,7 @@
     }
     function eclaircir(d) {
         d = d || document;
+        var vus = vusDe(d);
         if (effectif() !== 'borealis' || !vus || !d.body) return;
         var vue = d.defaultView || W;
         var els = d === document || d.querySelector('.cadre') ? d.querySelectorAll('.cadre, .cadre *') : d.querySelectorAll('body, body *');
@@ -282,33 +295,38 @@
             // textes presque blancs codés en dur passés à --texte ; le reste suit déjà les jetons.
             if (el.closest && el.closest('svg')) {
                 var nom = (el.tagName || '').toLowerCase(), c;
-                if (/^(rect|circle|ellipse|polygon|path)$/.test(nom) && sombre(c = rgba(cs.fill))) { el.style.setProperty('fill', clair(c), 'important'); fait = true; }
-                else if (nom === 'stop' && sombre(c = rgba(cs.stopColor))) { el.style.setProperty('stop-color', clair(c), 'important'); fait = true; }
-                else if ((nom === 'text' || nom === 'tspan') && (c = rgba(cs.fill)) && c.l > 215) { el.style.setProperty('fill', 'var(--texte, #0f1b33)', 'important'); fait = true; }
+                if (/^(rect|circle|ellipse|polygon|path)$/.test(nom) && sombre(c = rgba(cs.fill))) { poser(el, 'fill', clair(c)); fait = true; }
+                else if (nom === 'stop' && sombre(c = rgba(cs.stopColor))) { poser(el, 'stop-color', clair(c)); fait = true; }
+                else if ((nom === 'text' || nom === 'tspan') && (c = rgba(cs.fill)) && c.l > 215) { poser(el, 'fill', 'var(--texte, #0f1b33)'); fait = true; }
                 if (fait) el.setAttribute('data-sbx-clair', '1');
                 continue;
             }
             var bg = rgba(cs.backgroundColor);
             var img = cs.backgroundImage || '';
             var degradeSombre = img.indexOf('gradient') >= 0 && (img.match(RGBA) || []).some(function (x) { return sombre(rgba(x)); });
-            if (sombre(bg)) { el.style.setProperty('background-color', clair(bg), 'important'); fait = true; }
+            if (sombre(bg)) { poser(el, 'background-color', clair(bg)); fait = true; }
             if (degradeSombre) {
-                el.style.setProperty('background-image', img.replace(RGBA, function (x) { var c = rgba(x); return sombre(c) ? clair(c) : x; }), 'important');
+                poser(el, 'background-image', img.replace(RGBA, function (x) { var c = rgba(x); return sombre(c) ? clair(c) : x; }));
                 fait = true;
             }
-            var fg = rgba(cs.color), fond = rgba(vue.getComputedStyle(el).backgroundColor);
+            var fg = rgba(cs.color), fond = rgba(cs.backgroundColor);   // style calculé vivant : reflète ce qui vient d'être posé
             var aImage = !degradeSombre && img && img !== 'none' && img.indexOf('url(') < 0;   // fond plein posé en dégradé (.demo de borealis.css)
-            if (fg && fg.l > 215 && !aImage && !(fond && fond.a >= 0.6 && fond.l < 170)) { el.style.setProperty('color', 'var(--texte, #0f1b33)', 'important'); fait = true; }
+            if (fg && fg.l > 215 && !aImage && !(fond && fond.a >= 0.6 && fond.l < 170)) { poser(el, 'color', 'var(--texte, #0f1b33)'); fait = true; }
             if (fait) el.setAttribute('data-sbx-clair', '1');
         }
     }
     function rendreSombre(d) {
         (d || document).querySelectorAll('[data-sbx-clair]').forEach(function (el) {
-            ['background-color', 'background-image', 'color', 'fill', 'stop-color'].forEach(function (p) { el.style.removeProperty(p); });
+            var o = origines && origines.get(el);
+            ['background-color', 'background-image', 'color', 'fill', 'stop-color'].forEach(function (p) {
+                if (o && o[p] && o[p][0]) el.style.setProperty(p, o[p][0], o[p][1]);
+                else el.style.removeProperty(p);
+            });
+            if (origines) origines.delete(el);
             el.removeAttribute('data-sbx-clair');
         });
         (d || document).documentElement.classList.remove('sbx-clair-passe');
-        if (vus) vus = new WeakSet();
+        if (vusPar) vusPar.delete(d || document);
     }
     // Un observateur par document (page et cadres sans sidebar.js), différé de 250 ms : une page qui rend 200 cartes
     // après un fetch ne déclenche qu'une passe. Les attributs ne sont pas suivis (nos propres marques boucleraient).
@@ -327,6 +345,8 @@
         var MO = (d.defaultView && d.defaultView.MutationObserver) || W.MutationObserver;
         if (MO) new MO(planifier).observe(d.body, { childList: true, subtree: true });
         if (d !== document && d.defaultView) d.defaultView.addEventListener('load', function () { eclaircir(d); });
+        // Cadres imbriqués (re)chargés dans ce document : repris eux aussi (load ne remonte pas, d'où la capture).
+        if (d !== document) d.addEventListener('load', function (ev) { if (ev.target && ev.target.tagName === 'IFRAME') cadre(ev.target); }, true);
         eclaircir(d);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { suivre(document); });
@@ -1289,7 +1309,7 @@
                         // Light background detection (average > 150)
                         if ((r + g + b) / 3 > 150) {
                             el.style.setProperty('background', 'rgba(17, 23, 32, 0.5)', 'important');
-                            el.style.setProperty('background-color', 'rgba(17, 23, 32, 0.5)', 'important');
+                            poser(el, 'background-color', 'rgba(17, 23, 32, 0.5)');
                             el.setAttribute('data-sbx-force', '1');
                         }
                     }
@@ -1302,7 +1322,7 @@
                         var cr = parseInt(colorMatch[1]), cg = parseInt(colorMatch[2]), cb = parseInt(colorMatch[3]);
                         // Dark text on dark bg = bad, lighten it
                         if ((cr + cg + cb) / 3 < 100) {
-                            el.style.setProperty('color', 'rgba(232, 230, 217, 0.85)', 'important');
+                            poser(el, 'color', 'rgba(232, 230, 217, 0.85)');
                             el.setAttribute('data-sbx-force', '1');
                         }
                     }

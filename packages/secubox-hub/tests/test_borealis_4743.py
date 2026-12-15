@@ -297,6 +297,8 @@ def test_cadre_eclairci_navigateur(tmp_path):
             pg.evaluate("SbxTheme.choisir('aurora')")
             pg.wait_for_timeout(200)
             assert fr.locator("[data-sbx-clair]").count() == 0
+            # valeurs en ligne d'origine remises (valeur et priorité), pas seulement effacées
+            assert fr.locator("#r").evaluate("e => e.style.getPropertyValue('fill')") == "rgb(11, 20, 38)"
             # une page à sidebar.js encadrée ne montre jamais sa barre latérale
             pg.goto(base + "/embarque.html")
             pg.evaluate("document.body.innerHTML += '<iframe id=e src=\"/embarque.html\"></iframe>'")
