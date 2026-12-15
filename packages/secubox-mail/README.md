@@ -314,6 +314,12 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   crée la table `ident_switch` dans la base SQLite si elle manque, `php -l` sinon restauration, puis relance
   `php<version>-fpm` (version détectée). Le panneau affiche « greffon inactif — mailctl webmail-greffons » tant que ce
   n'est pas fait.
+  Anti-SSRF : `ident_switch.preconfig` (Gmail + domaines des boîtes externes déclarées, serveurs verrouillés) et
+  `ident_switch.preconfig_only = true`, bloc régénéré à chaque passage (`lib/mail/rc_preconfig.py`). Sauvegarde
+  horodatée `config.inc.php.local.avant-greffons-*` (`cp -p`, umask 077) ; table créée sous le propriétaire de la base,
+  en transaction ; retour arrière si `php -l` échoue ou si la page de connexion ne répond pas 200 après relance.
+  **Limite** : aucun pare-feu nft sur les connexions sortantes du conteneur webmail dans ce lot ; une boîte d'un domaine
+  OVH non déclaré n'est pas lisible tant qu'elle n'est pas déclarée (#4729) puis `webmail-greffons` relancé.
 - **Envoi** : transport Postfix `sbxext` (TLS implicite 465, certificat vérifié), choisi sur submission/submissions
   seulement (`check_sender_access` après `reject_known_sender_login_mismatch`), SASL par expéditeur ; jamais de carte
   de transport globale (pas de relais ouvert par alias, renvoi ou liste) ; port 25 : les clients de `mynetworks`

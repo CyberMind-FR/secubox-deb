@@ -10,7 +10,13 @@ secubox-mail (2.24.1-1~trixie1) trixie; urgency=medium
     substitution sed ne trouvait jamais la liste réelle), crée la table
     ident_switch SQLite si elle manque, php -l puis restauration en cas
     d'échec, version de PHP détectée (plus de php8.2 en dur).
-  * webmail-comptes reconnaît les deux graphies de la liste des greffons.
+  * webmail-comptes reconnaît les deux graphies de la liste des greffons,
+    lignes commentées ignorées.
+  * Relecture : sauvegarde horodatée cp -p sous umask 077 (des_key), liens
+    retirés au retour arrière, table créée sous le propriétaire de la base
+    dans BEGIN/COMMIT, page de connexion contrôlée (HTTP 200) après relance,
+    anti-SSRF par ident_switch.preconfig + preconfig_only (Gmail + boîtes
+    déclarées), SHA256SUMS des fichiers embarqués.
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 18:00:00 +0100
 

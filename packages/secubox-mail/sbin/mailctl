@@ -326,12 +326,20 @@ cmd_webmail_greffons() {
     for g in $WEBMAIL_GREFFONS; do
         [ -d "$src/$g" ] || { error "greffon $g absent de $src"; return 1; }
         # Copie propre : une version precedente ne laisse aucun fichier orphelin.
+        # Copie propre : une version precedente ne laisse aucun fichier orphelin. Nom en argument positionnel ($1).
+        # shellcheck disable=SC2016 # $1 est développé dans le conteneur
         ( cd "$src" && tar czf - "$g" ) | lxc_attach "$wc" sh -c \
-            "cd /usr/share/roundcube/plugins && rm -rf $g && tar xzf - && chown -R root:root $g && chmod -R u=rwX,go=rX $g" \
-            || { error "copie du greffon $g refusee"; return 1; }
+            'cd /usr/share/roundcube/plugins && rm -rf "$1" && tar xzf - && chown -R root:root "$1" && chmod -R u=rwX,go=rX "$1"' \
+            sh -- "$g" || { error "copie du greffon $g refusee"; return 1; }
     done
+    # Anti-SSRF (#4738) : ident_switch limité aux domaines préconfigurés (Gmail + boîtes externes déclarées, #4729).
+    local pre=/etc/roundcube/secubox-ident-switch-preconfig.php
+    { python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/externes.py" list 2>/dev/null || echo '{}'; } \
+        | python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/rc_preconfig.py" \
+        | lxc_attach "$wc" sh -c 'umask 077; cat > "$1"' sh -- "$pre" \
+        || { error "préconfiguration ident_switch non posée"; return 1; }
     # shellcheck disable=SC2086 # liste de mots voulue
-    lxc_attach "$wc" sh -s -- $WEBMAIL_GREFFONS < "$script" \
+    lxc_attach "$wc" sh -s -- --preconfig "$pre" $WEBMAIL_GREFFONS < "$script" \
         || { error "activation des greffons refusee — configuration du webmail restauree"; return 1; }
     echo "greffons webmail poses ($wc)"
 }
@@ -1419,6 +1427,12 @@ cmd_webmail_sieve() {
     log "Sieve activé dans le webmail ($wc) → managesieve :4190 sur $ms_host"
 }
 
+# Greffon cité sur une ligne NON commentée `$config['plugins']…` / `$config["plugins"]…` (les deux graphies, #4738).
+greffon_actif_dans() {
+    lxc-attach -n "$1" -- grep -E "^[[:space:]]*\\\$config\[[\"']plugins[\"']\]" "$2" 2>/dev/null \
+        | grep -Eq "[\"']${3}[\"']"
+}
+
 cmd_webmail_comptes() {
     # ÉTAT DU GREFFON DE COMPTES EXTERNES (#3028) : `ident_switch` dans Roundcube laisse chaque personne lire ses
     # boîtes IMAP distantes (Gmail, Outlook, IMAP) depuis le webmail, identifiants chiffrés par utilisateur. On dit
@@ -1427,8 +1441,7 @@ cmd_webmail_comptes() {
     if ! lxc_running "$wc"; then printf '{"webmail":false,"greffon":false,"comptes":0,"utilisateurs":0,"hotes":[]}\n'; return 0; fi
     local conf="/etc/roundcube/config.inc.php.local"
     local greffon=false
-    # Les deux graphies : liste `["ident_switch", …]` ou ligne `$config['plugins'][] = 'ident_switch';` (#4738).
-    lxc-attach -n "$wc" -- grep -Eq "[\"']ident_switch[\"']" "$conf" 2>/dev/null && greffon=true
+    greffon_actif_dans "$wc" "$conf" ident_switch && greffon=true
     local db
     db=$(lxc-attach -n "$wc" -- sh -c "grep -ho 'sqlite:///[^?\"'\"'\"']*' $conf /etc/roundcube/debian-db.php 2>/dev/null | head -1 | sed 's#^sqlite:///#/#'")
     local comptes=0 utilisateurs=0 hotes='[]'

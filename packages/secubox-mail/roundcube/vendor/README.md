@@ -27,11 +27,14 @@ Fichiers retenus : le greffon et ses ressources d'exécution (`ident_switch.php`
 `*.js`, `ident_switch.css`, `config.inc.php.dist`), plus `LICENSE`, `README.md`, `composer.json`. Écartés : outillage
 de développement (`.github/`, `.phpcs.xml`, `composer.lock`, `.git*`).
 
+Empreintes de chaque fichier embarqué : `SHA256SUMS` (vérifié par `tests/test_webmail_greffons_4738.bats`).
+
 Schéma : `SQL/sqlite.initial.sql`, appliqué par `mailctl webmail-greffons` si la table `ident_switch` manque dans la
 base SQLite de Roundcube (Debian : `roundcube-sqlite3`).
 
 Relecture (2026-12-15) : ni `eval`, ni `exec`/`system`/`proc_open`, ni `curl`/`file_get_contents` distant, ni
 `unserialize`. Les seules connexions sortantes sont IMAP/SMTP/Sieve vers les hôtes que l'usager déclare, par les classes de
 Roundcube (`rcube_imap_generic`, `rcube_smtp`), mots de passe chiffrés par `rcmail::encrypt` (clé `des_key`).
-Limite connue : un usager authentifié peut viser n'importe quel hôte:port joignable depuis le conteneur webmail (y compris
-en clair, avec un avertissement) ; le pare-feu du conteneur borne cette portée.
+Risque : sans réglage, un usager authentifié peut viser n'importe quel hôte:port joignable depuis le conteneur webmail.
+Parade posée par `mailctl webmail-greffons` : `ident_switch.preconfig` + `ident_switch.preconfig_only = true` (domaines
+connus seulement, serveurs verrouillés). Pas de pare-feu nft sortant dans ce lot.
