@@ -1,3 +1,10 @@
+secubox-mail (2.26.2-1~trixie1) trixie; urgency=medium
+
+  * Messagerie : « Ouvrir le webmail » posé avant les autres affichages, chaque bloc
+    d'affichage isolé (erreur en console), bouton grisé si le webmail est absent (ref #4740).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 18:00:00 +0100
+
 secubox-mail (2.26.1-1~trixie1) trixie; urgency=medium
 
   * #4744 : « roundcube : base sqlite introuvable » sur gk2 — la base n'est

@@ -548,6 +548,9 @@
         function rendre() {
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
+            // Le lien du webmail d'abord, chaque bloc isolé : un bloc qui plante sur des données inattendues ne laisse plus
+            // « Ouvrir le webmail » sur « # » (gk2, 15/12).
+            sur('acces', rendreAcces);
             const cm = S && S.components ? S.components.mail_server : null, cw = S && S.components ? S.components.webmail : null;
             const etat = $('etat');
             const installe = !!(cm && cm.installed);
@@ -582,7 +585,7 @@
             $('tPorts').textContent = up === null ? '—' : up + '/' + PORTS.length;
             $('cPorts').className = 'tuile ' + (up === null ? '' : up === PORTS.length ? 'ok' : up === 0 ? 'hors' : 'att');
 
-            rendreComposants(cm, cw); rendrePorts(); rendreProtections(prot); rendreAcces(); rendreBoites(); rendreAlias();
+            sur('composants', () => rendreComposants(cm, cw)); sur('ports', rendrePorts); sur('protections', () => rendreProtections(prot)); sur('boites', rendreBoites); sur('alias', rendreAlias);
             if (ONGLET === 'socle') rendreSocle();
             $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
@@ -650,13 +653,19 @@
             });
         }
 
+        function sur(nom, f) { try { f(); } catch (e) { console.error('[mail] affichage « ' + nom + ' » interrompu', e); } }
+
         function rendreAcces() {
             const hote = ACC ? (ACC.mail_server || (ACC.domain ? 'mail.' + ACC.domain : '')) : '';
             // Le lien mène là où il le dit (#1014) : une seule adresse alimente l'affichage et la destination.
             const webmailUrl = ACC ? urlSure((ACC.webmail && ACC.webmail.url) || (ACC.domain ? 'https://webmail.' + ACC.domain : '')) : '';
             const a = $('webmailUrl'), ext = $('externeOuvrir');
             a.textContent = webmailUrl || '—';
-            if (webmailUrl) { a.href = webmailUrl; ext.href = webmailUrl; ext.hidden = false; } else { a.removeAttribute('href'); ext.removeAttribute('href'); ext.hidden = true; }
+            const cw = S && S.components ? S.components.webmail : null;
+            const absent = !!cw && cw.installed === false;
+            if (webmailUrl && !absent) { a.href = webmailUrl; ext.href = webmailUrl; ext.hidden = false; ext.removeAttribute('aria-disabled'); ext.title = ''; }
+            else { a.removeAttribute('href'); ext.removeAttribute('href'); ext.hidden = false; ext.setAttribute('aria-disabled', 'true');
+                   ext.title = absent ? T("ext.webmail_absent", "Webmail non installé sur cette box") : T("ext.webmail_inconnu", "Adresse du webmail inconnue"); }
             $('imapUrl').textContent = hote ? hote + ':993 (SSL) · ' + hote + ':143 (STARTTLS)' : '—';
             $('smtpUrl').textContent = hote ? hote + ':587 (STARTTLS) · ' + hote + ':465 (SSL)' : '—';
             $('acUrl').textContent = tiret(ACC && ACC.apps && ACC.apps.thunderbird);
