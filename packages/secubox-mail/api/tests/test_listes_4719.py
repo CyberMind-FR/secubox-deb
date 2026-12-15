@@ -9,7 +9,9 @@ Aucun conteneur, aucun mailctl : subprocess est remplacé partout.
 """
 import importlib.util
 import json
+import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -104,18 +106,92 @@ def test_analyser_inventaire():
     assert li["abonnes"] == 12 and li["en_attente"] == 2 and li["envois_14j"][-1] == 1
 
 
-def test_ajout_abonnes_commande_mlmmj_sub(monkeypatch, tmp_path):
+def test_ajout_abonnes_un_seul_attach_audit_par_adresse(monkeypatch, tmp_path):
     import datetime
-    faux = Faux({"/var/spool/mlmmj/*/": (0, INVENTAIRE % datetime.date.today().isoformat())})
+    faux = Faux({"/var/spool/mlmmj/*/": (0, INVENTAIRE % datetime.date.today().isoformat()),
+                 "mlmmj-sub": (0, "OK bob@exemple.fr\nKO zoe@exemple.fr\n")})
     monkeypatch.setattr(L.subprocess, "run", faux)
     monkeypatch.setattr(L, "AUDIT_LOG", str(tmp_path / "audit.log"))
-    r = L.ajouter_abonnes(CONF, "info", ["Bob@Exemple.fr", "bob@exemple.fr"])
-    assert r["ajoutes"] == 1
-    sub = [c for c, _ in faux.appels if "mlmmj-sub" in c]
-    assert sub == [["lxc-attach", "-P", "/data/lxc", "-n", "mail", "--", "mlmmj-sub", "-L", "/var/spool/mlmmj/info",
-                    "-a", "bob@exemple.fr", "-f", "-q", "-s"]]
-    ligne = json.loads((tmp_path / "audit.log").read_text())
-    assert ligne["action"] == "liste_abonnes_ajoutes" and ligne["module"] == "mail"
+    r = L.ajouter_abonnes(CONF, "info", ["Bob@Exemple.fr", "bob@exemple.fr", "zoe@exemple.fr", "max@exemple.fr"])
+    assert r["ajoutes"] == 1 and sorted(r["echecs"]) == ["max@exemple.fr", "zoe@exemple.fr"]
+    appels = [(c, e) for c, e in faux.appels if "mlmmj-sub" in " ".join(c)]
+    assert len(appels) == 1                                      # un seul lxc-attach pour le lot
+    cmd, entree = appels[0]
+    assert cmd[-2:] == ["/var/spool/mlmmj/info", "0"]
+    assert entree == "bob@exemple.fr\nmax@exemple.fr\nzoe@exemple.fr\n"   # adresses par stdin, jamais en argv
+    lignes = [json.loads(x) for x in (tmp_path / "audit.log").read_text().splitlines()]
+    assert {(x["action"], x["adresse"]) for x in lignes} == {
+        ("liste_abonne_ajoute", "bob@exemple.fr"), ("liste_abonne_echec", "zoe@exemple.fr"),
+        ("liste_abonne_echec", "max@exemple.fr")}
+
+
+def test_entetes_debarrasses_du_separateur():
+    assert "tr -d '\\001'" in L.SCRIPT_FILE and "tr -d '\\001'" in L.SCRIPT_ARCHIVES
+
+
+def test_annonces_moderee_d_office(monkeypatch, tmp_path):
+    faux = Faux({"postconf": (0, "secubox.in\n")})
+    monkeypatch.setattr(L.subprocess, "run", faux)
+    monkeypatch.setattr(L, "AUDIT_LOG", str(tmp_path / "audit.log"))
+    L.creer(CONF, "info", "secubox.in", "annonces", "gk2@secubox.in")
+    poses = [c[-1] for c, e in faux.appels if "cat >" in " ".join(c)]
+    retires = [c[-1] for c in (c for c, _ in faux.appels) if "rm -f" in " ".join(c) and "control" in " ".join(c)]
+    assert "modonlypost" in poses and "moderated" in poses and "moderated" not in retires
+
+
+def test_annonce_envoi_direct_mlmmj_send(monkeypatch, tmp_path):
+    monkeypatch.setattr(L, "AUDIT_LOG", str(tmp_path / "audit.log"))
+    monkeypatch.setattr(L, "details", lambda conf, nom: {
+        "adresse": "info@secubox.in", "proprietaires": ["gk2@secubox.in"], "moderateurs": ["gk2@secubox.in"],
+        "prefixe": "[info]", "pied": "Se désabonner : info+unsubscribe@secubox.in", "abonnes": 3})
+    faux = Faux()
+    monkeypatch.setattr(L.subprocess, "run", faux)
+    L.annonce(CONF, "info", "Nouveautés", "Bonjour")
+    (cmd, entree), = faux.appels
+    assert "mlmmj-send" in cmd[8] and "sendmail" not in " ".join(cmd) and cmd[-1] == "/var/spool/mlmmj/info"
+    assert b"Subject: [info] " in entree and b"Se d" in entree and b"\r\n" not in entree
+
+
+def _bac_a_sable(tmp_path, check_ok):
+    pf = tmp_path / "pf"
+    pf.mkdir()
+    binaires = tmp_path / "bin"
+    binaires.mkdir()
+    (binaires / "postmap").write_text("#!/bin/sh\nexit 0\n")
+    (binaires / "postfix").write_text("#!/bin/sh\n[ \"$1\" = check ] && exit %d; exit 0\n" % (0 if check_ok else 1))
+    for f in binaires.iterdir():
+        f.chmod(0o755)
+    (pf / "v").write_text("old@x.fr old@localhost.mlmmj\n")
+    (pf / "t").write_text("old@localhost.mlmmj mlmmj:old\n")
+    script = L.SCRIPT_TABLES.replace("/etc/postfix/", f"{pf}/").replace("/run/lock/", f"{tmp_path}/")
+    env = dict(os.environ, PATH=f"{binaires}:{os.environ['PATH']}")
+    r = subprocess.run(["bash", "-c", script, "bash", "ajouter", "info", "info@x.fr", str(pf / "v"), str(pf / "t")],
+                       capture_output=True, text=True, env=env, timeout=30)
+    return r, pf
+
+
+@pytest.mark.skipif(not shutil.which("flock"), reason="flock absent")
+def test_tables_retour_arriere_si_postfix_check_refuse(tmp_path):
+    r, pf = _bac_a_sable(tmp_path, check_ok=False)
+    assert r.returncode == 1 and "restaurées" in r.stderr
+    assert (pf / "v").read_text() == "old@x.fr old@localhost.mlmmj\n"
+    assert (pf / "t").read_text() == "old@localhost.mlmmj mlmmj:old\n"
+    assert sorted(p.name for p in pf.iterdir()) == ["t", "v"]       # ni sauvegarde ni .tmp oubliés
+
+
+@pytest.mark.skipif(not shutil.which("flock"), reason="flock absent")
+def test_tables_ajout_si_postfix_accepte(tmp_path):
+    r, pf = _bac_a_sable(tmp_path, check_ok=True)
+    assert r.returncode == 0, r.stderr
+    assert "info@x.fr info@localhost.mlmmj" in (pf / "v").read_text()
+    assert "info@localhost.mlmmj mlmmj:info" in (pf / "t").read_text()
+
+
+def test_ecritures_postfix_sous_verrou_et_trap():
+    for script in (L.SCRIPT_INIT, L.SCRIPT_TABLES):
+        assert "flock -w" in script and "trap retour ERR" in script and "set -eE" in script
+        assert "|| retour" not in script
+    assert L.script_conteneur(CONF, L.SCRIPT_TABLES)[6] == "bash"
 
 
 def test_demande_publique_double_confirmation(monkeypatch, tmp_path):
@@ -149,7 +225,7 @@ def test_creer_branche_tables_postfix(monkeypatch, tmp_path):
 def test_script_init_sauvegarde_check_et_retour():
     s = L.SCRIPT_INIT
     assert "cp -p /etc/postfix/main.cf /etc/postfix/master.cf" in s
-    assert "postfix check || retour" in s and "mlmmj_destination_recipient_limit=1" in s
+    assert "\npostfix check\n" in s and "trap retour ERR" in s and "mlmmj_destination_recipient_limit=1" in s
     assert L.SERVICE_MASTER.endswith("argv=/usr/bin/mlmmj-receive -F -L /var/spool/mlmmj/$nexthop")
     assert "flags=ORhu user=mlmmj" in L.SERVICE_MASTER
 
@@ -259,6 +335,23 @@ def test_public_listes_sans_abonnes(monkeypatch):
         argv, 0, json.dumps({"listes": [{"nom": "info", "adresse": "info@secubox.in", "type": "annonces"}]}), ""))
     r = client.get("/listes/public/listes")
     assert r.status_code == 200 and "abonnes" not in r.text
+
+
+def test_limiteur_refus_ne_consomme_rien():
+    lim = R.Limiteur(par_ip=1, par_adresse=9, global_=2, fenetre=100)
+    assert lim.autoriser("1.1.1.1", "a@b.fr", 0)
+    for _ in range(5):                       # une IP déjà au plafond ne doit pas épuiser le global
+        assert not lim.autoriser("1.1.1.1", "c@b.fr", 1)
+    assert lim.autoriser("2.2.2.2", "d@b.fr", 2)
+    assert len(lim.traces["a:c@b.fr"]) == 0
+
+
+@pytest.mark.parametrize("corps", ["[1]", '"x"', "5", "null"])
+def test_public_json_non_objet_meme_reponse(corps, monkeypatch):
+    monkeypatch.setattr(R, "LIMITEUR", R.Limiteur())
+    monkeypatch.setattr(R.subprocess, "run", lambda *a, **k: pytest.fail("ctl appelé"))
+    r = client.post("/listes/public/demande", content=corps, headers={"Content-Type": "application/json"})
+    assert r.status_code == 200 and r.json()["message"] == R.REPONSE_PUBLIQUE
 
 
 def test_limiteur_fenetre():

@@ -58,8 +58,10 @@ codes 0 = fait, 2 = refusé, 1 = échec ; chaque geste écrit une ligne dans `/v
 - `mailctl listes init` : installe mlmmj (apt dans le conteneur), ajoute le service `mlmmj` de `master.cf`,
   `transport_maps`/`virtual_alias_maps` vers `/etc/postfix/mlmmj_transport` et `/etc/postfix/mlmmj_virtual`,
   `mlmmj_destination_recipient_limit=1`, minuterie `mlmmj-maintd`. Copie de sauvegarde, `postfix check`,
-  retour arrière si refus. Non lancé par le postinst : bouton « Installer mlmmj » de la page ou commande.
-- Types : `annonces` (`modonlypost`, seuls les modérateurs publient) ; `discussion` (`subonlypost` +
+  retour arrière si refus (`trap ERR` sous bash, verrou `flock` commun à toute écriture Postfix). Non lancé par le postinst : bouton « Installer mlmmj » de la page ou commande.
+- Types : `annonces` (`modonlypost` + `moderated` d'office : tout envoi par e-mail, même avec un From de modérateur
+  falsifié, attend dans la file ; l'« Envoyer une annonce » de la page passe par `mailctl listes send`, qui dépose le
+  message directement par `mlmmj-send` dans le conteneur, préfixe et pied ajoutés, sans passer par la file) ; `discussion` (`subonlypost` +
   `modnonsubposts`, `moderated` en option). Nom : `^[a-z0-9][a-z0-9-]{1,30}$`. Spool `/var/spool/mlmmj/<nom>` ;
   une liste supprimée part dans `/var/spool/mlmmj-supprimees/`.
 - Gestes : `list`, `domaines`, `show`, `create <nom> <domaine> <type> <propriétaire> [--public] [--moderee]`,

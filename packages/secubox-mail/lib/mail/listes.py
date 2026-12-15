@@ -117,7 +117,8 @@ def commande_conteneur(conf: dict, argv: list) -> list:
 
 def script_conteneur(conf: dict, script: str, *args) -> list:
     """Script FIXE (`sh -c`), valeurs en paramètres positionnels $1… : jamais interpolées dans le script."""
-    return commande_conteneur(conf, ["sh", "-c", script, "sh"] + [str(a) for a in args])
+    shell = "bash" if script in SCRIPTS_BASH else "sh"
+    return commande_conteneur(conf, [shell, "-c", script, shell] + [str(a) for a in args])
 
 
 def executer(cmd: list, entree=None, delai=120) -> subprocess.CompletedProcess:
@@ -150,31 +151,46 @@ def rep(nom: str) -> str:
 
 
 # ---------------------------------------------------------------- init (idempotent)
+# Verrou commun à TOUTE écriture Postfix (init, tables) : deux gestes simultanés ne s'entrelacent jamais.
+VERROU = r"""
+exec 9>/run/lock/secubox-mlmmj.lock
+flock -w 120 9 || { echo "verrou des listes occupé" >&2; exit 1; }
+"""
+
 SCRIPT_INIT = r"""
-set -e
+set -eE
 export DEBIAN_FRONTEND=noninteractive
 command -v mlmmj-receive >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq mlmmj; }
 id mlmmj >/dev/null 2>&1 || adduser --system --group --home /var/spool/mlmmj --no-create-home mlmmj >/dev/null
 install -d -o mlmmj -g mlmmj -m 0750 /var/spool/mlmmj
 install -d -m 0700 /var/spool/mlmmj-supprimees
+""" + VERROU + r"""
 touch "$2" "$3"
-# Copie de sauvegarde avant toute écriture Postfix.
+# Copie de sauvegarde avant toute écriture Postfix ; TOUTE commande en échec ensuite (trap ERR) la restaure.
 sauve="/etc/postfix/secubox-avant-listes-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$sauve"; cp -p /etc/postfix/main.cf /etc/postfix/master.cf "$sauve/"
-retour() { cp -p "$sauve/main.cf" "$sauve/master.cf" /etc/postfix/; echo "postfix refusé, configuration restaurée ($sauve)" >&2; exit 1; }
+retour() {
+  trap - ERR
+  cp -p "$sauve/main.cf" "$sauve/master.cf" /etc/postfix/
+  postfix reload >/dev/null 2>&1 || true
+  echo "postfix refusé, configuration restaurée ($sauve)" >&2; exit 1
+}
+trap retour ERR
 grep -q '^mlmmj[[:space:]]' /etc/postfix/master.cf || printf '%s\n' "$1" >> /etc/postfix/master.cf
 tm=$(postconf -h transport_maps)
 case "$tm" in *"$3"*) ;; '') postconf -e "transport_maps = hash:$3" ;; *) postconf -e "transport_maps = $tm, hash:$3" ;; esac
 va=$(postconf -h virtual_alias_maps)
 case "$va" in *"$2"*) ;; '') postconf -e "virtual_alias_maps = hash:$2" ;; *) postconf -e "virtual_alias_maps = $va, hash:$2" ;; esac
 postconf -e mlmmj_destination_recipient_limit=1
-postmap "$2" && postmap "$3" || retour
-postfix check || retour
+postmap "$2"
+postmap "$3"
+postfix check
 if cmp -s "$sauve/main.cf" /etc/postfix/main.cf && cmp -s "$sauve/master.cf" /etc/postfix/master.cf; then
   rm -rf "$sauve"
 else
-  postfix reload >/dev/null 2>&1 || retour
+  postfix reload >/dev/null 2>&1
 fi
+trap - ERR
 # Maintenance mlmmj (relances, rebonds, confirmations expirées) : minuterie systemd, le conteneur n'a pas cron.
 if [ ! -f /etc/systemd/system/mlmmj-maintd.timer ]; then
   printf '[Unit]\nDescription=Maintenance mlmmj (SecuBox #4719)\n[Service]\nType=oneshot\nUser=mlmmj\nExecStart=/usr/bin/mlmmj-maintd -F -d /var/spool/mlmmj\n' > /etc/systemd/system/mlmmj-maintd.service
@@ -194,23 +210,40 @@ def init(conf) -> dict:
 
 # ---------------------------------------------------------------- tables Postfix
 SCRIPT_TABLES = r"""
-set -e
+set -eE
 # $1 = ajouter|retirer  $2 = nom  $3 = adresse publique  $4 = table virtual  $5 = table transport
+""" + VERROU + r"""
+tv="$4"; tt="$5"
 sauve=$(mktemp -d /etc/postfix/.secubox-listes.XXXXXX)
-cp -p "$4" "$5" "$sauve/"
-retour() { cp -p "$sauve/$(basename "$4")" "$4"; cp -p "$sauve/$(basename "$5")" "$5"; postmap "$4"; postmap "$5"; rm -rf "$sauve"; echo "postfix refusé, tables restaurées" >&2; exit 1; }
+cp -p "$tv" "$tt" "$sauve/"
+retour() {
+  trap - ERR
+  # Dans une fonction, $4/$5 seraient SES arguments (vides) : on passe par tv/tt, fixés plus haut.
+  cp -p "$sauve/$(basename "$tv")" "$tv"; cp -p "$sauve/$(basename "$tt")" "$tt"
+  postmap "$tv" || true; postmap "$tt" || true; postfix reload >/dev/null 2>&1 || true
+  rm -rf "$sauve"; rm -f "$tv.tmp" "$tt.tmp"
+  echo "postfix refusé, tables restaurées" >&2; exit 1
+}
+trap retour ERR
 interne="$2@localhost.mlmmj"
-awk -v a="$3" '$1 != a' "$4" > "$4.tmp" && mv "$4.tmp" "$4"
-awk -v a="$interne" '$1 != a' "$5" > "$5.tmp" && mv "$5.tmp" "$5"
+awk -v a="$3" '$1 != a' "$4" > "$4.tmp"
+mv "$4.tmp" "$4"
+awk -v a="$interne" '$1 != a' "$5" > "$5.tmp"
+mv "$5.tmp" "$5"
 if [ "$1" = ajouter ]; then
   printf '%s %s\n' "$3" "$interne" >> "$4"
   printf '%s mlmmj:%s\n' "$interne" "$2" >> "$5"
 fi
-postmap "$4" && postmap "$5" || retour
-postfix check || retour
-postfix reload >/dev/null 2>&1 || retour
+postmap "$4"
+postmap "$5"
+postfix check
+postfix reload >/dev/null 2>&1
+trap - ERR
 rm -rf "$sauve"
 """
+
+# Scripts exécutés par bash (trap ERR, absent de dash).
+SCRIPTS_BASH = (SCRIPT_INIT, SCRIPT_TABLES)
 
 
 def tables(conf, action: str, nom: str, adresse: str) -> None:
@@ -346,7 +379,7 @@ for f in *; do
   case "$f" in *.*|'*') continue ;; esac
   [ -f "$f" ] || continue
   printf '\001%s\t%s\n' "$f" "$(stat -c %Y "$f")"
-  head -c 16384 "$f" | sed -n '1,/^\r\{0,1\}$/p'
+  head -c 16384 "$f" | tr -d '\001' | sed -n '1,/^\r\{0,1\}$/p'
 done
 """
 
@@ -372,7 +405,7 @@ SCRIPT_ARCHIVES = r"""
 cd "$1/archive" 2>/dev/null || exit 0
 for f in $(ls | grep -E '^[0-9]+$' | sort -rn | head -n "$2"); do
   printf '\001%s\t%s\n' "$f" "$(stat -c %Y "$f")"
-  head -c 16384 "$f" | sed -n '1,/^\r\{0,1\}$/p'
+  head -c 16384 "$f" | tr -d '\001' | sed -n '1,/^\r\{0,1\}$/p'
 done
 """
 
@@ -430,7 +463,9 @@ def reglages_type(conf, nom, type_liste, moderee: bool) -> None:
         ecrire_controle(conf, nom, "modonlypost", "")
         ecrire_controle(conf, nom, "subonlypost", None)
         ecrire_controle(conf, nom, "modnonsubposts", None)
-        ecrire_controle(conf, nom, "moderated", None)
+        # Modérée d'office : un envoi par e-mail, même avec un From de modérateur falsifié, attend en file.
+        # L'annonce de la page d'admin ne passe pas par là (envoi direct, voir annonce()).
+        ecrire_controle(conf, nom, "moderated", "")
     else:
         ecrire_controle(conf, nom, "modonlypost", None)
         ecrire_controle(conf, nom, "subonlypost", "")
@@ -473,17 +508,34 @@ def supprimer(conf, nom) -> dict:
     return {"success": True, "message": "liste supprimée (spool conservé dans " + CORBEILLE + ")"}
 
 
+SCRIPT_ABONNER = r"""
+# $1 rép de la liste  $2 = 1 : courriel de bienvenue
+opt=; [ "$2" = 1 ] && opt=-c
+while IFS= read -r a; do
+  [ -n "$a" ] || continue
+  if mlmmj-sub -L "$1" -a "$a" -f -q -s $opt 2>/dev/null; then echo "OK $a"; else echo "KO $a"; fi
+done
+"""
+
+
 def ajouter_abonnes(conf, nom, adresses, bienvenue=False) -> dict:
     une_liste(conf, nom_valide(nom))
     if not isinstance(adresses, list) or not adresses or len(adresses) > MAX_IMPORT:
         raise Refus(f"de 1 à {MAX_IMPORT} adresses")
     propres = sorted({adresse_valide(a.strip()) for a in adresses if isinstance(a, str)})
+    # Un seul lxc-attach pour tout le lot : les adresses (déjà validées) arrivent sur l'entrée standard.
+    r = dans(conf, SCRIPT_ABONNER, rep(nom), "1" if bienvenue else "0", entree="\n".join(propres) + "\n",
+             delai=600, verifier=False)
     faits, echecs = [], []
-    for a in propres:
-        argv = ["mlmmj-sub", "-L", rep(nom), "-a", a, "-f", "-q", "-s"] + (["-c"] if bienvenue else [])
-        r = executer(commande_conteneur(conf, argv))
-        (faits if r.returncode == 0 else echecs).append(a)
-    audit("liste_abonnes_ajoutes", liste=nom, nombre=len(faits), echecs=len(echecs))
+    for ligne in (r.stdout or "").splitlines():
+        etat, _, a = ligne.partition(" ")
+        if a in propres:
+            (faits if etat == "OK" else echecs).append(a)
+    echecs += [a for a in propres if a not in faits and a not in echecs]   # sans réponse = échec
+    for a in faits:
+        audit("liste_abonne_ajoute", liste=nom, adresse=a)
+    for a in echecs:
+        audit("liste_abonne_echec", liste=nom, adresse=a)
     return {"success": not echecs, "ajoutes": len(faits), "echecs": echecs}
 
 
@@ -559,9 +611,27 @@ def annonce(conf, nom, sujet, message, test_a=None) -> dict:
         envoyer(conf, msg, expediteur, [dest])
         audit("liste_annonce_test", liste=li["adresse"], a=dest)
         return {"success": True, "message": "test envoyé à " + dest}
-    envoyer(conf, msg, expediteur, [li["adresse"]])
+    # Envoi DIRECT dans le conteneur (mlmmj-send) : l'administrateur authentifié ne passe pas par la file de
+    # modération, qui garde les envois par e-mail. mlmmj-process n'intervient pas : préfixe et pied posés ici.
+    del msg["Subject"]
+    msg["Subject"] = (li["prefixe"] + " " + sujet) if li.get("prefixe") else sujet
+    if (li.get("pied") or "").strip():
+        msg.set_content(message.rstrip("\n") + "\n\n-- \n" + li["pied"].strip() + "\n")
+    # Fichier local lu par mlmmj-send : fins de ligne LF, pas CRLF.
+    dans(conf, SCRIPT_ENVOI_DIRECT, rep(nom), entree=msg.as_bytes(policy=email.policy.SMTP.clone(linesep="\n")),
+         delai=600)
     audit("liste_annonce", liste=li["adresse"], abonnes=li["abonnes"])
-    return {"success": True, "message": "annonce remise à la liste"}
+    return {"success": True, "message": "annonce envoyée aux abonnés"}
+
+
+SCRIPT_ENVOI_DIRECT = r"""
+set -e
+f="$1/queue/secubox-annonce-$(date +%s)-$$"
+umask 027
+cat > "$f"
+chown mlmmj:mlmmj "$f"
+runuser -u mlmmj -- mlmmj-send -L "$1" -m "$f"
+"""
 
 
 def reglages(conf, nom, valeurs: dict) -> dict:

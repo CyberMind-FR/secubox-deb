@@ -209,21 +209,23 @@ class Limiteur:
         self.par_ip, self.par_adresse, self.global_, self.fenetre = par_ip, par_adresse, global_, fenetre
         self.traces: dict = {}
 
-    def _compte(self, cle: str, maxi: int, maintenant: float) -> bool:
+    def _fenetre(self, cle: str, maintenant: float) -> list:
         t = [x for x in self.traces.get(cle, []) if maintenant - x < self.fenetre]
-        if len(t) >= maxi:
-            self.traces[cle] = t
-            return False
-        t.append(maintenant)
         self.traces[cle] = t
-        return True
+        return t
 
     def autoriser(self, ip: str, adresse: str, maintenant: Optional[float] = None) -> bool:
+        """Les TROIS fenêtres sont vérifiées d'abord ; la demande n'est comptée que si toutes l'acceptent."""
         m = time.monotonic() if maintenant is None else maintenant
         if len(self.traces) > 10_000:   # mémoire bornée : on repart à zéro plutôt que de grossir
             self.traces.clear()
-        return (self._compte("*", self.global_, m) and self._compte("ip:" + ip, self.par_ip, m)
-                and self._compte("a:" + adresse, self.par_adresse, m))
+        cles = (("ip:" + ip, self.par_ip), ("a:" + adresse, self.par_adresse), ("*", self.global_))
+        fenetres = [(self._fenetre(c, m), maxi) for c, maxi in cles]
+        if any(len(t) >= maxi for t, maxi in fenetres):
+            return False
+        for t, _ in fenetres:
+            t.append(m)
+        return True
 
 
 LIMITEUR = Limiteur()
@@ -256,8 +258,10 @@ async def publiques_demande(request: Request):
     brut = (await request.body())[:4096].decode("utf-8", "replace")
     if "json" in request.headers.get("content-type", ""):
         try:
-            champs = json.loads(brut) or {}
+            champs = json.loads(brut)
         except ValueError:
+            champs = {}
+        if not isinstance(champs, dict):   # [1], "x", 5… : même réponse qu'une demande invalide
             champs = {}
     else:
         champs = {k: v[0] for k, v in parse_qs(brut).items() if v}

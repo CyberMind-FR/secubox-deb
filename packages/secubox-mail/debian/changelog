@@ -5,6 +5,11 @@ secubox-mail (2.18.0-1~trixie1) trixie; urgency=medium
     réglages ; JSON, audit), API /listes/* (require_jwt ; inventaire en require_lecture),
     page Aurora www/mail/listes.html (i18n en-US, de-DE, es-ES, it-IT), page publique
     d'abonnement listes.* (double confirmation mlmmj, débit limité) et sa route sbxwaf.
+  * Relecture sécurité : verrou flock et trap ERR sur toute écriture Postfix,
+    limiteur public qui ne compte qu'une demande acceptée, corps JSON non objet
+    traité comme invalide, listes d'annonces modérées d'office (annonce de la page
+    envoyée directement par mlmmj-send), import d'abonnés en un seul lxc-attach
+    avec audit par adresse, séparateur retiré des en-têtes, ln -sfn du vhost.
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:00:00 +0100
 

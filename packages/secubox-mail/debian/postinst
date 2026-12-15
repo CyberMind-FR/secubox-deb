@@ -143,7 +143,8 @@ if [ "$1" = "configure" ]; then
     # mlmmj lui-même n'est PAS installé ici (apt dans le conteneur) : `mailctl listes init` ou le bouton de la page.
     if command -v nginx >/dev/null 2>&1 && [ -f /etc/nginx/sites-available/mail-listes.conf ] \
        && [ -d /etc/nginx/sites-enabled ] && [ ! -e /etc/nginx/sites-enabled/mail-listes.conf ]; then
-        ln -s ../sites-available/mail-listes.conf /etc/nginx/sites-enabled/mail-listes.conf
+        # -sfn : un lien CASSÉ (absent pour -e) est remplacé au lieu de faire échouer ln.
+        ln -sfn ../sites-available/mail-listes.conf /etc/nginx/sites-enabled/mail-listes.conf
         if ! nginx -t >/dev/null 2>&1; then
             rm -f /etc/nginx/sites-enabled/mail-listes.conf
             echo "secubox-mail: vhost des listes refusé par nginx -t, non activé" >&2
