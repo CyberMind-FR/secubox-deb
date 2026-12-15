@@ -8,7 +8,7 @@
 # secubox-sites-miroir
 
 Miroir signé des sites publics du maître (gk2) sur les nœuds du maillage (#4757, étape 1 ; le round robin DNS
-est l'étape 2). Paquet `0.1.1-1~trixie1`, architecture `all`.
+est l'étape 2). Paquet `0.1.2-1~trixie1`, architecture `all`.
 
 ## Ce qui est copié
 
@@ -57,4 +57,10 @@ Fichiers réguliers seulement : liens, fichiers cachés, `*.avant*`, `*~`, `*.ba
 Unités : `secubox-sites-miroir.timer` → `secubox-sites-miroir.service` (compte dédié, AppArmor `secubox-sites-miroir`
 enforce, socle § 10, aucune capacité) ; `secubox-sites-miroir-poser.service` (root, oneshot : nginx).
 
-Rôle vide par défaut : le paquet installé ne fait rien tant que l'administrateur n'a pas choisi.
+Rôle vide par défaut = **détecté** (0.1.2, consigne du 15/12) : à chaque tour, si `10.10.0.1:8799` (le maître, pas
+une adresse de cette box) répond par un manifeste signé par la clé du maître (épinglée dans `/etc`, sinon celle de gk2
+livrée par le paquet), la box se reconnaît pair local du maître : rôle `noeud`, écrit dans `role-detecte.json`
+(audit `detection` à chaque changement) ; `secubox-sites-miroir-poser.path` relance alors la pose du vhost. Le rôle
+déclaré dans le TOML prime toujours ; le fichier détecté ne peut porter que `noeud`. Domaine : `[noeud] domaine`,
+sinon `secubox-domaine`, sinon `<nom d'hôte>.secubox.in`. Une box derrière la même Freebox que gk2 (gk6) est servie
+au public par le WAF de gk2 (`secubox-relais-maillage relayer gk6.secubox.in 10.10.0.11`), comme secubox.in.

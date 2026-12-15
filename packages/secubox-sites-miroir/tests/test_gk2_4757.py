@@ -25,7 +25,8 @@ def _directive(unite: str, cle: str) -> list:
 def test_loadcredential_sans_prefixe_tiret_et_defaut_vide():
     lc = _directive(CYCLE, "LoadCredential")
     assert lc == ["signature:/etc/secubox/secrets/sites-miroir-signature.key"]
-    assert _directive(CYCLE, "SetCredential") == ["signature:"]
+    # 0.1.2 : la valeur vide est rejetée dans un fichier d'unité (test_noeuds_4757.py) ; repli « absente ».
+    assert _directive(CYCLE, "SetCredential") == ["signature:absente"]
 
 
 def test_credential_vide_refus_clair(sm, tmp_path, monkeypatch):

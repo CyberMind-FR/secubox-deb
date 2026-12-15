@@ -46,7 +46,7 @@ def test_poser_durci():
     assert set(_directive(POSER, "RestrictAddressFamilies")[0].split()) == {"AF_UNIX", "AF_INET", "AF_INET6"}
     assert _directive(POSER, "IPAddressDeny") == ["any"]
     caps = _directive(POSER, "CapabilityBoundingSet")
-    assert caps and set(caps[0].split()) <= {"CAP_DAC_OVERRIDE", "CAP_DAC_READ_SEARCH", "CAP_CHOWN"}
+    assert caps and set(caps[0].split()) <= {"CAP_DAC_OVERRIDE", "CAP_DAC_READ_SEARCH", "CAP_CHOWN", "CAP_NET_BIND_SERVICE"}
     assert _directive(POSER, "AppArmorProfile") == ["-secubox-sites-miroir-poser"]
     profil = (ICI / "apparmor" / "secubox-sites-miroir-poser").read_text()
     assert "profile secubox-sites-miroir-poser" in profil and "/var/log/secubox/audit.log w," in profil

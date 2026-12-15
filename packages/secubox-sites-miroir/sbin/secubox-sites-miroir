@@ -37,6 +37,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -55,6 +56,8 @@ ETAT_DIR = os.environ.get("SECUBOX_SITES_MIROIR_ETAT", "/var/lib/secubox-sites-m
 AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
 CLE_PRIVEE = os.environ.get("SECUBOX_SITES_MIROIR_CLE", "/etc/secubox/secrets/sites-miroir-signature.key")
 CLE_PUBLIQUE_MAITRE = "/etc/secubox/sites-miroir/maitre.pub"
+# Clé publique de gk2 livrée par le paquet : épinglée par la version, utilisée si rien n'est posé dans /etc.
+CLE_EMBARQUEE = os.environ.get("SECUBOX_SITES_MIROIR_CLE_EMBARQUEE", "/usr/share/secubox/sites-miroir/maitre-gk2.pub")
 JOURNAL = os.environ.get("SECUBOX_SITES_MIROIR_JOURNAL", "/var/log/nginx/secubox-sites-miroir.log")
 VHOST = os.environ.get("SECUBOX_SITES_MIROIR_VHOST", "/etc/nginx/conf.d/secubox-sites-miroir.conf")
 MAILLE = os.environ.get("SECUBOX_SITES_MIROIR_MAILLE", "/etc/nginx/secubox-mesh.d/sites-miroir.conf")
@@ -381,8 +384,8 @@ def charger_cle(chemin: str | None = None):
     chemin = chemin or (os.path.join(cred, "signature") if cred else CLE_PRIVEE)
     with open(chemin, "rb") as f:
         brut = f.read()
-    if not brut.strip():
-        # SetCredential=signature: vide (défaut de l'unité) : la clé root n'existe pas encore.
+    if not brut.strip() or brut.strip() == b"absente":
+        # SetCredential=signature:absente (repli de l'unité ; une valeur vide est rejetée dans un fichier d'unité).
         raise Refus("clé de signature absente : `secubox-sites-miroir cle` (root) sur le maître")
     return serialization.load_pem_private_key(brut, password=None)
 
@@ -572,8 +575,7 @@ def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None, accepter_s
     source = str(n["source"]).rstrip("/")
     try:
         if pub_pem is None:
-            with open(n["cle_publique"], "rb") as f:
-                pub_pem = f.read(16384)
+            pub_pem = lire_cle_publique(c)
         charge = verifier_manifeste(charger(source + "/manifeste.json", MANIFESTE_MAX), pub_pem)
         serie_max = lire_serie_max()
         serie_cour = int(etat.get("serie") or 0)
@@ -650,6 +652,71 @@ def reprendre() -> int:
     return 0
 
 
+# ── Rôle de nœud détecté par le maillage (consigne du 15/12 : « déjà lié à gk2, détectable ») ─────────────────
+
+ROLE_DETECTE = "role-detecte.json"
+
+
+def lire_cle_publique(c: dict) -> bytes:
+    """Clé épinglée dans /etc si elle existe, sinon celle de gk2 livrée par le paquet."""
+    for chemin in (c["noeud"]["cle_publique"], CLE_EMBARQUEE):
+        try:
+            with open(chemin, "rb") as f:
+                return f.read(16384)
+        except FileNotFoundError:
+            continue
+    raise Refus("aucune clé publique du maître (ni épinglée, ni livrée)")
+
+
+def adresse_locale(ip: str) -> bool:
+    """Vrai si `ip` est une adresse de CETTE box (UDP « connecté » : aucun paquet n'est émis)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect((ip, 9))
+        return s.getsockname()[0] == ip
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def detecter(c: dict, charger=telecharger, pub_pem: bytes | None = None, local=adresse_locale) -> str:
+    """Pair local du maître : la source du maillage répond par un manifeste SIGNÉ par la clé du maître, et son adresse
+    n'est pas la nôtre. Résultat écrit dans role-detecte.json (relu par poser) ; audit seulement au changement."""
+    source = str(c["noeud"]["source"]).rstrip("/")
+    ip = urllib.parse.urlsplit(source).hostname or ""
+    chemin = os.path.join(ETAT_DIR, ROLE_DETECTE)
+    avant = lire_json(chemin, {})
+    try:
+        if local(ip):
+            raise Refus(f"{ip} est une adresse de cette box (maître) : jamais nœud de soi-même")
+        charge = verifier_manifeste(charger(source + "/manifeste.json", MANIFESTE_MAX),
+                                    pub_pem if pub_pem is not None else lire_cle_publique(c))
+        nouveau = {"role": "noeud", "source": source, "maitre": charge.get("maitre"), "motif": ""}
+    except (Refus, OSError, urllib.error.URLError) as e:
+        nouveau = {"role": "", "source": source, "motif": str(e)[:300]}
+    if {k: avant.get(k) for k in nouveau} != nouveau:
+        if nouveau["role"]:
+            audit("detection", "fait", role="noeud", source=source, maitre=nouveau.get("maitre"))
+        else:
+            audit("detection", "refus", source=source, motif=nouveau["motif"])
+        ecrire_atomique(chemin, json.dumps({**nouveau, "ts": maintenant()}, sort_keys=True).encode())
+    return nouveau["role"]
+
+
+def role_effectif(c: dict) -> tuple[str, str]:
+    """Le rôle DÉCLARÉ (TOML) prime ; sinon le rôle détecté (« noeud » seulement) ; sinon aucun."""
+    if c["role"]:
+        return c["role"], "declare"
+    try:
+        d = lire_json(os.path.join(ETAT_DIR, ROLE_DETECTE), {})
+    except (OSError, ValueError):
+        d = {}
+    if isinstance(d, dict) and d.get("role") == "noeud":
+        return "noeud", "detecte"
+    return "", "aucun"
+
+
 # ── Statistiques de visite (requêtes par jour et par nom, journal sans adresse) ──────────────────────────────
 
 RE_LIGNE = re.compile(r"(\d{4}-\d{2}-\d{2})T\S+ (\S+) (\d{3})")
@@ -687,15 +754,21 @@ def stats(journaux: list | None = None, jours: int = 90) -> dict:
 
 # ── Pose nginx (root) ────────────────────────────────────────────────────────────────────────────────────────
 
+RE_HOTE = re.compile(r"[a-z][a-z0-9-]{0,30}")
+
+
 def domaine_noeud(c: dict) -> str:
+    """[noeud] domaine, sinon secubox-domaine (secubox-noeud), sinon <nom d'hôte>.secubox.in."""
     dom = str(c["noeud"]["domaine"] or "")
     if not dom:
         try:
             r = subprocess.run(["secubox-domaine"], check=True, timeout=30, capture_output=True, text=True)
             dom = r.stdout.strip().lower().rstrip(".")
         except (OSError, subprocess.SubprocessError) as e:
-            log(f"domaine de la box inconnu ({e.__class__.__name__})")
-            return ""
+            log(f"secubox-domaine ne répond pas ({e.__class__.__name__}) : nom d'hôte")
+    if not dom:
+        hote = socket.gethostname().split(".")[0].lower()
+        dom = f"{hote}.secubox.in" if RE_HOTE.fullmatch(hote) else ""
     return dom if RE_DOMAINE.fullmatch(dom) else ""
 
 
@@ -788,6 +861,23 @@ server {{
     return texte
 
 
+def _ids() -> tuple[int, int]:
+    import grp  # noqa: PLC0415
+    import pwd  # noqa: PLC0415
+    return pwd.getpwnam("www-data").pw_uid, grp.getgrnam("adm").gr_gid
+
+
+def preparer_journal() -> None:
+    """Root : journal du vhost en www-data:adm 0640 (nginx le crée sinon en root:root, illisible par le service)."""
+    fd = os.open(JOURNAL, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC, MODE_FICHIER)
+    try:
+        os.fchmod(fd, MODE_FICHIER)
+    finally:
+        os.close(fd)
+    uid, gid = _ids()
+    os.chown(JOURNAL, uid, gid, follow_symlinks=False)
+
+
 def cmd_poser(c: dict) -> int:
     """Root : maître -> location du maillage ; nœud -> vhost local. nginx -t avant tout rechargement, sinon retour.
     Écrit SEULEMENT /etc/nginx/conf.d/secubox-sites-miroir.conf et /etc/nginx/secubox-mesh.d/sites-miroir.conf."""
@@ -795,6 +885,10 @@ def cmd_poser(c: dict) -> int:
         with open(MAILLE_MODELE, encoding="utf-8") as f:
             cible, texte = MAILLE, f.read()
     elif c["role"] == "noeud":
+        try:
+            preparer_journal()
+        except (OSError, KeyError) as e:
+            log(f"journal du vhost non préparé ({e.__class__.__name__})")
         dom = domaine_noeud(c)
         if not dom:
             audit("poser", "refus", motif="domaine de la box inconnu")
@@ -875,6 +969,8 @@ def main(argv: list) -> int:
         return 2
     if verbe == "cle":
         return cmd_cle()
+    if verbe in ("poser", "etat"):
+        c["role"] = role_effectif(c)[0]
     if verbe == "poser":
         return cmd_poser(c)
     if verbe == "etat":
@@ -888,6 +984,9 @@ def main(argv: list) -> int:
     if verbe == "reprendre":
         return reprendre()
     if verbe in ("publier", "tirer", "cycle"):
+        if not c["role"] and verbe in ("cycle", "tirer"):
+            # Rôle non déclaré : un pair local du maître se reconnaît seul (détection explicite et auditée).
+            c["role"] = detecter(c) or role_effectif(c)[0]
         role = {"publier": "maitre", "tirer": "noeud"}.get(verbe, c["role"])
         if not c["role"]:
             log("aucun rôle (role = \"\") : rien n'est fait")

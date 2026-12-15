@@ -23,7 +23,8 @@ ProtectSystem=strict
 ReadWritePaths=/etc/nginx/conf.d /etc/nginx/secubox-mesh.d /var/lib/nginx
 ReadWritePaths=-/var/log/nginx -/run/nginx.pid -/var/log/secubox/audit.log
 # Lecture des fichiers nginx d'autres comptes (DAC_READ_SEARCH, DAC_OVERRIDE), dossiers temporaires de nginx -t (CHOWN).
-CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN
+# CAP_NET_BIND_SERVICE : sur une box où nginx écoute lui-même 443 (gk6), `nginx -t` lie ce port (constaté).
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_NET_BIND_SERVICE
 # D-Bus (systemctl) ; nginx -t crée un socket par `listen` (sans lier, constaté sur gk2 : socket() 97 sous AF_UNIX
 # seul). Aucun trafic IP : IPAddressDeny=any.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

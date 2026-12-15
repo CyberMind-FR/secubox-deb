@@ -22,6 +22,7 @@ profile secubox-sites-miroir flags=(attach_disconnected) {
   /etc/secubox/sites-miroir.toml r,
   /etc/secubox/sites-miroir/ r,
   /etc/secubox/sites-miroir/maitre.pub r,
+  /usr/share/secubox/sites-miroir/maitre-gk2.pub r,
   deny /etc/secubox/secrets/** rwklx,
   /run/credentials/secubox-sites-miroir.service/ r,
   /run/credentials/secubox-sites-miroir.service/signature r,
@@ -44,4 +45,6 @@ profile secubox-sites-miroir flags=(attach_disconnected) {
   /dev/null rw,
   owner @{PROC}/@{pid}/** r,
   network inet stream,
+  # Détection du rôle : UDP « connecté » vers le maître, aucun paquet émis (adresse locale ou non).
+  network inet dgram,
 }

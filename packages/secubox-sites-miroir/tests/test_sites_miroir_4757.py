@@ -262,8 +262,9 @@ def test_vhost_rendu_sans_bypass_et_noms_partages_optionnels(sm):
     assert "server_name live.secubox.in;" in v2 and "server_name secubox.in;" in v2
 
 
-def test_role_vide_par_defaut_rien_n_est_fait(sm, capsys):
+def test_role_vide_par_defaut_rien_n_est_fait(sm, capsys, monkeypatch):
     assert sm.lire_conf()["role"] == ""
+    monkeypatch.setattr(sm, "detecter", lambda *a, **k: "")     # maître injoignable : aucun rôle
     assert sm.main(["x", "cycle"]) == 0
 
 
