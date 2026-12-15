@@ -67,3 +67,19 @@ duree_min = 90
 memoire_min_mo = 1400
 charge_max = 25
 arret_memoire_mo = 350
+
+# Messagerie arc-en-ciel, lot 1 (#4722) : couleurs EN OBSERVATION. La règle rspamd sbx_arc_en_ciel pose X-SBX-Couleur et
+# X-SBX-Score sur le courrier entrant ; elle ne change jamais l'action rspamd, ne trie et ne refuse rien.
+# Valeurs PROVISOIRES, à caler sur une semaine de mesure (mailctl couleurs stats). Appliquer : mailctl couleurs deploy.
+# Ordre imposé : bleu_score_max <= seuil_orange < seuil_rouge < seuil_violet (sinon rien n'est poussé).
+# violet : virus ClamAV, usurpation d'un domaine de la box (DMARC/SPF en échec), ou score >= seuil_violet.
+# rouge : score >= seuil_rouge. orange : score >= seuil_orange, ou authentification en échec.
+# vert : correspondant à qui la boîte a écrit (mémoire affinite_jours), expéditeur authentifié (DMARC, DKIM de son domaine ou SPF). bleu : DMARC aligné et score < bleu_score_max. jaune : le reste.
+[couleurs]
+actif = true
+seuil_orange = 4.0
+seuil_rouge = 10.0
+seuil_violet = 20.0
+bleu_score_max = 2.0
+affinite_jours = 180
+stats_jours = 40

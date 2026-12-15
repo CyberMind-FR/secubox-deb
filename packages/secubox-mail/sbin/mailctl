@@ -499,6 +499,90 @@ cmd_autocrypt_sync() {
     return "$rc"
 }
 
+# ── Couleurs arc-en-ciel, lot 1 : observation seulement (#4722) ─────────────
+#
+# `deploy` pose dans le conteneur la règle rspamd sbx_arc_en_ciel.lua, ses seuils (mail.toml [couleurs] -> JSON), la clé
+# d'empreinte des affinités (/etc/secubox/secrets/mail-couleurs.key -> /etc/rspamd/sbx_arc_en_ciel.key, root seul) et le
+# filtre Postfix `header_checks` qui retire tout en-tête X-SBX-* venu de l'extérieur (indépendant de rspamd).
+# Sauvegarde de chaque fichier, `rspamadm configtest` et `postfix check`, puis rechargement (jamais de redémarrage) ;
+# TOUT échec (écriture, ligne dofile, contrôle, rechargement) -> retour arrière complet, rechargement de l'état remis, audit.
+# La règle ne change JAMAIS l'action rspamd (symboles de poids 0) : elle pose X-SBX-Couleur / X-SBX-Score et compte.
+# `stats [jours] [--json]` : répartition par jour lue dans le redis du conteneur.
+COULEURS_FICHIERS="/etc/rspamd/sbx_arc_en_ciel.lua /etc/rspamd/sbx_arc_en_ciel.json /etc/rspamd/sbx_arc_en_ciel.key /etc/rspamd/rspamd.local.lua /etc/postfix/sbx_header_checks /etc/postfix/main.cf"
+COULEURS_CLE="/etc/secubox/secrets/mail-couleurs.key"
+
+_couleurs_nettoyer() {
+    lxc_attach "$1" sh -c 'for f in '"$COULEURS_FICHIERS"'; do rm -f "$f.avant-couleurs" "$f.absent" "$f.new"; done' >/dev/null 2>&1 || true
+}
+
+# Remet chaque fichier tel qu'avant (absent -> supprimé), recharge rspamd et Postfix sur l'état remis, nettoie, audite.
+_couleurs_retour_arriere() {
+    local ct="$1" motif="$2"
+    lxc_attach "$ct" sh -c 'for f in '"$COULEURS_FICHIERS"'; do
+            if [ -f "$f.absent" ]; then rm -f "$f"; elif [ -f "$f.avant-couleurs" ]; then mv -f "$f.avant-couleurs" "$f"; fi
+        done' >/dev/null 2>&1 || warn "retour arrière incomplet dans '$ct'"
+    lxc_attach "$ct" systemctl reload rspamd >/dev/null 2>&1 || warn "rspamd non rechargé après retour arrière"
+    lxc_attach "$ct" postfix reload >/dev/null 2>&1 || warn "postfix non rechargé après retour arrière"
+    _couleurs_nettoyer "$ct"
+    _antispam_audit "couleurs_retour_arriere_$motif"
+    error "couleurs : échec ($motif) — configuration précédente remise"
+    return 1
+}
+
+cmd_couleurs() {
+    local ct="$CONTAINER" tpl="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}/rspamd" seuils hc
+    case "${1:-}" in
+        stats) shift; python3 "$LIB_DIR/couleurs.py" stats "$@" --conteneur "$ct" ;;
+        deploy)
+            lxc_exists "$ct" || { log "conteneur '$ct' non provisionné : rien à poser"; return 0; }
+            lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; }
+            [ -f "$tpl/sbx_arc_en_ciel.lua" ] || { error "gabarit sbx_arc_en_ciel.lua introuvable ($tpl)"; return 1; }
+            seuils="$(python3 "$LIB_DIR/couleurs.py" rendre)" || { error "seuils [couleurs] refusés — rien n'est poussé"; return 1; }
+            # Postfix : header_checks déjà pris par autre chose -> on ne l'écrase pas (rspamd retire quand même les en-têtes).
+            hc="$(lxc_attach "$ct" postconf -h header_checks 2>/dev/null)" || { error "postconf illisible dans '$ct'"; return 1; }
+            case "$hc" in
+                ""|"regexp:/etc/postfix/sbx_header_checks") ;;
+                *) warn "header_checks déjà réglé ($hc) : non modifié, le retrait X-SBX-* reste fait par rspamd"; hc="autre" ;;
+            esac
+            # Clé d'empreinte des affinités : créée une fois sur l'hôte, jamais affichée.
+            if [ ! -s "$COULEURS_CLE" ]; then
+                install -d -o root -g secubox -m 0750 /etc/secubox/secrets
+                ( umask 0137; openssl rand -hex 32 > "$COULEURS_CLE" ) || { error "clé d'empreinte non créée"; return 1; }
+                chown root:root "$COULEURS_CLE"; chmod 0640 "$COULEURS_CLE"
+            fi
+            _couleurs_nettoyer "$ct"
+            lxc_attach "$ct" sh -c 'for f in '"$COULEURS_FICHIERS"'; do
+                    if [ -f "$f" ]; then cp -p "$f" "$f.avant-couleurs"; else : > "$f.absent"; fi; done' \
+                || _couleurs_retour_arriere "$ct" sauvegarde || return 1
+            lxc_attach "$ct" sh -c 'cat > /etc/rspamd/sbx_arc_en_ciel.lua.new && chmod 0644 /etc/rspamd/sbx_arc_en_ciel.lua.new && mv /etc/rspamd/sbx_arc_en_ciel.lua.new /etc/rspamd/sbx_arc_en_ciel.lua' \
+                < "$tpl/sbx_arc_en_ciel.lua" || { _couleurs_retour_arriere "$ct" ecriture; return 1; }
+            printf '%s\n' "$seuils" | lxc_attach "$ct" sh -c 'cat > /etc/rspamd/sbx_arc_en_ciel.json.new && chmod 0644 /etc/rspamd/sbx_arc_en_ciel.json.new && mv /etc/rspamd/sbx_arc_en_ciel.json.new /etc/rspamd/sbx_arc_en_ciel.json' \
+                || { _couleurs_retour_arriere "$ct" ecriture; return 1; }
+            lxc_attach "$ct" sh -c 'umask 0177; cat > /etc/rspamd/sbx_arc_en_ciel.key.new && chown root:root /etc/rspamd/sbx_arc_en_ciel.key.new && chmod 0600 /etc/rspamd/sbx_arc_en_ciel.key.new && mv /etc/rspamd/sbx_arc_en_ciel.key.new /etc/rspamd/sbx_arc_en_ciel.key' \
+                < "$COULEURS_CLE" || { _couleurs_retour_arriere "$ct" ecriture; return 1; }
+            lxc_attach "$ct" sh -c "touch /etc/rspamd/rspamd.local.lua; grep -q 'sbx_arc_en_ciel.lua' /etc/rspamd/rspamd.local.lua || printf '%s\n' \"dofile('/etc/rspamd/sbx_arc_en_ciel.lua')  -- SecuBox #4722\" >> /etc/rspamd/rspamd.local.lua; grep -q 'sbx_arc_en_ciel.lua' /etc/rspamd/rspamd.local.lua" \
+                || { _couleurs_retour_arriere "$ct" dofile; return 1; }
+            if [ "$hc" != "autre" ]; then
+                printf '%s\n' '# SecuBox #4722 : un en-tête X-SBX-* venu de l extérieur n est jamais cru.' '/^X-SBX-/ IGNORE' \
+                    | lxc_attach "$ct" sh -c 'cat > /etc/postfix/sbx_header_checks.new && chmod 0644 /etc/postfix/sbx_header_checks.new && mv /etc/postfix/sbx_header_checks.new /etc/postfix/sbx_header_checks' \
+                    || { _couleurs_retour_arriere "$ct" ecriture; return 1; }
+                lxc_attach "$ct" postconf -e "header_checks=regexp:/etc/postfix/sbx_header_checks" >/dev/null 2>&1 \
+                    || { _couleurs_retour_arriere "$ct" postconf; return 1; }
+                lxc_attach "$ct" sh -c 'postfix check >/dev/null 2>&1' || { _couleurs_retour_arriere "$ct" postfix_check; return 1; }
+            fi
+            lxc_attach "$ct" sh -c 'rspamadm configtest >/dev/null 2>&1' || { _couleurs_retour_arriere "$ct" configtest; return 1; }
+            lxc_attach "$ct" systemctl reload rspamd >/dev/null 2>&1 || { _couleurs_retour_arriere "$ct" reload_rspamd; return 1; }
+            if [ "$hc" != "autre" ]; then
+                lxc_attach "$ct" postfix reload >/dev/null 2>&1 || { _couleurs_retour_arriere "$ct" reload_postfix; return 1; }
+            fi
+            _couleurs_nettoyer "$ct"
+            _antispam_audit "couleurs_observation_posees"
+            log "couleurs arc-en-ciel posées en observation (aucun tri, aucun refus)"
+            ;;
+        *) error "usage: mailctl couleurs deploy|stats [jours] [--json]"; return 1 ;;
+    esac
+}
+
 # ── Apprentissage antispam : le geste « indésirable » du webmail ───────────
 #
 # Trois pieces doivent tenir ensemble, et il en manquait DEUX sur la board :
@@ -2643,6 +2727,7 @@ case "${1:-}" in
     imap-sync)   shift; cmd_imap_sync "$@" ;;
     webmail-openpgp) cmd_webmail_openpgp ;;
     autocrypt-sync) cmd_autocrypt_sync ;;
+    couleurs)    shift; cmd_couleurs "$@" ;;
     webmail-pgp) cmd_webmail_pgp ;;
     antispam-apprentissage) cmd_antispam_apprentissage ;;
     redis)       cmd_redis ;;
