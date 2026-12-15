@@ -251,5 +251,9 @@
   "f.avis.sms": "SMS",
   "f.avis.ntfy": "ntfy",
   "f.avis.bientot": "presto",
-  "f.avis.note": "Per ora viene inviata solo l’e-mail; SMS e ntfy sono memorizzati per dopo. Senza indirizzo e-mail, le opzioni e-mail sono disattivate."
+  "f.avis.note": "Per ora viene inviata solo l’e-mail; SMS e ntfy sono memorizzati per dopo. Senza indirizzo e-mail, le opzioni e-mail sono disattivate.",
+  "sys.role.admin": "Amministratore",
+  "sys.role.operator": "Operatore",
+  "sys.role.viewer": "Lettore",
+  "ko.role": "Cambio di ruolo rifiutato: {detail}"
 }

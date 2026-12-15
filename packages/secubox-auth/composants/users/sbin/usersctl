@@ -81,6 +81,21 @@ def cmd_add(args):
     return 0
 
 
+def cmd_set_role(args):
+    try:
+        change = _engine().changer_role(args.username, args.role, par="usersctl")
+    except Exception as exc:  # EngineError : compte ou rôle inconnu, dernier administrateur
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    print(f"role {'set' if change else 'unchanged'}: {args.username} -> {args.role}")
+    if change and args.role != "admin":
+        # usersctl n'a pas le rappel de révocation de l'API (`usersctl revoke` rend 0 ici, #1803) : le dire, jamais
+        # le taire (relecture #4737). La page et l'API révoquent à la rétrogradation.
+        print(f"sessions NOT revoked by usersctl: close those of {args.username} in Users > Sessions "
+              "(the web page and the API revoke on demotion)")
+    return 0
+
+
 def cmd_set_password(args):
     plain = getpass.getpass("New password: ")
     confirm = getpass.getpass("Confirm: ")
@@ -227,6 +242,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--email", required=True)
     sp.add_argument("--role", required=True, choices=["admin", "operator", "viewer"])
     sp.set_defaults(func=cmd_add)
+
+    sp = sub.add_parser("set-role", help="Change a user's role (never the last configured admin, #4735)")
+    sp.add_argument("username")
+    sp.add_argument("role", choices=["admin", "operator", "viewer"])
+    sp.set_defaults(func=cmd_set_role)
 
     sp = sub.add_parser("set-password", help="Set a user's password (prompts)")
     sp.add_argument("username")

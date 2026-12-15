@@ -251,5 +251,9 @@
   "f.avis.sms": "SMS",
   "f.avis.ntfy": "ntfy",
   "f.avis.bientot": "próximamente",
-  "f.avis.note": "Por ahora solo se envía el correo; SMS y ntfy se guardan para más adelante. Sin dirección de correo, las opciones de correo aparecen atenuadas."
+  "f.avis.note": "Por ahora solo se envía el correo; SMS y ntfy se guardan para más adelante. Sin dirección de correo, las opciones de correo aparecen atenuadas.",
+  "sys.role.admin": "Administrador",
+  "sys.role.operator": "Operador",
+  "sys.role.viewer": "Lector",
+  "ko.role": "Cambio de rol rechazado: {detail}"
 }

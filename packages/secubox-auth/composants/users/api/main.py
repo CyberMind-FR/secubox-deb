@@ -25,9 +25,11 @@ import sys
 if "/usr/lib/python3/dist-packages" not in sys.path:
     sys.path.append("/usr/lib/python3/dist-packages")
 try:
-    from secubox_core.auth import require_jwt, require_session
+    from secubox_core.auth import require_jwt, require_session, est_admin_reel
     from secubox_core.config import get_config
 except ImportError:
+    def est_admin_reel(_payload):
+        return False
     async def require_jwt():
         return {"sub": "admin"}
     require_session = require_jwt
@@ -1200,7 +1202,32 @@ async def get_user_roles(username: str):
             }
     raise HTTPException(status_code=404, detail="User not found")
 
-@app.put("/user/{username}/roles", dependencies=[Depends(require_permission("roles.assign"))])
+class RoleChange(BaseModel):
+    role: str
+
+
+@app.put("/user/{username}/role", dependencies=[Depends(require_permission("roles.assign"))])
+def changer_role(username: str, demande: RoleChange, creds=Depends(require_session)):
+    """Changer le rôle unique d'un compte (#4735) : admin, operator, viewer. Jamais le sien (pas de verrouillage
+    hors de la box par soi-même), jamais le dernier administrateur configuré ; audité, sessions révoquées à la
+    rétrogradation d'un administrateur."""
+    if not est_admin_reel(creds):              # plafond de jeton, appareils et lecture exclus (relecture #4737)
+        raise HTTPException(status_code=403, detail="administrateur réel requis")
+    par = _sujet(creds)
+    if par and par == username:
+        raise HTTPException(status_code=409, detail="on ne change pas son propre rôle : demandez à un autre administrateur")
+    try:
+        _engine.changer_role(username, demande.role, par=par)
+    except _engine_mod.CompteInconnu as exc:
+        raise _refus_moteur(exc, 404) from None
+    except _engine_mod.DernierAdmin as exc:
+        raise _refus_moteur(exc, 409) from None
+    except _engine_mod.EngineError as exc:
+        raise _refus_moteur(exc, 400) from None
+    return {"success": True, "username": username, "role": demande.role}
+
+
+@app.put("/user/{username}/roles",dependencies=[Depends(require_permission("roles.assign"))])
 def assign_user_roles(username: str, assignment: UserRoleAssign):
     """Assign roles to a user. (`roles.assign` n'appartient qu'au rôle admin,
     et `require_permission` refuse déjà d'agir sur un administrateur sans
