@@ -37,8 +37,11 @@ S = C.valider({})
     ({"score": 0, "dmarc": "fail", "affinite": True}, ("orange", "authentification")),
     ({"score": 0, "dkim": "reject"}, ("orange", "authentification")),
     ({"score": 0, "spf": "fail"}, ("orange", "authentification")),
-    ({"score": 0, "spf": "fail", "dkim": "allow", "affinite": True}, ("vert", "correspondant")),
-    ({"score": 3.9, "affinite": True}, ("vert", "correspondant")),
+    ({"score": 0, "spf": "fail", "dkim": "allow", "affinite": True, "auth_expediteur": True}, ("vert", "correspondant")),
+    ({"score": 3.9, "affinite": True, "auth_expediteur": True}, ("vert", "correspondant")),
+    # affinité sur la seule enveloppe, expéditeur non authentifié : jamais vert
+    ({"score": 0, "affinite": True}, ("jaune", "inconnu")),
+    ({"score": 1, "affinite": True, "dmarc": "allow"}, ("bleu", "dmarc_aligne")),
     ({"score": 1.5, "dmarc": "allow"}, ("bleu", "dmarc_aligne")),
     ({"score": 2.0, "dmarc": "allow"}, ("jaune", "inconnu")),
     ({"score": -1, "spf": "softfail"}, ("jaune", "inconnu")),
@@ -57,6 +60,7 @@ def test_lua_miroir_de_python():
                        ("bleu", "dmarc_aligne"), ("jaune", "inconnu")]
     assert "e.dmarc == 'fail' or e.dkim == 'reject' or (e.spf == 'fail' and e.dkim ~= 'allow')" in corps
     assert "e.score < s.bleu_score_max" in corps
+    assert "if e.affinite and e.auth_expediteur then" in corps
     for k, v in C.DEFAUTS.items():
         lua_v = "true" if v is True else (f"{v:.1f}" if isinstance(v, float) else str(v))
         assert re.search(rf"\b{k} = {re.escape(lua_v)},", LUA), k
@@ -116,8 +120,18 @@ def test_regle_ne_change_jamais_l_action():
     assert "['X-SBX-Couleur'] = { value" in LUA and "['X-SBX-Score'] = { value" in LUA
 
 
+def test_entetes_exterieurs_retires_avant_tout_retour():
+    cb = LUA.split("name = 'SBX_ARC_EN_CIEL'", 1)[1]
+    assert cb.index("remove = { ['X-SBX-Couleur'] = 0") < cb.index("if not seuils.actif then return end")
+
+
+def test_compteur_expire_pose_a_la_creation():
+    assert "tonumber(n) == 1" in LUA and LUA.index("'HINCRBY'") > LUA.index("'EXPIRE'")   # EXPIRE dans le rappel
+
+
 def test_affinites_sans_adresse_en_clair():
-    assert "hash.create_specific('blake2'" in LUA
+    assert "hash.create_specific_keyed(cle_hash, 'blake2'" in LUA and "create_specific(" not in LUA
+    assert "not cle_hash" in LUA                                   # sans clé : affinités inactives
     # le journal ne cite que la couleur et la raison
     for args in re.findall(r"rspamd_logger\.\w+\(task, '[^']*', ([^)]*)\)", LUA):
         assert {x.strip() for x in args.split(",")} <= {"N", "err", "couleur", "raison"}, args
@@ -127,8 +141,19 @@ def test_deploy_configtest_retour_arriere_et_reload():
     bloc = MAILCTL.split("cmd_couleurs() {", 1)[1].split("\n}\n", 1)[0]
     i_test, i_reload = bloc.index("rspamadm configtest"), bloc.index("systemctl reload rspamd")
     assert i_test < i_reload
-    assert "avant-couleurs" in bloc and 'mv "$f.avant-couleurs" "$f"' in bloc
-    assert "restart" not in bloc
+    ra = MAILCTL.split("_couleurs_retour_arriere() {", 1)[1].split("\n}\n", 1)[0]
+    assert 'mv -f "$f.avant-couleurs" "$f"' in ra and "systemctl reload rspamd" in ra and "postfix reload" in ra
+    assert "_couleurs_nettoyer" in ra and "_couleurs_nettoyer" in bloc
+    # chaque étape qui écrit ou contrôle déclenche le retour arrière
+    for motif in ("ecriture", "dofile", "postconf", "postfix_check", "configtest", "reload_rspamd", "reload_postfix"):
+        assert f'_couleurs_retour_arriere "$ct" {motif}' in bloc, motif
+    assert "restart" not in bloc and "restart" not in ra
+    # retrait Postfix indépendant de rspamd, sans écraser un header_checks étranger
+    assert "/^X-SBX-/ IGNORE" in bloc and "header_checks=regexp:/etc/postfix/sbx_header_checks" in bloc
+    assert "postfix check" in bloc
+    # clé d'empreinte : secret hors dépôt, root seul dans le conteneur
+    assert 'COULEURS_CLE="/etc/secubox/secrets/mail-couleurs.key"' in MAILCTL
+    assert "chmod 0640 \"$COULEURS_CLE\"" in bloc and "chmod 0600 /etc/rspamd/sbx_arc_en_ciel.key.new" in bloc
     assert "_antispam_audit" in bloc
     assert "couleurs)    shift; cmd_couleurs" in MAILCTL
 
@@ -167,6 +192,16 @@ def test_page_onglet_couleurs():
     for c, v in {"vert": "#2ecc71", "bleu": "#3b82f6", "jaune": "#ffd23f", "orange": "#ff9f1c",
                  "rouge": "#ff4d5e", "violet": "#a78bfa"}.items():
         assert f"--c-{c}:{v}" in HTML
+
+
+def test_conteneur_sans_nom_refuse(capsys):
+    assert C.main(["stats", "--conteneur"]) == 2
+    assert C.main(["stats", "--conteneur", "--json"]) == 2
+
+
+def test_postinst_journalise():
+    pi = (PKG / "debian" / "postinst").read_text(encoding="utf-8")
+    assert "mailctl couleurs deploy 2>&1)" in pi and "logger -t secubox-mail" in pi
 
 
 def test_entetes_spdx():

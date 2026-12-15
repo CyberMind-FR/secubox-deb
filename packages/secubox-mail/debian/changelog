@@ -10,6 +10,10 @@ secubox-mail (2.19.0-1~trixie1) trixie; urgency=medium
     retour arrière, audit) ; seuils provisoires mail.toml [couleurs] ;
     API GET /couleurs/stats (require_lecture), /couleurs/derniers (require_jwt) ;
     onglet « Couleurs » de la page mail.
+  * Relecture sécurité : vert seulement si l'expéditeur est authentifié ;
+    empreintes BLAKE2 à clé (secret mail-couleurs.key) ; mémoire 180 j ;
+    X-SBX-* externes retirés aussi par Postfix (header_checks) ; retour arrière
+    sur tout échec du déploiement ; postinst journalisé (logger).
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:00:00 +0100
 

@@ -16,8 +16,11 @@
 --   · écrire une adresse en clair : les affinités sont des empreintes BLAKE2 (clé redis), et le journal ne cite que la couleur.
 --
 -- Affinités : un courriel ENVOYÉ par une session authentifiée enregistre (boîte, destinataire) dans le redis du conteneur
--- (déjà là pour le bayésien), clé sbx:aff:<empreinte>, durée de vie `affinite_jours`. Un courriel reçu d'un correspondant
--- à qui la boîte a écrit (ou répondu) est vert, s'il n'a ni mauvais score ni authentification en échec.
+-- (déjà là pour le bayésien), clé sbx:aff:<empreinte BLAKE2 À CLÉ>, durée de vie `affinite_jours`. La clé
+-- (/etc/rspamd/sbx_arc_en_ciel.key, root seul, lue au chargement par le processus principal) vient de
+-- /etc/secubox/secrets/mail-couleurs.key ; absente ou illisible : affinités inactives, jamais d'empreinte sans clé.
+-- Un courriel reçu d'un correspondant à qui la boîte a écrit (ou répondu) n'est vert que si l'expéditeur est
+-- AUTHENTIFIÉ (DMARC aligné, DKIM valide de son domaine, ou SPF valide de l'enveloppe) : l'enveloppe seule ne suffit pas.
 -- Mesure : compteur par jour sbx:couleurs:AAAAMMJJ (hash couleur -> nombre), lu par `mailctl couleurs stats`.
 --
 -- Seuils : /etc/rspamd/sbx_arc_en_ciel.json, rendu depuis /etc/secubox/mail.toml [couleurs] par `mailctl couleurs deploy`.
@@ -39,7 +42,7 @@ local seuils = {
   seuil_rouge = 10.0,
   seuil_violet = 20.0,
   bleu_score_max = 2.0,
-  affinite_jours = 400,
+  affinite_jours = 180,
   stats_jours = 40,
 }
 
@@ -64,6 +67,19 @@ rspamd_config:add_map({
   callback = charge,
 })
 
+local cle_hash = nil
+do
+  local f = io.open('/etc/rspamd/sbx_arc_en_ciel.key', 'r')
+  if f then
+    local k = (f:read('*a') or ''):gsub('%s+', '')
+    f:close()
+    if #k >= 32 then cle_hash = k end
+  end
+  if not cle_hash then
+    rspamd_logger.warnx(rspamd_config, '%s: clé d\'empreinte absente, affinités inactives', N)
+  end
+end
+
 local redis_params = lua_redis.parse_redis_server(N)
 if not redis_params then
   rspamd_logger.warnx(rspamd_config, '%s: pas de redis, affinités et compteurs inactifs', N)
@@ -78,7 +94,7 @@ local function decider(e, s)
   if e.score >= s.seuil_orange then return 'orange', 'score' end
   local auth_ko = e.dmarc == 'fail' or e.dkim == 'reject' or (e.spf == 'fail' and e.dkim ~= 'allow')
   if auth_ko then return 'orange', 'authentification' end
-  if e.affinite then return 'vert', 'correspondant' end
+  if e.affinite and e.auth_expediteur then return 'vert', 'correspondant' end
   if e.dmarc == 'allow' and e.score < s.bleu_score_max then return 'bleu', 'dmarc_aligne' end
   return 'jaune', 'inconnu'
 end
@@ -95,7 +111,7 @@ local function boite_authentifiee(task)
 end
 
 local function empreinte(locale, externe)
-  return 'sbx:aff:' .. hash.create_specific('blake2', locale .. '|' .. externe):hex():sub(1, 32)
+  return 'sbx:aff:' .. hash.create_specific_keyed(cle_hash, 'blake2', locale .. '|' .. externe):hex():sub(1, 32)
 end
 
 local function destinataires(task)
@@ -123,7 +139,7 @@ local id_aff = rspamd_config:register_symbol({
   group = 'sbx_arc_en_ciel',
   description = 'SecuBox : expéditeur déjà écrit ou répondu par la boîte (observation)',
   callback = function(task)
-    if not redis_params or not seuils.actif then return end
+    if not redis_params or not cle_hash or not seuils.actif then return end
     local boite = boite_authentifiee(task)
     if boite then
       -- Départ : la boîte écrit à ces destinataires.
@@ -163,6 +179,29 @@ for _, c in ipairs(COULEURS) do
   })
 end
 
+-- Expéditeur (adresse des affinités) authentifié : DMARC aligné, DKIM valide de SON domaine, ou SPF valide quand
+-- l'adresse est celle de l'enveloppe (SPF authentifie le domaine de l'enveloppe).
+local function auth_expediteur(task, dmarc, spf)
+  if dmarc == 'allow' then return true end
+  local f = task:get_from('smtp')
+  local env = f and f[1] and f[1].domain and f[1].domain ~= '' and f[1].domain:lower() or nil
+  if spf == 'pass' and env then return true end
+  local dom = env
+  if not dom then
+    local m = task:get_from('mime')
+    dom = m and m[1] and m[1].domain and m[1].domain:lower() or nil
+  end
+  if not dom then return false end
+  local r = task:get_symbol('R_DKIM_ALLOW')
+  for _, sym in ipairs(r or {}) do
+    for _, o in ipairs(sym.options or {}) do
+      local d = tostring(o):match('^([^:]+)')
+      if d and d:lower() == dom then return true end
+    end
+  end
+  return false
+end
+
 -- Usurpation de la box : l'expéditeur affiché est d'un domaine destinataire (donc local) et son authentification échoue.
 local function usurpation_locale(task, dmarc_ko, spf_ko, dkim_ok)
   local f = task:get_from('mime')
@@ -181,9 +220,10 @@ rspamd_config:register_symbol({
   type = 'postfilter',
   priority = 5,
   callback = function(task)
-    if not seuils.actif then return end
-    -- Un en-tête X-SBX-* venu de l'extérieur n'est jamais cru : retiré à chaque passage.
+    -- Un en-tête X-SBX-* venu de l'extérieur n'est jamais cru : retiré à chaque passage, règle active ou non
+    -- (Postfix le retire aussi, header_checks, indépendamment de rspamd).
     lua_mime.modify_headers(task, { remove = { ['X-SBX-Couleur'] = 0, ['X-SBX-Score'] = 0 } })
+    if not seuils.actif then return end
     if boite_authentifiee(task) then return end          -- départ : pas de couleur
     if #destinataires(task) == 0 then return end
     local score = task:get_metric_score('default')[1] or 0
@@ -199,6 +239,7 @@ rspamd_config:register_symbol({
       dmarc = dmarc, spf = spf, dkim = dkim,
       affinite = has('SBX_AFFINITE'),
     }
+    e.auth_expediteur = auth_expediteur(task, dmarc, spf)
     e.usurpation_locale = usurpation_locale(task, dmarc == 'fail', spf == 'fail', dkim == 'allow')
     local couleur, raison = decider(e, seuils)
     task:insert_result('SBX_COULEUR_' .. couleur:upper(), 1.0, raison)
@@ -211,9 +252,13 @@ rspamd_config:register_symbol({
     rspamd_logger.infox(task, '%s: couleur %s (%s)', N, couleur, raison)
     if redis_params then
       local cle = 'sbx:couleurs:' .. os.date('!%Y%m%d')
-      lua_redis.redis_make_request(task, redis_params, cle, true, function() end, 'HINCRBY', { cle, couleur, '1' })
-      lua_redis.redis_make_request(task, redis_params, cle, true, function() end, 'EXPIRE',
-        { cle, tostring(math.floor(seuils.stats_jours * 86400)) })
+      lua_redis.redis_make_request(task, redis_params, cle, true, function(err, n)
+        -- Durée de vie posée une seule fois, à la création du champ du jour.
+        if not err and tonumber(n) == 1 then
+          lua_redis.redis_make_request(task, redis_params, cle, true, function() end, 'EXPIRE',
+            { cle, tostring(math.floor(seuils.stats_jours * 86400)) })
+        end
+      end, 'HINCRBY', { cle, couleur, '1' })
     end
   end,
 })

@@ -126,6 +126,6 @@ merge_mail_toml() {
         'seuil_rouge = 10.0' \
         'seuil_violet = 20.0' \
         'bleu_score_max = 2.0' \
-        'affinite_jours = 400' \
+        'affinite_jours = 180' \
         'stats_jours = 40'
 }

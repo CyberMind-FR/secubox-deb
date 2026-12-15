@@ -110,8 +110,9 @@ if [ "$1" = "configure" ]; then
     # Couleurs arc-en-ciel en observation (#4722) : règle rspamd + seuils, configtest avant rechargement, retour arrière sinon.
     # Conteneur arrêté : rien (posé au prochain passage). N'altère jamais l'action rspamd.
     if [ -x /usr/sbin/mailctl ]; then
-        /usr/sbin/mailctl couleurs deploy >/dev/null 2>&1 \
-            || echo "secubox-mail: couleurs arc-en-ciel non posées — mailctl couleurs deploy"
+        _couleurs=$(/usr/sbin/mailctl couleurs deploy 2>&1) \
+            || echo "secubox-mail: couleurs arc-en-ciel non posées — journalctl -t secubox-mail"
+        printf '%s\n' "$_couleurs" | logger -t secubox-mail 2>/dev/null || true
     fi
 
     # Autoconfig XML + SRV Unbound (ref #1169 task 11) — end of board-only

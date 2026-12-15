@@ -93,19 +93,25 @@ La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lu
 | violet | virus ClamAV (`CLAM_VIRUS`), usurpation d'un domaine destinataire (DMARC ou SPF sans DKIM en échec), ou score ≥ `seuil_violet` |
 | rouge | score ≥ `seuil_rouge` |
 | orange | score ≥ `seuil_orange`, ou DMARC en échec, DKIM rejeté, SPF en échec sans DKIM valide |
-| vert | la boîte destinataire a écrit à l'expéditeur (affinité) |
+| vert | la boîte destinataire a écrit à l'expéditeur (affinité) ET l'expéditeur est authentifié (DMARC aligné, DKIM de son domaine, ou SPF de l'enveloppe) |
 | bleu | DMARC aligné et score < `bleu_score_max` |
 | jaune | le reste |
 
 - Seuils **provisoires** dans `/etc/secubox/mail.toml` `[couleurs]` (orange 4, rouge 10, violet 20, bleu < 2,
-  affinité 400 j), validés puis rendus en `/etc/rspamd/sbx_arc_en_ciel.json` (rechargé seul par rspamd).
-- Affinités : chaque envoi authentifié écrit `sbx:aff:<BLAKE2(boîte|destinataire)>` (SETEX) dans le redis déjà
-  présent du conteneur (celui du bayésien) ; aucune adresse en clair, ni en base ni dans le journal.
+  affinité 180 j), validés puis rendus en `/etc/rspamd/sbx_arc_en_ciel.json` (rechargé seul par rspamd).
+- Affinités : chaque envoi authentifié écrit `sbx:aff:<BLAKE2 à clé(boîte|destinataire)>` (SETEX) dans le redis déjà
+  présent du conteneur (celui du bayésien) ; aucune adresse en clair, ni en base ni dans le journal. Clé :
+  `/etc/secubox/secrets/mail-couleurs.key` (créée au premier déploiement, 0640), copiée en
+  `/etc/rspamd/sbx_arc_en_ciel.key` (root seul, lue au chargement) ; sans clé, affinités inactives.
+- En-têtes `X-SBX-*` venus de l'extérieur : retirés par rspamd ET par Postfix (`header_checks` →
+  `/etc/postfix/sbx_header_checks`, `/^X-SBX-/ IGNORE`), sauf si `header_checks` est déjà pris (non écrasé).
 - Mesure : `sbx:couleurs:AAAAMMJJ` (HINCRBY, 40 j) ; `mailctl couleurs stats [jours] [--json]`,
   `GET /api/v1/mail/couleurs/stats?jours=7` (`require_lecture`), `GET /api/v1/mail/couleurs/derniers`
   (historique rspamd, adresses : `require_jwt`), onglet « Couleurs » de la page mail.
-- Déploiement : copies `.avant-couleurs`, `rspamadm configtest`, `systemctl reload rspamd` (jamais restart) ;
-  refus = fichiers précédents remis, rien rechargé ; audit dans `/var/log/secubox/audit.log`.
+- Déploiement : copies `.avant-couleurs`, `postfix check`, `rspamadm configtest`, `systemctl reload rspamd` et
+  `postfix reload` (jamais restart) ; tout échec (écriture, ligne dofile, contrôle, rechargement) = fichiers
+  précédents remis, état remis rechargé, restes nettoyés ; audit dans `/var/log/secubox/audit.log`. Le postinst
+  journalise la sortie (`journalctl -t secubox-mail`).
 - Table de décision de référence : `lib/mail/couleurs.py::decider` (testée), reproduite dans la règle Lua.
 
 ## License

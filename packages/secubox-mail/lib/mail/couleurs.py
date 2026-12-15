@@ -32,7 +32,7 @@ DEFAUTS = {
     "seuil_rouge": 10.0,
     "seuil_violet": 20.0,
     "bleu_score_max": 2.0,
-    "affinite_jours": 400,
+    "affinite_jours": 180,
     "stats_jours": 40,
 }
 
@@ -55,7 +55,7 @@ def decider(e: dict, s: dict) -> tuple[str, str]:
     dmarc, dkim, spf = e.get("dmarc", "none"), e.get("dkim", "none"), e.get("spf", "none")
     if dmarc == "fail" or dkim == "reject" or (spf == "fail" and dkim != "allow"):
         return "orange", "authentification"
-    if e.get("affinite"):
+    if e.get("affinite") and e.get("auth_expediteur"):
         return "vert", "correspondant"
     if dmarc == "allow" and score < s["bleu_score_max"]:
         return "bleu", "dmarc_aligne"
@@ -144,7 +144,11 @@ def main(argv: list[str]) -> int:
         en_json = "--json" in reste
         conteneur = "mail"
         if "--conteneur" in reste:
-            conteneur = reste[reste.index("--conteneur") + 1]
+            i = reste.index("--conteneur") + 1
+            if i >= len(reste) or not reste[i] or reste[i].startswith("-"):
+                print("--conteneur : nom attendu", file=sys.stderr)
+                return 2
+            conteneur = reste[i]
         nombres = [a for a in reste if a.isdigit()]
         jours = max(1, min(int(nombres[0]) if nombres else 7, 40))
         try:
