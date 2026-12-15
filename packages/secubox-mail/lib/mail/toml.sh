@@ -119,4 +119,13 @@ merge_mail_toml() {
         'memoire_min_mo = 1400' \
         'charge_max = 25' \
         'arret_memoire_mo = 350'
+    # Couleurs arc-en-ciel en observation (#4722) : seuils provisoires, appliqués par `mailctl couleurs deploy`.
+    _toml_add_section_if_missing "$toml" "couleurs" \
+        'actif = true' \
+        'seuil_orange = 4.0' \
+        'seuil_rouge = 10.0' \
+        'seuil_violet = 20.0' \
+        'bleu_score_max = 2.0' \
+        'affinite_jours = 400' \
+        'stats_jours = 40'
 }

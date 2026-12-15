@@ -81,6 +81,33 @@ Page d'admin : `/mail/listes.html`. Page publique : vhost `listes.*` (`/etc/ngin
 l'administrateur (`haproxyctl vhost add listes.<domaine>`). Abonnement aussi par e-mail : `<liste>+subscribe@…`,
 `<liste>+unsubscribe@…`.
 
+## Couleurs arc-en-ciel, lot 1 : observation (#4722)
+
+La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lua`, posée dans le conteneur par
+`mailctl couleurs deploy`, aussi lancé par le postinst) colore chaque courriel **entrant** et pose
+`X-SBX-Couleur: <couleur>; raison=<raison>` et `X-SBX-Score: <score>`. **Observation seulement** : ses symboles
+(`SBX_AFFINITE`, `SBX_COULEUR_*`) pèsent 0, l'action rspamd ne change pas, rien n'est trié ni refusé.
+
+| Couleur | Règle (dans cet ordre) |
+|---|---|
+| violet | virus ClamAV (`CLAM_VIRUS`), usurpation d'un domaine destinataire (DMARC ou SPF sans DKIM en échec), ou score ≥ `seuil_violet` |
+| rouge | score ≥ `seuil_rouge` |
+| orange | score ≥ `seuil_orange`, ou DMARC en échec, DKIM rejeté, SPF en échec sans DKIM valide |
+| vert | la boîte destinataire a écrit à l'expéditeur (affinité) |
+| bleu | DMARC aligné et score < `bleu_score_max` |
+| jaune | le reste |
+
+- Seuils **provisoires** dans `/etc/secubox/mail.toml` `[couleurs]` (orange 4, rouge 10, violet 20, bleu < 2,
+  affinité 400 j), validés puis rendus en `/etc/rspamd/sbx_arc_en_ciel.json` (rechargé seul par rspamd).
+- Affinités : chaque envoi authentifié écrit `sbx:aff:<BLAKE2(boîte|destinataire)>` (SETEX) dans le redis déjà
+  présent du conteneur (celui du bayésien) ; aucune adresse en clair, ni en base ni dans le journal.
+- Mesure : `sbx:couleurs:AAAAMMJJ` (HINCRBY, 40 j) ; `mailctl couleurs stats [jours] [--json]`,
+  `GET /api/v1/mail/couleurs/stats?jours=7` (`require_lecture`), `GET /api/v1/mail/couleurs/derniers`
+  (historique rspamd, adresses : `require_jwt`), onglet « Couleurs » de la page mail.
+- Déploiement : copies `.avant-couleurs`, `rspamadm configtest`, `systemctl reload rspamd` (jamais restart) ;
+  refus = fichiers précédents remis, rien rechargé ; audit dans `/var/log/secubox/audit.log`.
+- Table de décision de référence : `lib/mail/couleurs.py::decider` (testée), reproduite dans la règle Lua.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

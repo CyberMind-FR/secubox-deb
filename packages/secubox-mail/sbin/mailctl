@@ -499,6 +499,44 @@ cmd_autocrypt_sync() {
     return "$rc"
 }
 
+# ── Couleurs arc-en-ciel, lot 1 : observation seulement (#4722) ─────────────
+#
+# `deploy` pose la règle rspamd sbx_arc_en_ciel.lua et ses seuils (mail.toml [couleurs] -> JSON) dans le conteneur :
+# copie de sauvegarde, `rspamadm configtest`, rechargement (jamais de redémarrage) ; refus -> sauvegarde remise, rien rechargé.
+# La règle ne change JAMAIS l'action rspamd (symboles de poids 0) : elle pose X-SBX-Couleur / X-SBX-Score et compte.
+# `stats [jours] [--json]` : répartition par jour lue dans le redis du conteneur.
+cmd_couleurs() {
+    local ct="$CONTAINER" tpl="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}/rspamd" seuils
+    case "${1:-}" in
+        stats) shift; python3 "$LIB_DIR/couleurs.py" stats "$@" --conteneur "$ct" ;;
+        deploy)
+            lxc_exists "$ct" || { log "conteneur '$ct' non provisionné : rien à poser"; return 0; }
+            lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; }
+            [ -f "$tpl/sbx_arc_en_ciel.lua" ] || { error "gabarit sbx_arc_en_ciel.lua introuvable ($tpl)"; return 1; }
+            seuils="$(python3 "$LIB_DIR/couleurs.py" rendre)" || { error "seuils [couleurs] refusés — rien n'est poussé"; return 1; }
+            # Sauvegarde (fichiers absents : marqueur .absent, pour un retour arrière exact).
+            lxc_attach "$ct" sh -c 'for f in /etc/rspamd/sbx_arc_en_ciel.lua /etc/rspamd/sbx_arc_en_ciel.json /etc/rspamd/rspamd.local.lua; do
+                    rm -f "$f.avant-couleurs" "$f.absent"; if [ -f "$f" ]; then cp -p "$f" "$f.avant-couleurs"; else : > "$f.absent"; fi; done' \
+                || { error "sauvegarde impossible dans '$ct'"; return 1; }
+            lxc_attach "$ct" sh -c 'cat > /etc/rspamd/sbx_arc_en_ciel.lua.new && chmod 0644 /etc/rspamd/sbx_arc_en_ciel.lua.new && mv /etc/rspamd/sbx_arc_en_ciel.lua.new /etc/rspamd/sbx_arc_en_ciel.lua' \
+                < "$tpl/sbx_arc_en_ciel.lua" || return 1
+            printf '%s\n' "$seuils" | lxc_attach "$ct" sh -c 'cat > /etc/rspamd/sbx_arc_en_ciel.json.new && chmod 0644 /etc/rspamd/sbx_arc_en_ciel.json.new && mv /etc/rspamd/sbx_arc_en_ciel.json.new /etc/rspamd/sbx_arc_en_ciel.json' || return 1
+            lxc_attach "$ct" sh -c "touch /etc/rspamd/rspamd.local.lua; grep -q 'sbx_arc_en_ciel.lua' /etc/rspamd/rspamd.local.lua || printf '%s\n' \"dofile('/etc/rspamd/sbx_arc_en_ciel.lua')  -- SecuBox #4722\" >> /etc/rspamd/rspamd.local.lua"
+            if ! lxc_attach "$ct" sh -c 'rspamadm configtest >/dev/null 2>&1'; then
+                lxc_attach "$ct" sh -c 'for f in /etc/rspamd/sbx_arc_en_ciel.lua /etc/rspamd/sbx_arc_en_ciel.json /etc/rspamd/rspamd.local.lua; do
+                        if [ -f "$f.absent" ]; then rm -f "$f" "$f.absent"; elif [ -f "$f.avant-couleurs" ]; then mv "$f.avant-couleurs" "$f"; fi; done' || true
+                _antispam_audit "couleurs_refusees_configtest"
+                error "rspamadm configtest refuse la règle — configuration précédente remise, rspamd NON rechargé"
+                return 1
+            fi
+            lxc_attach "$ct" systemctl reload rspamd >/dev/null 2>&1 || { error "rechargement de rspamd en échec"; return 1; }
+            _antispam_audit "couleurs_observation_posees"
+            log "couleurs arc-en-ciel posées en observation (aucun tri, aucun refus)"
+            ;;
+        *) error "usage: mailctl couleurs deploy|stats [jours] [--json]"; return 1 ;;
+    esac
+}
+
 # ── Apprentissage antispam : le geste « indésirable » du webmail ───────────
 #
 # Trois pieces doivent tenir ensemble, et il en manquait DEUX sur la board :
@@ -2643,6 +2681,7 @@ case "${1:-}" in
     imap-sync)   shift; cmd_imap_sync "$@" ;;
     webmail-openpgp) cmd_webmail_openpgp ;;
     autocrypt-sync) cmd_autocrypt_sync ;;
+    couleurs)    shift; cmd_couleurs "$@" ;;
     webmail-pgp) cmd_webmail_pgp ;;
     antispam-apprentissage) cmd_antispam_apprentissage ;;
     redis)       cmd_redis ;;

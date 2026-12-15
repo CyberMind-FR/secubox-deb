@@ -1377,6 +1377,56 @@ async def spam_toggle(action: str):
     return {"success": True, **(await asyncio.to_thread(_antispam_etat))}
 
 
+# Couleurs arc-en-ciel, lot 1 (#4722) : observation seulement. Répartition par jour (comptes, aucune adresse) en lecture ;
+# derniers messages colorés (adresses tirées de l'historique rspamd) réservés à l'administrateur.
+_COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
+
+
+def _couleurs_stats(jours: int) -> dict:
+    ok, out, err = run_cmd(["/usr/sbin/mailctl", "couleurs", "stats", str(jours), "--json"], timeout=60)
+    if not ok:
+        return {"error": (err or out or "statistiques illisibles")[-300:], "observation": True}
+    try:
+        return json.loads(out)
+    except ValueError:
+        return {"error": "sortie illisible", "observation": True}
+
+
+@app.get("/couleurs/stats", dependencies=[Depends(require_lecture)])
+async def couleurs_stats(jours: int = 7):
+    return await asyncio.to_thread(_couleurs_stats, max(1, min(int(jours), 40)))
+
+
+def _couleurs_derniers(historique: dict, limite: int = 30) -> list:
+    """Lignes de l'historique rspamd qui portent un symbole SBX_COULEUR_* -> {ts, couleur, raison, expediteur, destinataire}."""
+    out = []
+    for r in (historique or {}).get("rows", []) or []:
+        syms = r.get("symbols") or {}
+        for c in _COULEURS:
+            s = syms.get("SBX_COULEUR_" + c.upper())
+            if s is None:
+                continue
+            opts = s.get("options") if isinstance(s, dict) else None
+            rcpt = r.get("rcpt_smtp") or r.get("rcpt_mime") or []
+            out.append({"ts": r.get("unix_time"), "couleur": c, "raison": (opts or ["—"])[0],
+                        "expediteur": r.get("sender_smtp") or r.get("sender_mime") or "",
+                        "destinataire": rcpt[0] if isinstance(rcpt, list) and rcpt else str(rcpt or ""),
+                        "score": r.get("score")})
+            break
+        if len(out) >= limite:
+            break
+    return out
+
+
+@app.get("/couleurs/derniers", dependencies=[Depends(require_jwt)])
+async def couleurs_derniers():
+    from . import rspamd_client
+    h = await rspamd_client.get("/history")
+    if "error" in h:
+        return {"derniers": [], "error": h["error"]}
+    return {"derniers": _couleurs_derniers(h)}
+
+
 @app.get("/av/status", dependencies=[Depends(require_jwt)])
 async def av_status():
     """Get ClamAV antivirus status"""

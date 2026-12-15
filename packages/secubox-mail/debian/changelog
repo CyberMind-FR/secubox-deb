@@ -1,3 +1,18 @@
+secubox-mail (2.19.0-1~trixie1) trixie; urgency=medium
+
+  * Couleurs arc-en-ciel, lot 1, EN OBSERVATION (ref #4722) : règle rspamd
+    sbx_arc_en_ciel (vert/bleu/jaune/orange/rouge/violet) depuis le score,
+    SPF/DKIM/DMARC, ClamAV et les affinités locales ; en-têtes X-SBX-Couleur et
+    X-SBX-Score ; symboles de poids nul, aucune action rspamd changée, aucun tri.
+  * Affinités : envois authentifiés -> empreintes BLAKE2 (boîte, destinataire)
+    dans le redis du conteneur ; compteurs par jour sbx:couleurs:AAAAMMJJ.
+  * `mailctl couleurs deploy|stats` (sauvegarde, rspamadm configtest, reload,
+    retour arrière, audit) ; seuils provisoires mail.toml [couleurs] ;
+    API GET /couleurs/stats (require_lecture), /couleurs/derniers (require_jwt) ;
+    onglet « Couleurs » de la page mail.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:00:00 +0100
+
 secubox-mail (2.18.1-1~trixie1) trixie; urgency=medium
 
   * Listes (#4719) : mlmmj-make-ml 1.3.0 sans -d/-o/-l (réponses sur stdin) ;
