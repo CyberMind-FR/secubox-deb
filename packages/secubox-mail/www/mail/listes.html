@@ -108,6 +108,8 @@
         .lien{font-family:ui-monospace,monospace;font-size:.76rem;background:rgba(8,18,38,.7);border:1px dashed var(--trait2);border-radius:8px;padding:6px 9px;display:flex;justify-content:space-between;gap:8px;align-items:center;margin:2px 0 8px;overflow-wrap:anywhere} .lien .btn{white-space:nowrap;flex:none}
         .mod{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--trait)} .mod small{color:var(--faible);display:block;font-size:.7rem}
         textarea.zone,input.zone{font:inherit;font-size:.82rem;width:100%;background:rgba(8,18,38,.8);color:var(--texte);border:1px solid var(--trait2);border-radius:8px;padding:7px 9px}
+        .alerte{border:1px solid var(--orange);background:rgba(255,159,28,.1);border-radius:10px;padding:8px 11px;font-size:.8rem;margin:8px 0;overflow-wrap:anywhere} .alerte b{color:var(--orange)} .alerte.hors{border-color:var(--rouge);background:rgba(255,77,94,.1)} .alerte.hors b{color:var(--rouge)}
+        .resume{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:8px 0}
         pre.lecture{margin:8px 0 0;background:rgba(8,18,38,.7);border:1px solid var(--trait);border-radius:8px;padding:10px;font-size:.74rem;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--doux)}
     </style>
     <script src="/shared/i18n.js"></script>
@@ -158,6 +160,7 @@
                     <label><span data-i18n="li.proprio">Propriétaire</span><input name="proprietaire" type="email" required autocomplete="off"></label>
                     <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="public" style="width:auto"> <span data-i18n="li.public">Page d'abonnement publique</span></label>
                     <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="moderee" style="width:auto"> <span data-i18n="li.moderee">Discussion modérée</span></label>
+                    <div class="alerte large" id="cAlerte" role="status" hidden></div>
                     <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fCreer" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <div class="tab"><table><thead><tr><th data-i18n="li.liste">Liste</th><th data-i18n="li.type">Type</th><th data-i18n="li.k.abonnes">Abonnés</th><th data-i18n="li.attente">En attente</th><th data-i18n="li.dernier">Dernier envoi</th></tr></thead><tbody id="bListes"></tbody></table></div>
@@ -165,8 +168,16 @@
 
             <section class="pan" id="detail" hidden>
                 <h3><span class="mono" id="dAdresse">—</span> <span id="dType"></span><button class="btn danger sm" id="bSupprimer" type="button" data-i18n="supprimer">Supprimer</button></h3>
+                <div class="alerte" id="dAlerte" role="status" hidden></div>
+                <div class="resume">
+                    <div class="tuile cy"><span class="l" data-i18n="li.k.abonnes">Abonnés</span><span class="v" id="dAbonnes">—</span></div>
+                    <div class="tuile" id="dcConf"><span class="l" data-i18n="li.k.conf">Confirmations</span><span class="v" id="dConf">—</span></div>
+                    <div class="tuile" id="dcAtt"><span class="l" data-i18n="li.k.attente">À modérer</span><span class="v" id="dAttente">—</span></div>
+                    <div class="tuile"><span class="l" data-i18n="li.k.envois">Envois sur 14 jours</span><span class="v" id="dEnvois">—</span><div class="spark" id="dSpark" aria-hidden="true"></div><span class="s" id="dPic">—</span></div>
+                </div>
                 <div class="onglets" role="tablist" aria-label="Sections de la liste" data-i18n-attr="aria-label:li.onglets">
                     <button type="button" role="tab" data-t="abonnes" aria-selected="true" data-i18n="li.k.abonnes">Abonnés</button>
+                    <button type="button" role="tab" data-t="confirmations" aria-selected="false" data-i18n="li.o.confirmations">Confirmations</button>
                     <button type="button" role="tab" data-t="moderation" aria-selected="false" data-i18n="li.o.moderation">Modération</button>
                     <button type="button" role="tab" data-t="archives" aria-selected="false" data-i18n="li.o.archives">Archives</button>
                     <button type="button" role="tab" data-t="reglages" aria-selected="false" data-i18n="o.reglages">Réglages</button>
@@ -182,10 +193,15 @@
                     <div class="lbl" data-i18n="li.parmail">Par e-mail</div>
                     <div class="lien"><span id="lMailto">—</span><button class="btn sm" type="button" data-copie="lMailto" data-i18n="li.copier">Copier</button></div>
                 </div>
+                <div data-p="confirmations" hidden style="margin-top:8px">
+                    <div class="tab"><table><thead><tr><th data-i18n="li.adresse">Adresse</th><th data-i18n="li.depuis">En attente depuis</th></tr></thead><tbody id="bConf"></tbody></table></div>
+                    <p class="note" data-i18n="li.conf.note">Demandes d'abonnement dont le lien de confirmation n'a pas encore été suivi ; mlmmj les expire de lui-même.</p>
+                </div>
                 <div data-p="moderation" hidden style="margin-top:8px"><div id="bFile"></div></div>
-                <div data-p="archives" hidden style="margin-top:8px"><div class="tab"><table><tbody id="bArchives"></tbody></table></div><pre class="lecture" id="lecture" hidden></pre></div>
+                <div data-p="archives" hidden style="margin-top:8px"><div class="tab"><table><thead><tr><th>#</th><th data-i18n="li.date">Date</th><th data-i18n="li.expediteur">Expéditeur</th><th data-i18n="li.objet">Objet</th></tr></thead><tbody id="bArchives"></tbody></table></div><pre class="lecture" id="lecture" hidden></pre></div>
                 <div data-p="reglages" hidden style="margin-top:8px">
                     <form class="saisie" id="fReglages" style="grid-template-columns:1fr">
+                        <label><span data-i18n="li.type">Type</span><select name="type"><option value="annonces" data-i18n="li.t.ann">annonces</option><option value="discussion" data-i18n="li.t.dis">discussion</option></select></label>
                         <label><span data-i18n="li.prefixe">Préfixe de l'objet</span><input name="prefixe" maxlength="40"></label>
                         <label><span data-i18n="li.pied">Pied de message</span><textarea class="zone" name="pied" rows="3" maxlength="2000"></textarea></label>
                         <label><span data-i18n="li.moderateurs">Modérateurs (un par ligne)</span><textarea class="zone" name="moderateurs" rows="2"></textarea></label>
@@ -296,16 +312,42 @@
             if (SEL && !ls.some(l => l.nom === SEL)) { SEL = null; }
             $('detail').hidden = !SEL; $('bas').hidden = !SEL;
         }
+        const AGE = s => s == null ? '—' : s < 3600 ? T("li.age.min", "{n} min", { n: Math.max(1, Math.round(s / 60)) }) : s < 172800 ? T("li.age.h", "{n} h", { n: Math.round(s / 3600) }) : T("li.age.j", "{n} j", { n: Math.round(s / 86400) });
+        // Alerte de domaine (#4755) : verdict calculé côté serveur ; textContent seulement.
+        function alerteDomaine(boite, v) {
+            boite.replaceChildren();
+            if (!v || !v.alerte) { boite.hidden = true; return; }
+            boite.hidden = false; boite.className = 'alerte' + (v.etat === 'non_servi' ? ' hors' : '');
+            const titre = v.etat === 'non_servi' ? T("li.dom.nonservi", "Le domaine {d} n'est pas servi par Postfix.", { d: v.domaine })
+                : v.etat === 'sans_mx' ? T("li.dom.sansmx", "Le domaine {d} n'a aucun MX.", { d: v.domaine })
+                : T("li.dom.ailleurs", "Le MX de {d} ({m}) ne pointe pas vers cette box.", { d: v.domaine, m: (v.mx || []).join(', ') });
+            boite.append(el('b', '', titre), document.createTextNode(' ' + T("li.dom.consequence", "Les confirmations et les envois de l'extérieur ne peuvent pas arriver.")));
+            const prop = (v.domaines_recus || []).length ? v.domaines_recus : (v.domaines_servis || []).filter(d => d !== v.domaine);
+            if (prop.length) boite.append(el('div', 'note', T("li.dom.proposer", "Domaines servis : {l}", { l: prop.join(', ') })));
+            boite.append(el('div', 'note', T("li.dom.mx", "Ajoutez un enregistrement MX vers la box, ou recréez la liste sur un domaine servi.")));
+        }
         async function chargerDetail() {
             try { DET = await lire('/' + SEL); } catch (e) { DET = null; return; }
+            alerteDomaine($('dAlerte'), DET.alerte_domaine);
+            const li = ((INV && INV.listes) || []).find(l => l.nom === SEL) || DET, h = li.envois_14j || [];
+            $('dAbonnes').textContent = String(DET.abonnes); $('dAttente').textContent = String(DET.en_attente); $('dcAtt').className = 'tuile ' + (DET.en_attente ? 'att' : 'ok');
+            $('dConf').textContent = String(DET.confirmations); $('dcConf').className = 'tuile ' + (DET.confirmations ? 'att' : '');
+            $('dEnvois').textContent = String(h.reduce((a, b) => a + b, 0)); spark($('dSpark'), h.length ? h : [0]);
+            $('dPic').textContent = T("li.pic", "pic {n} / jour", { n: Math.max(0, ...h) });
             $('dAdresse').textContent = DET.adresse; $('dType').replaceChildren(tag(DET.type));
             $('lPublic').textContent = location.protocol + '//listes.' + location.hostname.replace(/^[^.]+\./, '') + '/?liste=' + DET.nom;
             $('lMailto').textContent = (DET.mailto_abonnement || '') + ' · ' + (DET.mailto_desabonnement || '');
             $('hAnnonce').textContent = T("li.annonce.n", "Envoyer une annonce à {a} ({n} abonnés)", { a: DET.adresse, n: DET.abonnes });
             const f = $('fReglages'); f.prefixe.value = DET.prefixe || ''; f.pied.value = DET.pied || '';
-            f.moderateurs.value = (DET.moderateurs || []).join('\n'); f.public.checked = !!DET.public; f.moderee.checked = !!DET.moderee;
+            f.type.value = DET.type; f.moderateurs.value = (DET.moderateurs || []).join('\n'); f.public.checked = !!DET.public; f.moderee.checked = !!DET.moderee;
             $('lModeree').hidden = DET.type !== 'discussion';
-            await Promise.all([chargerAbonnes(), chargerFile(), chargerArchives()]);
+            await Promise.all([chargerAbonnes(), chargerConfirmations(), chargerFile(), chargerArchives()]);
+        }
+        async function chargerConfirmations() {
+            const tb = $('bConf'); tb.replaceChildren();
+            let d; try { d = await lire('/' + SEL + '/confirmations'); } catch (e) { vide(tb, 2, '—'); return; }
+            if (!d.confirmations.length) vide(tb, 2, T("li.confvide", "Aucune confirmation en attente."));
+            d.confirmations.forEach(c => { const tr = el('tr'); tr.append(el('td', 'mono', c.adresse), el('td', '', AGE(c.age_s))); tb.appendChild(tr); });
         }
         async function chargerAbonnes() {
             const tb = $('bAbonnes'); tb.replaceChildren();
@@ -335,11 +377,11 @@
         }
         async function chargerArchives() {
             const tb = $('bArchives'); tb.replaceChildren(); $('lecture').hidden = true;
-            let d; try { d = await lire('/' + SEL + '/archives'); } catch (e) { vide(tb, 3, '—'); return; }
-            if (!d.archives.length) vide(tb, 3, T("li.archvide", "Aucune archive."));
+            let d; try { d = await lire('/' + SEL + '/archives?limite=10'); } catch (e) { vide(tb, 4, '—'); return; }
+            if (!d.archives.length) vide(tb, 4, T("li.archvide", "Aucune archive."));
             d.archives.forEach(m => {
                 const tr = el('tr', 'clic'); tr.tabIndex = 0;
-                tr.append(el('td', '', '#' + m.numero), el('td', '', m.sujet || '—'), el('td', '', date(m.recu)));
+                tr.append(el('td', '', '#' + m.numero), el('td', '', date(m.recu)), el('td', 'mono', m.de || '—'), el('td', '', m.sujet || '—'));
                 const ouvrir = async () => { try { const a = await lire('/' + SEL + '/archives/' + m.numero); $('lecture').textContent = (a.de || '') + '\n' + (a.sujet || '') + '\n\n' + (a.texte || ''); $('lecture').hidden = false; } catch (e) { retour(e.message, 'ko'); } };
                 tr.addEventListener('click', ouvrir); tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') ouvrir(); });
                 tb.appendChild(tr);
@@ -357,12 +399,22 @@
         $('bNouvelle').addEventListener('click', async () => {
             const f = $('fCreer'); f.hidden = !f.hidden; if (f.hidden) return;
             try { const d = await lire('/domaines'); $('selDomaine').replaceChildren(...d.domaines.map(x => { const o = el('option', '', x); o.value = x; return o; })); } catch (e) { /* champ vide */ }
+            verifierDomaineCreation();
         });
+        async function verifierDomaineCreation() {
+            const d = $('selDomaine').value; if (!d) { alerteDomaine($('cAlerte'), null); return; }
+            try { alerteDomaine($('cAlerte'), await lire('/domaines/verifier?domaine=' + encodeURIComponent(d))); } catch (e) { alerteDomaine($('cAlerte'), null); }
+        }
+        $('selDomaine').addEventListener('change', verifierDomaineCreation);
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; }));
         $('fCreer').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await agir(T("creer", "Créer"), '/creer', { nom: f.nom.value.trim(), domaine: f.domaine.value, type: f.type.value, proprietaire: f.proprietaire.value.trim(), public: f.public.checked, moderee: f.moderee.checked });
-            if (r.ok) { f.hidden = true; SEL = f.nom.value.trim(); f.reset(); await charger(); }
+            if (r.ok) {
+                const a = r.data && r.data.alerte_domaine;
+                if (a && a.alerte) retour(T("li.creee.alerte", "Liste créée, mais : {d}", { d: T("li.dom.consequence", "Les confirmations et les envois de l'extérieur ne peuvent pas arriver.") }), 'att');
+                f.hidden = true; SEL = f.nom.value.trim(); f.reset(); alerteDomaine($('cAlerte'), null); await charger();
+            }
         });
         $('bSupprimer').addEventListener('click', () => demander(T("li.suppr.q", "Supprimer la liste {a} ? Le spool est conservé à part.", { a: DET ? DET.adresse : SEL }), () => agir(T("supprimer", "Supprimer"), '/' + SEL + '/supprimer')));
         $('fAjout').addEventListener('submit', async ev => {
@@ -371,7 +423,7 @@
         });
         $('fReglages').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
-            const r = await agir(T("li.enregistrer", "Enregistrer"), '/' + SEL + '/reglages', { prefixe: f.prefixe.value, pied: f.pied.value, public: f.public.checked, moderee: f.moderee.checked });
+            const r = await agir(T("li.enregistrer", "Enregistrer"), '/' + SEL + '/reglages', { type: f.type.value, prefixe: f.prefixe.value, pied: f.pied.value, public: f.public.checked, moderee: f.moderee.checked });
             const mods = decouper(f.moderateurs.value);
             if (r.ok && mods.length) await agir(T("li.moderateurs", "Modérateurs (un par ligne)"), '/' + SEL + '/moderateurs', { adresses: mods });
         });
