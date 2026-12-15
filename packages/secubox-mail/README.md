@@ -50,6 +50,37 @@ Une ligne de la carte `/data/volumes/mail/config/virtual` porte un alias et ses 
 - API (`require_jwt`) : `POST /alias/{alias}/membres` `{"cible": "…"}`, `DELETE /alias/{alias}/membres/{cible}` ; 422 adresse invalide, 409 refus (doublon, absent, dernier membre, alias inconnu). `GET /aliases` rend `membres` (toutes les cibles) ; `target` garde la liste jointe.
 - Page Mail › Alias : chaque membre avec « Retirer » (absent pour le dernier) et un champ « Ajouter un membre ».
 
+## Listes de diffusion (#4719)
+
+mlmmj dans le conteneur `mail`, piloté par `mailctl listes …` (root, `lib/mail/listes.py`, sortie JSON,
+codes 0 = fait, 2 = refusé, 1 = échec ; chaque geste écrit une ligne dans `/var/log/secubox/audit.log`).
+
+- `mailctl listes init` : installe mlmmj (apt dans le conteneur), ajoute le service `mlmmj` de `master.cf`,
+  `transport_maps`/`virtual_alias_maps` vers `/etc/postfix/mlmmj_transport` et `/etc/postfix/mlmmj_virtual`,
+  `mlmmj_destination_recipient_limit=1`, minuterie `mlmmj-maintd`. Copie de sauvegarde, `postfix check`,
+  retour arrière si refus (`trap ERR` sous bash, verrou `flock` commun à toute écriture Postfix). Non lancé par le postinst : bouton « Installer mlmmj » de la page ou commande.
+- Types : `annonces` (`modonlypost` + `moderated` d'office : tout envoi par e-mail, même avec un From de modérateur
+  falsifié, attend dans la file ; l'« Envoyer une annonce » de la page passe par `mailctl listes send`, qui dépose le
+  message directement par `mlmmj-send` dans le conteneur, préfixe et pied ajoutés, sans passer par la file) ; `discussion` (`subonlypost` +
+  `modnonsubposts`, `moderated` en option). Nom : `^[a-z0-9][a-z0-9-]{1,30}$`. Spool `/var/spool/mlmmj/<nom>` ;
+  une liste supprimée part dans `/var/spool/mlmmj-supprimees/`.
+- Gestes : `list`, `domaines`, `show`, `create <nom> <domaine> <type> <propriétaire> [--public] [--moderee]`,
+  `delete`, `subscribers <nom> list|add|remove`, `moderators <nom> <adresse…>`, `moderation <nom> list|accept|reject`,
+  `archives <nom> list|read`, `send <nom>` (JSON stdin : sujet, message, test_a), `set <nom>` (prefixe, pied,
+  moderee, public), `public-request`.
+
+API (`/api/v1/mail/listes`) : `GET ""`, `GET /domaines` (require_lecture) ; `GET /{nom}`, `/{nom}/abonnes`,
+`/{nom}/moderation`, `/{nom}/archives[/{n}]` (require_jwt) ; `POST /init`, `/creer`, `/{nom}/supprimer`,
+`/{nom}/abonnes/ajouter|retirer`, `/{nom}/moderateurs`, `/{nom}/moderation/{id}/accepter|rejeter`, `/{nom}/annonce`,
+`/{nom}/reglages` (require_jwt). Publiques (inventoriées dans `tests/publiques-assumees.txt`) : `GET /public/listes`
+(listes marquées publiques, jamais d'abonné) et `POST /public/demande` (double confirmation mlmmj `-C`, débit
+limité par IP, adresse et global, réponse identique dans tous les cas, champ piège).
+
+Page d'admin : `/mail/listes.html`. Page publique : vhost `listes.*` (`/etc/nginx/sites-available/mail-listes.conf`,
+`limit_req` 6/min par IP), route sbxwaf posée par le postinst ; l'exposition HAProxy reste un geste de
+l'administrateur (`haproxyctl vhost add listes.<domaine>`). Abonnement aussi par e-mail : `<liste>+subscribe@…`,
+`<liste>+unsubscribe@…`.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

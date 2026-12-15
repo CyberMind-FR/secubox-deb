@@ -40,6 +40,12 @@ override_dh_auto_install:
 	install -d debian/secubox-mail/usr/share/secubox/www/mail
 	cp -r www/mail/. debian/secubox-mail/usr/share/secubox/www/mail/
 
+	# Page publique d'abonnement aux listes (#4719) + son vhost (activé par le postinst, nginx -t d'abord)
+	install -d debian/secubox-mail/usr/share/secubox/www/listes-public
+	install -m 644 www/listes-public/index.html www/listes-public/style.css debian/secubox-mail/usr/share/secubox/www/listes-public/
+	install -d debian/secubox-mail/etc/nginx/sites-available
+	install -m 644 nginx/listes-vhost.conf debian/secubox-mail/etc/nginx/sites-available/mail-listes.conf
+
 	# Menu entry
 	install -d debian/secubox-mail/usr/share/secubox/menu.d
 	[ -d menu.d ] && cp -r menu.d/. debian/secubox-mail/usr/share/secubox/menu.d/ || true

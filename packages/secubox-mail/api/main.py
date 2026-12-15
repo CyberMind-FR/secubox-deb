@@ -33,9 +33,11 @@ config = get_config("mail")
 # Phase 2: mount rspamd router + legacy deprecation shims
 from .routers import rspamd as _rspamd_router
 from .routers import legacy as _legacy_router
+from .routers import listes as _listes_router
 from secubox_core.auth import require_lecture
 app.include_router(_rspamd_router.router)
 app.include_router(_legacy_router.router)
+app.include_router(_listes_router.router)  # listes de diffusion mlmmj (#4719)
 
 # Canonical config keys (Phase 1 rev. 2). Legacy keys are accepted as
 # fallback for one release so deploys mid-upgrade don't break.

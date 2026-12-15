@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  Listes de diffusion mlmmj (#4719), profil Aurora (.claude/AURORA-REFERENCE.md) ; styles repris de index.html.
+  Mesure absente = « — ». ?embed=1 : sans menu. Données réelles de /api/v1/mail/listes.
+  Aucun mot de passe ni secret affiché ; confirmation intégrée avant toute action destructive.
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecuBox — Listes de diffusion</title>
+    <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <style>
+        :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
+          --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
+        *{box-sizing:border-box}
+        html,body{margin:0;min-height:100%}
+        body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(41,182,246,.10),transparent 60%),var(--fond);
+             color:var(--texte);font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.3}
+        body.emb{scrollbar-width:none} body.emb::-webkit-scrollbar{display:none} body.emb #sidebar{display:none}
+        .principal{min-width:0}
+        body:not(.emb) .principal{margin-left:220px;padding-top:48px}
+        @media (max-width:900px),(hover:none) and (pointer:coarse){body:not(.emb) .principal{margin-left:0}}
+        body.mobile-mode:not(.emb) .principal{margin-left:0}
+        .cadre{container-type:inline-size;container-name:a;padding:10px}
+        .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));box-shadow:0 0 0 1px rgba(41,182,246,.10),0 0 38px rgba(41,182,246,.08);padding:14px;display:grid;gap:12px;min-width:0}
+        .app>*{min-width:0}
+        .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+        .marque{display:flex;gap:10px;align-items:center} .marque h1{margin:0;font-size:1.35rem;font-weight:800} .marque small{color:var(--cyan);font-size:.72rem;display:block}
+        .actif{border:1px solid var(--vert);color:var(--vert);background:rgba(46,204,113,.12);border-radius:999px;padding:3px 12px;font-size:.7rem;font-weight:700;letter-spacing:.04em}
+        .actif.hors{border-color:var(--rouge);color:var(--rouge);background:rgba(255,77,94,.12)} .actif.neutre{border-color:var(--faible);color:var(--doux);background:rgba(159,179,214,.12)} .actif.att{border-color:var(--orange);color:var(--orange);background:rgba(255,159,28,.12)}
+        .droite{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--doux);font-size:.74rem}
+        .btn{font:inherit;font-size:.74rem;padding:5px 12px;border-radius:8px;border:1px solid var(--trait2);background:rgba(10,22,46,.7);color:var(--texte);cursor:pointer;text-decoration:none;display:inline-block}
+        .btn:hover{border-color:var(--cyan)} .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px} .btn:disabled{opacity:.5;cursor:default}
+        .btn.sm{padding:3px 9px;font-size:.72rem} .btn.danger{border-color:var(--rouge);color:var(--rouge)} .btn.danger:hover{background:rgba(255,77,94,.14)}
+        .btn.prim{border-color:var(--cyan);background:rgba(41,182,246,.18)} .btn.ok{border-color:var(--vert);color:var(--vert)} .btn.att{border-color:var(--orange);color:var(--orange)}
+        .demo{background:var(--orange);color:#1a1000;text-align:center;font-weight:700;border-radius:8px;padding:3px 8px;font-size:.78rem}
+        .info{border:1px solid var(--cyan);background:rgba(41,182,246,.1);border-radius:10px;padding:8px 12px;font-size:.8rem}
+        #erreur{border:1px solid var(--rouge);background:rgba(255,77,94,.1);border-radius:10px;padding:8px 12px;font-size:.8rem}
+        [hidden]{display:none!important}
+        .conf{border:1px solid var(--orange);background:rgba(255,159,28,.1);border-radius:10px;padding:9px 12px;font-size:.84rem;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+        .conf span{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+        .tuiles{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+        @container a (min-width:700px){.tuiles{grid-template-columns:repeat(6,1fr)}}
+        .tuile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--trait);border-radius:12px;padding:9px 11px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
+        .tuile .v{font-size:1.45rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere} .tuile .v.pt{font-size:1rem;line-height:1.25} .tuile .l{color:var(--doux);font-size:.74rem} .tuile .s{color:var(--faible);font-size:.68rem}
+        .tuile.ok .v{color:var(--vert)} .tuile.att .v{color:var(--orange)} .tuile.hors .v{color:var(--rouge)} .tuile.cy .v{color:var(--cyan)}
+        .onglets{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--trait);padding-bottom:8px}
+        .onglets button{font:inherit;font-size:.8rem;padding:7px 14px;border-radius:9px;border:1px solid var(--trait);background:rgba(10,22,46,.5);color:var(--doux);cursor:pointer;min-height:34px}
+        .onglets button:hover{border-color:var(--cyan);color:var(--texte)} .onglets button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+        .onglets button[aria-selected=true]{background:rgba(41,182,246,.22);border-color:var(--cyan);color:#d9f2ff;font-weight:700}
+        .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0}
+        .pan h3{margin:0 0 8px;font-size:.88rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.7rem}
+        .pan h3 .btn{margin-left:auto}
+        .grille{display:grid;gap:10px;grid-template-columns:1fr}
+        @container a (min-width:900px){.grille{grid-template-columns:1fr 1fr}}
+        .large{grid-column:1/-1}
+        .kv{display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:5px 14px;font-size:.8rem;margin:0}
+        .kv .v.ok{color:var(--vert)} .kv .v.warn{color:var(--orange)}
+        .confirme{border:1px solid var(--rouge);background:rgba(255,77,94,.1);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.8rem;margin-top:8px} .confirme b{color:var(--rouge)}
+        .kv dt{color:var(--doux)} .kv dd{margin:0;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+        .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.76rem}
+        .note{color:var(--faible);font-size:.72rem;margin:6px 0 0}
+        .tab{overflow-x:auto}
+        table{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}
+        th{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--faible);text-align:left;padding:5px 8px;font-weight:600;white-space:nowrap}
+        td{padding:7px 8px;border-top:1px solid rgba(86,150,255,.12);vertical-align:middle}
+        td.mono{overflow-wrap:anywhere}
+        tbody tr:hover{background:rgba(41,182,246,.07)}
+        td.act{white-space:nowrap}
+        td.act .grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+        .pill{display:inline-block;border:1px solid var(--faible);color:var(--doux);background:rgba(159,179,214,.12);border-radius:999px;padding:1px 9px;font-size:.68rem;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+        .pill.ok{border-color:var(--vert);color:var(--vert);background:rgba(46,204,113,.12)} .pill.hors{border-color:var(--rouge);color:var(--rouge);background:rgba(255,77,94,.12)}
+        .pill.att{border-color:var(--orange);color:var(--orange);background:rgba(255,159,28,.12)} .pill.cy{border-color:var(--cyan);color:var(--cyan);background:rgba(41,182,246,.12)}
+        .vide{color:var(--faible);padding:14px 8px;text-align:center;font-size:.8rem}
+        .retour{font-size:.8rem;padding:7px 11px;border-radius:8px;border:1px solid var(--trait2);background:rgba(8,18,38,.7);overflow-wrap:anywhere} .retour.ko{border-color:var(--rouge)} .retour.ok{border-color:var(--vert)} .retour.att{border-color:var(--orange)}
+        form.saisie{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;margin:0 0 10px;padding:10px;border:1px solid var(--trait2);border-radius:10px;background:rgba(8,18,38,.6)}
+        form.saisie label{display:grid;gap:3px;font-size:.7rem;color:var(--doux);min-width:0}
+        form.saisie input,form.saisie select,select.sel{font:inherit;font-size:.8rem;background:rgba(8,18,38,.8);color:var(--texte);border:1px solid var(--trait2);border-radius:8px;padding:6px 9px;min-width:0;width:100%}
+        select.sel{width:auto}
+        form.saisie input:focus,form.saisie select:focus,select.sel:focus{outline:none;border-color:var(--cyan)}
+        form.saisie .bout{display:flex;gap:6px;flex-wrap:wrap}
+        .lignes{display:grid;gap:7px}
+        .ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid var(--trait);border-radius:10px;background:rgba(8,18,38,.45)}
+        .ligne .nom{flex:1 1 150px;min-width:0} .ligne .nom b{font-size:.84rem;display:block} .ligne .nom small{color:var(--faible);font-size:.7rem}
+        .ligne .grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+        .ports{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+        .port{border:1px solid var(--trait);border-radius:10px;padding:7px 4px;text-align:center;background:rgba(8,18,38,.45)}
+        .port b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums} .port small{color:var(--faible);font-size:.64rem;text-transform:uppercase}
+        .port.ok{border-color:rgba(46,204,113,.5)} .port.ok b{color:var(--vert)} .port.hors{border-color:rgba(255,77,94,.5)} .port.hors b{color:var(--rouge)}
+        .url{background:rgba(8,18,38,.6);border:1px solid var(--trait);border-radius:8px;padding:6px 9px;font-size:.78rem;overflow-wrap:anywhere;margin:2px 0 8px}
+        .url a{color:var(--cyan)}
+        .lbl{font-size:.68rem;color:var(--faible);text-transform:uppercase;letter-spacing:.05em}
+        pre.journal{margin:0;background:rgba(8,18,38,.7);border:1px solid var(--trait);border-radius:8px;padding:10px;font-size:.72rem;max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--doux)}
+        .barre-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+        .tuiles3{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:10px}
+        .spark{display:flex;gap:2px;align-items:flex-end;height:20px;margin-top:4px}.spark i{flex:1;background:var(--cyan);opacity:.7;border-radius:2px;min-height:2px}
+        .cols{display:grid;gap:10px;grid-template-columns:1fr}
+        @container a (min-width:900px){.cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+        tr.sel{background:rgba(41,182,246,.1)} tr.clic{cursor:pointer}
+        .tag{font-size:.68rem;padding:1px 8px;border-radius:99px;border:1px solid;font-weight:700}
+        .tag.ann{color:var(--violet);border-color:var(--violet)} .tag.dis{color:var(--vert);border-color:var(--vert)}
+        .lien{font-family:ui-monospace,monospace;font-size:.76rem;background:rgba(8,18,38,.7);border:1px dashed var(--trait2);border-radius:8px;padding:6px 9px;display:flex;justify-content:space-between;gap:8px;align-items:center;margin:2px 0 8px;overflow-wrap:anywhere} .lien .btn{white-space:nowrap;flex:none}
+        .mod{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--trait)} .mod small{color:var(--faible);display:block;font-size:.7rem}
+        textarea.zone,input.zone{font:inherit;font-size:.82rem;width:100%;background:rgba(8,18,38,.8);color:var(--texte);border:1px solid var(--trait2);border-radius:8px;padding:7px 9px}
+        pre.lecture{margin:8px 0 0;background:rgba(8,18,38,.7);border:1px solid var(--trait);border-radius:8px;padding:10px;font-size:.74rem;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--doux)}
+    </style>
+    <script src="/shared/i18n.js"></script>
+</head>
+<body>
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="principal"><div class="cadre"><div class="app">
+        <header class="tete">
+            <div class="marque">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/><path d="M8 15h8"/></svg>
+                <div><h1 data-i18n="li.titre">Listes de diffusion</h1><small data-i18n="li.sous">mlmmj dans le conteneur mail · annonces et discussions</small></div>
+            </div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><a class="btn" href="/mail/" data-i18n="li.retour">← Messagerie</a>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
+        </header>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Session requise : certaines mesures ne sont pas lisibles.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
+        <div id="erreur" role="alert" hidden></div>
+        <div class="retour" id="retour" role="status" hidden></div>
+        <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
+            <span id="confTexte"></span>
+            <button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button>
+            <button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button>
+        </div>
+
+        <section class="pan" id="initPan" hidden>
+            <h3 data-i18n="li.init.titre">mlmmj n'est pas encore installé dans le conteneur</h3>
+            <p class="note" style="margin:0 0 8px" data-i18n="li.init.note">Installe mlmmj, branche Postfix (copie de sauvegarde, postfix check, retour arrière en cas de refus) et pose la maintenance périodique.</p>
+            <button class="btn prim" id="bInit" type="button" data-i18n="li.init.b">Installer mlmmj</button>
+        </section>
+
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles">
+            <div class="tuile cy"><span class="l" data-i18n="li.k.listes">Listes</span><span class="v" id="kListes">—</span><span class="s" data-i18n="li.k.listes.s">annonces et discussions</span></div>
+            <div class="tuile cy"><span class="l" data-i18n="li.k.abonnes">Abonnés</span><span class="v" id="kAbonnes">—</span><span class="s" data-i18n="li.k.abonnes.s">toutes listes</span></div>
+            <div class="tuile"><span class="l" data-i18n="li.k.envois">Envois sur 14 jours</span><span class="v" id="kEnvois">—</span><div class="spark" id="kSpark"></div></div>
+            <div class="tuile" id="cAtt"><span class="l" data-i18n="li.k.attente">À modérer</span><span class="v" id="kAttente">—</span><span class="s" data-i18n="li.k.attente.s">messages en file</span></div>
+            <div class="tuile"><span class="l" data-i18n="li.k.conf">Confirmations</span><span class="v" id="kConf">—</span><span class="s" data-i18n="li.k.conf.s">abonnements non confirmés</span></div>
+            <div class="tuile"><span class="l" data-i18n="li.k.public">Publiques</span><span class="v" id="kPublic">—</span><span class="s" data-i18n="li.k.public.s">listes avec page d'abonnement</span></div>
+        </section>
+
+        <div class="cols">
+            <section class="pan">
+                <h3><span data-i18n="li.k.listes">Listes</span><button class="btn prim sm" id="bNouvelle" type="button" data-i18n="li.nouvelle">+ Nouvelle liste</button></h3>
+                <form class="saisie" id="fCreer" hidden>
+                    <label><span data-i18n="li.nom">Nom</span><input name="nom" required pattern="[a-z0-9][a-z0-9\-]{1,30}" autocomplete="off" placeholder="info"></label>
+                    <label><span data-i18n="domaine">Domaine</span><select name="domaine" id="selDomaine" required></select></label>
+                    <label><span data-i18n="li.type">Type</span><select name="type"><option value="annonces" data-i18n="li.t.ann">annonces</option><option value="discussion" data-i18n="li.t.dis">discussion</option></select></label>
+                    <label><span data-i18n="li.proprio">Propriétaire</span><input name="proprietaire" type="email" required autocomplete="off"></label>
+                    <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="public" style="width:auto"> <span data-i18n="li.public">Page d'abonnement publique</span></label>
+                    <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="moderee" style="width:auto"> <span data-i18n="li.moderee">Discussion modérée</span></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fCreer" data-i18n="annuler">Annuler</button></div>
+                </form>
+                <div class="tab"><table><thead><tr><th data-i18n="li.liste">Liste</th><th data-i18n="li.type">Type</th><th data-i18n="li.k.abonnes">Abonnés</th><th data-i18n="li.attente">En attente</th><th data-i18n="li.dernier">Dernier envoi</th></tr></thead><tbody id="bListes"></tbody></table></div>
+            </section>
+
+            <section class="pan" id="detail" hidden>
+                <h3><span class="mono" id="dAdresse">—</span> <span id="dType"></span><button class="btn danger sm" id="bSupprimer" type="button" data-i18n="supprimer">Supprimer</button></h3>
+                <div class="onglets" role="tablist" aria-label="Sections de la liste" data-i18n-attr="aria-label:li.onglets">
+                    <button type="button" role="tab" data-t="abonnes" aria-selected="true" data-i18n="li.k.abonnes">Abonnés</button>
+                    <button type="button" role="tab" data-t="moderation" aria-selected="false" data-i18n="li.o.moderation">Modération</button>
+                    <button type="button" role="tab" data-t="archives" aria-selected="false" data-i18n="li.o.archives">Archives</button>
+                    <button type="button" role="tab" data-t="reglages" aria-selected="false" data-i18n="o.reglages">Réglages</button>
+                </div>
+                <div data-p="abonnes" style="margin-top:8px">
+                    <form class="saisie" id="fAjout" style="grid-template-columns:1fr auto">
+                        <label><span data-i18n="li.ajout">Adresses (une par ligne, ou séparées par des virgules)</span><textarea class="zone" name="adresses" rows="2"></textarea></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="li.ajouter">Ajouter</button></div>
+                    </form>
+                    <div class="tab"><table><tbody id="bAbonnes"></tbody></table></div>
+                    <div class="lbl" data-i18n="li.lienpub">Lien public d'abonnement</div>
+                    <div class="lien"><span id="lPublic">—</span><button class="btn sm" type="button" data-copie="lPublic" data-i18n="li.copier">Copier</button></div>
+                    <div class="lbl" data-i18n="li.parmail">Par e-mail</div>
+                    <div class="lien"><span id="lMailto">—</span><button class="btn sm" type="button" data-copie="lMailto" data-i18n="li.copier">Copier</button></div>
+                </div>
+                <div data-p="moderation" hidden style="margin-top:8px"><div id="bFile"></div></div>
+                <div data-p="archives" hidden style="margin-top:8px"><div class="tab"><table><tbody id="bArchives"></tbody></table></div><pre class="lecture" id="lecture" hidden></pre></div>
+                <div data-p="reglages" hidden style="margin-top:8px">
+                    <form class="saisie" id="fReglages" style="grid-template-columns:1fr">
+                        <label><span data-i18n="li.prefixe">Préfixe de l'objet</span><input name="prefixe" maxlength="40"></label>
+                        <label><span data-i18n="li.pied">Pied de message</span><textarea class="zone" name="pied" rows="3" maxlength="2000"></textarea></label>
+                        <label><span data-i18n="li.moderateurs">Modérateurs (un par ligne)</span><textarea class="zone" name="moderateurs" rows="2"></textarea></label>
+                        <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="public" style="width:auto"> <span data-i18n="li.public">Page d'abonnement publique</span></label>
+                        <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px" id="lModeree"><input type="checkbox" name="moderee" style="width:auto"> <span data-i18n="li.moderee">Discussion modérée</span></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="li.enregistrer">Enregistrer</button></div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="cols" id="bas" hidden>
+            <section class="pan">
+                <h3 id="hAnnonce" data-i18n="li.annonce">Envoyer une annonce</h3>
+                <form id="fAnnonce" style="display:grid;gap:8px">
+                    <label class="lbl" for="aSujet" data-i18n="li.objet">Objet</label><input class="zone" id="aSujet" name="sujet" maxlength="200" required>
+                    <label class="lbl" for="aMessage" data-i18n="li.message">Message</label><textarea class="zone" id="aMessage" name="message" rows="6" required></textarea>
+                    <label class="lbl" for="aTest" data-i18n="li.testa">Adresse du test</label><input class="zone" id="aTest" name="test_a" type="email" autocomplete="email">
+                    <div class="barre-actions"><button class="btn" type="button" id="bTest" data-i18n="li.test">M'envoyer un test</button><span style="flex:1"></span><button class="btn prim" type="submit" id="bEnvoyer" data-i18n="li.envoyer">Envoyer à la liste</button></div>
+                </form>
+            </section>
+            <section class="pan">
+                <h3><span data-i18n="li.file">File de modération</span> <span class="tag" id="nFile" style="color:var(--orange);border-color:var(--orange)">0</span></h3>
+                <div id="bFile2"></div>
+                <p class="note" data-i18n="li.file.note">Accepter publie le message par le chemin natif de mlmmj (réponse d'un modérateur) ; rejeter le supprime.</p>
+            </section>
+        </div>
+    </div></div></main>
+    <script src="/shared/sidebar.js"></script>
+    <script>
+        const Q = new URLSearchParams(location.search);
+        if (Q.get('embed') === '1') document.body.classList.add('emb');
+        const API = '/api/v1/mail/listes';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const $ = id => document.getElementById(id);
+        const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        let INV = null, SEL = null, DET = null, PAN = 'abonnes', CONFIRM = null;
+
+        function jeton() { try { return localStorage.getItem('sbx_token') || localStorage.getItem('secubox_token') || ''; } catch (e) { return ''; } }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        async function lire(chemin) {
+            const r = await fetch(API + chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
+            if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
+            return r.json();
+        }
+        async function ecrire(chemin, corps) {
+            try {
+                const r = await fetch(API + chemin, { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps || {}) });
+                let data = null; try { data = await r.json(); } catch (e) { /* corps vide */ }
+                return { ok: r.ok && !(data && data.success === false), statut: r.status, data };
+            } catch (e) { return { ok: false, statut: 0, data: null }; }
+        }
+        function detail(r) { const d = r.data; if (d && typeof d.detail === 'string') return d.detail; if (d && typeof d.error === 'string') return d.error; return r.statut ? 'HTTP ' + r.statut : T("injoignable", "serveur injoignable"); }
+        function retour(msg, type) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (type || 'ok'); r.textContent = msg; }
+        async function agir(libelle, chemin, corps) {
+            const r = await ecrire(chemin, corps);
+            if (r.ok) { retour(T("agir.ok", "{l} : fait.", { l: libelle }), 'ok'); await charger(); }
+            else retour(T("agir.ko", "{l} : échec — {d}", { l: libelle, d: detail(r) }), 'ko');
+            return r;
+        }
+        function demander(texte, fn) { CONFIRM = { fn }; $('confTexte').textContent = texte; $('conf').hidden = false; $('conf').scrollIntoView({ block: 'nearest' }); }
+        function fermerConf() { CONFIRM = null; $('conf').hidden = true; }
+        $('confOui').addEventListener('click', () => { const c = CONFIRM; fermerConf(); if (c) c.fn(); });
+        $('confNon').addEventListener('click', fermerConf);
+        const date = s => s ? new Date(s * 1000).toLocaleDateString(LOCALE(), { day: '2-digit', month: '2-digit' }) : '—';
+        const tag = t => el('span', 'tag ' + (t === 'annonces' ? 'ann' : 'dis'), t === 'annonces' ? T("li.t.ann", "annonces") : T("li.t.dis", "discussion"));
+        function vide(tb, n, msg) { const tr = el('tr'); const td = el('td', 'vide', msg); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
+        function spark(boite, valeurs) {
+            boite.replaceChildren(); const m = Math.max(1, ...valeurs);
+            valeurs.forEach(v => { const i = el('i'); i.style.height = Math.max(8, v / m * 100) + '%'; i.title = String(v); boite.appendChild(i); });
+        }
+
+        async function charger() {
+            $('erreur').hidden = true;
+            try { INV = await lire(''); $('session').hidden = true; }
+            catch (e) {
+                INV = null; if (e.statut === 401 || e.statut === 403) $('session').hidden = false;
+                else { $('erreur').hidden = false; $('erreur').textContent = T("li.err", "Listes illisibles : {d}", { d: e.message }); }
+            }
+            rendre();
+            if (SEL) await chargerDetail();
+        }
+        function rendre() {
+            const ls = (INV && INV.listes) || [];
+            $('etat').className = 'actif ' + (!INV ? 'hors' : INV.installe ? '' : 'att');
+            $('etat').textContent = !INV ? T("li.e.illisible", "ILLISIBLE") : INV.installe ? T("li.e.actif", "MLMMJ ACTIF") : T("li.e.absent", "MLMMJ ABSENT");
+            $('initPan').hidden = !INV || INV.installe;
+            $('kListes').textContent = INV ? ls.length : '—';
+            $('kAbonnes').textContent = INV ? ls.reduce((s, l) => s + l.abonnes, 0) : '—';
+            const somme = (INV && INV.jours || []).map((_, i) => ls.reduce((s, l) => s + (l.envois_14j[i] || 0), 0));
+            $('kEnvois').textContent = INV ? somme.reduce((a, b) => a + b, 0) : '—'; spark($('kSpark'), somme);
+            const att = ls.reduce((s, l) => s + l.en_attente, 0);
+            $('kAttente').textContent = INV ? att : '—'; $('cAtt').className = 'tuile ' + (att ? 'att' : 'ok');
+            $('kConf').textContent = INV ? ls.reduce((s, l) => s + l.confirmations, 0) : '—';
+            $('kPublic').textContent = INV ? ls.filter(l => l.public).length : '—';
+            const tb = $('bListes'); tb.replaceChildren();
+            if (!ls.length) vide(tb, 5, INV ? T("li.aucune", "Aucune liste pour l'instant.") : '—');
+            ls.forEach(l => {
+                const tr = el('tr', 'clic' + (l.nom === SEL ? ' sel' : '')); tr.tabIndex = 0;
+                const a = el('td', 'mono', l.adresse), ty = el('td'); ty.appendChild(tag(l.type));
+                const at = el('td'); if (l.en_attente) { const s = el('span', 'pill att', String(l.en_attente)); at.appendChild(s); } else at.textContent = '—';
+                tr.append(a, ty, el('td', '', String(l.abonnes)), at, el('td', '', date(l.dernier_envoi)));
+                const ouvrir = () => { SEL = l.nom; rendre(); chargerDetail(); };
+                tr.addEventListener('click', ouvrir); tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') ouvrir(); });
+                tb.appendChild(tr);
+            });
+            if (SEL && !ls.some(l => l.nom === SEL)) { SEL = null; }
+            $('detail').hidden = !SEL; $('bas').hidden = !SEL;
+        }
+        async function chargerDetail() {
+            try { DET = await lire('/' + SEL); } catch (e) { DET = null; return; }
+            $('dAdresse').textContent = DET.adresse; $('dType').replaceChildren(tag(DET.type));
+            $('lPublic').textContent = location.protocol + '//listes.' + location.hostname.replace(/^[^.]+\./, '') + '/?liste=' + DET.nom;
+            $('lMailto').textContent = (DET.mailto_abonnement || '') + ' · ' + (DET.mailto_desabonnement || '');
+            $('hAnnonce').textContent = T("li.annonce.n", "Envoyer une annonce à {a} ({n} abonnés)", { a: DET.adresse, n: DET.abonnes });
+            const f = $('fReglages'); f.prefixe.value = DET.prefixe || ''; f.pied.value = DET.pied || '';
+            f.moderateurs.value = (DET.moderateurs || []).join('\n'); f.public.checked = !!DET.public; f.moderee.checked = !!DET.moderee;
+            $('lModeree').hidden = DET.type !== 'discussion';
+            await Promise.all([chargerAbonnes(), chargerFile(), chargerArchives()]);
+        }
+        async function chargerAbonnes() {
+            const tb = $('bAbonnes'); tb.replaceChildren();
+            let d; try { d = await lire('/' + SEL + '/abonnes'); } catch (e) { vide(tb, 2, '—'); return; }
+            if (!d.abonnes.length) vide(tb, 2, T("li.aucunab", "Aucun abonné."));
+            d.abonnes.forEach(a => {
+                const tr = el('tr'), act = el('td', 'act'), b = el('button', 'btn danger sm', T("li.retirer", "Retirer")); b.type = 'button';
+                b.addEventListener('click', () => demander(T("li.retirer.q", "Retirer {a} de la liste ?", { a }), () => agir(T("li.retirer", "Retirer"), '/' + SEL + '/abonnes/retirer', { adresses: [a] })));
+                act.appendChild(b); tr.append(el('td', 'mono', a), act); tb.appendChild(tr);
+            });
+        }
+        async function chargerFile() {
+            let d; try { d = await lire('/' + SEL + '/moderation'); } catch (e) { d = { file: [] }; }
+            $('nFile').textContent = String(d.file.length);
+            [$('bFile'), $('bFile2')].forEach(boite => {
+                boite.replaceChildren();
+                if (!d.file.length) boite.appendChild(el('div', 'vide', T("li.filevide", "Aucun message en attente.")));
+                d.file.forEach(m => {
+                    const ligne = el('div', 'mod'), g = el('div'); g.append(el('div', '', m.sujet || '—'), el('small', '', (m.de || '—') + ' · ' + date(m.recu)));
+                    const bs = el('div', 'barre-actions'), ok = el('button', 'btn prim sm', T("li.accepter", "Accepter")), ko = el('button', 'btn danger sm', T("li.rejeter", "Rejeter"));
+                    ok.type = ko.type = 'button';
+                    ok.addEventListener('click', () => agir(T("li.accepter", "Accepter"), '/' + SEL + '/moderation/' + encodeURIComponent(m.id) + '/accepter'));
+                    ko.addEventListener('click', () => demander(T("li.rejeter.q", "Rejeter ce message ?"), () => agir(T("li.rejeter", "Rejeter"), '/' + SEL + '/moderation/' + encodeURIComponent(m.id) + '/rejeter')));
+                    bs.append(ok, ko); ligne.append(g, bs); boite.appendChild(ligne);
+                });
+            });
+        }
+        async function chargerArchives() {
+            const tb = $('bArchives'); tb.replaceChildren(); $('lecture').hidden = true;
+            let d; try { d = await lire('/' + SEL + '/archives'); } catch (e) { vide(tb, 3, '—'); return; }
+            if (!d.archives.length) vide(tb, 3, T("li.archvide", "Aucune archive."));
+            d.archives.forEach(m => {
+                const tr = el('tr', 'clic'); tr.tabIndex = 0;
+                tr.append(el('td', '', '#' + m.numero), el('td', '', m.sujet || '—'), el('td', '', date(m.recu)));
+                const ouvrir = async () => { try { const a = await lire('/' + SEL + '/archives/' + m.numero); $('lecture').textContent = (a.de || '') + '\n' + (a.sujet || '') + '\n\n' + (a.texte || ''); $('lecture').hidden = false; } catch (e) { retour(e.message, 'ko'); } };
+                tr.addEventListener('click', ouvrir); tr.addEventListener('keydown', ev => { if (ev.key === 'Enter') ouvrir(); });
+                tb.appendChild(tr);
+            });
+        }
+        function panneau(nom) {
+            PAN = nom;
+            document.querySelectorAll('#detail [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === nom)));
+            document.querySelectorAll('#detail [data-p]').forEach(p => { p.hidden = p.dataset.p !== nom; });
+        }
+        document.querySelectorAll('#detail [role=tab]').forEach(b => b.addEventListener('click', () => panneau(b.dataset.t)));
+        const decouper = s => s.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
+
+        $('bInit').addEventListener('click', () => demander(T("li.init.q", "Installer mlmmj dans le conteneur mail et brancher Postfix ?"), () => agir(T("li.init.b", "Installer mlmmj"), '/init')));
+        $('bNouvelle').addEventListener('click', async () => {
+            const f = $('fCreer'); f.hidden = !f.hidden; if (f.hidden) return;
+            try { const d = await lire('/domaines'); $('selDomaine').replaceChildren(...d.domaines.map(x => { const o = el('option', '', x); o.value = x; return o; })); } catch (e) { /* champ vide */ }
+        });
+        document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; }));
+        $('fCreer').addEventListener('submit', async ev => {
+            ev.preventDefault(); const f = ev.target;
+            const r = await agir(T("creer", "Créer"), '/creer', { nom: f.nom.value.trim(), domaine: f.domaine.value, type: f.type.value, proprietaire: f.proprietaire.value.trim(), public: f.public.checked, moderee: f.moderee.checked });
+            if (r.ok) { f.hidden = true; SEL = f.nom.value.trim(); f.reset(); await charger(); }
+        });
+        $('bSupprimer').addEventListener('click', () => demander(T("li.suppr.q", "Supprimer la liste {a} ? Le spool est conservé à part.", { a: DET ? DET.adresse : SEL }), () => agir(T("supprimer", "Supprimer"), '/' + SEL + '/supprimer')));
+        $('fAjout').addEventListener('submit', async ev => {
+            ev.preventDefault(); const adresses = decouper(ev.target.adresses.value); if (!adresses.length) return;
+            const r = await agir(T("li.ajouter", "Ajouter"), '/' + SEL + '/abonnes/ajouter', { adresses }); if (r.ok) ev.target.reset();
+        });
+        $('fReglages').addEventListener('submit', async ev => {
+            ev.preventDefault(); const f = ev.target;
+            const r = await agir(T("li.enregistrer", "Enregistrer"), '/' + SEL + '/reglages', { prefixe: f.prefixe.value, pied: f.pied.value, public: f.public.checked, moderee: f.moderee.checked });
+            const mods = decouper(f.moderateurs.value);
+            if (r.ok && mods.length) await agir(T("li.moderateurs", "Modérateurs (un par ligne)"), '/' + SEL + '/moderateurs', { adresses: mods });
+        });
+        function annonce(test) {
+            const f = $('fAnnonce'), corps = { sujet: f.sujet.value.trim(), message: f.message.value };
+            if (!corps.sujet || !corps.message.trim()) { retour(T("li.annonce.vide", "Objet et message requis."), 'att'); return; }
+            if (test) { if (!f.test_a.value.trim()) { retour(T("li.test.vide", "Indiquez l'adresse du test."), 'att'); f.test_a.focus(); return; } corps.test_a = f.test_a.value.trim(); return agir(T("li.test", "M'envoyer un test"), '/' + SEL + '/annonce', corps); }
+            demander(T("li.envoi.q", "Envoyer « {s} » à {n} abonnés ?", { s: corps.sujet, n: DET ? DET.abonnes : '?' }), async () => { const r = await agir(T("li.envoyer", "Envoyer à la liste"), '/' + SEL + '/annonce', corps); if (r.ok) f.reset(); });
+        }
+        $('bTest').addEventListener('click', () => annonce(true));
+        $('fAnnonce').addEventListener('submit', ev => { ev.preventDefault(); annonce(false); });
+        document.querySelectorAll('[data-copie]').forEach(b => b.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText($(b.dataset.copie).textContent); retour(T("li.copie", "Copié."), 'ok'); } catch (e) { retour(T("li.copie.ko", "Copie impossible : sélectionnez le texte."), 'att'); }
+        }));
+        $('rafraichir').addEventListener('click', charger);
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(charger);
+        setInterval(() => {
+            const a = document.activeElement, saisie = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+            if (document.hidden || CONFIRM || saisie || !$('fCreer').hidden) return;
+            charger();
+        }, 30000);
+    </script>
+</body>
+</html>
