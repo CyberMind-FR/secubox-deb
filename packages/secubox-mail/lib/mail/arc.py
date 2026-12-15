@@ -494,6 +494,41 @@ def deployer(ct: str, executer=attach, cle_hote: str = "/etc/secubox/secrets/mai
         retour("reload")
     executer(ct, "sh", "-c", SCRIPT_NETTOYER, "sbx", *FICHIERS_GLOBAUX)
     audit("arc_politique_posee", **{c: politique[c] for c in ACTIONS})
+    brancher_lmtp(ct, executer)
+
+
+# ─── Livraison par Dovecot LMTP (sinon Sieve ne s'exécute jamais) ───────────────
+# Constat gk2 15/12 : Postfix livrait avec son agent `virtual` ; aucun Sieve (politique, règles de boîte, ni
+# l'ancienne règle X-Spam -> Junk de #1181) ne s'appliquait au courrier reçu. Bascule vers LMTP seulement si
+# chaque boîte de `vmailbox` a, côté Dovecot, le même répertoire que celui où Postfix livre.
+TRANSPORT_LMTP = "lmtp:unix:private/dovecot-lmtp"
+SCRIPT_VERIFIER_BOITES = r'''set -eu
+base=$(postconf -h virtual_mailbox_base)
+[ -S /var/spool/postfix/private/dovecot-lmtp ] || { echo "socket LMTP absente" >&2; exit 2; }
+postmap -s hash:/etc/postfix/vmailbox | while IFS="$(printf '\t')" read -r adr chemin; do
+  [ -n "$adr" ] || continue
+  attendu="$base/${chemin%/}"
+  home=$(doveadm user -f home "$adr" 2>/dev/null) || { echo "inconnu de Dovecot" >&2; exit 3; }
+  [ "$home" = "$attendu" ] || { echo "répertoire différent" >&2; exit 4; }
+done'''
+SCRIPT_BASCULER_LMTP = r'''set -eu
+cp -p /etc/postfix/main.cf /etc/postfix/main.cf.avant-lmtp
+postconf -e "virtual_transport=$1"
+if postfix check && postfix reload; then rm -f /etc/postfix/main.cf.avant-lmtp; exit 0; fi
+mv -f /etc/postfix/main.cf.avant-lmtp /etc/postfix/main.cf; postfix reload || true; exit 5'''
+
+
+def brancher_lmtp(ct: str, executer=attach) -> None:
+    r = executer(ct, "postconf", "-h", "virtual_transport")
+    if r.returncode == 0 and (r.stdout or "").strip() == TRANSPORT_LMTP:
+        return
+    if executer(ct, "sh", "-c", SCRIPT_VERIFIER_BOITES, "sbx").returncode != 0:
+        audit("arc_lmtp_refuse", motif="boites_incoherentes")
+        raise RuntimeError("livraison LMTP refusée : boîtes Postfix et Dovecot incohérentes — rien n'a changé")
+    if executer(ct, "sh", "-c", SCRIPT_BASCULER_LMTP, "sbx", TRANSPORT_LMTP).returncode != 0:
+        audit("arc_lmtp_retour_arriere")
+        raise RuntimeError("livraison LMTP : postfix check ou reload refusé — main.cf précédent remis")
+    audit("arc_lmtp_branche")
 
 
 def politique_ecrire_et_deployer(ct: str, brut: dict, chemin: str | None = None, deployer_fn=None) -> dict:
