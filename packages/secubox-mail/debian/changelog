@@ -2,9 +2,11 @@ secubox-mail (2.24.0-1~trixie1) trixie; urgency=medium
 
   * Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage SUR PLACE
     chez le fournisseur, déclenché à la main (« Filtrer maintenant », aucune
-    minuterie), sans rapatriement : nouveaux messages (UID) notés par rspamd,
-    règles de la boîte (Quarantaine, Junk, dossiers) appliquées par IMAP
-    (MOVE, mot-clé $SBX-couleur) ; la box ne garde que l'UID atteint et une
+    minuterie), sans rapatriement : messages arrivés après la déclaration
+    de la boîte notés par rspamd (sans historique ni apprentissage Bayes) ;
+    observation par défaut (mot-clé $SBX-couleur seulement), déplacements
+    (Quarantaine, Junk, dossiers des règles, MOVE IMAP) sur réglage par
+    boîte ; règles non appliquées listées dans le panneau ; la box ne garde que l'UID atteint et une
     ligne d'audit par action. Webmail : boîte distante lue directement,
     identité Roundcube ; envoi par le SMTP du fournisseur (submission seule,
     jamais de relais ouvert) ; usurpation d'une adresse externe repérée ;

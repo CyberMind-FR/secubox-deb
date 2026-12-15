@@ -22,7 +22,8 @@ contenus en les rapatriant ».
 Secrets : /etc/secubox/secrets/mail/externes/<boîte>.json (root 0600), à part des rapatriements #3033 (inchangés).
 État : /var/lib/secubox/mail/externes/<boîte>.json (aucun secret, aucun contenu de message).
 
-Sous-commandes : profils | list | add (JSON sur stdin) | del BOITE | run BOITE | deploy
+Observation par défaut : mots-clés seulement ; `deplacer BOITE on` active les déplacements (MOVE).
+Sous-commandes : profils | list | add (JSON sur stdin) | del BOITE | deplacer BOITE on|off | run BOITE | deploy
 """
 from __future__ import annotations
 
@@ -117,7 +118,8 @@ def valider_ajout(brut: dict) -> dict:
         "local_user": local, "mode": "filtre", "profil": profil, "adresse": ext, "user": user,
         "host": hote(brut.get("host") or pr["imap_host"]), "port": port(brut.get("port") or pr["imap_port"]),
         "smtp_host": hote(brut.get("smtp_host") or pr["smtp_host"]), "smtp_port": port(brut.get("smtp_port") or pr["smtp_port"]),
-        "envoi": bool(brut.get("envoi", True)),
+        "envoi": bool(brut.get("envoi", True)), "deplacer": brut.get("deplacer") is True,
+        "depuis": horodatage(),
         "password": secret_valide(brut.get("password")), "ssl": "imaps",
     }
     if ext == local:
@@ -193,7 +195,7 @@ def public(e: dict) -> dict:
             if c in total and isinstance(n, int):
                 total[c] += n
     return {k: e.get(k) for k in ("local_user", "mode", "profil", "adresse", "host", "port", "user", "smtp_host",
-                                   "smtp_port", "envoi")} | {
+                                   "smtp_port", "envoi")} | {"deplacer": e.get("deplacer") is True, "depuis": e.get("depuis"),
         "dernier": etat.get("dernier"), "dernier_ok": etat.get("dernier_ok"), "ok": etat.get("ok"),
         "erreur": etat.get("erreur"), "filtres_total": etat.get("filtres_total", 0),
         "deplaces_total": etat.get("deplaces_total", 0),
@@ -222,6 +224,18 @@ def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
     audit("mail_externe_ajout", boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"])
     appliquer_tout(ct, wc, executer)
     return public(e)
+
+
+def regler_deplacer(local: str, actif: bool) -> dict:
+    """Observation (défaut) ou application des déplacements chez le fournisseur ; audité."""
+    f = chemin_secret(local)
+    e = lire_json(f)
+    if not e:
+        raise ValueError("boîte inconnue")
+    e["deplacer"] = actif is True
+    ecrire_json(f, e, 0o600)
+    audit("mail_externe_deplacer", boite=e["local_user"], actif=e["deplacer"])
+    return public(e | {"mode": "filtre"})
 
 
 def retirer(local: str, ct: str, wc: str, executer=None) -> dict:
@@ -543,6 +557,7 @@ def requete(e: dict, etat: dict, plan: list | None = None) -> dict:
     return {"boite": e["local_user"],
             "imap": {"host": e["host"], "port": int(e.get("port", 993)), "user": e["user"], "password": e["password"]},
             "plan": plan or [], "plafonds": e.get("plafonds") or {},
+            "deplacer": e.get("deplacer") is True, "depuis": e.get("depuis"),
             "etat": {"dossiers": etat.get("dossiers") or {}}}
 
 
@@ -609,7 +624,8 @@ def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = F
             if isinstance(a, dict) and isinstance(a.get("uid"), int):
                 audit("mail_externe_action", boite=lu, hote=e["host"], uid=a["uid"], dossier=str(a.get("dossier") or "")[:64] or None,
                       mots=[m for m in a.get("mots") or [] if isinstance(m, str) and RE_MOT.match(m)],
-                      refus="deplacement_non_supporte" if a.get("refus") else None)
+                      refus="deplacement_non_supporte" if a.get("refus") else None,
+                      prevu=str(a.get("prevu") or "")[:64] or None, observation=not e.get("deplacer"))
         resultats[lu] = {k: sortie.get(k) for k in ("ok", "erreur", "filtres", "deplaces", "deja", "ignores_taille",
                                                     "echecs_message", "couleurs", "reste")}
     return resultats
@@ -637,6 +653,8 @@ def main(argv: list) -> int:
             dep = lire_json(os.path.join(ETAT, "deploiement.json"))
             print(json.dumps(r | {"deploiement": dep or None}))
             return 3 if dep and not dep.get("ok") else 0     # 3 : enregistré, mais la pose a été défaite
+        elif cmd == "deplacer" and len(reste) == 2 and reste[1] in ("on", "off"):
+            print(json.dumps(regler_deplacer(reste[0], reste[1] == "on")))
         elif cmd == "run":
             cible = adresse(reste[0], "boîte locale") if reste and reste[0] != "--forcer" else None
             print(json.dumps({"resultats": relever(ct, cible, forcer="--forcer" in reste)}))
@@ -645,7 +663,7 @@ def main(argv: list) -> int:
             print(json.dumps({"erreurs": erreurs}))
             return 3 if erreurs else 0
         else:
-            print("Usage: mailctl externes {profils|list|add|del BOITE|run [BOITE] [--forcer]|deploy}",
+            print("Usage: mailctl externes {profils|list|add|del BOITE|deplacer BOITE on|off|run [BOITE] [--forcer]|deploy}",
                   file=sys.stderr)
             return 1
     except Conflit as exc:

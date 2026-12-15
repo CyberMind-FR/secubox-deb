@@ -42,6 +42,7 @@ class ExterneCreate(BaseModel):
     smtp_host: Optional[str] = Field(None, max_length=253)
     smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     envoi: bool = True
+    deplacer: bool = False          # observation par défaut : mots-clés seulement
     remplacer: bool = False
 
 
@@ -99,6 +100,17 @@ async def externes_ajout(req: ExterneCreate, qui: dict = Depends(require_jwt)):
 @router.delete("/externes/{local_user}", dependencies=[Depends(require_jwt)])
 async def externes_retrait(local_user: str, qui: dict = Depends(require_jwt)):
     return await asyncio.to_thread(_mailctl, ["del", _boite(local_user)], None, 180, _acteur(qui))
+
+
+class Deplacer(BaseModel):
+    actif: bool
+
+
+@router.post("/externes/{local_user}/deplacer", dependencies=[Depends(require_jwt)])
+async def externes_deplacer(local_user: str, req: Deplacer, qui: dict = Depends(require_jwt)):
+    """Observation (mots-clés seulement) ou application des déplacements chez le fournisseur."""
+    return await asyncio.to_thread(_mailctl, ["deplacer", _boite(local_user), "on" if req.actif else "off"], None, 30,
+                                   _acteur(qui))
 
 
 @router.post("/externes/{local_user}/filtrer", dependencies=[Depends(require_jwt)])

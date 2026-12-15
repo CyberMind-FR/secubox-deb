@@ -34,6 +34,9 @@
             const a = cellule(tr, '');
             const bouton = (txt, cle, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset[cle] = e.local_user; a.append(b, ' '); };
             bouton('Filtrer maintenant', 'extRun');
+            const lab = document.createElement('label'); lab.title = 'Décoché (défaut) : observation, seuls les mots-clés $SBX-couleur sont posés. Coché : les messages sont aussi rangés (Quarantaine, Junk, dossiers des règles) chez le fournisseur.';
+            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = e.deplacer === true; cb.dataset.extDepl = e.local_user;
+            lab.append(cb, ' appliquer les déplacements'); a.append(lab, ' ');
             bouton('Retirer', 'extDel', 'danger');
             tb.appendChild(tr);
         });
@@ -60,15 +63,21 @@
         b.disabled = false; g('mExt').textContent = reussi(res) ? (b.dataset.extRun ? 'Filtrage lancé : nouveaux messages seulement, le résultat s’affiche dans la liste.' : 'Fait.') : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
         charger();
     });
+    document.addEventListener('change', async ev => {
+        const cb = ev.target.closest('input[data-ext-depl]'); if (!cb) return;
+        cb.disabled = true; const res = await ecrire('POST', '/externes/' + encodeURIComponent(cb.dataset.extDepl) + '/deplacer', { actif: cb.checked });
+        cb.disabled = false; g('mExt').textContent = reussi(res) ? (cb.checked ? 'Déplacements appliqués au prochain filtrage.' : 'Observation : mots-clés seulement, aucun déplacement.') : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        charger();
+    });
     document.addEventListener('submit', async ev => {
         if (ev.target.id !== 'fExt') return; ev.preventDefault();
         const num = id => parseInt(g(id).value, 10) || undefined;
-        const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked };
+        const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked, deplacer: g('eDeplacer').checked };
         if (!corps.local_user || !corps.user || !corps.password) { g('mExt').textContent = 'Boîte SecuBox, identifiant et mot de passe sont requis.'; return; }
         const bt = g('bExtAjout'); bt.disabled = true; let res = await ecrire('POST', '/externes', corps);
         if (res.statut === 409 && window.confirm('Une boîte externe est déjà déclarée pour ' + corps.local_user + '. La remplacer ?')) { corps.remplacer = true; res = await ecrire('POST', '/externes', corps); }
         bt.disabled = false; g('ePass').value = '';
-        g('mExt').textContent = reussi(res) && res.data && res.data.avertissement ? res.data.avertissement : reussi(res) ? 'Boîte déclarée : rien n’est filtré tant que vous ne cliquez pas « Filtrer maintenant ».' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        g('mExt').textContent = reussi(res) && res.data && res.data.avertissement ? res.data.avertissement : reussi(res) ? 'Boîte déclarée : rien n’est filtré tant que vous ne cliquez pas « Filtrer maintenant » ; seuls les messages arrivés à partir de maintenant le seront.' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
         if (reussi(res)) g('fExt').hidden = true;
         charger();
     });

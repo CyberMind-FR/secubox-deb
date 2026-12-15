@@ -279,9 +279,13 @@ Décision du propriétaire (15/12) : filtrage seulement, déclenché à la main,
 sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, à part.
 
 - **Filtrer maintenant** (`POST /externes/{boîte}/filtrer`, aucune minuterie) : `mailctl externes run BOITE` lit les seuls
-  messages NOUVEAUX de l'INBOX distante (UIDVALIDITY + dernier UID ; premier passage : 7 jours), en `BODY.PEEK[]` borné
+  messages NOUVEAUX de l'INBOX distante (UIDVALIDITY + dernier UID ; premier passage : seulement les messages arrivés
+  après la déclaration de la boîte, INTERNALDATE ; date inconnue : point de départ, rien d'ancien), en `BODY.PEEK[]` borné
   (rien n'est marqué lu), les fait noter par rspamd `/checkv2` (X-SBX-* venus de dehors retirés, IP du premier `Received`
-  public : couleur, liens publicitaires, usurpation), puis applique **chez le fournisseur** les règles de la boîte :
+  public : couleur, liens publicitaires, usurpation ; `Flags: no_log,no_stat` : ni historique rspamd ni apprentissage
+  Bayes), puis applique **chez le fournisseur** les règles de la boîte. **Observation par défaut** (case « appliquer les
+  déplacements » décochée, `POST /externes/{boîte}/deplacer {"actif": bool}`) : seul le mot-clé est posé, le dossier
+  prévu est journalisé (`prevu`). Déplacements activés :
   mot-clé `$SBX-<couleur>` (si le serveur accepte les mots-clés), puis `UID MOVE` vers le dossier (créé s'il manque),
   sinon `COPY` + `\Deleted` + `UID EXPUNGE` (UIDPLUS seulement) ; sans l'un ni l'autre, le message reste en place.
   Un message qui porte déjà `$SBX-*` n'est pas refiltré. Plafonds : 25 Mo, 200 messages, 60 s réseau, 600 s par passage.
@@ -289,7 +293,7 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   `Quarantaine` ; politique rouge/orange ; spam (`X-Spam-Status`/action rspamd) → `Junk` (le dossier `\Junk` annoncé,
   `[Gmail]/Spam` chez Gmail) ; règles de la boîte `promotions`, `a_verifier`, `factures` (dossiers), `alerte_paiement`
   (mot-clé `$SbxPaiement`, sujet seulement). Hors du sous-ensemble : renvoi `renvoi_vert`, mots du corps, script
-  personnel. Un message n'est qu'à un endroit chez le fournisseur : le premier dossier retenu l'emporte.
+  personnel (liste affichée dans le panneau). Un message n'est qu'à un endroit chez le fournisseur : le premier dossier retenu l'emporte.
 - **Ce que garde la box** : `/var/lib/secubox/mail/externes/<boîte>.json` (UID atteint, compteurs de couleurs, dernier
   état) et une ligne d'audit `mail_externe_action` par action (UID, dossier, mots-clés ; jamais sujet, expéditeur ni
   contenu). Identifiants : `/etc/secubox/secrets/mail/externes/<boîte>.json` (root 0600), transmis au filtrage
@@ -306,8 +310,8 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   hors session de la box, non authentifié (DMARC en échec, ou ni DKIM ni SPF) → violet, raison `usurpation`.
   Désactivable : `mail.toml` `[externes] usurpation = false`.
 
-API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`, `POST /externes/{boîte}/filtrer`
-(administrateur, `require_jwt`).
+API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`, `POST /externes/{boîte}/filtrer`,
+`POST /externes/{boîte}/deplacer` (administrateur, `require_jwt`).
 
 ## License
 

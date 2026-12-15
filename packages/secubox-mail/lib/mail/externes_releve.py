@@ -13,14 +13,18 @@ Lancé par `mailctl externes run BOITE` (lib/mail/externes.py) : `lxc-attach -n 
 de passe n'apparaît jamais dans un argument ni dans un journal ; il ne touche aucun disque. Sortie : un JSON (état =
 UIDVALIDITY + dernier UID, compteurs, liste des actions SANS contenu : uid, couleur, dossier, mots-clés).
 
-- Seule INBOX est lue, seulement au-delà du dernier UID vu (premier passage : `historique_jours`). Lecture en
+- Seule INBOX est lue, seulement au-delà du dernier UID vu ; premier passage : les seuls messages arrivés APRÈS la
+  déclaration de la boîte (`depuis`, INTERNALDATE), sans date connue : aucun (point de départ posé). Lecture en
   BODY.PEEK[] bornée : rien n'est marqué lu. Un message qui porte déjà un mot-clé $SBX-* n'est pas refiltré.
 - rspamd /checkv2 (couleur du lot 1, liens publicitaires du lot 3c, usurpation) ; les X-SBX-* venus de dehors sont
   retirés avant. Le plan (règles traduites du Sieve de la box, lib/mail/externes.py::plan_regles) choisit au plus UN
   dossier et des mots-clés.
 - Mot-clé posé AVANT le déplacement (il voyage avec le message). Déplacement : MOVE (RFC 6851) si annoncé, sinon
   COPY + \\Deleted + UID EXPUNGE (UIDPLUS seulement : jamais un EXPUNGE nu qui effacerait d'autres messages marqués).
-  Sans l'un ni l'autre, le message reste en place avec son mot-clé. Dossier créé s'il manque ; « Junk » = le dossier
+  Sans l'un ni l'autre, le message reste en place avec son mot-clé. OBSERVATION par défaut (AGENTS : une protection
+  neuve démarre en observation) : sans `deplacer`, seuls les mots-clés sont posés, le dossier prévu est seulement
+  journalisé. rspamd n'en garde rien : `Flags: no_log,no_stat` (ni historique, ni apprentissage Bayes).
+  Dossier créé s'il manque ; « Junk » = le dossier
   \\Junk annoncé par le serveur (Gmail : [Gmail]/Spam).
 
 Bibliothèque standard seulement (python3 -I dans le conteneur).
@@ -42,8 +46,10 @@ import time
 # imaplib ne connaît pas encore UID MOVE (RFC 6851) : déclaré pour l'état SELECTED.
 imaplib.Commands.setdefault("MOVE", ("SELECTED",))
 
-PLAFONDS_DEFAUT = {"taille_max": 25 * 1024 * 1024, "max_passe": 200, "delai_s": 60, "budget_s": 600,
-                   "historique_jours": 7}
+PLAFONDS_DEFAUT = {"taille_max": 25 * 1024 * 1024, "max_passe": 200, "delai_s": 60, "budget_s": 600}
+# Requête rspamd sans trace : no_log (ni journal ni historique, history_redis compris), no_stat (aucun classement ni
+# apprentissage Bayes, autolearn compris). Rien du message ne reste sur la box.
+FLAGS_SANS_TRACE = "no_log,no_stat"
 RSPAMD = ("127.0.0.1", 11333)
 COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
 JUNK = "Junk"
@@ -238,14 +244,28 @@ def plafonds(brut: dict | None) -> dict:
 
 
 # ─── Effets (rspamd, IMAP) ───────────────────────────────────────────────────
-def analyser(brut: bytes, boite: str, delai: int) -> dict:
-    entetes = {"Rcpt": boite, "Deliver-To": boite, "Hostname": "externe.secubox.invalid", "Pass": "all"}
+def entetes_requete(brut: bytes, boite: str) -> dict:
+    """En-têtes de /checkv2 : destinataire, IP et enveloppe d'origine, et Flags sans trace (historique, Bayes)."""
+    entetes = {"Rcpt": boite, "Deliver-To": boite, "Hostname": "externe.secubox.invalid", "Pass": "all",
+               "Flags": FLAGS_SANS_TRACE}
     ip = ip_origine(brut)
     if ip:
         entetes["IP"] = ip
     exp = expediteur_enveloppe(brut)
     if exp:
         entetes["From"] = exp
+    return entetes
+
+
+def depuis_epoch(v) -> float | None:
+    try:
+        return dt.datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp() if v else None
+    except ValueError:
+        return None
+
+
+def analyser(brut: bytes, boite: str, delai: int) -> dict:
+    entetes = entetes_requete(brut, boite)
     c = http.client.HTTPConnection(*RSPAMD, timeout=delai)
     try:
         c.request("POST", "/checkv2", body=brut, headers=entetes)
@@ -272,7 +292,9 @@ class Filtrage:
         self.analyser, self.horloge = analyser_fn, horloge
         etat = req.get("etat") or {}
         self.etat = {"dossiers": dict(etat.get("dossiers") or {})}
-        self.res = {"filtres": 0, "deplaces": 0, "deja": 0, "ignores_taille": 0, "echecs_message": 0, "couleurs": {},
+        self.deplacer = req.get("deplacer") is True
+        self.depuis = depuis_epoch(req.get("depuis"))
+        self.res = {"filtres": 0, "deplaces": 0, "observes": 0, "anterieurs": 0, "deja": 0, "ignores_taille": 0, "echecs_message": 0, "couleurs": {},
                     "actions": [], "reste": False}
         self.junk, self.caps, self.mots_permis, self.crees = JUNK, set(), True, set()
 
@@ -317,13 +339,19 @@ class Filtrage:
         e = self.etat["dossiers"].get("INBOX")
         if e and e.get("uidvalidity") == uidvalidity:
             typ, d = m.uid("SEARCH", None, "UID %d:*" % (int(e.get("dernier_uid", 0)) + 1))
+        elif self.depuis is not None:
+            jour = dt.datetime.fromtimestamp(self.depuis, dt.timezone.utc)
+            typ, d = m.uid("SEARCH", None, "SINCE", critere_depuis(0, jour))
         else:
-            typ, d = m.uid("SEARCH", None, "SINCE", critere_depuis(self.p["historique_jours"]))
+            typ, d = m.uid("SEARCH", None, "ALL")
         _ok(typ, "recherche")
         uids = [int(x) for x in (d[0] or b"").split() if x.isdigit()] if d else []
         a_lire, rebase = uids_a_lire(e, uidvalidity, uids)
         if rebase:
             self.etat["dossiers"]["INBOX"] = e = {"uidvalidity": uidvalidity, "dernier_uid": 0}
+            if self.depuis is None:                       # date inconnue : point de départ, rien d'ancien n'est filtré
+                e["dernier_uid"] = max(uids, default=0)
+                a_lire = []
         reste = self.p["max_passe"]
         for uid in a_lire:
             if reste <= 0 or self.horloge() - debut > self.p["budget_s"]:
@@ -339,9 +367,14 @@ class Filtrage:
 
     def _message(self, m, uid: int) -> int:
         """1 si le message a compté dans le plafond, 0 s'il a été écarté (taille, déjà filtré)."""
-        typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE FLAGS)")
+        typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE FLAGS INTERNALDATE)")
         _ok(typ, "taille")
         meta = b" ".join(x if isinstance(x, bytes) else (x[0] if isinstance(x, tuple) else b"") for x in (d or []))
+        if self.depuis is not None:
+            arrivee = imaplib.Internaldate2tuple(meta)
+            if arrivee is not None and time.mktime(arrivee) < self.depuis:
+                self.res["anterieurs"] += 1               # arrivé avant la déclaration de la boîte : jamais touché
+                return 0
         dr = RE_DRAPEAUX.search(meta)
         if dr and b"$sbx-" in dr.group(1).lower():
             self.res["deja"] += 1
@@ -388,7 +421,10 @@ class Filtrage:
             typ, _ = m.uid("STORE", str(uid), "+FLAGS.SILENT", "(" + " ".join(mots) + ")")
             _ok(typ, "mot_cle")
             action["mots"] = mots
-        if dec.get("dossier"):
+        if dec.get("dossier") and not self.deplacer:
+            action["prevu"] = dec["dossier"]              # observation : dossier seulement journalisé
+            self.res["observes"] += 1
+        elif dec.get("dossier"):
             cible = self._dossier_cible(dec["dossier"])
             try:
                 cible = self._deplacer(m, uid, cible)
@@ -402,7 +438,7 @@ class Filtrage:
             else:
                 action["dossier"] = dec["dossier"]
                 self.res["deplaces"] += 1
-        if action["mots"] or action["dossier"] or action.get("refus"):
+        if action["mots"] or action["dossier"] or action.get("refus") or action.get("prevu"):
             self.res["actions"].append(action)
 
     def _deplacer(self, m, uid: int, cible: str) -> str | None:

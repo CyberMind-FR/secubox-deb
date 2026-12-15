@@ -39,7 +39,7 @@ class FauxImap:
         self.inbox, self.uv, self.lignes, self.auth_ok = inbox, uidvalidity, lignes or [], auth_ok
         self.capabilities, self.pf = tuple(caps), permanentflags
         self.dossiers, self.ailleurs, self.mots = set(existants), {}, {}
-        self.lu, self.ordres, self.selects = [], [], []
+        self.lu, self.ordres, self.selects, self.dates = [], [], [], {}
 
     def login(self, u, p):
         if not self.auth_ok:
@@ -78,9 +78,10 @@ class FauxImap:
                 u = list(self.inbox)
             return "OK", [" ".join(map(str, sorted(u))).encode()]
         uid = int(a[0])
-        if cmd == "FETCH" and a[1] == "(RFC822.SIZE FLAGS)":
+        if cmd == "FETCH" and a[1] == "(RFC822.SIZE FLAGS INTERNALDATE)":
             fl = " ".join(self.mots.get(uid, []))
-            return "OK", [f"1 (UID {uid} RFC822.SIZE {len(self.inbox[uid])} FLAGS ({fl}))".encode()]
+            date = self.dates.get(uid, "10-Jan-2026 10:00:00 +0000")
+            return "OK", [f'1 (UID {uid} RFC822.SIZE {len(self.inbox[uid])} FLAGS ({fl}) INTERNALDATE "{date}")'.encode()]
         if cmd == "FETCH":
             assert "PEEK" in a[1], "BODY.PEEK obligatoire : rien n'est marqué lu"
             self.lu.append(uid)
@@ -117,9 +118,10 @@ PLAN = [{"si": {"couleurs": ["violet"]}, "dossier": "Quarantaine", "stop": True}
         {"si": {"couleurs": ["vert", "bleu"], "sujet": ["facture"]}, "dossier": "Factures"}]
 
 
-def filtrage(serveur, etat=None, plafonds=None, analyser=None, plan=None):
+def filtrage(serveur, etat=None, plafonds=None, analyser=None, plan=None, deplacer=True, depuis="2026-01-01T00:00:00Z"):
     req = {"boite": "moi@secubox.in", "imap": {"host": "h", "port": 993, "user": "u", "password": SECRET},
-           "plan": PLAN if plan is None else plan, "etat": etat or {}, "plafonds": plafonds or {}}
+           "plan": PLAN if plan is None else plan, "etat": etat or {}, "plafonds": plafonds or {},
+           "deplacer": deplacer, "depuis": depuis}
     return R.Filtrage(req, imap_fabrique=lambda *a: serveur, analyser_fn=analyser or (lambda b, bo, d: rep()))
 
 
@@ -261,6 +263,33 @@ def test_echec_authentification_signale_sans_secret(capsys, monkeypatch):
     d = json.loads(out.out)
     assert d["auth_echec"] is True and d["erreur"] == "authentification"
     assert SECRET not in out.out and SECRET not in out.err
+
+
+def test_rspamd_sans_historique_ni_apprentissage():
+    h = R.entetes_requete(msg(1), "moi@secubox.in")
+    assert h["Flags"] == "no_log,no_stat" and h["IP"] == "80.67.169.12" and h["Rcpt"] == "moi@secubox.in"
+    assert "entetes_requete(brut, boite)" in (PKG / "lib" / "mail" / "externes_releve.py").read_text()
+
+
+def test_observation_par_defaut_mots_cles_seulement():
+    s = FauxImap({1: msg(1)})
+    out = filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus"), deplacer=False).executer()
+    assert 1 in s.inbox and not s.ailleurs and not any(c in ("MOVE", "COPY", "CREATE") for c, _a in s.ordres)
+    assert s.mots[1] == ["$SBX-violet"] and out["observes"] == 1 and out["deplaces"] == 0
+    assert out["actions"] == [{"uid": 1, "dossier": None, "mots": ["$SBX-violet"], "prevu": "Quarantaine"}]
+    r = R.Filtrage({"plan": PLAN})
+    assert r.deplacer is False                                     # absent = observation
+
+
+def test_premier_passage_seulement_apres_la_declaration():
+    s = FauxImap({1: msg(1), 2: msg(2), 3: msg(3)})
+    s.dates = {1: "14-Dec-2026 08:00:00 +0000", 2: "15-Dec-2026 09:59:00 +0000", 3: "15-Dec-2026 10:01:00 +0000"}
+    out = filtrage(s, depuis="2026-12-15T10:00:00Z").executer()
+    assert s.lu == [3] and out["anterieurs"] == 2 and out["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
+    assert ("SEARCH", (None, "SINCE", "15-Dec-2026")) in s.ordres
+    s2 = FauxImap({4: msg(4), 5: msg(5)})                           # date inconnue : point de départ, rien d'ancien
+    out = filtrage(s2, depuis=None).executer()
+    assert s2.lu == [] and out["etat"]["dossiers"]["INBOX"] == {"uidvalidity": 7, "dernier_uid": 5}
 
 
 def test_imaplib_connait_uid_move():
@@ -481,6 +510,24 @@ def test_relever_plan_sur_stdin_et_audit_par_action_sans_contenu(X):
     assert etat["dossiers"]["INBOX"]["dernier_uid"] == 9 and etat["deplaces_total"] == 1
     assert set(etat) <= {"dernier", "ok", "erreur", "reste", "dossiers", "dernier_ok", "echecs_auth", "prochain_essai",
                          "compteurs", "filtres_total", "deplaces_total"}
+
+
+def test_ajout_en_observation_date_et_reglage_deplacer(X):
+    p = ajout(X, Exec())
+    assert p["deplacer"] is False and p["depuis"].endswith("Z")
+    e = X.entrees()[0]
+    req = X.requete(e, {})
+    assert req["deplacer"] is False and req["depuis"] == e["depuis"]
+    assert X.regler_deplacer("moi@secubox.in", True)["deplacer"] is True
+    assert X.requete(X.entrees()[0], {})["deplacer"] is True
+    assert "mail_externe_deplacer" in (X._tmp / "audit.log").read_text()
+    api = (PKG / "api" / "routers" / "externes.py").read_text()
+    assert '@router.post("/externes/{local_user}/deplacer", dependencies=[Depends(require_jwt)])' in api
+    assert "deplacer: bool = False" in api
+    html = (PKG / "www" / "mail" / "index.html").read_text()
+    assert 'id="eDeplacer"' in html and 'id="eDeplacer" checked' not in html
+    assert 'id="extNonAppliquees"' in html and "renvoi" in html and "corps du message" in html and "script Sieve personnel" in html
+    assert "/deplacer'" in (PKG / "www" / "mail" / "externes.js").read_text()
 
 
 def test_secrets_a_part_des_rapatriements_3033(X):
