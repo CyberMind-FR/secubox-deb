@@ -76,6 +76,16 @@ def ecrire_json(chemin: str, donnees: dict, mode: int = 0o640) -> None:
         os.fsync(f.fileno())
     os.chmod(tmp, mode)
     os.replace(tmp, chemin)
+    _fsync_dossier(os.path.dirname(chemin))
+
+
+def _fsync_dossier(d: str) -> None:
+    """Bascule durable : le renommage est écrit sur disque avant de rendre la main."""
+    fd = os.open(d, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 # ─── Mesures locales ─────────────────────────────────────────────────────────
@@ -254,10 +264,16 @@ def publier(cache: dict) -> None:
         raise ValueError("cache relu invalide : rien n'est publié")
     if os.path.isfile(CACHE) and not os.path.islink(CACHE) and valider(lire_json(CACHE)):
         prec = CACHE + ".prec"
-        with open(CACHE, "rb") as s, open(prec + ".new", "wb") as d:
+        fs = os.open(CACHE, os.O_RDONLY | os.O_NOFOLLOW)
+        fdp = os.open(prec + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+        with os.fdopen(fs, "rb") as s, os.fdopen(fdp, "wb") as d:
             d.write(s.read())
+            d.flush()
+            os.fsync(d.fileno())
+        os.chmod(prec + ".new", 0o640)
         os.replace(prec + ".new", prec)
     os.replace(tmp, CACHE)
+    _fsync_dossier(os.path.dirname(CACHE))
 
 
 def lire_cache() -> dict:

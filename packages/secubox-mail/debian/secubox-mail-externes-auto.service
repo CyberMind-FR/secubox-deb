@@ -15,7 +15,11 @@ Type=oneshot
 ExecStart=/usr/sbin/mailctl externes run-auto
 UMask=0077
 ProtectSystem=full
-ReadWritePaths=-/var/lib/secubox/mail/externes -/var/log/secubox -/etc/secubox/secrets/mail/externes
+# Écritures du passage (vérifié, #4752) : état et verrous des boîtes (ETAT, y compris l'échec OAuth de _jeton_oauth) et
+# audit. oauth_google.jeton_acces/oublier ne tiennent qu'un cache EN MÉMOIRE (_CACHE) ; les fichiers secrets ne sont
+# réécrits que par oauth-fin/oauth-revoquer/add/lier (gestes API), jamais par run-auto : /etc/secubox/secrets reste en
+# lecture seule ici (test_unite_auto_chemins_ecrits).
+ReadWritePaths=-/var/lib/secubox/mail/externes -/var/log/secubox
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true

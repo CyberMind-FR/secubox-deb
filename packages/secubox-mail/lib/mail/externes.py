@@ -567,6 +567,11 @@ def relever_auto(ct: str, executer=None) -> dict:
                 continue
             try:
                 resultats[e["id"]] = _relever_une(ct, e, executer, False, False)
+            except Exception as exc:  # noqa: BLE001 — une boîte en panne n'arrête jamais la passe
+                # Classe seulement : le message pourrait citer la requête (identifiants sur l'entrée standard).
+                resultats[e["id"]] = {"ok": False, "erreur": exc.__class__.__name__}
+                audit("mail_externe_auto_echec", id=e["id"], erreur=exc.__class__.__name__,
+                      proprietaire=e.get("proprietaire"))
             finally:
                 lacher(fd)
     if eligibles or any(m != "auto_desactive" for m in ignorees.values()):

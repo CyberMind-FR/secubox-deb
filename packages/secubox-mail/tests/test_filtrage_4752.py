@@ -334,3 +334,75 @@ def test_unites_et_postinst():
     post = (deb / "postinst").read_text(encoding="utf-8")
     for t in ("secubox-mail-filtrage-stats.timer", "secubox-mail-externes-auto.timer"):
         assert f"systemctl enable --now {t}" in post and t in (deb / "rules").read_text(encoding="utf-8")
+
+
+# ─── Relecture #4753 ─────────────────────────────────────────────────────────
+def test_minuterie_une_boite_en_panne_n_arrete_pas_la_passe(X):
+    a = ajout(X, ext="a@perso.fr")
+    b = ajout(X, ext="b@perso.fr")
+    X.regler_auto(a["id"], True)
+    X.regler_auto(b["id"], True)
+    secret_dans_message = SECRET
+
+    class Panne(Exec):
+        def __call__(self, ct, *cmd, entree=None, timeout=120):
+            if "python3" in cmd and entree and "a@perso.fr" in entree:
+                raise subprocess.TimeoutExpired(cmd, timeout, output=secret_dans_message)
+            return super().__call__(ct, *cmd, entree=entree, timeout=timeout)
+    r = X.relever_auto("mail", Panne())
+    assert r["resultats"][a["id"]] == {"ok": False, "erreur": "TimeoutExpired"}
+    assert r["resultats"][b["id"]]["ok"] is True
+    journal = (X._tmp / "audit.log").read_text()
+    assert SECRET not in journal and "mail_externe_auto_echec" in journal and "mail_externe_auto_passage" in journal
+    X.lacher(X.verrou(a["id"]))         # verrou rendu malgré l'exception
+
+
+def test_unite_auto_chemins_ecrits():
+    """Ce que le passage automatique écrit doit être dans ReadWritePaths (ProtectSystem=full), et rien de plus :
+    oauth_google.jeton_acces/oublier (renouvellement, oubli) n'écrivent aucun fichier (cache en mémoire)."""
+    import ast
+    unite = (PKG / "debian" / "secubox-mail-externes-auto.service").read_text(encoding="utf-8")
+    rw = next(x for x in unite.splitlines() if x.startswith("ReadWritePaths=")).split("=", 1)[1].split()
+    rw = {p.lstrip("-") for p in rw}
+    assert rw == {"/var/lib/secubox/mail/externes", "/var/log/secubox"}
+    src = (PKG / "lib" / "mail" / "oauth_google.py").read_text(encoding="utf-8")
+    fns = {n.name: n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
+    ecritures = {"open", "unlink", "replace", "rename", "makedirs", "mkdir", "chmod", "write", "write_text", "remove"}
+    vus, pile = set(), ["jeton_acces", "oublier"]
+    while pile:
+        f = pile.pop()
+        if f in vus or f not in fns:
+            continue
+        vus.add(f)
+        for n in ast.walk(fns[f]):
+            if isinstance(n, ast.Call):
+                nom = n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")
+                if nom == "open":       # lecture permise : seuls un mode w/a/x ou un drapeau d'écriture comptent
+                    texte = ast.unparse(n)
+                    ecrit = any(x in texte for x in ("O_WRONLY", "O_RDWR", "O_CREAT")) or any(
+                        isinstance(m, ast.Constant) and isinstance(m.value, str) and set(m.value) & set("wax+")
+                        for m in list(n.args[1:2]) + [k.value for k in n.keywords if k.arg == "mode"])
+                    assert not ecrit, f"oauth_google.{f} ouvre en écriture : ReadWritePaths à revoir"
+                    continue
+                assert nom not in ecritures, f"oauth_google.{f} écrit ({nom}) : ReadWritePaths à revoir"
+                if nom in fns:
+                    pile.append(nom)
+    assert {"jeton_acces", "oublier"} <= vus and len(vus) > 2     # callees suivis
+    ext = (PKG / "lib" / "mail" / "externes.py").read_text(encoding="utf-8")
+    assert 'os.environ.get("SECUBOX_MAIL_EXTERNES_ETAT", "/var/lib/secubox/mail/externes")' in ext
+    assert 'os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")' in ext
+
+
+def test_script_ecrire_atomique(X):
+    s = X.SCRIPT_ECRIRE
+    assert 'cat > "$1.new"' in s and s.rstrip().endswith('mv -f "$1.new" "$1"') and '[ -L "$1" ] && exit 6' in s
+
+
+def test_prec_jamais_par_un_lien(F, tmp_path):
+    F.collecter("mail", Rspamd(stat(1)), SansExternes(), T0)
+    cible = tmp_path / "victime"
+    cible.write_text("intact")
+    Path(F.CACHE + ".prec.new").symlink_to(cible)
+    with pytest.raises(OSError):
+        F.collecter("mail", Rspamd(stat(2)), SansExternes(), T0 + dt.timedelta(minutes=15))
+    assert cible.read_text() == "intact"
