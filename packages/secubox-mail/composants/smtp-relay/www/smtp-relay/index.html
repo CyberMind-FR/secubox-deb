@@ -336,7 +336,9 @@
         async function chargerConfig() {
             let d;
             if (DEMO) d = { smarthost: 'smtp.exemple.test', port: 587, username: 'relais@exemple.test', password: '', from_domain: 'exemple.test', tls: true };
-            else { const r = await appel('/config'); if (refus(r)) { SESSION_OK = false; $('session').hidden = false; } if (!r.ok || !r.data) { retour('rConf', false, T("conf.illisible", "Configuration illisible : {m}", {m: motif(r)})); return; } d = r.data; }
+            else { const r = await appel('/config'); if (refus(r)) { SESSION_OK = false; $('session').hidden = false; } if (!r.ok || !r.data) { retour('rConf', false, T("conf.illisible", "Configuration illisible : {m}", {m: motif(r)})); return; } d = r.data;
+                // Saisie commencée pendant la lecture : elle l'emporte, jamais écrasée par la réponse.
+                if (CONF_SALE) return; }
             $('cHote').value = d.smarthost || ''; $('cPort').value = d.port || 587; $('cUser').value = d.username || '';
             $('cDom').value = d.from_domain || ''; $('cTls').checked = d.tls !== false;
             $('cPass').value = '';
@@ -367,7 +369,7 @@
             const b = $('btnConf'); b.disabled = true;
             const r = await appel('/config', { method: 'POST', body: JSON.stringify(config) });
             b.disabled = false;
-            if (r.ok && r.data && r.data.success) { retour('rConf', true, T("conf.ok", "Configuration enregistrée.")); $('cPass').value = ''; CONF_SALE = false; await chargerConfig(); retour('rConf', true, T("conf.ok", "Configuration enregistrée.")); charger(); }
+            if (r.ok && r.data && r.data.success) { $('cPass').value = ''; CONF_SALE = false; await chargerConfig(); retour('rConf', true, T("conf.ok", "Configuration enregistrée.")); charger(); }
             else retour('rConf', false, T("enreg_ko", "Enregistrement impossible : {m}", {m: motif(r)}));
         });
 

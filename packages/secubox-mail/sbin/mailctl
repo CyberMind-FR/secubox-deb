@@ -1605,6 +1605,22 @@ PY
     esac
 }
 
+# ── Boîtes externes filtrées (#4729) ──────────────────────────────────────
+#
+# Filtrage SUR PLACE, à la demande (aucune minuterie) : nouveaux messages (UID) de l'INBOX distante -> rspamd -> règles
+# de la boîte appliquées chez le fournisseur (MOVE, mot-clé $SBX-<couleur>) ; rien n'est rapatrié. Envoi par le SMTP
+# du fournisseur (submission seulement) ; identité Roundcube ; usurpation repérée. Tout est dans lib/mail/externes.py.
+# Mot de passe : JSON sur stdin seulement.
+cmd_externes() {
+    case "${1:-}" in
+        run)
+            lxc_exists "$CONTAINER" || { log "externes run : conteneur $CONTAINER non provisionné"; return 0; }
+            lxc_running "$CONTAINER" || { log "externes run : rien à faire : conteneur $CONTAINER arrêté"; return 0; } ;;
+    esac
+    TEMPLATES_DIR="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}" python3 "$LIB_DIR/externes.py" "$@" \
+        --conteneur "$CONTAINER" --webmail "$WEBMAIL_CONTAINER"
+}
+
 cmd_fix_ports() {
     if ! lxc_running "$CONTAINER"; then
         error "Mail container not running"
@@ -2758,6 +2774,7 @@ case "${1:-}" in
     webmail-sieve) cmd_webmail_sieve ;;
     webmail-comptes) cmd_webmail_comptes ;;
     imap-sync)   shift; cmd_imap_sync "$@" ;;
+    externes)    shift; cmd_externes "$@" ;;
     webmail-openpgp) cmd_webmail_openpgp ;;
     autocrypt-sync) cmd_autocrypt_sync ;;
     couleurs)    shift; cmd_couleurs "$@" ;;

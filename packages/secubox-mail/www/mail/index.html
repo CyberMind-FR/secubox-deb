@@ -218,6 +218,25 @@
                 <div class="kv" id="externeRelais"><span class="k" data-i18n="ext.k.relais">Relais SMTP sortant (smtp-relay)</span><span class="v">—</span></div>
                 <p class="note" id="externeNote" data-i18n="ext.note">Récupération directe : avec le greffon, chaque personne lit sa boîte distante depuis le webmail, la box n'en détient pas les identifiants. Relais : le courrier sortant de la box part par un smarthost quand il est configuré ; réglage sur la page du relais.</p>
             </div>
+            <!-- Boîtes externes filtrées (#4729) : logique dans externes.js -->
+            <div class="pan" id="pExt"><h3><span>Boîtes externes filtrées</span> <i>filtrage sur place chez le fournisseur, à la demande · GET, POST, DELETE /externes</i></h3>
+                <div class="tab"><table><thead><tr><th>Boîte externe</th><th>Boîte SecuBox</th><th>Fournisseur</th><th>Dernier filtrage</th><th>Couleurs (30 j)</th><th>Actions</th></tr></thead><tbody id="bExt"><tr><td colspan="6" class="vide">—</td></tr></tbody></table></div>
+                <div class="barre-actions" style="margin-top:8px"><span class="lbl">+ Ajouter une boîte</span><button type="button" class="btn" data-ext-profil="ovh">OVH</button><button type="button" class="btn" data-ext-profil="gmail">Gmail</button><button type="button" class="btn" data-ext-profil="imap">Autre IMAP</button></div>
+                <form class="saisie" id="fExt" autocomplete="off" hidden style="margin-top:8px">
+                    <label><span>Boîte SecuBox</span><select class="sel" id="eLocal"></select></label>
+                    <label><span>Adresse externe</span><input type="email" id="eAdresse" placeholder="prenom@domaine.fr"></label>
+                    <label><span>Identifiant distant</span><input type="text" id="eUser" placeholder="adresse complète en général"></label>
+                    <label><span>Mot de passe</span><input type="password" id="ePass" autocomplete="new-password"><small id="eNote">Transmis une fois, gardé par la box (root, 0600), jamais affiché</small></label>
+                    <label><span>Serveur IMAP</span><input type="text" id="eHote"></label><label><span>Port IMAP</span><input type="number" id="ePort" min="1" max="65535"></label>
+                    <label><span>Serveur SMTP</span><input type="text" id="eSmtp"></label><label><span>Port SMTP</span><input type="number" id="eSmtpPort" min="1" max="65535"></label>
+                    <label><input type="checkbox" id="eEnvoi" checked> Envoyer avec cette adresse (webmail)</label>
+                    <label><input type="checkbox" id="eDeplacer"> Appliquer les déplacements (sinon observation : mots-clés seulement)</label>
+                    <div class="bout"><button class="btn prim" type="submit" id="bExtAjout">Déclarer cette boîte</button></div>
+                </form>
+                <p id="mExtDep" class="obs" hidden></p>
+                <p id="mExt" class="note"></p>
+                <p class="note">Rien n’est rapatrié : les messages restent chez le fournisseur. « Filtrer maintenant » lit les seuls messages arrivés depuis la déclaration de la boîte et pas encore vus, les fait noter par la box (couleur, liens publicitaires, usurpation) et pose le mot-clé $SBX-couleur. Par défaut la boîte est en observation : aucun déplacement. Avec « appliquer les déplacements », vos règles rangent aussi sur place : violet en « Quarantaine », indésirables en « Junk », dossiers de vos règles. Rien n’est marqué « lu » ni supprimé ; la box ne garde que le dernier message vu et le journal des actions (rspamd n’en garde ni historique ni apprentissage). Le webmail lit la boîte distante directement (comptes externes). Gmail : mot de passe d’application (validation en deux étapes).</p>
+                <p class="note" id="extNonAppliquees"><b>Règles non appliquées aux boîtes externes</b> : renvoi des messages verts (« renvoi »), recherche de mots dans le corps du message (seul le sujet est lu), script Sieve personnel. Un message n’est rangé que dans un seul dossier (la première règle qui correspond).</p></div>
             <div class="pan"><h3><span data-i18n="sync.titre">Rapatriement IMAP</span> <i>doveadm sync imapc, toutes les 15 min · GET, POST, DELETE /imap-sync</i></h3>
                 <p style="margin:0 0 8px;font-size:.84rem"><span data-i18n="sync.p.a">Une boîte distante (OVH, Gmail, tout IMAP) est copiée dans une boîte SecuBox et maintenue à jour. </span><b data-i18n="sync.p.b">La box garde l'identifiant et le mot de passe distants</b><span data-i18n="sync.p.c"> (root, 0600) : c'est le prix d'une synchronisation sans personne devant l'écran.</span></p>
                 <div class="tab"><table><thead><tr><th data-i18n="sync.local">Boîte SecuBox</th><th data-i18n="sync.distante">Boîte distante</th><th data-i18n="sync.dernier">Dernier passage</th><th data-i18n="etat">État</th><th data-i18n="o.actions">Actions</th></tr></thead><tbody id="bSync"><tr><td colspan="5" class="vide">—</td></tr></tbody></table></div>
@@ -349,6 +368,7 @@
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
+    <script src="externes.js" defer></script>
     <script>
         const Q = new URLSearchParams(location.search), DEMO = Q.get('demo') === '1';
         if (Q.get('embed') === '1') document.body.classList.add('emb');
