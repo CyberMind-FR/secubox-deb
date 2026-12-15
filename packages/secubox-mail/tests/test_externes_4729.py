@@ -731,3 +731,22 @@ def test_api_acteur_et_conflit():
         assert "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(")", 1)[0] + ")" or \
             "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(":\n", 1)[0]
     assert 'id="mExtDep"' in (PKG / "www" / "mail" / "index.html").read_text()
+
+
+def test_identites_base_lue_dans_config_local_et_sqlite_par_le_proprietaire(X):
+    """gk2 15/12 : la base n'est déclarée que dans config.inc.php.local → « base sqlite introuvable » (#4744)."""
+    appels = []
+
+    class R:
+        def __init__(self, out=""):
+            self.returncode, self.stdout = 0, out
+
+    def ex(wc, *cmd, entree=None):
+        appels.append(cmd)
+        return R("/var/lib/roundcube/db/sqlite.db\n") if "grep" in cmd[-1] else R()
+
+    X.deployer_identites("roundcube", [], executer=ex)
+    cherche = appels[0][-1]
+    assert cherche.index("config.inc.php.local") < cherche.index("debian-db.php")
+    ecrit = appels[1]
+    assert "runuser" in ecrit[2] and ecrit[-1] == "/var/lib/roundcube/db/sqlite.db" and "--" not in ecrit[3:]

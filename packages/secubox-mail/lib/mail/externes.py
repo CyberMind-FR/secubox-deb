@@ -744,12 +744,15 @@ def deployer_identites(wc: str, liste: list, executer=attach) -> None:
         except ValueError:
             continue
     sql, voulues = sql_identites(liste, avant)
-    r = executer(wc, "sh", "-c", "grep -ho 'sqlite:///[^?\"'\"'\"']*' /etc/roundcube/debian-db.php /etc/roundcube/config.inc.php "
-                 "2>/dev/null | head -1 | sed 's#^sqlite:///#/#'")
+    # La base est souvent déclarée dans config.inc.php.local seulement (gk2, 15/12) : il fait foi, lu en premier.
+    r = executer(wc, "sh", "-c", "grep -ho 'sqlite:///[^?\"'\"'\"']*' /etc/roundcube/config.inc.php.local "
+                 "/etc/roundcube/debian-db.php /etc/roundcube/config.inc.php 2>/dev/null | head -1 | sed 's#^sqlite:///#/#'")
     db = (r.stdout or "").strip()
     if r.returncode != 0 or not db.startswith("/"):
         raise RuntimeError("roundcube : base sqlite introuvable")
-    if executer(wc, "sqlite3", db, entree=sql).returncode != 0:
+    # Écrit par le PROPRIÉTAIRE de la base (www-data) : sqlite3 en root laisserait un journal root illisible par Roundcube.
+    ecrire = 'o=$(stat -c %U "$1") || exit 1; if [ "$o" = root ]; then exec sqlite3 -bail "$1"; fi; exec runuser -u "$o" -- sqlite3 -bail "$1"'
+    if executer(wc, "sh", "-c", ecrire, "sh", db, entree=sql).returncode != 0:
         raise RuntimeError("roundcube : identités non posées")
     ecrire_json(f, {"posees": sorted([list(x) for x in voulues])}, 0o600)
 
