@@ -356,6 +356,13 @@ celles de « Mon courrier » de la personne, plus la politique d'administration 
 déclaration ou retrait, `mailctl webmail-preconfig` (même chemin que `webmail-greffons`, préconfiguration ident_switch
 seule) tourne en tâche de fond ; son résultat est dans `/var/lib/secubox/mail/externes/preconfig.json` (`preconfig` de
 la liste) ; un échec ne défait pas la déclaration. Audit : `acteur` = session, `proprietaire` = UUID.
+Freins (revue #4742) : ajout/retrait au plus 1 par minute et 10 par 24 h par personne (code 6 → 429) ; ports imposés
+993/465 en libre-service ; adresse déjà déclarée par un autre : message neutre « adresse externe refusée » ; retrait
+sous le verrou de la boîte ; Postfix/rspamd/webmail reposés seulement si la configuration générée change (empreinte HMAC
+à clé locale, `externes/pose.empreinte` ; `deploy` repose toujours) ; `webmail-preconfig` sous `flock`
+(`externes/preconfig.lock`), temporaire `mktemp`, écriture atomique dans le conteneur, pose et relance de php-fpm
+seulement si l'empreinte du fichier change ; audit `mail_preconfig` (ok, inchangé, nombre de domaines).
+L'hôte IMAP est revérifié (adresse publique) à chaque filtrage (`externes_releve.py::hote_public`).
 Limite : une boîte externe par boîte locale (modèle #4729) — une personne n'ayant qu'une boîte liée en a donc une.
 
 ## License

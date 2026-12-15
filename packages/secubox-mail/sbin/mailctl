@@ -332,40 +332,88 @@ cmd_webmail_greffons() {
             'cd /usr/share/roundcube/plugins && rm -rf "$1" && tar xzf - && chown -R root:root "$1" && chmod -R u=rwX,go=rX "$1"' \
             sh -- "$g" || { error "copie du greffon $g refusee"; return 1; }
     done
+    local pre_gen
+    pre_gen=$(mktemp) || return 1
+    generer_preconfig > "$pre_gen" || { rm -f "$pre_gen"; error "préconfiguration ident_switch non générée"; return 1; }
     # shellcheck disable=SC2086 # liste de mots voulue
-    poser_preconfig "$wc" "$script" $WEBMAIL_GREFFONS || return 1
+    poser_preconfig "$wc" "$script" "$pre_gen" $WEBMAIL_GREFFONS || { rm -f "$pre_gen"; return 1; }
+    rm -f "$pre_gen"
     echo "greffons webmail poses ($wc)"
 }
 
 # Anti-SSRF (#4738) : ident_switch limité aux domaines préconfigurés (Gmail + boîtes externes déclarées, #4729).
 # Même chemin pour `webmail-greffons` (avec les greffons) et `webmail-preconfig` (préconfiguration seule, #4740).
 WEBMAIL_PRECONFIG=/etc/roundcube/secubox-ident-switch-preconfig.php
-poser_preconfig() {
-    local wc="$1" script="$2" pre="$WEBMAIL_PRECONFIG"
-    shift 2
+generer_preconfig() {
     { python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/externes.py" list 2>/dev/null || echo '{}'; } \
-        | python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/rc_preconfig.py" \
-        | lxc_attach "$wc" sh -c 'umask 077; cat > "$1"' sh -- "$pre" \
+        | python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/rc_preconfig.py"
+}
+
+# poser_preconfig CONTENEUR SCRIPT FICHIER [greffons…] : écriture atomique dans le conteneur ($pre.tmp puis mv),
+# puis activation (php -l, relance, page de connexion, retour arrière) par roundcube-greffons.sh.
+poser_preconfig() {
+    local wc="$1" script="$2" fichier="$3" pre="$WEBMAIL_PRECONFIG"
+    shift 3
+    # shellcheck disable=SC2016 # $1 est développé dans le conteneur
+    lxc_attach "$wc" sh -c 'umask 077; cat > "$1.tmp" && mv -f "$1.tmp" "$1"' sh -- "$pre" < "$fichier" \
         || { error "préconfiguration ident_switch non posée"; return 1; }
     lxc_attach "$wc" sh -s -- --preconfig "$pre" "$@" < "$script" \
         || { error "activation des greffons refusee — configuration du webmail restauree"; return 1; }
 }
 
 # Préconfiguration ident_switch SEULE (#4740) : relancée en tâche de fond par l'API après qu'une personne a déclaré ou
-# retiré une boîte externe. Résultat (ok + horodatage, rien d'autre) dans .../externes/preconfig.json, lu par la liste.
+# retiré une boîte externe. Sérialisée (flock) ; posée — et php-fpm relancé — SEULEMENT si le fichier généré a changé
+# depuis la dernière pose réussie. Résultat (ok, inchangé, domaines, horodatage) dans .../externes/preconfig.json, lu
+# par la liste ; une ligne d'audit mail_preconfig.
 cmd_webmail_preconfig() {
-    local wc="$WEBMAIL_CONTAINER" script="${LIB_DIR:-/usr/lib/secubox/mail/lib}/roundcube-greffons.sh" rc=0
     local etat="${SECUBOX_MAIL_EXTERNES_ETAT:-/var/lib/secubox/mail/externes}"
-    if [ ! -f "$script" ]; then
-        error "script d'activation absent : $script"; rc=1
-    elif ! lxc_running "$wc"; then
-        echo "conteneur webmail '$wc' arrete — préconfiguration non posée"; rc=1
+    mkdir -p "$etat" && chmod 700 "$etat" || return 1
+    (
+        flock -w 300 9 || { error "préconfiguration : verrou occupé"; exit 1; }
+        webmail_preconfig_sous_verrou "$etat"
+    ) 9>"$etat/preconfig.lock"
+}
+
+webmail_preconfig_sous_verrou() {
+    local etat="$1" wc="$WEBMAIL_CONTAINER" script="${LIB_DIR:-/usr/lib/secubox/mail/lib}/roundcube-greffons.sh"
+    local rc=0 inchange=false tmp emp n=0
+    tmp=$(mktemp "$etat/preconfig.php.XXXXXX") || return 1
+    if ! generer_preconfig > "$tmp"; then
+        error "préconfiguration ident_switch non générée"; rc=1
     else
-        poser_preconfig "$wc" "$script" || rc=1
+        n=$(grep -c "^    '[^']*' => \[\$" "$tmp")
+        emp=$(sha256sum < "$tmp" | cut -d' ' -f1)
+        if [ -f "$etat/preconfig.empreinte" ] && [ "$(cat "$etat/preconfig.empreinte")" = "$emp" ]; then
+            inchange=true
+        elif [ ! -f "$script" ]; then
+            error "script d'activation absent : $script"; rc=1
+        elif ! lxc_running "$wc"; then
+            echo "conteneur webmail '$wc' arrete — préconfiguration non posée"; rc=1
+        elif poser_preconfig "$wc" "$script" "$tmp"; then
+            printf '%s\n' "$emp" > "$etat/preconfig.empreinte.tmp" && mv -f "$etat/preconfig.empreinte.tmp" "$etat/preconfig.empreinte"
+        else
+            rc=1
+        fi
     fi
-    mkdir -p "$etat" && chmod 700 "$etat"
-    ( umask 077; printf '{"ok": %s, "ts": "%s"}\n' "$([ "$rc" -eq 0 ] && echo true || echo false)" \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$etat/preconfig.json.tmp" && mv -f "$etat/preconfig.json.tmp" "$etat/preconfig.json" )
+    rm -f "$tmp"
+    local ok=false; [ "$rc" -eq 0 ] && ok=true
+    python3 - "$etat/preconfig.json" "${SECUBOX_AUDIT_LOG:-/var/log/secubox/audit.log}" "$ok" "$inchange" "$n" <<'PY' || true
+import datetime, json, os, sys
+f, journal, ok, inchange, n = sys.argv[1], sys.argv[2], sys.argv[3] == "true", sys.argv[4] == "true", int(sys.argv[5] or 0)
+ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+d = {"ok": ok, "inchange": inchange, "domaines": n, "ts": ts}
+fd = os.open(f + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+with os.fdopen(fd, "w") as o:
+    json.dump(d, o)
+os.replace(f + ".tmp", f)
+acteur = (os.environ.get("SBX_ACTEUR") or os.environ.get("SUDO_USER") or "root")[:64]
+try:
+    with open(journal, "a", encoding="utf-8") as j:
+        j.write(json.dumps({"ts": ts, "module": "mail", "action": "mail_preconfig", "acteur": acteur, "ok": ok,
+                            "inchange": inchange, "domaines": n}, ensure_ascii=False) + "\n")
+except OSError:
+    pass
+PY
     return "$rc"
 }
 

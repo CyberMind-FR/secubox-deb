@@ -73,7 +73,7 @@ def _mailctl(args: list, entree: Optional[dict] = None, timeout: int = 180, acte
     if r.returncode == 3 and isinstance(d, dict) and not d.get("error"):
         return d | {"avertissement": "enregistré, mais la pose Postfix/rspamd/webmail a été défaite : envoi non posé"}
     if r.returncode != 0 or not isinstance(d, dict) or d.get("error"):
-        code = {2: 400, 4: 409, 5: 404}.get(r.returncode, 502)
+        code = {2: 400, 4: 409, 5: 404, 6: 429}.get(r.returncode, 502)
         raise HTTPException(code, str(d.get("error") if isinstance(d, dict) else "")[:300] or "mailctl externes en échec")
     return d
 
@@ -172,10 +172,9 @@ class MonExterne(BaseModel):
     password: str = Field(..., min_length=1, max_length=512)
     adresse: Optional[str] = Field(None, max_length=254)
     host: Optional[str] = Field(None, max_length=253)
-    port: Optional[int] = Field(None, ge=1, le=65535)
     smtp_host: Optional[str] = Field(None, max_length=253)
-    smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     envoi: bool = True
+    # Pas de port : IMAPS 993 et SMTP 465 imposés en libre-service (un port reçu dans le corps est ignoré).
 
 
 def _personne(qui: dict) -> str:
@@ -235,7 +234,7 @@ async def mes_externes_ajout(req: MonExterne, background_tasks: BackgroundTasks,
     if req.profil not in PROFILS:
         raise HTTPException(400, "profil inconnu")
     corps = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    corps |= {"local_user": boite_de_session(qui), "deplacer": False, "remplacer": False}
+    corps |= {"local_user": boite_de_session(qui), "deplacer": False, "remplacer": False, "port": 993, "smtp_port": 465}
     r = await asyncio.to_thread(_mailctl, ["add", "--proprietaire", p], corps, 180, _acteur(qui))
     _preconfig_en_fond(background_tasks)
     return r | {"preconfig": "en_cours"}

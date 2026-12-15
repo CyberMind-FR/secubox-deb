@@ -165,3 +165,10 @@ def test_appareil_rattache_a_la_personne_admis(client):
     app.dependency_overrides[require_personne] = lambda: {"sub": "sbx-tel-alice"}
     d = client.get("/mon-courrier/externes").json()
     assert [e["adresse"] for e in d["externes"]] == ["alice@perso.fr"]
+
+
+def test_ports_du_corps_ignores(client):
+    client.post("/mon-courrier/externes", json={"profil": "imap", "user": "a@x.fr", "password": "p", "host": "imap.x.fr",
+                                                "port": 143, "smtp_port": 25})
+    corps = client.faux.appels[-1][1]
+    assert corps["port"] == 993 and corps["smtp_port"] == 465

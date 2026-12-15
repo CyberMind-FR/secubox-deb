@@ -658,7 +658,7 @@ def test_deploiement_defait_signale_et_code_3(X, capsys, monkeypatch):
     dep = X.lister()["deploiement"]
     assert dep["ok"] is False and any("check" in e for e in dep["erreurs"])
     monkeypatch.setattr(X, "attach", ex)
-    monkeypatch.setattr(X, "appliquer_tout", lambda ct, wc, executer=None: ["postfix : échec (check)"])
+    monkeypatch.setattr(X, "appliquer_tout", lambda ct, wc, executer=None, forcer=False: ["postfix : échec (check)"])
     assert X.main(["deploy"]) == 3
     monkeypatch.setattr(X.sys, "stdin", __import__("io").StringIO(json.dumps(
         {"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": SECRET, "remplacer": True})))
@@ -718,7 +718,7 @@ def test_script_relais_cidr_valides_seulement(tmp_path):
 
 def test_api_acteur_et_conflit():
     api = (PKG / "api" / "routers" / "externes.py").read_text()
-    assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409, 5: 404}" in api and "remplacer: bool = False" in api
+    assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409, 5: 404, 6: 429}" in api and "remplacer: bool = False" in api
     for fn in ("externes_ajout", "externes_retrait", "externes_filtrer"):
         assert "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(")", 1)[0] + ")" or \
             "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(":\n", 1)[0]

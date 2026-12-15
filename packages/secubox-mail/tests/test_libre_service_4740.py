@@ -28,6 +28,7 @@ def X(tmp_path, monkeypatch):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     m._tmp = tmp_path
+    m.FREIN_GESTE_S = 0          # le frein par personne a son propre test
     return m
 
 
@@ -38,6 +39,8 @@ class Exec:
     def __call__(self, ct, *cmd, entree=None, timeout=120):
         self.appels.append((ct, cmd, entree))
         out = json.dumps(self.sortie) if (self.sortie and "python3" in cmd) else ""
+        if "grep -ho" in " ".join(cmd):
+            out = "/var/lib/roundcube/db.sqlite\n"
         return subprocess.CompletedProcess(cmd, 0, out, "")
 
 
@@ -188,7 +191,8 @@ def test_preconfig_lue_par_la_liste(X):
 def test_mailctl_webmail_preconfig():
     src = (PKG / "sbin" / "mailctl").read_text()
     assert "webmail-preconfig) cmd_webmail_preconfig ;;" in src
-    assert 'poser_preconfig "$wc" "$script" $WEBMAIL_GREFFONS' in src and 'poser_preconfig "$wc" "$script" ||' in src
+    assert 'poser_preconfig "$wc" "$script" "$pre_gen" $WEBMAIL_GREFFONS' in src
+    assert 'poser_preconfig "$wc" "$script" "$tmp"' in src
 
 
 @pytest.mark.parametrize("langue", ["en-US", "en-GB", "de-DE", "es-ES", "it-IT"])
@@ -203,3 +207,72 @@ def test_i18n_mon_courrier_externes_complet(langue):
         fr = re.search(r'T\("' + re.escape(k) + r'", "([^"]*)"', html)
         if fr:
             assert set(re.findall(r"\{\w+\}", fr.group(1))) == set(re.findall(r"\{\w+\}", d[k])), k
+
+
+def test_frein_par_personne_ajout_retrait(X):
+    X.FREIN_GESTE_S = 60
+    ajout(X)
+    with pytest.raises(X.Frein):
+        X.retirer("alice@secubox.in", "", "", Exec(), proprio="alice")      # moins d'une minute
+    assert (X._tmp / "secrets" / "alice@secubox.in.json").exists()
+    t0 = dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc)
+    X.FREIN_GESTE_S = 0
+    for i in range(X.FREIN_JOUR):
+        X.freiner("bob", t0 + dt.timedelta(minutes=2 * i))
+    with pytest.raises(X.Frein):
+        X.freiner("bob", t0 + dt.timedelta(hours=1))
+    X.freiner("bob", t0 + dt.timedelta(hours=25))                         # fenêtre de 24 h glissante
+    rc, _d = mailctl(X, "add", "--proprietaire", "alice", entree={
+        "local_user": "alice2@secubox.in", "profil": "ovh", "user": "a2@perso.fr", "password": SECRET})
+    assert rc == 0
+
+
+def test_mailctl_frein_code_6(X, monkeypatch):
+    X.FREIN_GESTE_S = 60
+    ajout(X)
+    rc, d = mailctl(X, "del", "alice@secubox.in", "--proprietaire", "alice")
+    assert rc == 6 and "minute" in d["error"]
+
+
+def test_message_neutre_adresse_declaree_ailleurs(X):
+    ajout(X, proprio="bob", local="bob@secubox.in", ext="partagee@perso.fr")
+    with pytest.raises(ValueError) as e:
+        ajout(X, ext="partagee@perso.fr")
+    assert str(e.value) == "adresse externe refusée"
+
+
+def test_retrait_sous_verrou(X):
+    ajout(X)
+    fd = X.verrou("alice@secubox.in")
+    try:
+        with pytest.raises(X.Conflit):
+            X.retirer("alice@secubox.in", "", "", Exec(), proprio="alice")
+    finally:
+        X.lacher(fd)
+    assert (X._tmp / "secrets" / "alice@secubox.in.json").exists()
+
+
+def test_pose_seulement_si_configuration_changee(X):
+    ex = Exec()
+    X.ajouter({"local_user": "alice@secubox.in", "profil": "ovh", "user": "alice@perso.fr", "password": SECRET,
+               "proprietaire": "alice"}, "mail", "roundcube", ex)
+    n = len(ex.appels)
+    assert n > 0
+    assert X.appliquer_tout("mail", "roundcube", ex) == [] and len(ex.appels) == n          # inchangé : rien reposé
+    X.regler_deplacer("alice@secubox.in", True)                                             # hors pose : rien
+    assert X.appliquer_tout("mail", "roundcube", ex) == [] and len(ex.appels) == n
+    X.appliquer_tout("mail", "roundcube", ex, forcer=True)                                  # deploy : toujours
+    assert len(ex.appels) > n
+    assert SECRET not in (X._tmp / "etat" / "pose.empreinte").read_text()
+
+
+def test_hote_reverifie_au_filtrage():
+    src = (PKG / "lib" / "mail" / "externes_releve.py").read_text()
+    assert "hote_public(host, port)" in src and "is_global" in src
+
+
+def test_libre_service_ports_imposes():
+    api = (PKG / "api" / "routers" / "externes.py").read_text()
+    corps = api.split("class MonExterne", 1)[1].split("def _personne", 1)[0]
+    assert "port:" not in corps.replace("smtp_host", "")
+    assert '"port": 993, "smtp_port": 465' in api
