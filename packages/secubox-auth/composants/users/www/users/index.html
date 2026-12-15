@@ -170,6 +170,7 @@
                 <form class="saisie" id="fEdit" autocomplete="off">
                     <label><span data-i18n="f.courriel">Courriel</span><input id="eMail" type="email" required></label>
                     <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="eRecup" type="email" placeholder="moi@ailleurs.example"></label>
+                    <label><span data-i18n="c.role">Rôle</span><select id="eRole"><option value="admin" data-i18n="sys.role.admin">Administrateur</option><option value="operator" data-i18n="sys.role.operator">Opérateur</option><option value="viewer" data-i18n="sys.role.viewer">Lecteur</option></select></label>
                     <label><span data-i18n="f.etat">État</span><select id="eEtat"><option value="true" data-i18n="f.active">Activé</option><option value="false" data-i18n="f.desactive">Désactivé</option></select></label>
                     <label><span data-i18n="f.nouveau_mdp">Nouveau mot de passe (vide = inchangé)</span><input id="eMdp" type="password" autocomplete="new-password"></label>
                     <div class="ligne-cases large"><label><input type="checkbox" id="eDoitChanger"> <span data-i18n="f.doit_changer">Changer le mot de passe à la prochaine connexion</span></label>
@@ -244,6 +245,8 @@
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const LIB_ROLE = { guest: 'invité', member: 'membre', subscriber: 'abonné', beta_tester: 'bêta', moderator: 'modérateur', sbx_operator: 'opérateur SBX' };
+        const LIB_SYS = { admin: 'Administrateur', operator: 'Opérateur', viewer: 'Lecteur' };   // rôle unique d'un compte système (#4735)
+        const libSys = r => LIB_SYS[r] ? T('sys.role.' + r, LIB_SYS[r]) : r;
         const libRole = r => LIB_ROLE[r] ? T('role.' + r, LIB_ROLE[r]) : r;   // clés « role.<id> »
 
         let USERS = null, TOTAL_USERS = null, SERVICES = null, SESSIONS = null, PERSONNES = null, SYSLIENS = null, APPAREILS = {}, DEMANDES = null, OTP = null;
@@ -388,7 +391,7 @@
             if (!USERS.length) { ligneVide(tb, 7, T("vide.comptes", "Aucun compte pour le moment")); return; }
             USERS.forEach(u => {
                 const tr = el('tr'); const actif = u.enabled !== false;
-                const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(u.username))); c1.appendChild(el('small', '', tiret(u.email))); tr.appendChild(c1);
+                const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(u.username))); c1.appendChild(el('small', '', tiret(u.email))); if (u.role) c1.appendChild(pastille(u.role === 'admin' ? 'att' : 'cy', libSys(u.role))); tr.appendChild(c1);
                 const c2 = el('td'); c2.appendChild(pastille(actif ? 'ok' : '', actif ? T("p.actif", "ACTIF") : T("p.desactive", "DÉSACTIVÉ")));
                 if (u.mdp_defini === false) c2.appendChild(pastille('hors', T("p.sans_mdp", "SANS MOT DE PASSE"), T("p.sans_mdp.t", "Aucun mot de passe : ce compte ne se connecte pas tant qu’un administrateur ne lui en pose pas un")));
                 else if (u.must_change_password === true) c2.appendChild(pastille('att', T("p.a_changer", "À CHANGER"), T("p.a_changer.t", "La prochaine connexion n’ouvre que le changement du mot de passe")));
@@ -607,7 +610,7 @@
             if (!r.ok || !r.data) { retour('rComptes', false, T("ko.lecture", "Lecture impossible : {detail}", { detail: detail(r) })); return; }
             await chargeCatalogueNotifs();
             const u = r.data; $('eTitre').textContent = u.username; $('fEdit').dataset.nom = u.username;
-            $('eMail').value = u.email || ''; $('eRecup').value = u.email_recuperation || ''; $('eEtat').value = u.enabled !== false ? 'true' : 'false'; $('eMdp').value = '';
+            $('eMail').value = u.email || ''; $('eRecup').value = u.email_recuperation || ''; $('eEtat').value = u.enabled !== false ? 'true' : 'false'; $('eRole').value = u.role || 'viewer'; $('fEdit').dataset.role = $('eRole').value; $('eMdp').value = '';
             $('eDoitChanger').checked = u.must_change_password === true; $('eEffacer').checked = false; rendreNotifs('e', u);
             ouvrePanneau('pEdit');
         }
@@ -619,6 +622,12 @@
         });
         async function enregistreEdition(nom) {
             const mdp = $('eMdp').value, effacer = $('eEffacer').checked, doit = $('eDoitChanger').checked;
+            const role = $('eRole').value;
+            if (role !== $('fEdit').dataset.role) {   // rôle d'abord (#4735) : un refus n'applique rien d'autre
+                const q = await appel('PUT', API, '/user/' + encodeURIComponent(nom) + '/role', { role });
+                if (!q.ok) { retour('rComptes', false, T("ko.role", "Changement de rôle refusé : {detail}", { detail: detail(q) })); return; }
+                $('fEdit').dataset.role = role;
+            }
             const corps = { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim(), ...lisNotifs('e') };
             if (effacer && !mdp) corps.effacer_mdp = true; else if (!mdp) corps.doit_changer = doit;
             const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom), corps);

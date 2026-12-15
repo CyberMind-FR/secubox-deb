@@ -70,6 +70,18 @@ box (`secubox_core.courriel`, réglage `[rapport]` de `/etc/secubox/metrics.toml
 4 envois simultanés et 10 avis par compte et par heure ; ni console du kiosque ni délégation. `sms` et `ntfy` sont
 mémorisés mais RIEN n'est envoyé (« bientôt »). Audit : `avis_connexion_envoye|echec|limite|abandonne|sans_adresse`.
 
+## Changer le rôle d'un compte (#4735)
+
+Rôle unique d'un compte système : `admin`, `operator`, `viewer` (le garde d'administration lit `role == "admin"`).
+
+- Page : **Utilisateurs → Comptes système → Modifier → Rôle**, puis « Enregistrer ». Le rôle est appliqué avant le
+  reste du formulaire ; un refus s'affiche et rien d'autre n'est changé. La liste montre le rôle sous le courriel.
+- API : `PUT /api/v1/users/user/{username}/role` `{"role": "operator"}`, permission `roles.assign` (administrateur).
+  400 rôle inconnu, 404 compte inconnu, 409 son propre rôle ou dernier administrateur configuré.
+- CLI : `usersctl set-role NOM ROLE`.
+- Audit `role_change` (ancien, nouveau, par) dans `/var/log/secubox/audit.log` avant l'écriture ; rétrograder un
+  administrateur révoque ses sessions.
+
 ## `usersctl` et comptes sans mot de passe (#3708)
 
 `usersctl semer [--machine NOM]`, `usersctl desactiver-admins-sans-mot-de-passe`,

@@ -483,6 +483,30 @@ class Engine:
         return True
 
     @_ecrit
+    def changer_role(self, username: str, role: str, par: Optional[str] = None) -> bool:
+        """Changer le rôle unique d'un compte (#4735). Rend vrai si le rôle a changé. Jamais le dernier administrateur
+        configuré ; audité AVANT l'écriture ; une rétrogradation d'administrateur révoque ses sessions (le jeton en
+        cours ne garde pas des droits retirés)."""
+        if role not in ALLOWED_ROLES:
+            raise EngineError(f"role invalid: {role!r}")
+        doc = self._load()
+        u = self._find(doc, username)
+        if not u:
+            raise EngineError(f"utilisateur inconnu : {username}")
+        ancien = u.get("role")
+        if ancien == role:
+            return False
+        if ancien == "admin":
+            self._garde_dernier_admin(doc, u)
+        self._auditer_securite("role_change", compte=username, ancien=ancien, nouveau=role, par=par)
+        u["role"] = role
+        self._save(doc)
+        self._audit("role_change", username, {"ancien": ancien, "nouveau": role, "par": par})
+        if ancien == "admin":
+            self.revoke_sessions(username)
+        return True
+
+    @_ecrit
     def effacer_mot_de_passe(self, username: str, par: Optional[str] = None) -> None:
         """Geste EXPLICITE d'administration (#4533) : plus de mot de passe, compte « à définir ». Un mot de passe vide
         n'ouvre JAMAIS une session : sur une box configurée, ce compte ne se connecte plus du tout jusqu'à ce qu'un

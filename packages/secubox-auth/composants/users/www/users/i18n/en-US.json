@@ -251,5 +251,9 @@
   "f.avis.sms": "SMS",
   "f.avis.ntfy": "ntfy",
   "f.avis.bientot": "soon",
-  "f.avis.note": "Only email is sent for now; SMS and ntfy are remembered for later. Without an email address, the email options are greyed out."
+  "f.avis.note": "Only email is sent for now; SMS and ntfy are remembered for later. Without an email address, the email options are greyed out.",
+  "sys.role.admin": "Administrator",
+  "sys.role.operator": "Operator",
+  "sys.role.viewer": "Viewer",
+  "ko.role": "Role change refused: {detail}"
 }
