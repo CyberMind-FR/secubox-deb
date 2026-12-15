@@ -30,6 +30,7 @@ Sous-commandes :
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -62,7 +63,9 @@ ACTIONS = {
     "rouge": ("indesirables", "quarantaine", "aucun"),
     "orange": ("aucun", "a_verifier", "indesirables"),
 }
-POLITIQUE_DEFAUT = {"violet": "quarantaine", "rouge": "indesirables", "orange": "aucun"}
+# Nouvelle protection en observation (AGENTS.md) : seul le violet est trié d'office ; rouge reste « aucun » (la règle
+# X-Spam-Status -> Junk existante s'applique toujours) jusqu'à validation sur gk2.
+POLITIQUE_DEFAUT = {"violet": "quarantaine", "rouge": "aucun", "orange": "aucun"}
 DOSSIER_ACTION = {"quarantaine": QUARANTAINE, "indesirables": JUNK, "a_verifier": A_VERIFIER}
 
 # Règles toutes faites de la boîte.
@@ -178,29 +181,27 @@ def generer_boite(regles: dict, boite: str) -> str | None:
     r = valider_regles(regles, boite)
     if not any(r[k] for k in REGLES):
         return None
-    req = ["fileinto", "mailbox", "variables"]
+    req = ["fileinto", "mailbox"]
     corps = []
     if r["alerte_paiement"]:
         req += ["imap4flags", "body"]
         corps.append(
             "# Alerte : un expéditeur inconnu ou douteux parle de paiement. Drapeau relevé par la minuterie\n"
-            "# secubox-mail-arc-alertes (file locale plafonnée), le message reste livré normalement.\n"
+            "# secubox-mail-arc-alertes (file locale plafonnée). addflag porte sur la livraison implicite et sur les\n"
+            "# fileinto suivants ; aucun keep explicite (pas de double livraison avec le script personnel).\n"
             f"if allof({_couleur('jaune', 'orange')},\n"
             f"          anyof(header :contains \"Subject\" {_liste(MOTS_PAIEMENT)},\n"
             f"                body :text :contains {_liste(MOTS_PAIEMENT)})) {{\n"
-            f"    addflag {_q(DRAPEAU_ALERTE)};\n    set \"sbx_alerte\" \"1\";\n}}\n")
+            f"    addflag {_q(DRAPEAU_ALERTE)};\n}}\n")
     if r["a_verifier"]:
-        corps.append(f"if {_couleur('orange')} {{\n    fileinto :create {_q(A_VERIFIER)};\n    set \"sbx_range\" \"1\";\n}}\n")
+        corps.append(f"if {_couleur('orange')} {{\n    fileinto :create {_q(A_VERIFIER)};\n}}\n")
     if r["factures"]:
         corps.append(
             f"if allof({_couleur('vert', 'bleu')}, header :contains \"Subject\" {_liste(MOTS_FACTURE)}) {{\n"
-            f"    fileinto :create {_q(FACTURES)};\n    set \"sbx_range\" \"1\";\n}}\n")
+            f"    fileinto :create {_q(FACTURES)};\n}}\n")
     if r["renvoi_vert"]:
         req.append("copy")
         corps.append(f"if {_couleur('vert')} {{\n    redirect :copy {_q(r['renvoi_adresse'])};\n}}\n")
-    if r["alerte_paiement"]:
-        # Le drapeau doit suivre le message : garder explicitement (avec le drapeau) s'il n'a pas été rangé ailleurs.
-        corps.append('if allof(string :is "${sbx_alerte}" "1", string :is "${sbx_range}" "") {\n    keep;\n}\n')
     entete = ENTETE + "# Règles toutes faites de la boîte ; le script personnel actif s'exécute après, inchangé.\n"
     return entete + "require " + _liste(dict.fromkeys(req)) + ";\n" + "".join(corps)
 
@@ -317,33 +318,40 @@ def chemin_boite(boite: str) -> str:
 
 # Script exécuté dans le conteneur : sauvegarde, écrit, compile, bascule. Valeurs passées en paramètres ($1..),
 # jamais interpolées. Sortie 3 = sievec refuse (rien n'a basculé).
+# Exécuté EN vmail (runuser -u vmail) : le répertoire de la boîte est inscriptible par vmail, root n'y écrit jamais.
+# Tout lien symbolique à l'un des chemins est refusé (sortie 6). Sortie 3 = sievec refuse (rien n'a basculé).
 SCRIPT_BOITE = r'''
 set -eu
-f="$1/sbx-regles.sieve"
-[ -d "$1" ] || { echo "boîte sans répertoire" >&2; exit 4; }
+umask 077
+f="$1/sbx-regles.sieve"; b="$1/sbx-regles.svbin"; e="$1/.sbx-regles.svbin.essai"
+[ -d "$1" ] && [ ! -L "$1" ] || { echo "boîte sans répertoire" >&2; exit 4; }
+for x in "$f" "$f.new" "$f.avant-arc" "$b" "$e"; do [ -L "$x" ] && exit 6; done
+rm -f "$f.new" "$e"
 cat > "$f.new"
-sievec "$f.new" "$1/.sbx-regles.svbin.essai" >/dev/null 2>&1 || { rm -f "$f.new" "$1/.sbx-regles.svbin.essai"; exit 3; }
-rm -f "$1/.sbx-regles.svbin.essai"
+sievec "$f.new" "$e" >/dev/null 2>&1 || { rm -f "$f.new" "$e"; exit 3; }
+rm -f "$e"
 [ -f "$f" ] && cp -p "$f" "$f.avant-arc"
 mv -f "$f.new" "$f"
-if sievec "$f" >/dev/null 2>&1; then
-  chown 5000:5000 "$f" "${f%.sieve}.svbin"; chmod 0640 "$f" "${f%.sieve}.svbin"; rm -f "$f.avant-arc"
+if sievec "$f" "$b" >/dev/null 2>&1; then
+  rm -f "$f.avant-arc"
 else
-  if [ -f "$f.avant-arc" ]; then mv -f "$f.avant-arc" "$f"; sievec "$f" >/dev/null 2>&1 || true; else rm -f "$f" "${f%.sieve}.svbin"; fi
+  if [ -f "$f.avant-arc" ]; then mv -f "$f.avant-arc" "$f"; sievec "$f" "$b" >/dev/null 2>&1 || true; else rm -f "$f" "$b"; fi
   exit 5
 fi
 '''
-SCRIPT_RETIRER = r'''set -eu; rm -f "$1/sbx-regles.sieve" "$1/sbx-regles.svbin"'''
+SCRIPT_RETIRER = r'''set -eu; for x in "$1/sbx-regles.sieve" "$1/sbx-regles.svbin"; do [ -L "$x" ] && exit 6; done; rm -f "$1/sbx-regles.sieve" "$1/sbx-regles.svbin"'''
+VMAIL = ("runuser", "-u", "vmail", "--")
 
 
 def appliquer_boite(ct: str, boite: str, texte: str | None, executer=attach) -> None:
     rep = chemin_boite(boite)
     if texte is None:
-        r = executer(ct, "sh", "-c", SCRIPT_RETIRER, "sbx", rep)
+        r = executer(ct, *VMAIL, "sh", "-c", SCRIPT_RETIRER, "sbx", rep)
     else:
-        r = executer(ct, "sh", "-c", SCRIPT_BOITE, "sbx", rep, entree=texte)
+        r = executer(ct, *VMAIL, "sh", "-c", SCRIPT_BOITE, "sbx", rep, entree=texte)
     if r.returncode != 0:
-        motif = {3: "sievec refuse le script", 4: "boîte inconnue", 5: "compilation finale refusée"}.get(
+        motif = {3: "sievec refuse le script", 4: "boîte inconnue", 5: "compilation finale refusée",
+                 6: "lien symbolique refusé"}.get(
             r.returncode, "écriture impossible")
         raise RuntimeError(motif)
 
@@ -360,14 +368,59 @@ def ecrire_regles(ct: str, boite: str, brut: dict, db=None, executer=attach) -> 
     if not boite_existe(ct, boite, executer):
         raise ValueError("boîte inconnue")
     texte = generer_boite(r, boite)
-    appliquer_boite(ct, boite, texte, executer)        # rollback dans le conteneur si sievec refuse
     db = db or base()
+    avant = lire_regles(db, boite)
+    appliquer_boite(ct, boite, texte, executer)        # rollback dans le conteneur si sievec refuse
+    nouveau_renvoi = r["renvoi_vert"] and (not avant["renvoi_vert"] or avant["renvoi_adresse"] != r["renvoi_adresse"])
+    if nouveau_renvoi:
+        prevenir_renvoi(ct, boite, r["renvoi_adresse"], executer)
     with db:
         db.execute("INSERT INTO regles (boite, regles, maj) VALUES (?, ?, ?) ON CONFLICT(boite) DO UPDATE SET "
                    "regles = excluded.regles, maj = excluded.maj", (boite, json.dumps(r), maintenant()))
-    audit("arc_regles_boite", regles=sorted(k for k in REGLES if r[k]),
-          renvoi=bool(r["renvoi_vert"]))              # jamais l'adresse de renvoi ni la boîte en clair dans l'audit
+    audit("arc_regles_boite", regles=sorted(k for k in REGLES if r[k]), renvoi=bool(r["renvoi_vert"]),
+          # jamais l'adresse de renvoi ni la boîte en clair : empreintes à clé seulement
+          boite_h=empreinte(boite), **({"renvoi_h": empreinte(r["renvoi_adresse"])} if r["renvoi_vert"] else {}))
     return r
+
+
+CLE_HOTE = "/etc/secubox/secrets/mail-couleurs.key"
+
+
+def empreinte(valeur: str, cle_chemin: str | None = None) -> str:
+    """BLAKE2 à clé (clé d'empreinte de la box), 16 hex ; sans clé lisible : « sans-cle » (jamais la valeur)."""
+    try:
+        with open(cle_chemin or CLE_HOTE, encoding="ascii") as f:
+            k = re.sub(r"\s+", "", f.read())[:64]
+    except OSError:
+        return "sans-cle"
+    if len(k) < 32:
+        return "sans-cle"
+    return hashlib.blake2b(valeur.encode(), key=k.encode(), digest_size=8).hexdigest()
+
+
+AVIS_RENVOI = """From: SecuBox <postmaster@{dom}>
+To: <{boite}>
+Subject: [SecuBox] Renvoi automatique active
+Content-Type: text/plain; charset=utf-8
+Auto-Submitted: auto-generated
+
+Un renvoi automatique des messages "vert" de cette boite vient d'etre active
+vers : {cible}
+(une copie ; l'original reste dans votre boite).
+
+Si vous n'en etes pas a l'origine, desactivez-le dans "Mon courrier" et
+changez votre mot de passe.
+"""
+
+
+def prevenir_renvoi(ct: str, boite: str, cible: str, executer=attach) -> None:
+    """Avis à la boîte elle-même à chaque activation ou changement de cible (la confirmation par la cible reste à faire).
+    Un échec d'envoi n'annule pas la règle mais est audité."""
+    dom = boite.split("@", 1)[1]
+    r = executer(ct, "/usr/sbin/sendmail", "-i", "-f", f"postmaster@{dom}", "--", boite,
+                 entree=AVIS_RENVOI.format(dom=dom, boite=boite, cible=cible))
+    if r.returncode != 0:
+        audit("arc_avis_renvoi_echec", boite_h=empreinte(boite))
 
 
 # ─── Déploiement global (double tampon + retour arrière) ──────────────────────
@@ -379,16 +432,18 @@ SCRIPT_SAUVER = r'''for f in "$@"; do rm -f "$f.avant-arc" "$f.absent"; if [ -f 
 SCRIPT_RESTAURER = r'''for f in "$@"; do if [ -f "$f.absent" ]; then rm -f "$f"; elif [ -f "$f.avant-arc" ]; then mv -f "$f.avant-arc" "$f"; fi; rm -f "$f.absent" "$f.avant-arc"; done
 for s in /var/vmail/sieve/*.sieve; do [ -f "$s" ] && sievec "$s" >/dev/null 2>&1; done; doveadm reload >/dev/null 2>&1; true'''
 SCRIPT_NETTOYER = r'''for f in "$@"; do rm -f "$f.avant-arc" "$f.absent"; done'''
-SCRIPT_ECRIRE = r'''set -eu; d="$(dirname "$1")"; mkdir -p "$d"; cat > "$1.new"; chmod "$2" "$1.new"; chown "$3" "$1.new"; mv -f "$1.new" "$1"'''
+SCRIPT_ECRIRE = r'''set -eu; umask 077; d="$(dirname "$1")"; mkdir -p "$d"; [ -L "$1" ] && exit 6; rm -f "$1.new"; cat > "$1.new"; chmod "$2" "$1.new"; chown "$3" "$1.new"; mv -f "$1.new" "$1"'''
 INCLUDE = "!include_try /etc/dovecot/sbx-arc.conf"
+# Essai de compilation dans un répertoire privé (mktemp -d, 0700 root) : jamais de nom fixe dans /tmp.
+SCRIPT_ESSAI_GLOBAL = r'''set -eu; umask 077; d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+cat > "$d/g.sieve"; sievec "$d/g.sieve" "$d/g.svbin" >/dev/null 2>&1'''
 
 
 def deployer(ct: str, executer=attach, cle_hote: str = "/etc/secubox/secrets/mail-couleurs.key") -> None:
     politique = lire_politique()
     texte = generer_global(politique)
     # Tampon : le script global neuf doit compiler AVANT toute bascule.
-    r = executer(ct, "sh", "-c", 'cat > /tmp/sbx-global.sieve && sievec /tmp/sbx-global.sieve /tmp/sbx-global.svbin'
-                 ' >/dev/null 2>&1; rc=$?; rm -f /tmp/sbx-global.sieve /tmp/sbx-global.svbin; exit $rc', entree=texte)
+    r = executer(ct, "sh", "-c", SCRIPT_ESSAI_GLOBAL, "sbx", entree=texte)
     if r.returncode != 0:
         audit("arc_deploy_refuse", motif="sievec_global")
         raise RuntimeError("le script global ne compile pas — rien n'a changé")
@@ -429,6 +484,33 @@ def deployer(ct: str, executer=attach, cle_hote: str = "/etc/secubox/secrets/mai
     audit("arc_politique_posee", **{c: politique[c] for c in ACTIONS})
 
 
+def politique_ecrire_et_deployer(ct: str, brut: dict, chemin: str | None = None, deployer_fn=None) -> dict:
+    """mail.toml neuf puis déploiement ; si le déploiement échoue, mail.toml précédent remis atomiquement + audit."""
+    chemin = chemin or CONFIG
+    existait = os.path.exists(chemin)
+    p = ecrire_politique(brut, chemin)
+    audit("arc_politique_ecrite", **p)
+    try:
+        (deployer_fn or deployer)(ct)
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        if existait:
+            tmp = chemin + ".new"
+            with open(chemin + ".avant-politique", encoding="utf-8") as f, open(tmp, "w", encoding="utf-8") as g:
+                g.write(f.read())
+            st = os.stat(chemin)
+            os.chmod(tmp, st.st_mode & 0o7777)
+            try:
+                os.chown(tmp, st.st_uid, st.st_gid)
+            except PermissionError:  # pragma: no cover
+                pass
+            os.replace(tmp, chemin)
+        else:
+            os.remove(chemin)
+        audit("arc_politique_retour_arriere")
+        raise
+    return p
+
+
 # ─── Alertes « paiement » ─────────────────────────────────────────────────────
 def plafond_jour(conf: dict | None = None) -> int:
     v = ((conf or {}).get("couleurs", {}).get("alertes", {}) or {}).get("max_par_jour", ALERTES_MAX_JOUR)
@@ -454,25 +536,47 @@ def noter_alertes(db: sqlite3.Connection, par_boite: dict, plafond: int, jour: s
     return bilan
 
 
-def relever_alertes(ct: str, db=None, executer=attach) -> dict:
-    """Messages portant $SbxPaiement : comptés par boîte ayant la règle active, puis drapeau remplacé par
-    $SbxPaiementVu (une alerte par message, jamais deux)."""
+ALERTES_MAX_PASSE = 500
+
+
+def _regles_sures(j: str, b: str) -> dict | None:
+    try:
+        return valider_regles(json.loads(j), b)
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def relever_alertes(ct: str, db=None, executer=attach, max_passe: int = ALERTES_MAX_PASSE) -> dict:
+    """Messages portant $SbxPaiement, boîte par boîte (seules celles qui ont la règle), au plus `max_passe` messages
+    par passage ; drapeau remplacé par $SbxPaiementVu (une alerte par message, jamais deux)."""
     db = db or base()
-    actives = {b for (b, j) in db.execute("SELECT boite, regles FROM regles")
-               if json.loads(j).get("alerte_paiement")}
-    r = executer(ct, "doveadm", "-f", "tab", "fetch", "-A", "user mailbox uid", "keyword", DRAPEAU_ALERTE, timeout=120)
-    if r.returncode != 0:
-        raise RuntimeError("doveadm fetch refusé")
+    actives = []
+    for b, j in db.execute("SELECT boite, regles FROM regles ORDER BY boite"):
+        r = _regles_sures(j, b)
+        if r and r["alerte_paiement"]:
+            actives.append(b)
     par_boite: dict = {}
-    for ligne in r.stdout.splitlines()[1:]:
-        champs = ligne.split("\t")
-        if len(champs) != 3 or not champs[2].isdigit():
+    reste = max_passe
+    for boite in actives:
+        if reste <= 0:
+            break
+        r = executer(ct, "doveadm", "-f", "tab", "fetch", "-u", boite, "mailbox uid", "keyword", DRAPEAU_ALERTE,
+                     timeout=60)
+        if r.returncode != 0:
             continue
-        boite, mbox, uid = champs[0].lower(), champs[1], champs[2]
-        executer(ct, "doveadm", "flags", "add", "-u", boite, DRAPEAU_ALERTE + "Vu", "mailbox", mbox, "uid", uid)
-        executer(ct, "doveadm", "flags", "remove", "-u", boite, DRAPEAU_ALERTE, "mailbox", mbox, "uid", uid)
-        if boite in actives:
+        for ligne in (r.stdout or "").splitlines()[1:]:
+            if reste <= 0:
+                break
+            try:
+                mbox, uid = ligne.split("\t")
+            except ValueError:
+                continue
+            if not uid.isdigit():
+                continue
+            executer(ct, "doveadm", "flags", "add", "-u", boite, DRAPEAU_ALERTE + "Vu", "mailbox", mbox, "uid", uid)
+            executer(ct, "doveadm", "flags", "remove", "-u", boite, DRAPEAU_ALERTE, "mailbox", mbox, "uid", uid)
             par_boite[boite] = par_boite.get(boite, 0) + 1
+            reste -= 1
     bilan = noter_alertes(db, par_boite, plafond_jour(lire_toml()))
     if bilan["notees"] or bilan["plafonnees"]:
         audit("arc_alertes_paiement", **bilan)      # comptes seuls : ni boîte, ni expéditeur
@@ -484,7 +588,10 @@ def apercu(db=None) -> dict:
     jour = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
     boites = []
     for b, j, maj in db.execute("SELECT boite, regles, maj FROM regles ORDER BY boite"):
-        r = valider_regles(json.loads(j), b)
+        r = _regles_sures(j, b)
+        if r is None:
+            boites.append({"boite": b, "regles": [], "renvoi": False, "maj": maj, "alertes_jour": 0, "illisible": True})
+            continue
         n = db.execute("SELECT COUNT(*) FROM alertes WHERE boite = ? AND jour = ?", (b, jour)).fetchone()[0]
         boites.append({"boite": b, "regles": [k for k in REGLES if r[k]], "renvoi": bool(r["renvoi_vert"]),
                        "maj": maj, "alertes_jour": n})
@@ -515,10 +622,7 @@ def main(argv: list[str]) -> int:
         if cmd == "politique":
             print(json.dumps(lire_politique()))
         elif cmd == "politique-ecrire":
-            p = ecrire_politique(json.load(sys.stdin))
-            audit("arc_politique_ecrite", **p)
-            deployer(ct)
-            print(json.dumps({"politique": p}))
+            print(json.dumps({"politique": politique_ecrire_et_deployer(ct, json.load(sys.stdin))}))
         elif cmd == "deploy":
             deployer(ct)
             print("Sieve à deux niveaux posé (violet en quarantaine, aucun refus ni suppression)")

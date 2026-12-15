@@ -39,10 +39,12 @@ MAILCTL = os.environ.get("MAILCTL", "/usr/sbin/mailctl")
 SEUILS = ("seuil_orange", "seuil_rouge", "seuil_violet")
 
 AUTO_DEFAUT = {
-    "actif": True,
+    "actif": False,            # nouvelle protection : désactivée tant qu'elle n'est pas validée sur gk2
     "jours": 14,
     "min_echantillon": 200,
     "min_reclassements": 10,
+    "min_boites": 3,           # reclassements venus d'au moins 3 boîtes distinctes
+    "max_par_boite": 20,       # part d'une seule boîte plafonnée (un compte compromis ne déplace pas les seuils)
     "pas_max": 1.0,
     "orange_min": 3.0, "orange_max": 8.0,
     "rouge_min": 7.0, "rouge_max": 15.0,
@@ -95,12 +97,29 @@ def meilleur(lo: float, hi: float, actuel: float, legit: dict, indes: dict, poid
     return float(min(cands, key=lambda t: (cout(t, legit, indes, poids), abs(t - actuel))))
 
 
-def proposer(hist: dict, legit: dict, indes: dict, seuils: dict, auto: dict) -> tuple[dict, str]:
-    """Nouveaux seuils (dict complet) et motif. Fonction pure : garde-fous appliqués ici, testés un par un."""
+def agreger(par_boite: dict, max_par_boite: int) -> tuple[dict, dict, int]:
+    """{boite_h: {"spam": {tranche: n}, "ham": {...}}} -> (légitimes, indésirables, nombre de boîtes).
+    Chaque boîte compte au plus `max_par_boite` gestes au total (réduits proportionnellement par tranche)."""
+    legit: dict = {}
+    indes: dict = {}
+    for d in par_boite.values():
+        tot = sum(sum(x.values()) for x in d.values())
+        f = min(1.0, max_par_boite / tot) if tot else 0.0
+        for sens, cible in (("ham", legit), ("spam", indes)):
+            for b, n in d.get(sens, {}).items():
+                cible[b] = cible.get(b, 0) + n * f
+    return legit, indes, sum(1 for d in par_boite.values() if any(d.values()))
+
+
+def proposer(hist: dict, legit: dict, indes: dict, seuils: dict, auto: dict, boites: int = 0) -> tuple[dict, str]:
+    """Nouveaux seuils (dict complet) et motif. Fonction pure : garde-fous appliqués ici, testés un par un.
+    `boites` : nombre de boîtes distinctes d'où viennent les reclassements (agreger)."""
     actuels = {k: float(seuils[k]) for k in SEUILS}
     total = sum(hist.values())
     if total < auto["min_echantillon"]:
         return dict(seuils), f"échantillon insuffisant ({total} < {auto['min_echantillon']})"
+    if boites < auto["min_boites"]:
+        return dict(seuils), f"reclassements de trop peu de boîtes ({boites} < {auto['min_boites']})"
     if sum(legit.values()) + sum(indes.values()) < auto["min_reclassements"]:
         return dict(seuils), "trop peu de reclassements"
     neuf = dict(seuils)
@@ -129,7 +148,9 @@ def analyser(sortie: str) -> dict:
     return {k: int(v) for k, v in zip(lignes[0::2], lignes[1::2]) if v.lstrip("-").isdigit()}
 
 
-def compteurs(jours: int, conteneur: str, lecteur=None) -> tuple[dict, dict, dict]:
+def compteurs(jours: int, conteneur: str, lecteur=None) -> tuple[dict, dict]:
+    """(histogramme des scores, reclassements par boîte). Champs « sens:tranche:boite_h » ; un ancien champ sans
+    boîte compte comme une boîte inconnue unique (« ? »)."""
     def _redis(cle: str) -> str:
         r = subprocess.run(["lxc-attach", "-n", conteneur, "--", "redis-cli", "--raw", "HGETALL", cle],
                            capture_output=True, text=True, timeout=15)
@@ -138,18 +159,19 @@ def compteurs(jours: int, conteneur: str, lecteur=None) -> tuple[dict, dict, dic
         return r.stdout
     lire = lecteur or _redis
     hist: dict = {}
-    legit: dict = {}
-    indes: dict = {}
+    par_boite: dict = {}
     for j in couleurs._jours(jours):
         for b, n in analyser(lire("sbx:scores:" + j)).items():
             if b.lstrip("-").isdigit():
                 hist[int(b)] = hist.get(int(b), 0) + n
         for champ, n in analyser(lire("sbx:reclass:" + j)).items():
-            sens, _, b = champ.partition(":")
-            if b.lstrip("-").isdigit() and sens in ("spam", "ham"):
-                d = indes if sens == "spam" else legit
-                d[int(b)] = d.get(int(b), 0) + n
-    return hist, legit, indes
+            parts = champ.split(":")
+            if len(parts) not in (2, 3) or parts[0] not in ("spam", "ham") or not parts[1].lstrip("-").isdigit():
+                continue
+            hb = parts[2] if len(parts) == 3 and parts[2] else "?"
+            d = par_boite.setdefault(hb, {}).setdefault(parts[0], {})
+            d[int(parts[1])] = d.get(int(parts[1]), 0) + n
+    return hist, par_boite
 
 
 # ─── État ─────────────────────────────────────────────────────────────────────
@@ -202,10 +224,11 @@ def calibrer(conteneur: str, lecteur=None, deployer=None) -> dict:
     if lire_json("calibrage-etat.json", {}).get("gel"):
         return {"change": False, "motif": "gelé par l'administrateur"}
     avant = couleurs.lire_config()
-    hist, legit, indes = compteurs(auto["jours"], conteneur, lecteur)
-    neuf, motif = proposer(hist, legit, indes, avant, auto)
-    echantillon = {"messages": sum(hist.values()), "sortis_de_junk": sum(legit.values()),
-                   "mis_en_junk": sum(indes.values())}
+    hist, par_boite = compteurs(auto["jours"], conteneur, lecteur)
+    legit, indes, nb = agreger(par_boite, auto["max_par_boite"])
+    neuf, motif = proposer(hist, legit, indes, avant, auto, nb)
+    echantillon = {"messages": sum(hist.values()), "sortis_de_junk": round(sum(legit.values())),
+                   "mis_en_junk": round(sum(indes.values())), "boites": nb}
     if motif != "ajusté":
         return {"change": False, "motif": motif, "echantillon": echantillon}
     precedent = lire_json("seuils-auto.json", None)

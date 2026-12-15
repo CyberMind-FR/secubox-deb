@@ -30,8 +30,25 @@ RE_BOITE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9.-]{1,253}$")
 COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
 
 
+MAX_PAR_MINUTE = 20     # gestes appris par boîte et par minute ; au-delà, le déplacement se fait, rien n'est appris
+
+
 def redis(*args):
-    subprocess.run(["redis-cli", "--raw", *args], capture_output=True, timeout=10, check=False)
+    return subprocess.run(["redis-cli", "--raw", *args], capture_output=True, text=True, timeout=10,
+                          check=False).stdout or ""
+
+
+def lire_cle():
+    try:
+        k = open("/etc/dovecot/sbx_arc_en_ciel.key", encoding="ascii").read()
+    except OSError:
+        return None
+    k = re.sub(r"\s+", "", k)
+    return k if 32 <= len(k) <= 64 else None
+
+
+def h(cle, texte, n=32):
+    return hashlib.blake2b(texte.encode(), key=cle.encode()).hexdigest()[:n]
 
 
 def tranche(score):
@@ -44,6 +61,16 @@ def main(argv):
     sens, boite = argv[0], argv[1].strip().lower()
     if not RE_BOITE.fullmatch(boite):
         return 0
+    cle_k = lire_cle()
+    if not cle_k:
+        return 0            # sans clé : ni apprentissage, ni compteur (aucune empreinte possible de la boîte)
+    hb = h(cle_k, "boite|" + boite, 12)
+    minute = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M")
+    debit = "sbx:apprendre:" + hb + ":" + minute
+    n = redis("INCR", debit).strip()
+    redis("EXPIRE", debit, "120")
+    if not n.isdigit() or int(n) > MAX_PAR_MINUTE:
+        return 0            # rafale (script, compte compromis) : le geste passe, l'apprentissage non
     brut = sys.stdin.buffer.read(MAX + 1)
     if len(brut) > MAX:
         return 0
@@ -58,7 +85,8 @@ def main(argv):
     except ValueError:
         score = None
     if score is not None and math.isfinite(score):
-        redis("HINCRBY", cle, f"{sens}:{tranche(score)}", "1")
+        # champ par boîte (empreinte) : le calibrage plafonne la part d'une seule boîte
+        redis("HINCRBY", cle, f"{sens}:{tranche(score)}:{hb}", "1")
     if couleur in COULEURS:
         redis("HINCRBY", cle, f"{sens}_c:{couleur}", "1")
     redis("EXPIRE", cle, str(40 * 86400))
@@ -66,23 +94,16 @@ def main(argv):
     exp = email.utils.parseaddr(str(entetes.get("From", "")))[1].strip().lower()
     if not exp or "@" not in exp or exp == boite:
         return 0
-    try:
-        k = open("/etc/dovecot/sbx_arc_en_ciel.key", encoding="ascii").read()
-    except OSError:
-        return 0
-    k = re.sub(r"\s+", "", k)
-    if len(k) < 32 or len(k) > 64:
-        return 0
-    h = "sbx:aff:" + hashlib.blake2b(f"{boite}|{exp}".encode(), key=k.encode()).hexdigest()[:32]
+    aff = "sbx:aff:" + h(cle_k, f"{boite}|{exp}")
     if sens == "spam":
-        redis("DEL", h)
+        redis("DEL", aff)
     else:
         jours = 180
         try:
             jours = int(json.load(open("/etc/rspamd/sbx_arc_en_ciel.json")).get("affinite_jours", 180))
         except (OSError, ValueError, TypeError):
             pass
-        redis("SETEX", h, str(max(1, min(jours, 3650)) * 86400), "1")
+        redis("SETEX", aff, str(max(1, min(jours, 3650)) * 86400), "1")
     return 0
 
 
