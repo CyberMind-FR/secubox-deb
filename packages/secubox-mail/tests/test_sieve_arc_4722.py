@@ -251,7 +251,7 @@ def test_deployer_ordre(tmp_path, monkeypatch):
     assert "arc_politique_posee" in (tmp_path / "audit.log").read_text()
 
 
-@pytest.mark.parametrize("panne", ["doveconf", "doveadm reload", "sievec \"$1\""])
+@pytest.mark.parametrize("panne", ["doveconf", "doveadm reload", "sievec -c /etc/dovecot/dovecot.conf \"$1\""])
 def test_deployer_retour_arriere(tmp_path, monkeypatch, panne):
     _gabarits(tmp_path, monkeypatch)
     f = Faux({panne: 1})
@@ -584,3 +584,9 @@ def test_paquet():
 def test_sauvegarde_cree_le_parent_d_un_fichier_absent():
     # gk2 15/12 : /usr/lib/dovecot/sieve-pipe absent → « sauvegarde impossible » au premier déploiement.
     assert 'mkdir -p "$(dirname "$f")"' in A.SCRIPT_SAUVER
+
+
+def test_sievec_lit_le_fichier_et_pas_la_config_en_cours():
+    # gk2 15/12 : sans -c, sievec lit la config du Dovecot en cours (pas encore rechargé) → pipe/imapsieve inconnus.
+    import inspect
+    assert "sievec -c /etc/dovecot/dovecot.conf" in inspect.getsource(A.deployer)
