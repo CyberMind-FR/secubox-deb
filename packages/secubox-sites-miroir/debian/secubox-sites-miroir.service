@@ -13,18 +13,18 @@ ConditionPathExists=/etc/secubox/sites-miroir.toml
 [Service]
 Type=oneshot
 User=secubox-sites-miroir
-Group=secubox
-# Journal nginx du vhost (www-data:adm 0640) : lu pour compter les requêtes par jour.
-SupplementaryGroups=adm
+# Groupe www-data : nginx lit les versions servies (0640/0750) ; personne d'autre (UMask=0027).
+Group=www-data
+# secubox : audit.log (0660) et la conf ; adm : journal nginx du vhost (0640), lu pour compter les requêtes.
+SupplementaryGroups=secubox adm
 ExecStart=/usr/sbin/secubox-sites-miroir cycle
 TimeoutStartSec=15min
 # Clé de signature (maître seulement) : root 0600, remise par systemd ; absente sur un nœud (« - »).
 LoadCredential=-signature:/etc/secubox/secrets/sites-miroir-signature.key
 AppArmorProfile=-secubox-sites-miroir
 StateDirectory=secubox-sites-miroir
-# Contenu PUBLIC servi par nginx : lisible par tous.
-StateDirectoryMode=0755
-UMask=0022
+StateDirectoryMode=0750
+UMask=0027
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=-/var/log/secubox/audit.log
@@ -45,6 +45,7 @@ SystemCallArchitectures=native
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX AF_INET
 IPAddressDeny=any
+# Doit contenir [noeud] reseau_maillage : lire_conf refuse un réseau hors de 10.10.0.0/24.
 IPAddressAllow=10.10.0.0/24
 MemoryMax=192M
 Nice=10

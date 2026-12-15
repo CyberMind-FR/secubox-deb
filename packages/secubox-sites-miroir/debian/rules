@@ -20,3 +20,4 @@ override_dh_auto_install:
 	install -D -m 644 -t $(P)/usr/lib/systemd/system debian/secubox-sites-miroir.service \
 	  debian/secubox-sites-miroir.timer debian/secubox-sites-miroir-poser.service
 	install -D -m 644 apparmor/secubox-sites-miroir $(P)/etc/apparmor.d/secubox-sites-miroir
+	install -D -m 644 apparmor/secubox-sites-miroir-poser $(P)/etc/apparmor.d/secubox-sites-miroir-poser

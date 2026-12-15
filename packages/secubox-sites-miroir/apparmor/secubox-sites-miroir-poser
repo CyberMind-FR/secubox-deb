@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor de `secubox-sites-miroir poser` (#4757), nommé par AppArmorProfile= dans
+# secubox-sites-miroir-poser.service. Chargé en COMPLAIN d'abord (AGENTS : une protection neuve démarre en
+# observation) : passer en enforce (aa-enforce) après une pose propre sur gk2 sans refus dans le journal.
+# ÉCRITURE : nos deux fichiers nginx et leurs temporaires, audit.log ; nginx -t et systemctl en ix.
+
+#include <tunables/global>
+
+profile secubox-sites-miroir-poser flags=(attach_disconnected, complain) {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+  #include <abstractions/dbus-strict>
+
+  capability dac_override,
+  capability dac_read_search,
+  capability chown,
+
+  /usr/bin/python3* rix,
+  /usr/sbin/secubox-sites-miroir r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+  /usr/bin/secubox-domaine rix,
+  /{usr/,}bin/sh ix,
+  /{usr/,}bin/dash ix,
+
+  /etc/secubox/sites-miroir.toml r,
+  /usr/share/secubox/sites-miroir/** r,
+  deny /etc/secubox/secrets/** rwklx,
+
+  # Nos deux fichiers (et temporaires de mkstemp) ; rien d'autre dans /etc/nginx n'est écrit.
+  /etc/nginx/conf.d/ r,
+  /etc/nginx/conf.d/secubox-sites-miroir.conf rw,
+  /etc/nginx/conf.d/.secubox-sites-miroir.conf.*.tmp rw,
+  /etc/nginx/secubox-mesh.d/ r,
+  /etc/nginx/secubox-mesh.d/sites-miroir.conf rw,
+  /etc/nginx/secubox-mesh.d/.sites-miroir.conf.*.tmp rw,
+
+  # nginx -t : lit toute sa configuration et ses certificats, vérifie ses dossiers temporaires.
+  /usr/sbin/nginx ix,
+  /usr/lib/nginx/** mr,
+  /usr/share/nginx/** r,
+  /etc/nginx/** r,
+  /etc/ssl/** r,
+  /etc/letsencrypt/** r,
+  /usr/share/secubox/** r,
+  /var/lib/nginx/ rw,
+  /var/lib/nginx/** rw,
+  /var/log/nginx/error.log w,
+  /run/nginx.pid r,
+
+  # systemctl reload nginx, systemctl start secubox-noeud (D-Bus du gestionnaire).
+  /{usr/,}bin/systemctl ix,
+  /run/systemd/private rw,
+  /run/dbus/system_bus_socket rw,
+  dbus send bus=system path=/org/freedesktop/systemd1{,/**},
+  dbus receive bus=system,
+  network unix stream,
+
+  /var/log/secubox/audit.log w,
+  /dev/null rw,
+  owner @{PROC}/@{pid}/** r,
+  @{PROC}/sys/kernel/** r,
+}

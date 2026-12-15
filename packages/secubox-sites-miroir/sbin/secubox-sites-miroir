@@ -40,6 +40,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,6 +61,11 @@ MAILLE = os.environ.get("SECUBOX_SITES_MIROIR_MAILLE", "/etc/nginx/secubox-mesh.
 MAILLE_MODELE = "/usr/share/secubox/sites-miroir/sites-miroir-maillage.conf"
 
 SITES = ("noeud", "live", "wall")
+# Modes : UMask=0027 et groupe www-data dans l'unité du tour (nginx lit, personne d'autre).
+MODE_FICHIER = 0o640
+MODE_DOSSIER = 0o750
+# Réseau autorisé par l'unité (IPAddressAllow=) : reseau_maillage doit y être contenu.
+RESEAU_UNITE = ipaddress.ip_network("10.10.0.0/24")
 GARDER = 3                      # la version courante + 2 précédentes
 MANIFESTE_MAX = 4 * 1024 * 1024
 FICHIER_MAX = 64 * 1024 * 1024
@@ -70,7 +76,7 @@ MARGE_DISQUE = 64 * 1024 * 1024
 RE_SEGMENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,127}")
 RE_SHA = re.compile(r"[0-9a-f]{64}")
 RE_DOMAINE = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
-RE_VERSION = re.compile(r"[0-9]{1,20}-[0-9a-f]{12}")
+RE_VERSION = re.compile(r"[0-9]{1,20}-[0-9a-f]{64}")
 EXCLUS = (re.compile(r"\..*"), re.compile(r".*\.avant.*"), re.compile(r".*~"), re.compile(r".*\.(bak|orig|swp|tmp)"))
 
 DEFAUT = {
@@ -137,6 +143,8 @@ def lire_conf(chemin: str | None = None) -> dict:
     reseau = ipaddress.ip_network(str(n["reseau_maillage"]))
     if not reseau.is_private:
         raise ValueError("reseau_maillage : réseau privé exigé")
+    if reseau.version != 4 or not reseau.subnet_of(RESEAU_UNITE):
+        raise ValueError(f"reseau_maillage : hors de {RESEAU_UNITE} (IPAddressAllow= de l'unité)")
     verifier_source(str(n["source"]), reseau)
     if n["domaine"] and not RE_DOMAINE.fullmatch(str(n["domaine"])):
         raise ValueError("noeud.domaine invalide")
@@ -160,16 +168,23 @@ def verifier_source(url: str, reseau) -> None:
         raise ValueError(f"noeud.source : {ip} hors du maillage {reseau}")
 
 
-def ecrire_atomique(chemin: str, donnees: bytes, mode: int = 0o644) -> None:
+def ecrire_atomique(chemin: str, donnees: bytes, mode: int = MODE_FICHIER) -> None:
     d = os.path.dirname(chemin) or "."
-    tmp = os.path.join(d, f".{os.path.basename(chemin)}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, mode)
+    fd, tmp = tempfile.mkstemp(prefix=f".{os.path.basename(chemin)}.", suffix=".tmp", dir=d)
     try:
-        os.write(fd, donnees)
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-    os.replace(tmp, chemin)
+        try:
+            os.fchmod(fd, mode)
+            os.write(fd, donnees)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, chemin)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def lire_json(chemin: str, defaut, maxi: int = MANIFESTE_MAX):
@@ -297,24 +312,36 @@ def publier(c: dict, cle=None) -> dict:
     m = c["maitre"]
     pub_dir = os.path.join(ETAT_DIR, "publie")
     obj_dir = os.path.join(pub_dir, "objets")
-    os.makedirs(obj_dir, mode=0o755, exist_ok=True)
+    os.makedirs(obj_dir, mode=MODE_DOSSIER, exist_ok=True)
     ignores: list = []
     sources: dict = {}
     for site in ("noeud", "live", "wall"):
         sources.update(parcourir(site, m[site], ignores))
     if m.get("live_etat") and os.path.isfile(m["live_etat"]) and not os.path.islink(m["live_etat"]):
         sources["live/etat.json"] = m["live_etat"]
+    # Garde disque AVANT toute copie (gk2 a déjà eu un disque plein) : plafond total, puis espace libre.
+    empreintes = {rel: sha256_fichier(src) for rel, src in sorted(sources.items())}
+    total = sum(t for _e, t in empreintes.values())
+    a_copier = sum(t for e, t in {e: t for e, t in empreintes.values()}.items()
+                   if not os.path.exists(os.path.join(obj_dir, e)))
+    if total > TOTAL_MAX or len(empreintes) > FICHIERS_MAX:
+        audit("publier", "refus", motif="plafond total dépassé", octets=total, fichiers=len(empreintes))
+        raise Refus(f"instantané au-delà du plafond ({total} octets, {len(empreintes)} fichiers)")
+    if espace_libre(obj_dir) < a_copier + MARGE_DISQUE:
+        audit("publier", "refus", motif="espace disque insuffisant", octets=a_copier)
+        raise Refus(f"espace disque insuffisant ({(a_copier + MARGE_DISQUE) // (1 << 20)} Mo demandés)")
     fichiers = {}
     for rel, src in sorted(sources.items()):
-        emp, taille = sha256_fichier(src)
+        emp, taille = empreintes[rel]
         cible = os.path.join(obj_dir, emp)
         if not os.path.exists(cible):
-            tmp = f"{cible}.{os.getpid()}.tmp"
+            fd, tmp = tempfile.mkstemp(prefix=f".{emp}.", suffix=".tmp", dir=obj_dir)
+            os.close(fd)
             shutil.copyfile(src, tmp, follow_symlinks=False)
             if sha256_fichier(tmp)[0] != emp:       # source modifiée pendant la copie : on refera au prochain tour
                 os.unlink(tmp)
                 raise ValueError(f"{rel} a changé pendant la copie")
-            os.chmod(tmp, 0o644)
+            os.chmod(tmp, MODE_FICHIER)
             os.replace(tmp, cible)
         fichiers[rel] = {"sha256": emp, "taille": taille}
     courant = lire_json(os.path.join(pub_dir, "charge.json"), {})
@@ -337,6 +364,15 @@ def publier(c: dict, cle=None) -> dict:
             os.unlink(os.path.join(obj_dir, nom))
     audit("publier", "fait", serie=serie, fichiers=len(fichiers), ignores=len(ignores))
     return {"publie": True, "serie": serie, "fichiers": len(fichiers), "ignores": len(ignores)}
+
+
+def _groupe_secubox(chemin: str) -> None:
+    """Root : la clé publique est lue par le compte du service (groupe secubox), jamais par tous."""
+    import grp  # noqa: PLC0415
+    try:
+        os.chown(chemin, -1, grp.getgrnam("secubox").gr_gid, follow_symlinks=False)
+    except (KeyError, PermissionError) as e:
+        log(f"groupe secubox non posé sur {chemin} ({e.__class__.__name__})")
 
 
 def charger_cle(chemin: str | None = None):
@@ -363,8 +399,10 @@ def cmd_cle() -> int:
         audit("cle_creee", "fait")
     k = charger_cle(CLE_PRIVEE)
     pub = k.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-    os.makedirs(os.path.dirname(CLE_PUBLIQUE_MAITRE), mode=0o755, exist_ok=True)
-    ecrire_atomique(CLE_PUBLIQUE_MAITRE, pub, 0o644)
+    os.makedirs(os.path.dirname(CLE_PUBLIQUE_MAITRE), mode=MODE_DOSSIER, exist_ok=True)
+    ecrire_atomique(CLE_PUBLIQUE_MAITRE, pub, MODE_FICHIER)
+    _groupe_secubox(os.path.dirname(CLE_PUBLIQUE_MAITRE))
+    _groupe_secubox(CLE_PUBLIQUE_MAITRE)
     sys.stdout.write(pub.decode())
     return 0
 
@@ -415,13 +453,13 @@ def basculer(nom: str) -> None:
     """Échange atomique du lien `courant` (rename d'un lien neuf par-dessus l'ancien)."""
     if not RE_VERSION.fullmatch(nom) or not os.path.isdir(os.path.join(ETAT_DIR, "versions", nom)):
         raise Refus(f"version {nom!r} absente")
-    neuf = os.path.join(ETAT_DIR, f".courant.{os.getpid()}")
+    d = tempfile.mkdtemp(prefix=".courant.", dir=ETAT_DIR)
     try:
-        os.unlink(neuf)
-    except FileNotFoundError:
-        pass
-    os.symlink(os.path.join("versions", nom), neuf)
-    os.replace(neuf, os.path.join(ETAT_DIR, "courant"))
+        neuf = os.path.join(d, "courant")
+        os.symlink(os.path.join("versions", nom), neuf)
+        os.replace(neuf, os.path.join(ETAT_DIR, "courant"))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def _ecrire_dans(racine_fd: int, rel: str, source: str) -> None:
@@ -431,13 +469,13 @@ def _ecrire_dans(racine_fd: int, rel: str, source: str) -> None:
     try:
         for s in segs[:-1]:
             try:
-                os.mkdir(s, 0o755, dir_fd=fd)
+                os.mkdir(s, MODE_DOSSIER, dir_fd=fd)
             except FileExistsError:
                 pass
             nfd = os.open(s, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
             os.close(fd)
             fd = nfd
-        out = os.open(segs[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644, dir_fd=fd)
+        out = os.open(segs[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, MODE_FICHIER, dir_fd=fd)
         with os.fdopen(out, "wb") as dst, open(source, "rb") as src:
             shutil.copyfileobj(src, dst, 1 << 20)
     finally:
@@ -446,11 +484,11 @@ def _ecrire_dans(racine_fd: int, rel: str, source: str) -> None:
 
 def construire(charge: dict, obj_dir: str) -> str:
     """Nouvelle version dans un dossier NEUF ; chaque objet est revérifié (sha256) avant d'y être écrit."""
-    nom = f"{charge['serie']}-{hashlib.sha256(json.dumps(charge['fichiers'], sort_keys=True).encode()).hexdigest()[:12]}"
+    nom = f"{charge['serie']}-{hashlib.sha256(json.dumps(charge['fichiers'], sort_keys=True).encode()).hexdigest()}"
     vdir = os.path.join(ETAT_DIR, "versions")
-    os.makedirs(vdir, mode=0o755, exist_ok=True)
-    tmp = os.path.join(vdir, f".{nom}.{os.getpid()}")
-    os.mkdir(tmp, 0o755)
+    os.makedirs(vdir, mode=MODE_DOSSIER, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix=f".{nom}.", dir=vdir)
+    os.chmod(tmp, MODE_DOSSIER)
     try:
         rfd = os.open(tmp, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
         try:
@@ -473,6 +511,10 @@ def construire(charge: dict, obj_dir: str) -> str:
             shutil.rmtree(tmp)
         else:
             os.rename(tmp, final)
+        # Manifeste de la version, à côté : les objets utiles s'en déduisent sans rien rehacher.
+        mdir = os.path.join(ETAT_DIR, "manifestes")
+        os.makedirs(mdir, mode=MODE_DOSSIER, exist_ok=True)
+        ecrire_atomique(os.path.join(mdir, nom + ".json"), json.dumps(charge, sort_keys=True).encode())
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
@@ -487,6 +529,10 @@ def elaguer(garder: int = GARDER) -> list:
     for v in tous:
         if v not in a_garder:
             shutil.rmtree(os.path.join(ETAT_DIR, "versions", v))
+            try:
+                os.unlink(os.path.join(ETAT_DIR, "manifestes", v + ".json"))
+            except FileNotFoundError:
+                pass
             retires.append(v)
     return retires
 
@@ -496,10 +542,27 @@ def espace_libre(chemin: str) -> int:
     return s.f_bavail * s.f_frsize
 
 
-def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None) -> dict:
+SERIE_MAX = "serie-max"
+
+
+def lire_serie_max() -> int:
+    """Plus haute série jamais basculée ici. Fichier À PART de etat.json : `revenir` ne la baisse jamais."""
+    try:
+        fd = os.open(os.path.join(ETAT_DIR, SERIE_MAX), os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return 0
+    with os.fdopen(fd, "rb") as f:
+        brut = f.read(32).strip()
+    if not brut.isdigit():
+        raise ValueError(f"{SERIE_MAX} illisible")
+    return int(brut)
+
+
+def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None, accepter_serie: int | None = None) -> dict:
+    """`accepter_serie` : ordre EXPLICITE de l'administrateur d'accepter CETTE série, inférieure à serie_max."""
     n = c["noeud"]
     etat = lire_etat()
-    if etat.get("suspendu"):
+    if etat.get("suspendu") and accepter_serie is None:
         log("tirage suspendu (retour arrière manuel) : `secubox-sites-miroir reprendre` pour repartir")
         return {"tire": False, "motif": "suspendu"}
     source = str(n["source"]).rstrip("/")
@@ -508,13 +571,17 @@ def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None) -> dict:
             with open(n["cle_publique"], "rb") as f:
                 pub_pem = f.read(16384)
         charge = verifier_manifeste(charger(source + "/manifeste.json", MANIFESTE_MAX), pub_pem)
+        serie_max = lire_serie_max()
         serie_cour = int(etat.get("serie") or 0)
-        if charge["serie"] == serie_cour and version_courante():
+        if charge["serie"] == serie_cour and version_courante() and accepter_serie is None:
             return {"tire": False, "motif": "à jour", "serie": serie_cour}
-        if charge["serie"] < serie_cour:
-            raise Refus(f"série {charge['serie']} plus ancienne que la courante {serie_cour}")
+        forcee = False
+        if charge["serie"] < serie_max:
+            if accepter_serie != charge["serie"]:
+                raise Refus(f"série {charge['serie']} sous serie_max {serie_max} (retour de version refusé)")
+            forcee = True
         obj_dir = os.path.join(ETAT_DIR, "objets")
-        os.makedirs(obj_dir, mode=0o755, exist_ok=True)
+        os.makedirs(obj_dir, mode=MODE_DOSSIER, exist_ok=True)
         besoin = sum(f["taille"] for f in charge["fichiers"].values()) * 2 + MARGE_DISQUE
         if espace_libre(ETAT_DIR) < besoin:
             raise Refus(f"espace disque insuffisant ({besoin // (1 << 20)} Mo demandés)")
@@ -525,7 +592,7 @@ def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None) -> dict:
             brut = charger(f"{source}/objets/{f['sha256']}", f["taille"])
             if len(brut) != f["taille"] or hashlib.sha256(brut).hexdigest() != f["sha256"]:
                 raise Refus(f"empreinte fausse pour {rel!r}")
-            ecrire_atomique(cible, brut, 0o644)
+            ecrire_atomique(cible, brut)
         nom = construire(charge, obj_dir)
         avant = version_courante()
         basculer(nom)
@@ -533,19 +600,25 @@ def tirer(c: dict, charger=telecharger, pub_pem: bytes | None = None) -> dict:
         audit("tirer", "refus", motif=str(e)[:300])
         log(f"REFUS : {e} — la version servie ne change pas")
         return {"tire": False, "motif": str(e)}
-    retires = elaguer()
-    utiles = set()
-    for v in versions():
-        for d, _ds, fs in os.walk(os.path.join(ETAT_DIR, "versions", v)):
-            for x in fs:
-                utiles.add(sha256_fichier(os.path.join(d, x))[0])
-    for x in os.listdir(os.path.join(ETAT_DIR, "objets")):
-        if x not in utiles:
-            os.unlink(os.path.join(ETAT_DIR, "objets", x))
+    # État écrit JUSTE après la bascule : une panne de l'élagage ne laisse pas un état faux.
+    if charge["serie"] > serie_max:
+        ecrire_atomique(os.path.join(ETAT_DIR, SERIE_MAX), str(charge["serie"]).encode())
+    etat.pop("suspendu", None)
     etat.update({"serie": charge["serie"], "version": nom, "maitre": charge.get("maitre"), "bascule": maintenant(),
                  "emis": charge.get("emis")})
     ecrire_etat(etat)
-    audit("bascule", "fait", serie=charge["serie"], version=nom, precedente=avant, retirees=retires)
+    audit("bascule", "fait", serie=charge["serie"], version=nom, precedente=avant, serie_forcee=forcee)
+    retires = elaguer()
+    # Objets utiles : déduits des manifestes des versions gardées, sans rien rehacher.
+    utiles = set()
+    for v in versions():
+        m = lire_json(os.path.join(ETAT_DIR, "manifestes", v + ".json"), {})
+        utiles |= {f["sha256"] for f in (m.get("fichiers") or {}).values()}
+    for x in os.listdir(obj_dir):
+        if x not in utiles:
+            os.unlink(os.path.join(obj_dir, x))
+    if retires:
+        audit("elaguer", "fait", retirees=retires)
     return {"tire": True, "serie": charge["serie"], "version": nom}
 
 
@@ -648,6 +721,9 @@ server {{
     listen 9080;
     server_name {dom};
     access_log {JOURNAL} sbx_miroir;
+    # `courant` et tout ce qui suit appartiennent au compte du service : un lien vers un fichier d'un autre
+    # propriétaire (root : /etc…) n'est jamais suivi (vérifié avec un vrai nginx, test_relecture_4757.py).
+    disable_symlinks if_not_owner from={ETAT_DIR};
     root {r}/noeud;
 {ENTETES}    error_page 404 /_noeud/404.html;
     location = /_noeud/404.html {{
@@ -684,6 +760,9 @@ server {{
     listen 9080;
     server_name live.secubox.in;
     access_log {JOURNAL} sbx_miroir;
+    # `courant` et tout ce qui suit appartiennent au compte du service : un lien vers un fichier d'un autre
+    # propriétaire (root : /etc…) n'est jamais suivi (vérifié avec un vrai nginx, test_relecture_4757.py).
+    disable_symlinks if_not_owner from={ETAT_DIR};
     root {r}/live;
 {ENTETES}    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
     location = / {{ limit_except GET HEAD {{ deny all; }} expires -1; try_files /index.html =404; }}
@@ -694,6 +773,9 @@ server {{
     listen 9080;
     server_name secubox.in;
     access_log {JOURNAL} sbx_miroir;
+    # `courant` et tout ce qui suit appartiennent au compte du service : un lien vers un fichier d'un autre
+    # propriétaire (root : /etc…) n'est jamais suivi (vérifié avec un vrai nginx, test_relecture_4757.py).
+    disable_symlinks if_not_owner from={ETAT_DIR};
     root {r}/wall;
     index index.html;
 {ENTETES}    location / {{ limit_except GET HEAD {{ deny all; }} try_files $uri $uri/ =404; }}
@@ -703,52 +785,67 @@ server {{
 
 
 def cmd_poser(c: dict) -> int:
-    """Root : maître -> location du maillage ; nœud -> vhost local. nginx -t avant tout rechargement, sinon retour."""
+    """Root : maître -> location du maillage ; nœud -> vhost local. nginx -t avant tout rechargement, sinon retour.
+    Écrit SEULEMENT /etc/nginx/conf.d/secubox-sites-miroir.conf et /etc/nginx/secubox-mesh.d/sites-miroir.conf."""
     if c["role"] == "maitre":
-        cible, texte = MAILLE, open(MAILLE_MODELE, encoding="utf-8").read()
-        retirer = VHOST
+        with open(MAILLE_MODELE, encoding="utf-8") as f:
+            cible, texte = MAILLE, f.read()
     elif c["role"] == "noeud":
         dom = domaine_noeud(c)
         if not dom:
             audit("poser", "refus", motif="domaine de la box inconnu")
             return 2
-        cible, texte, retirer = VHOST, rendre_vhost(dom, c["noeud"]["noms_partages"]), MAILLE
+        cible, texte = VHOST, rendre_vhost(dom, c["noeud"]["noms_partages"])
     else:
-        cible, texte, retirer = None, "", None
-    changes = []
+        cible, texte = None, ""
+    # Sauvegarde en mémoire de chaque fichier touché : (chemin, contenu d'avant ou None).
+    avant: list = []
     for chemin in (VHOST, MAILLE):
-        if chemin != cible and os.path.exists(chemin):
-            os.replace(chemin, chemin + ".retire")
-            changes.append((chemin, chemin + ".retire"))
-    avant = None
-    if cible:
-        avant = open(cible, encoding="utf-8").read() if os.path.exists(cible) else None
-        if avant != texte:
-            os.makedirs(os.path.dirname(cible), mode=0o755, exist_ok=True)
-            ecrire_atomique(cible, texte.encode(), 0o644)
-            changes.append((cible, None))
-    if not changes:
+        ancien = None
+        if os.path.isfile(chemin) and not os.path.islink(chemin):
+            with open(chemin, encoding="utf-8") as f:
+                ancien = f.read()
+        if chemin == cible:
+            if ancien != texte:
+                avant.append((chemin, ancien))
+                ecrire_atomique(chemin, texte.encode())
+        elif ancien is not None:
+            avant.append((chemin, ancien))
+            os.unlink(chemin)
+    if not avant:
         return 0
+
+    def restaurer() -> None:
+        for chemin, ancien in avant:
+            if ancien is None:
+                try:
+                    os.unlink(chemin)
+                except FileNotFoundError:
+                    pass
+            else:
+                ecrire_atomique(chemin, ancien.encode())
+
     try:
         subprocess.run(["nginx", "-t", "-q"], check=True, timeout=60, capture_output=True, text=True)
     except (OSError, subprocess.SubprocessError) as e:
-        for chemin, sauve in changes:
-            if sauve:
-                os.replace(sauve, chemin)
-            elif avant is not None:
-                ecrire_atomique(chemin, avant.encode(), 0o644)
-            else:
-                os.unlink(chemin)
-        audit("poser", "echec", role=c["role"], motif=f"nginx -t ({e.__class__.__name__})")
+        restaurer()
+        audit("poser", "echec", role=c["role"], motif=f"nginx -t ({e.__class__.__name__}), retour à l'état d'avant")
         return 1
-    for _chemin, sauve in changes:
-        if sauve:
-            os.unlink(sauve)
-    subprocess.run(["systemctl", "reload", "nginx"], check=True, timeout=60, capture_output=True, text=True)
-    if c["role"] == "noeud" and shutil.which("secubox-noeud"):
-        # secubox-noeud voit notre server_name et retire son propre accueil (route :9080 inchangée).
-        subprocess.run(["secubox-noeud", "appliquer"], check=False, timeout=120, capture_output=True, text=True)
-    audit("poser", "fait", role=c["role"] or "aucun", fichier=cible or retirer)
+    try:
+        subprocess.run(["systemctl", "reload", "nginx"], check=True, timeout=60, capture_output=True, text=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        audit("poser", "echec", role=c["role"], motif=f"reload nginx ({e.__class__.__name__}) : fichiers posés, "
+                                                     "nginx sert encore l'ancienne configuration")
+        return 1
+    if c["role"] == "noeud":
+        # secubox-noeud voit notre server_name et retire son propre accueil ; il tourne dans SA propre unité
+        # (ses écritures : haproxy, routes, son état), jamais dans le bac à sable de celle-ci.
+        try:
+            subprocess.run(["systemctl", "start", "--no-block", "secubox-noeud.service"], check=True, timeout=60,
+                           capture_output=True, text=True)
+        except (OSError, subprocess.SubprocessError) as e:
+            log(f"secubox-noeud non relancé ({e.__class__.__name__}) : `secubox-noeud appliquer` à la main")
+    audit("poser", "fait", role=c["role"] or "aucun", fichier=cible)
     return 0
 
 
@@ -794,8 +891,15 @@ def main(argv: list) -> int:
         if role != c["role"]:
             log(f"{verbe} demande le rôle {role}, la box est {c['role']}")
             return 2
+        accepter = None
+        if len(argv) == 4 and argv[2] == "--accepter-serie" and argv[3].isdigit():
+            accepter = int(argv[3])
+            audit("tirer", "ordre", accepter_serie=accepter)
         try:
-            r = publier(c) if role == "maitre" else tirer(c)
+            r = publier(c) if role == "maitre" else tirer(c, accepter_serie=accepter)
+        except Refus as e:
+            log(f"REFUS : {e}")
+            return 1
         except (OSError, ValueError) as e:
             audit(verbe, "echec", motif=f"{e.__class__.__name__}: {e}"[:300])
             log(f"échec : {e}")

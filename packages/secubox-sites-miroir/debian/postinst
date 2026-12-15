@@ -13,11 +13,14 @@ case "$1" in
         if [ ! -e /etc/secubox/sites-miroir.toml ] && [ ! -L /etc/secubox/sites-miroir.toml ] && [ -d /etc/secubox ] && [ ! -L /etc/secubox ]; then
             install -m 0640 -o root -g secubox /usr/share/secubox/sites-miroir/sites-miroir.toml.example /etc/secubox/sites-miroir.toml
         fi
-        [ -e /etc/secubox/sites-miroir ] || install -d -o root -g root -m 0755 /etc/secubox/sites-miroir
+        # Clé publique épinglée du maître : lue par le compte du service (groupe secubox), jamais par tous.
+        [ -e /etc/secubox/sites-miroir ] || install -d -o root -g secubox -m 0750 /etc/secubox/sites-miroir
         if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] \
            && command -v apparmor_parser >/dev/null 2>&1; then
-            apparmor_parser -r /etc/apparmor.d/secubox-sites-miroir \
-              || echo "secubox-sites-miroir : profil AppArmor non chargé" >&2
+            for _p in secubox-sites-miroir secubox-sites-miroir-poser; do
+                apparmor_parser -r "/etc/apparmor.d/$_p" \
+                  || echo "secubox-sites-miroir : profil AppArmor $_p non chargé" >&2
+            done
         fi
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload || true

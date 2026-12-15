@@ -6,8 +6,6 @@
 from __future__ import annotations
 
 import base64
-import importlib.machinery
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -18,21 +16,6 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ICI = Path(__file__).resolve().parent.parent
 SCRIPT = ICI / "sbin" / "secubox-sites-miroir"
-
-
-@pytest.fixture
-def sm(tmp_path, monkeypatch):
-    monkeypatch.setenv("SECUBOX_SITES_MIROIR_ETAT", str(tmp_path / "etat"))
-    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
-    monkeypatch.setenv("SECUBOX_SITES_MIROIR_CONF", str(tmp_path / "absent.toml"))
-    monkeypatch.setenv("SECUBOX_SITES_MIROIR_JOURNAL", str(tmp_path / "acces.log"))
-    (tmp_path / "audit.log").write_text("")
-    loader = importlib.machinery.SourceFileLoader("sites_miroir", str(SCRIPT))
-    spec = importlib.util.spec_from_loader("sites_miroir", loader)
-    mod = importlib.util.module_from_spec(spec)
-    loader.exec_module(mod)
-    os.makedirs(mod.ETAT_DIR)
-    return mod
 
 
 def _sources(tmp_path: Path, texte: str = "v1") -> dict:
@@ -200,7 +183,7 @@ def test_serie_plus_ancienne_refusee(sm, tmp_path, monkeypatch):
     charge["serie"] -= 5
     m.altere["manifeste.json"] = sm.signer(k, charge)
     res = sm.tirer(sm.lire_conf(), charger=m.charger, pub_pem=pub)
-    assert not res["tire"] and "plus ancienne" in res["motif"]
+    assert not res["tire"] and "sous serie_max" in res["motif"]
 
 
 def test_bascule_atomique_trois_versions_et_retour_arriere(sm, tmp_path, monkeypatch):

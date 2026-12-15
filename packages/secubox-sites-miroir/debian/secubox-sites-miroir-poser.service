@@ -10,17 +10,34 @@ ConditionPathExists=/etc/secubox/sites-miroir.toml
 
 [Service]
 Type=oneshot
-# ROOT nécessaire : écrire /etc/nginx/conf.d ou /etc/nginx/secubox-mesh.d, nginx -t, recharger nginx, secubox-noeud.
+# ROOT nécessaire (exception RULES-CODE § 10, #4757) : écrire deux fichiers root de nginx, `nginx -t` (lit toute la
+# configuration et les certificats), `systemctl reload nginx` et `systemctl start secubox-noeud` (D-Bus). Rien d'autre.
 ExecStart=/usr/sbin/secubox-sites-miroir poser
 TimeoutStartSec=5min
-UMask=0022
+UMask=0027
+AppArmorProfile=-secubox-sites-miroir-poser
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/etc/nginx /run /var/log/nginx -/var/log/secubox/audit.log -/etc/secubox/noeud /var/lib -/etc/secubox/waf
+# Chemins réellement écrits, un par un : nos deux fichiers (et leurs temporaires) ; nginx -t ouvre son error.log et
+# vérifie ses dossiers temporaires ; audit.log.
+ReadWritePaths=/etc/nginx/conf.d /etc/nginx/secubox-mesh.d /var/lib/nginx
+ReadWritePaths=-/var/log/nginx/error.log -/var/log/secubox/audit.log
+# Lecture des fichiers nginx d'autres comptes (DAC_READ_SEARCH, DAC_OVERRIDE), dossiers temporaires de nginx -t (CHOWN).
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN
+# D-Bus (systemctl) seulement : aucun réseau IP.
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
+SystemCallArchitectures=native

@@ -32,6 +32,13 @@ Fichiers réguliers seulement : liens, fichiers cachés, `*.avant*`, `*~`, `*.ba
   liste et « fichier et dossier à la fois » refusés, sha256 et taille de chaque objet vérifiés, garde d'espace disque.
   La version est écrite dans un dossier NEUF (création exclusive, `O_NOFOLLOW`), recontrôlée, puis le lien `courant`
   est échangé atomiquement. Courante + 2 précédentes gardées.
+- Anti-retour : `serie-max` (fichier à part) garde la plus haute série basculée ; `revenir` ne la baisse jamais ;
+  un manifeste de série inférieure est refusé, sauf ordre explicite `secubox-sites-miroir tirer --accepter-serie N`
+  (audité).
+- nginx : `disable_symlinks if_not_owner from=/var/lib/secubox-sites-miroir` dans chaque server : `courant` et le
+  contenu appartiennent au compte du service, un lien vers un fichier d'un autre propriétaire n'est jamais suivi.
+- Modes : `UMask=0027`, groupe primaire `www-data` (nginx lit), `secubox` et `adm` en supplément.
+- Maître : plafond total et garde d'espace disque AVANT toute copie, refus audités.
 - Pas d'archive tar : les objets par empreinte sont l'archive, rien n'est extrait (RULES-CODE § 1 non engagé).
 - Chaque publication, bascule, refus, retour arrière est écrit dans `/var/log/secubox/audit.log`.
 - Statistiques : journal nginx `/var/log/nginx/secubox-sites-miroir.log` (date, nom, statut — aucune adresse),
@@ -42,7 +49,7 @@ Fichiers réguliers seulement : liens, fichiers cachés, `*.avant*`, `*~`, `*.ba
 | Commande | Compte | Effet |
 |---|---|---|
 | `secubox-sites-miroir cle` | root, maître | crée la clé si absente, écrit et affiche la clé publique |
-| `secubox-sites-miroir poser` | root (`secubox-sites-miroir-poser.service`) | maître : location du maillage ; nœud : vhost `:9080` puis `secubox-noeud appliquer` (qui cède le nom) |
+| `secubox-sites-miroir poser` | root (`secubox-sites-miroir-poser.service`) | maître : location du maillage ; nœud : vhost `:9080`, puis `secubox-noeud.service` relancé (qui cède le nom) |
 | `secubox-sites-miroir cycle` | `secubox-sites-miroir` (minuterie 15 min) | maître : publier ; nœud : tirer puis compter |
 | `secubox-sites-miroir revenir` / `reprendre` | `secubox-sites-miroir` | version précédente et tirage suspendu / reprise |
 | `secubox-sites-miroir etat` | lecture | version, série, versions gardées, requêtes des 7 derniers jours |
