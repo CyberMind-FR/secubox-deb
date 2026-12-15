@@ -1,3 +1,10 @@
+secubox-mail (2.20.3-1~trixie1) trixie; urgency=medium
+
+  * Couleurs lot 2 (#4722) : HOME=/root fixé pour les commandes du conteneur ;
+    sans lui (postinst sous systemd-run, service), sievec échouait.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 10:12:38 +0100
+
 secubox-mail (2.20.2-1~trixie1) trixie; urgency=medium
 
   * Couleurs lot 2 (#4722) : sievec -c /etc/dovecot/dovecot.conf, sinon il lit
