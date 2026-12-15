@@ -5572,3 +5572,10 @@ Essai sur gk2 : zéro écart, 5 fichiers réécrits, Unbound ni rechargé ni red
 - Onglet Graphe (`/graphe`) : campagnes ↔ acteurs ↔ cibles depuis les liens de `rapports.py` ; route
   `/api/v1/ai/emissions/graphe` (cache 10 min, aucune IP, test dédié) ; SVG maison sans CDN — PR #4067, installé gk0
   (14 campagnes, 20 acteurs, 19 cibles, 19 liens). Rendu non vérifié visuellement.
+
+### 2026-12-15 (suite 4) — Lot 3a antivirus déporté sur gk6 en service (#4722)
+- secubox-clamav 0.2.2 (#4734 : DHCP du modèle trixie effaçait l'IP fixe du LXC ; refus des liens du rootfs) et 0.2.3 (#4736 : clamscan pour l'essai SBX). Installés sur gk6 ; LXC clamav 10.103.0.2, clamd ~955 Mo, base officielle daily 28212, série SBX 1797328594 chargée.
+- gk2 : `[clamav] actif = true, serveur = "10.10.0.11"` (copie mail.toml.avant-clamav) ; `mailctl clamav cycle` joignable, 0 erreur.
+- Validé : EICAR en pièce jointe → CLAM_VIRUS [Eicar-Signature], rejet ; gk6 arrêté → message passé (no action). NON VÉRIFIÉ : en-tête `X-SBX-Antivirus: injoignable` (rspamc --mime ne le montre pas).
+- Défaut connu : `clamavctl status` sur gk6 dit « endormi » alors que clamd répond (sonde de l'hôte bloquée par la table secubox_clamav).
+- gk1 : rgk viewer → admin à la demande du propriétaire (moteur + audit) ; geste webui #4735 (PR #4737) en relecture.
