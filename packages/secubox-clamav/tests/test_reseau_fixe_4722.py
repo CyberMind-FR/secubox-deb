@@ -26,3 +26,8 @@ def test_lien_symbolique_refuse(tmp_path):
     (rootfs / "etc" / "systemd" / "network").symlink_to(hote)
     r = subprocess.run(["sh", "-c", 'log() { :; }\n' + fonction + 'reseau_fixe "$1"', "sh", str(rootfs)])
     assert r.returncode == 1 and cible.exists()
+
+
+def test_clamscan_installe_pour_l_essai_sbx():
+    assert "clamav clamav-daemon clamav-freshclam" in SCRIPT
+    assert "command -v clamscan >/dev/null || " in SCRIPT

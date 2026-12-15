@@ -124,7 +124,7 @@ CFG
   la sh -c 'rm -f /etc/resolv.conf; printf "nameserver 1.1.1.1\nnameserver 9.9.9.9\n" > /etc/resolv.conf'
   la apt-get update
   la env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    clamav-daemon clamav-freshclam ca-certificates
+    clamav clamav-daemon clamav-freshclam ca-certificates
   touch "$SENTINEL"
 else
   log "déjà provisionné ; configuration et base remises à jour"
@@ -148,6 +148,10 @@ CFG
   fi
   lxc-info -P "$LXC_PATH" -n "$LXC_NAME" -sH | grep -q RUNNING || lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d && sleep 6
 fi
+
+# clamscan (paquet clamav) : l'essai de la base SBX (clamavctl sbx) en a besoin — absent des
+# conteneurs créés avant 0.2.3 (#4722, constaté sur gk6 : « base SBX refusée à l'essai »).
+la sh -c 'command -v clamscan >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends clamav'
 
 # clamd : TCP sur l'IP du conteneur SEULEMENT (jamais 0.0.0.0), idempotent.
 #

@@ -1,3 +1,11 @@
+secubox-clamav (0.2.3-1~trixie1) trixie; urgency=medium
+
+  * #4722 : clamscan (paquet clamav) installé dans le LXC ; sans lui l'essai
+    de la base SBX échouait toujours (constaté sur gk6). Conteneur existant
+    complété à la réinstallation.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 13:15:00 +0100
+
 secubox-clamav (0.2.2-1~trixie1) trixie; urgency=medium
 
   * #4722 : le DHCP systemd-networkd du modèle trixie effaçait l'adresse fixe
