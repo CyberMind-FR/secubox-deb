@@ -16,6 +16,8 @@
   Aucune donnée, aucun appel réseau, aucune ressource extérieure : la page ne lit que son propre nom d'hôte.
   En fond, la mire de télévision des pages d'erreur (#3885), sans texte et aria-hidden : SVG écrit dans la page (#3886).
   Sous prefers-reduced-motion le dé tourne au quart de vitesse, sans rebond ni parallaxe ; localStorage sbx_de=fige le fige.
+  #4760 « multi yeux » : les quatre cercles des coins montrent le même dé, chacun de sa caméra, avec un halo léger (un seul contexte
+  WebGL, vues copiées en canvas 2D, 15 images/s). Sans WebGL 2 ou sur écran étroit, les mires restent seules.
 -->
 <html lang="de">
 <head>
@@ -44,6 +46,14 @@ body{min-height:100vh;min-height:100dvh;overflow:hidden;color:var(--texte);
 #de3d{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;display:block;opacity:0;transition:opacity .6s}
 #de3d.pret{opacity:1}
 #de3d[hidden]{display:none}
+/* #4760 : les yeux, posés dans les cercles r=92 des coins ; halo = lueur au bord et dégradé radial, sans post-traitement. */
+.oeil{position:fixed;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;opacity:0;transition:opacity .6s;
+  background:radial-gradient(circle,rgba(41,182,246,.16),rgba(59,130,246,.05) 60%,transparent 71%);
+  box-shadow:0 0 14px 2px rgba(41,182,246,.35),0 0 2px 1px rgba(143,233,255,.55)}
+.oeil::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 58%,rgba(143,233,255,.16) 69%,transparent 71%)}
+.oeil canvas{display:block;width:100%;height:100%;border-radius:50%}
+.oeil.pret{opacity:1}
+.oeil[hidden],.etroit .oeil{display:none}
 .repli{display:grid;place-items:center;padding-bottom:13%}
 .repli::before{content:"";position:absolute;inset:12%;border-radius:50%;
   background:radial-gradient(circle,rgba(41,182,246,.22),rgba(59,130,246,.06) 55%,transparent 72%);filter:blur(18px)}
@@ -79,7 +89,7 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
   font-family:"Unbounded",system-ui,sans-serif;font-weight:500;font-size:.72rem;line-height:1.2;color:#9fb3d6;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
 .marque b{color:#8fe9ff;font-weight:900}
 @media(max-height:420px){.marque{bottom:2px;font-size:.62rem}}
-@media(prefers-reduced-motion:reduce){#de3d{transition:none}}
+@media(prefers-reduced-motion:reduce){#de3d,.oeil{transition:none}}
 @media(forced-colors:active){h1{background:none;color:CanvasText;filter:none}.vif h1{animation:none}.zone,.marque{color:CanvasText;background:Canvas}.nom::before{display:none}}
 </style>
 </head>
@@ -110,6 +120,10 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
   </g>
 </svg>
 <main>
+  <div class="oeil" aria-hidden="true"><canvas></canvas></div>
+  <div class="oeil" aria-hidden="true"><canvas></canvas></div>
+  <div class="oeil" aria-hidden="true"><canvas></canvas></div>
+  <div class="oeil" aria-hidden="true"><canvas></canvas></div>
   <div class="scene" id="scene"><canvas id="de3d" width="64" height="64" role="img" aria-label="SecuBox-Würfel, der sich auf einem Schachbrett dreht"></canvas></div>
   <div class="nom">
     <h1 id="noeud">SecuBox</h1>
@@ -133,7 +147,7 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
   }
   // Le dé remplit exactement le cercle r=350 de la mire : échelle et centre lus du SVG lui-même. Écran étroit en hauteur : le
   // cercle de la mire est petit, le dé l'agrandit (92 % de la largeur) et le cercle dessiné s'efface.
-  var racine=document.documentElement, mire=document.querySelector('.mire'), scene=$('scene'), cv=$('de3d'), de=null, attente=0, vu='';
+  var racine=document.documentElement, yeux=[].slice.call(document.querySelectorAll('.oeil')), mire=document.querySelector('.mire'), scene=$('scene'), cv=$('de3d'), de=null, attente=0, vu='';
   function place(){
     attente=0;
     var r=mire.getBoundingClientRect(), cle=[r.left,r.top,r.width,r.height,!!de].join();
@@ -145,6 +159,8 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
     racine.classList.toggle('etroit',etroit);
     racine.style.setProperty('--t',(y+d/2+r.bottom-34)/2+'px');
     racine.style.setProperty('--d',d+'px'); racine.style.setProperty('--x',x+'px'); racine.style.setProperty('--y',y+'px');
+    // #4760 : chaque œil couvre l'intérieur du cercle r=92 de sa roue (centres 190/1010 × 170/630 du SVG)
+    yeux.forEach(function(o,k){ var s=o.style; s.left=x+((k%2?1010:190)-600)*e+'px'; s.top=y+((k<2?170:630)-400)*e+'px'; s.width=s.height=176*e+'px'; });
     if(de) de.setAttribute('size',String(Math.round(Math.max(96,Math.min(720,d*(etroit?.82:.6))))));
   }
   function bientot(){ if(!attente) attente=requestAnimationFrame(place); }
@@ -154,7 +170,7 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
   // Repli : le dé du Hall, chargé seulement ici.
   function repli(raison){
     if(de) return;
-    cv.hidden=true; racine.classList.remove('vif'); scene.classList.add('repli'); scene.setAttribute('data-repli',raison||'');
+    cv.hidden=true; racine.classList.remove('vif'); yeux.forEach(function(o){ o.hidden=true; }); scene.classList.add('repli'); scene.setAttribute('data-repli',raison||'');
     de=document.createElement('sbx-dice');
     [['id','de'],['speed','3'],['fov','40'],['role','img'],['aria-label','Rotierender SecuBox-Würfel']].forEach(function(a){ de.setAttribute(a[0],a[1]); });
     place(); scene.appendChild(de);
@@ -163,9 +179,9 @@ h1{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:900;le
   if(!window.SbxDe3d){ repli('moteur absent'); return; }
   // faces orange (SecuBox) et bleue (globe) permutées, demande du propriétaire (26/11)
   var faces=[5,1,2,3,4,0].map(function(k){ return '/_noeud/dice/face-'+k+'.jpg'; });
-  window.SbxDe3d.demarrer(cv,faces,{quarts:{0:1,4:1},repli:repli,   // face bleue (26/11) et face verte (28/11) : 1/4 de tour ; le canevas est retourné verticalement au téléversement, un quart « horaire » ici se voit antihoraire sur le dé
+  window.SbxDe3d.demarrer(cv,faces,{quarts:{0:1,4:1},repli:repli,yeux:yeux.map(function(o){ return o.firstChild; }),   // face bleue (26/11) et face verte (28/11) : 1/4 de tour ; le canevas est retourné verticalement au téléversement, un quart « horaire » ici se voit antihoraire sur le dé
 
-    pret:function(aise){ cv.classList.add('pret'); racine.classList.toggle('vif',aise); },
+    pret:function(aise){ cv.classList.add('pret'); yeux.forEach(function(o){ o.classList.add('pret'); }); racine.classList.toggle('vif',aise); },
     charge:function(){ racine.classList.remove('vif'); }});
 })();
 </script>

@@ -201,6 +201,9 @@ Sans WebGL 2, shader refusé, image absente, contexte perdu non rendu ou rendu t
 120 ms par image à la plus petite échelle), le dé 2D du Hall (`<sbx-dice>`) prend sa place, et seulement alors. Le titre ne
 s'anime que sur un GPU matériel à l'aise. Polices Unbounded et JetBrains Mono (OFL, copiées à la construction depuis
 `packages/secubox-live/www/live/polices/`, sans dépendance vers ce paquet) sous `/_noeud/polices/`.
+Depuis 1.8.67 (#4760, « multi yeux ») les quatre cercles des coins de la mire montrent le même dé, chacun vu depuis sa
+position à l'écran (plongée en haut, contre-plongée en bas), avec un halo léger ; un seul contexte WebGL (vues copiées en
+canvas 2D), 15 images/s au plus ; sans WebGL 2 ou sur écran étroit, les mires restent seules.
 Un vhost déjà posé gagne ces emplacements (et `font-src 'self'`) à la mise à jour : `appliquer` le régénère, `nginx -t`
 avant rechargement, l'ancien fichier revient sinon (la page se replie alors sur le dé 2D). Ni la route ni HAProxy ne bougent.
 

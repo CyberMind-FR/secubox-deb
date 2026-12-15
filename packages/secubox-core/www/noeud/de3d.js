@@ -10,14 +10,20 @@
    matériel rapide) ; charge() une fois quand le rendu peine (la page s'allège) ; repli(raison) UNE fois si la 3D
    est impossible ou le devient (pas de WebGL 2, shader refusé, image absente, contexte perdu non rendu, rendu trop lent).
    Rotation sans fin : angles et temps repliés sur leur période (aucune dérive) ; au quart de vitesse, sans rebond ni parallaxe sous
-   prefers-reduced-motion ; figée seulement par localStorage sbx_de=fige. En pause si l'onglet est caché ou le canvas hors écran. */
+   prefers-reduced-motion ; figée seulement par localStorage sbx_de=fige. En pause si l'onglet est caché ou le canvas hors écran.
+
+   #4760 « multi yeux » : opt.yeux, canvas 2D (les cercles des coins de la mire). Chacun montre le même dé, au même instant, vu
+   de SA position à l'écran : la caméra est posée du côté du vecteur centre du dé → cercle (haut : plongée, bas : contre-plongée,
+   gauche/droite : décalée d'autant), relu à chaque passe (redimensionnement, mobile), avec un léger balancement autour. UN SEUL contexte WebGL : chaque vue est dessinée dans un coin du canvas principal,
+   copiée par drawImage dans son canvas 2D, puis l'image principale la recouvre, dans la même image. Au plus 15 images/s, 160 px ;
+   vues fixes sous prefers-reduced-motion, en pause avec le dé. */
 (function(w){
 'use strict';
 var VS='#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
 /* T va de 0 à 100 s puis reprend : tous ses facteurs sont des multiples de 0,01 (irise a pour période 1), le raccord est exact. */
 var FS=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;
-uniform vec2 R;uniform float T;uniform mat3 M;uniform vec3 C;uniform vec2 S;uniform vec2 P;uniform sampler2DArray F;uniform sampler2D E;
+uniform vec2 R;uniform float T;uniform mat3 M;uniform vec3 C;uniform vec2 S;uniform vec3 Q;uniform sampler2DArray F;uniform sampler2D E;
 out vec4 o;
 const float H=.8,r=.17,BORD=5.2,ENV=1.36;
 vec3 loc(vec3 p){p-=C;p.y/=S.y;p.xz/=S.x;return p*M;}          // monde → dé (M orthonormée : p*M = transposée)
@@ -74,7 +80,7 @@ vec3 eclaireDe(vec3 p,vec3 d,out float fr){vec3 n=norme(p),q=loc(p);vec3 nl=norm
  c+=(min(ev,vec3(.85))*(min(fr,.26)*.8+.04)+ir*pow(rim,2.2)*.34)*(1.-.75*fa.a)+ir*.03+vec3(sp)*mix(.6,.2,fa.a);   // vernis plafonné : jamais de face blanche
  vec3 aq=abs(q);c+=irise(T*.07+q.x*.4+q.y*.4)*smoothstep(H-r*.9,H,max(min(aq.x,aq.y),max(min(aq.y,aq.z),min(aq.x,aq.z))))*.22;
  return c;}
-vec3 scene(vec2 uv,float px){vec3 ro=vec3(P.x*.7,4.25+P.y*.45,-6.6),ci=vec3(0,.78,.15);vec3 f=normalize(ci-ro),x=normalize(cross(vec3(0,1,0),f)),y=cross(f,x);
+vec3 scene(vec2 uv,float px){vec3 ro=Q,ci=vec3(0,.78,.15);vec3 f=normalize(ci-ro),x=normalize(cross(vec3(0,1,0),f)),y=cross(f,x);
  vec3 d=normalize(f*2.35+x*uv.x+y*uv.y);float fr;float t=marche(ro,d,64,30.);
  if(t>0.)return eclaireDe(ro+d*t,d,fr);
  vec3 bo=vec3(0);float cv=0.;if(pres.x<px){cv=.5*(1.-pres.x/px);bo=eclaireDe(ro+d*pres.y,d,fr);}
@@ -88,7 +94,7 @@ void main(){vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;float l=length(uv);o=vec4(0);if(l
  c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545*1.08));
  float a=1.-smoothstep(.93,1.,l);c*=1.-.35*smoothstep(.55,1.,l);c*=1.-.62*smoothstep(.5,.82,-uv.y);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5)-.5)/255.;
  o=vec4(max(c,0.)*a,a);}`;
-var TAU=Math.PI*2, NIVEAUX=[1,.82,.67,.55,.45], BAS=NIVEAUX.length-1, IS=320, TROP_LENT=120;
+var TAU=Math.PI*2, PYEUX=66.7, OEIL=160, NIVEAUX=[1,.82,.67,.55,.45], BAS=NIVEAUX.length-1, IS=320, TROP_LENT=120;
 
 function maintenant(){ return performance.now(); }
 // Face tournée de k quarts de tour (sens horaire) avant l'envoi au GPU ; 0 : l'image telle quelle.
@@ -118,7 +124,7 @@ function demarrer(cv,urls,opt){
   var g=null,prog=null,U={},I=null,fini=false,pret=false,perdu=false,pertes=0,tPerte=0,gen=0;
   var mq=w.matchMedia('(prefers-reduced-motion: reduce)'), fin=w.matchMedia('(hover: hover) and (pointer: fine)');
   var ax=.5,ay=.75,az=.2,T=0,kr=0,ke=0,q=0,ec=0,vx=0,vy=0,px=0,py=0,M=new Float32Array(9);      // état de l'animation
-  var niv=BAS,raf=0,avant=0,prochain=0,visible=true,cote=0;
+  var niv=BAS,raf=0,avant=0,prochain=0,visible=true,cote=0,yeux=opt.yeux||[],tY=0,oy=0,passes=0;
   var actif=0,lents=0,calme=0,montee=-1e9,patience=6000,seuil=30,somme=0,nb=0,refus=0,tres=0,aise=false,cher=false;    // résolution adaptative
   var io=null,ro=null;
 
@@ -158,7 +164,7 @@ function demarrer(cv,urls,opt){
   }
   function ressources(){
     g.useProgram(prog); g.bindVertexArray(g.createVertexArray()); g.disable(g.BLEND); g.disable(g.DITHER);
-    ['R','T','M','C','S','P','F','E'].forEach(function(k){ U[k]=g.getUniformLocation(prog,k); });
+    ['R','T','M','C','S','Q','F','E'].forEach(function(k){ U[k]=g.getUniformLocation(prog,k); });
     var A=g.TEXTURE_2D_ARRAY,D=g.TEXTURE_2D;
     g.activeTexture(g.TEXTURE0); g.bindTexture(A,g.createTexture()); g.texStorage3D(A,9,g.SRGB8_ALPHA8,IS,IS,6);
     I.forEach(function(im,i){
@@ -175,7 +181,7 @@ function demarrer(cv,urls,opt){
   }
 
   /* ── Une image ── */
-  function mesureCote(){ var n=cv.clientWidth; if(n&&n!==cote){ cote=n; if(pret&&!raf) dessine(); } }
+  function mesureCote(){ var n=cv.clientWidth; if(n&&n!==cote){ cote=n; if(pret&&!raf) dessine(1); } }
   function rotation(){
     var cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay),cz=Math.cos(az),sz=Math.sin(az);   // Rz·Ry·Rx, par colonnes
     M[0]=cz*cy; M[1]=sz*cy; M[2]=-sy; M[3]=cz*sy*sx-sz*cx; M[4]=sz*sy*sx+cz*cx; M[5]=cy*sx; M[6]=cz*sy*cx+sz*sx; M[7]=sz*sy*cx-cz*sx; M[8]=cy*cx;
@@ -192,7 +198,22 @@ function demarrer(cv,urls,opt){
     z=Math.min(1,k/2.2); ec=e*z*z*(3-2*z); return 0;
   }
   function saut(y,h,f){ ec=h*4*y*(1-y); return f*Math.max(0,1-Math.min(y,1-y)*9); }
-  function dessine(){
+  /* Les yeux (#4760) : direction tirée de la position réelle du cercle autour du dé, balancement lent (période 40 s, repliée),
+     puis copie dans leur canvas 2D. */
+  function vues(n){
+    var b=cv.getBoundingClientRect(),X=b.left+b.width/2,Y=b.top+b.height/2; passes++;
+    for(var i=0;i<yeux.length;i++){
+      var c=yeux[i],m=Math.min(OEIL,Math.round(c.clientWidth*Math.min(w.devicePixelRatio||1,1.5))),s=Math.min(m,n),x;
+      if(m<24||!(x=c.getContext('2d'))) continue;
+      if(c.width!==m) c.width=c.height=m;
+      var e=c.getBoundingClientRect(),dx=e.left+e.width/2-X,dy=Y-(e.top+e.height/2),l=Math.hypot(dx,dy)||1;
+      var a=dx/l*1.15+.06*Math.sin(oy*TAU/40+i*1.7),h=Math.max(-.11,.3+dy/l*.6+.04*Math.sin(oy*TAU/20+i)),d=5.4;
+      g.viewport(0,0,s,s); g.uniform2f(U.R,s,s);
+      g.uniform3f(U.Q,d*Math.cos(h)*Math.sin(a),.78+d*Math.sin(h),.15-d*Math.cos(h)*Math.cos(a)); g.drawArrays(g.TRIANGLES,0,3);
+      x.clearRect(0,0,m,m); x.drawImage(cv,0,n-s,s,s,0,0,m,m);
+    }
+  }
+  function dessine(avecYeux){
     if(perdu||fini||!cote) return;
     var n=Math.max(64,Math.round(Math.min(cote*Math.min(w.devicePixelRatio||1,1.5),1400)*NIVEAUX[niv]));
     if(cv.width!==n) cv.width=cv.height=n;
@@ -200,8 +221,9 @@ function demarrer(cv,urls,opt){
     var vis=rebond(),et=mq.matches||vis>0?0:.04*Math.max(0,1-ec/.3);
     q+=((vis>0?-.13*vis:et)-q)*(1-Math.exp(-pas/22));                                                      // élasticité adoucie, sans à-coup
     var sy=1+q,sx=q<0?1-q*.55:1,sup=(Math.abs(M[1])+Math.abs(M[4])+Math.abs(M[7]))*.63+.17;                // appui le plus bas du cube tourné
-    g.viewport(0,0,n,n); g.uniform2f(U.R,n,n); g.uniform1f(U.T,T); g.uniformMatrix3fv(U.M,false,M);
-    g.uniform3f(U.C,0,sup*sy+ec,0); g.uniform2f(U.S,sx,sy); g.uniform2f(U.P,vx,vy); g.drawArrays(g.TRIANGLES,0,3);
+    g.uniform1f(U.T,T); g.uniformMatrix3fv(U.M,false,M); g.uniform3f(U.C,0,sup*sy+ec,0); g.uniform2f(U.S,sx,sy);
+    if(avecYeux&&yeux.length) vues(n);
+    g.viewport(0,0,n,n); g.uniform2f(U.R,n,n); g.uniform3f(U.Q,vx*.7,4.25+vy*.45,-6.6); g.drawArrays(g.TRIANGLES,0,3);
   }
   var pas=16;
 
@@ -216,11 +238,12 @@ function demarrer(cv,urls,opt){
     ax=(ax+.00031*v)%TAU; ay=(ay+.00047*v)%TAU; az=(az+.00019*v)%TAU;
     if(mq.matches){ vx=vy=0; }
     else{
-      T=(T+pas/1000)%100; kr=(kr+pas/1000)%9; ke=(ke+pas*.0013)%TAU;
+      T=(T+pas/1000)%100; kr=(kr+pas/1000)%9; oy=(oy+pas/1000)%40; ke=(ke+pas*.0013)%TAU;
       var k=1-Math.exp(-pas/270); vx+=(px-vx)*k; vy+=(py-vy)*k;
     }
     if(iv) adapte(iv,periode);
-    if(!fini) dessine();
+    var y_=t>=tY-3; if(y_) tY=Math.max(tY+PYEUX,t);
+    if(!fini) dessine(y_);
   }
   /* Résolution : un cran de moins après une série lente ; un cran de plus après une longue période fluide, la patience doublant à
      chaque remontée ratée (pas d'oscillation). Si baisser ne change rien, c'est l'écran qui est lent (30 Hz) : le cran revient. */
@@ -241,8 +264,8 @@ function demarrer(cv,urls,opt){
   }
   function relance(){
     if(fini||!pret||perdu) return;
-    if(fige()){ arrete(); ax=ay=az=0; T=0; kr=0; ke=0; vx=vy=0; q=0; dessine(); return; }
-    if(vu()){ if(!raf){ avant=0; prochain=0; lents=0; calme=0; tres=0; raf=requestAnimationFrame(boucle); } } else arrete();
+    if(fige()){ arrete(); ax=ay=az=0; T=0; kr=0; ke=0; oy=0; vx=vy=0; q=0; dessine(1); return; }
+    if(vu()){ if(!raf){ avant=0; prochain=0; tY=0; lents=0; calme=0; tres=0; raf=requestAnimationFrame(boucle); } } else arrete();
   }
   function pointeur(e){ if(fin.matches&&!mq.matches&&e.pointerType!=='touch'){ px=(e.clientX/w.innerWidth-.5)*2; py=(e.clientY/w.innerHeight-.5)*2; } }
 
@@ -282,11 +305,11 @@ function demarrer(cv,urls,opt){
     if(++pertes>3) return repli('contexte perdu');
     clearTimeout(tPerte); tPerte=setTimeout(function t(){ if(document.hidden) tPerte=setTimeout(t,4000); else repli('contexte perdu'); },4000);
   }
-  function retour(){ clearTimeout(tPerte); construit(function(){ perdu=false; if(pret){ dessine(); relance(); } else prepare(); }); }   // rien n'est dessiné avant la fin de la reconstruction
+  function retour(){ clearTimeout(tPerte); construit(function(){ perdu=false; if(pret){ dessine(1); relance(); } else prepare(); }); }   // rien n'est dessiné avant la fin de la reconstruction
 
   function prepare(){
     mesure(function(){
-      pret=true; if(fige()){ ax=ay=az=0; } dessine();
+      pret=true; if(fige()){ ax=ay=az=0; } dessine(1);
       if(opt.pret) opt.pret(aise); relance();
     });
   }
@@ -301,11 +324,11 @@ function demarrer(cv,urls,opt){
     if(w.ResizeObserver){ ro=new ResizeObserver(mesureCote); ro.observe(cv); }
     if(w.IntersectionObserver){ io=new IntersectionObserver(function(e){ visible=e[e.length-1].isIntersecting; relance(); }); io.observe(cv); }
     construit(prepare);
-    return {echelle:function(){ return NIVEAUX[niv]; },etat:function(){ return {angles:[ax,ay,az],T:T,rebond:kr,marche:!!raf,fini:fini}; },avance:avance,pose:pose};
+    return {echelle:function(){ return NIVEAUX[niv]; },etat:function(){ return {angles:[ax,ay,az],T:T,rebond:kr,orbite:oy,passes:passes,marche:!!raf,fini:fini}; },avance:avance,pose:pose};
   }).catch(function(e){ clearTimeout(tImages); repli(e); return null; });
 
   /* Essais : des jours d'animation en un pas, par les mêmes replis de période ; une pose arrêtée, à pleine résolution. */
-  function pose(a,b,c){ arrete(); pret=false; ax=a; ay=b; az=c; T=kr=ke=q=vx=vy=0; niv=0; dessine(); }
+  function pose(a,b,c){ arrete(); pret=false; ax=a; ay=b; az=c; T=kr=ke=q=vx=vy=oy=0; niv=0; dessine(1); }
   function avance(ms){
     ax=(ax+.00031*ms*3)%TAU; ay=(ay+.00047*ms*3)%TAU; az=(az+.00019*ms*3)%TAU; T=(T+ms/1000)%100; kr=(kr+ms/1000)%9; ke=(ke+ms*.0013)%TAU;
   }
