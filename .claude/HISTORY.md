@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-15 (suite 3) — Lot 3c (liens publicitaires) et livraison LMTP (PR #4730, #4732, ref #4722)
+
+- `secubox-mail` 2.22.0 (lot 3c, relecture 0 bloquant, 2 corrigés) : listes pub/traqueurs depuis les caches ad-guard
+  (75 652 + 47 294 domaines, 2,4 Mo) poussées dans le LXC, règle rspamd `sbx_url_pub` (poids 0), raison
+  « publicitaire » (orange, observation), règle utilisateur « Promotions » (éteinte), carte « Liens publicitaires » ;
+  résolveur du LXC mail ramené à 10.100.0.1 (9.9.9.9 retiré). Installé sur gk2, cartes en place.
+- **Constat (agent #4729, vérifié)** : Postfix livrait par son agent `virtual` → aucun Sieve sur le courrier reçu
+  (lot 2, ancienne règle X-Spam → Junk #1181). 2.22.1 : bascule `virtual_transport = lmtp:unix:private/dovecot-lmtp`
+  après contrôle que chaque boîte vmailbox a le même home côté Dovecot (rc 0 sur gk2), postfix check, retour arrière.
+- VALIDÉ gk2 09:47 UTC : livraison `relay=mail[private/dovecot-lmtp] … Saved` pour gk2@secubox.in et l'alias
+  gk2@gk2.secubox.in ; liste test-discussion toujours par `mlmmj`.
+- En cours : lot 3a (antivirus sur gk6, PR #4728, 2e relecture : 2 bloquants à corriger) ; #4729 boîtes externes (PR #4731).
+
 ## 2026-12-15 (suite 2) — Messagerie arc-en-ciel, lot 2 : Sieve à deux niveaux + auto-apprentissage (PR #4724-#4727, ref #4722)
 
 - `secubox-mail` 2.20.0 : politique admin en `sieve_before` (violet → Quarantaine + stop ; rouge « aucun » par
