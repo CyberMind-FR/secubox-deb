@@ -11,6 +11,10 @@ if [ "$1" = "remove" ]; then
     # stop : le TERM de mailctl fenetre remet le conteneur en veille s'il l'avait éveillé.
     systemctl stop secubox-mail-fenetre.service 2>/dev/null || true
     systemctl disable --now secubox-mail-arc-alertes.timer secubox-mail-calibrage.timer secubox-mail-pub.timer 2>/dev/null || true
+    # Antivirus déporté (#4722 lot 3a) : minuterie arrêtée, route maillée du paquet SBX retirée.
+    systemctl disable --now secubox-mail-clamav.timer 2>/dev/null || true
+    systemctl stop secubox-mail-clamav.service 2>/dev/null || true
+    rm -f /etc/nginx/secubox-mesh.d/mail-clamav.conf
     # Vhost public des listes (#4719) : un lien pendant ferait échouer nginx -t pour toute la box.
     rm -f /etc/nginx/sites-enabled/mail-listes.conf
     systemctl reload nginx 2>/dev/null || true

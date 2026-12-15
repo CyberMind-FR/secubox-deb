@@ -124,6 +124,25 @@ if [ "$1" = "configure" ]; then
         _arc=$(/usr/sbin/mailctl arc deploy 2>&1) \
             || echo "secubox-mail: Sieve à deux niveaux non posé — journalctl -t secubox-mail"
         printf '%s\n' "$_arc" | logger -t secubox-mail 2>/dev/null || true
+        # Antivirus déporté (#4722 lot 3a) : clamd sur gk6 (secubox-clamav, mode maillage). Ici : clé de signature de la
+        # base SBX (créée une fois, root 0600), dossier public du paquet signé, clamd local arrêté, module rspamd si
+        # [clamav] actif + serveur, collecte labo. La clé publique est à épingler sur gk6 (README).
+        install -d -m 0755 /var/lib/secubox/mail-clamav-public
+        /usr/sbin/mailctl clamav cle-publique >/dev/null 2>&1 || echo "secubox-mail: clé de signature SBX non créée"
+        _clamav=$(/usr/sbin/mailctl clamav cycle 2>&1) \
+            || echo "secubox-mail: antivirus déporté non posé — journalctl -t secubox-mail"
+        printf '%s\n' "$_clamav" | tail -n 5 | logger -t secubox-mail 2>/dev/null || true
+        command -v systemctl >/dev/null 2>&1 && systemctl enable --now secubox-mail-clamav.timer >/dev/null 2>&1 || true
+        # Paquet signé servi sur l'écouteur du maillage (:8799, secubox-annuaire) ; refusé par nginx -t : retiré.
+        if [ -d /etc/nginx/secubox-mesh.d ] && [ ! -L /etc/nginx/secubox-mesh.d ]; then
+            install -m 0644 -o root -g root /usr/share/secubox/mail/mail-clamav-maillage.conf /etc/nginx/secubox-mesh.d/mail-clamav.conf
+            if command -v nginx >/dev/null 2>&1 && ! nginx -t >/dev/null 2>&1; then
+                rm -f /etc/nginx/secubox-mesh.d/mail-clamav.conf
+                echo "secubox-mail: route maillée du paquet SBX refusée par nginx -t, retirée" >&2
+            else
+                systemctl reload nginx >/dev/null 2>&1 || true
+            fi
+        fi
     fi
 
     # Autoconfig XML + SRV Unbound (ref #1169 task 11) — end of board-only

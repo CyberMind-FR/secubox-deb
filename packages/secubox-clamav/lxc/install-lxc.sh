@@ -36,6 +36,11 @@ readonly LXC_IP="${SECUBOX_CLAMAV_IP:-10.100.0.220}"
 readonly LXC_PATH="${SECUBOX_CLAMAV_PATH:-/data/lxc}"
 readonly LXC_BRIDGE="${SECUBOX_LXC_BRIDGE:-br-lxc}"
 readonly LXC_GW="${SECUBOX_LXC_GW:-10.100.0.1}"
+readonly LXC_PREFIXE="${SECUBOX_LXC_PREFIXE:-24}"
+# Mode maillage (#4722 lot 3a) : toujours actif, pont dédié (clamavctl reseau), servi à un seul pair du maillage.
+readonly MAILLAGE="${SECUBOX_CLAMAV_MAILLAGE:-}"
+# Cache du modèle de création sur /data : la racine d'une box de banc peut être presque pleine (gk6 : 96 %).
+export LXC_CACHE_PATH="${LXC_CACHE_PATH:-$LXC_PATH/.cache-lxc}"
 readonly LXC_VETH="veth-clamav0"
 readonly LXC_ROOT_UID="${SECUBOX_LXC_ROOT_UID:-100000}"
 readonly PORT="${SECUBOX_CLAMAV_PORT:-3310}"
@@ -81,10 +86,11 @@ lxc.net.0.type = veth
 lxc.net.0.link = $LXC_BRIDGE
 lxc.net.0.flags = up
 lxc.net.0.veth.pair = $LXC_VETH
-lxc.net.0.ipv4.address = $LXC_IP/24
+lxc.net.0.ipv4.address = $LXC_IP/$LXC_PREFIXE
 lxc.net.0.ipv4.gateway = $LXC_GW
 
 # ÉVEILLÉ À LA DEMANDE (#1912) : jamais au démarrage de la box ; clamavctl wake / sleep.
+# Mode maillage (#4722) : toujours actif (lxc.start.auto = 1, posé plus bas).
 lxc.start.auto = 0
 
 # Budget mémoire (#496) — alloué SEULEMENT pendant que le conteneur est éveillé. clamd avec
@@ -99,6 +105,7 @@ CFG
     chown -R "$LXC_ROOT_UID:$LXC_ROOT_UID" "$LXC_PATH/$LXC_NAME/rootfs"
     chown "$LXC_ROOT_UID:$LXC_ROOT_UID" "$LXC_PATH/$LXC_NAME"
   fi
+  if [ -n "$MAILLAGE" ]; then sed -i 's/^lxc\.start\.auto = 0$/lxc.start.auto = 1/' "$LXC_PATH/$LXC_NAME/config"; fi
   lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d
   sleep 6
   lxc_sans_credentials "$LXC_NAME" "$LXC_PATH"
@@ -109,6 +116,20 @@ CFG
   touch "$SENTINEL"
 else
   log "déjà provisionné ; configuration et base remises à jour"
+  if [ -n "$MAILLAGE" ]; then
+    # Conteneur créé avant le mode maillage (br-lxc, éveillé à la demande) : son bloc lxc.net.0 est REMPLACÉ par celui
+    # du pont dédié, démarrage automatique, puis arrêt/démarrage pour que l'interface change vraiment.
+    sed -i '/^lxc\.net\.0\./d; s/^lxc\.start\.auto = 0$/lxc.start.auto = 1/' "$LXC_PATH/$LXC_NAME/config"
+    cat >> "$LXC_PATH/$LXC_NAME/config" <<CFG
+lxc.net.0.type = veth
+lxc.net.0.link = $LXC_BRIDGE
+lxc.net.0.flags = up
+lxc.net.0.veth.pair = $LXC_VETH
+lxc.net.0.ipv4.address = $LXC_IP/$LXC_PREFIXE
+lxc.net.0.ipv4.gateway = $LXC_GW
+CFG
+    lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 2>/dev/null || true
+  fi
   lxc-info -P "$LXC_PATH" -n "$LXC_NAME" -sH | grep -q RUNNING || lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d && sleep 6
 fi
 
@@ -132,6 +153,10 @@ MaxThreads 4
 StreamMaxLength 50M
 MaxFileSize 50M
 CONF
+# Plafond mémoire de clamd DANS le conteneur (en plus du cgroup du LXC) ; freshclam : 4 vérifications par jour
+# (miroir par défaut, database.clamav.net : limite de débit respectée).
+la sh -c 'mkdir -p /etc/systemd/system/clamav-daemon.service.d && printf "%s\n" "# secubox-clamav #4722" "[Service]" "MemoryMax=1500M" > /etc/systemd/system/clamav-daemon.service.d/secubox-memoire.conf'
+la sh -c "grep -q '^Checks ' /etc/clamav/freshclam.conf && sed -i 's/^Checks .*/Checks 4/' /etc/clamav/freshclam.conf || echo 'Checks 4' >> /etc/clamav/freshclam.conf"
 la systemctl daemon-reload
 # Première base : indispensable, clamd refuse de démarrer sans (ConditionPathExistsGlob).
 la systemctl stop clamav-freshclam 2>/dev/null || true
@@ -141,5 +166,10 @@ if ! la sh -c 'ls /var/lib/clamav/daily.c[lv]d >/dev/null 2>&1'; then
 fi
 la systemctl enable clamav-daemon.socket clamav-daemon clamav-freshclam
 la systemctl restart clamav-daemon.socket clamav-daemon
-log "clamd prêt sur $LXC_IP:$PORT ; on rendort le conteneur"
-lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 || true
+if [ -n "$MAILLAGE" ]; then
+  sed -i 's/^lxc\.start\.auto = 0$/lxc.start.auto = 1/' "$LXC_PATH/$LXC_NAME/config"
+  log "clamd prêt sur $LXC_IP:$PORT (mode maillage : reste actif)"
+else
+  log "clamd prêt sur $LXC_IP:$PORT ; on rendort le conteneur"
+  lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 || true
+fi

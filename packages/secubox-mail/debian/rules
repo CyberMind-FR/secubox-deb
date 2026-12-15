@@ -123,6 +123,10 @@ override_dh_auto_install:
 	# Liens publicitaires et traqueurs (#4722 lot 3c) : cartes rspamd quotidiennes.
 	install -m 644 debian/secubox-mail-pub.service debian/secubox-mail/usr/lib/systemd/system/
 	install -m 644 debian/secubox-mail-pub.timer debian/secubox-mail/usr/lib/systemd/system/
+	# ClamAV sur la base SBX du labo et collecte labo (#4722 lot 3a).
+	install -m 644 debian/secubox-mail-clamav.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-clamav.timer debian/secubox-mail/usr/lib/systemd/system/
+	install -D -m 0644 nginx/mail-clamav-maillage.conf debian/secubox-mail/usr/share/secubox/mail/mail-clamav-maillage.conf
 	# Composant absorbé : smtp-relay (#2050)
 	install -d debian/secubox-mail/usr/lib/secubox/smtp-relay/
 	cp -r composants/smtp-relay/api debian/secubox-mail/usr/lib/secubox/smtp-relay/

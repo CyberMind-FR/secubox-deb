@@ -15,4 +15,9 @@ override_dh_auto_install:
 	install -m 0644 systemd/secubox-clamav-proxy.service debian/secubox-clamav/lib/systemd/system/
 	install -m 0644 systemd/secubox-clamav-update.service debian/secubox-clamav/lib/systemd/system/
 	install -m 0644 systemd/secubox-clamav-update.timer debian/secubox-clamav/lib/systemd/system/
+	install -m 0644 systemd/secubox-clamav-reseau.service debian/secubox-clamav/lib/systemd/system/
+	install -m 0644 systemd/secubox-clamav-sbx.service debian/secubox-clamav/lib/systemd/system/
+	install -m 0644 systemd/secubox-clamav-sbx.timer debian/secubox-clamav/lib/systemd/system/
+	install -m 0644 lib/maillage.py debian/secubox-clamav/usr/lib/secubox/clamav/maillage.py
+	install -D -m 0644 conf/clamav.toml.exemple debian/secubox-clamav/usr/share/secubox/clamav/clamav.toml.exemple
 	install -d debian/secubox-clamav/var/lib/secubox/clamav

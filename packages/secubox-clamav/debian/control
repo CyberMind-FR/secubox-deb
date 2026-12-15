@@ -7,7 +7,7 @@ Standards-Version: 4.6.2
 
 Package: secubox-clamav
 Architecture: all
-Depends: ${misc:Depends}, lxc, python3, secubox-core (>= 1.4.0)
+Depends: ${misc:Depends}, lxc, python3, python3-cryptography, nftables, iproute2, secubox-core (>= 1.4.0)
 Description: SecuBox ClamAV — antivirus dans un LXC dédié, éveillé à la demande
  clamd (1,2-1,5 Go) ne tient pas dans le budget mémoire du conteneur mail. Il vit
  dans un LXC « clamav », endormi tant que personne n'en a besoin : un mandataire

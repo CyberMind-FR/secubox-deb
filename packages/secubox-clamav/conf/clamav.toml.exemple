@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# /etc/secubox/clamav.toml — À POSER AVANT apt install secubox-clamav sur la box antivirus du maillage (gk6).
+# Absent : mode « local » (#1912, LXC éveillé à la demande pour le conteneur mail de la même box).
+mode = "maillage"
+
+[maillage]
+# Seul pair autorisé à joindre clamd (box courrier, gk2, adresse dans le maillage).
+client = "10.10.0.1"
+interface = "wg-mesh"
+# Adresse de CETTE box dans le maillage : clamd y est joignable en 3310 (DNAT), nulle part ailleurs.
+adresse_locale = "10.10.0.11"
+# Pont DÉDIÉ au LXC clamav (jamais br-lxc, br-banc ni br-devlab).
+pont = "br-clamav"
+reseau = "10.103.0.0/24"
+port = 3310
+# Paquet signé de la base SBX publié par gk2 sur son écouteur du maillage.
+source_sbx = "http://10.10.0.1:8799/secubox/mail-clamav/sbx.bundle"
+# Clé publique de gk2 (mailctl clamav cle-publique sur gk2), copiée À LA MAIN : c'est l'épinglage.
+cle_publique = "/etc/secubox/clamav/sbx-signature.pub"
+# Garde mémoire : RSS de clamd (base officielle + SBX) au-delà -> clamd arrêté, audit.
+rss_max_mo = 1400

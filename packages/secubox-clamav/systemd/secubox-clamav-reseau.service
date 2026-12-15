@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox ClamAV (maillage) — pont dédié et nftables : clamd joignable du seul client [#4722]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4722
+Before=lxc.service
+# Rejoué après un « nft flush ruleset » de nftables.service (PartOf : redémarré avec lui).
+After=network.target nftables.service
+PartOf=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/clamavctl reseau
+ExecReload=/usr/sbin/clamavctl reseau
+
+[Install]
+WantedBy=multi-user.target nftables.service

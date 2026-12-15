@@ -1,3 +1,25 @@
+secubox-clamav (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Re-revue : `clamavctl mode` seule source du mode (postinst sans grep) ;
+    toml illisible ou mode local sur box de banc (br-banc/br-devlab) =
+    erreur, rien créé ; nft chargé AVANT le pont (fail-closed), reseau
+    PartOf=nftables ; pont refusé s'il porte autre chose que veth-clamav0 ;
+    LXC existant : bloc lxc.net.0 réécrit ; paquet SBX refusé si plus vieux
+    que sbx_age_max_jours (7) ; série max dans un fichier atomique ;
+    wg_avertissement si le pair de gk2 n'est pas en /32 ; sbx.service durci.
+  * Mode maillage (#4722 lot 3a) : /etc/secubox/clamav.toml mode = "maillage".
+    clamd toujours actif dans le LXC clamav sur un pont DÉDIÉ (br-clamav),
+    joignable en 3310 par DNAT depuis le SEUL client du maillage (gk2) ;
+    nftables secubox_clamav : tout autre trafic vers le pont jeté (banc,
+    devlab, LAN, public), le LXC ne parle ni à l'hôte ni au réseau privé.
+  * Base SBX tirée de gk2 : paquet signé Ed25519 (clé publique épinglée),
+    série croissante, essai clamscan + canari, bascule, RELOAD, retour
+    arrière audité ; garde mémoire rss_max_mo (1400). Minuterie horaire
+    secubox-clamav-sbx. freshclam 4 vérifications par jour, MemoryMax de
+    clamd dans le conteneur, cache du modèle LXC sur /data.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 16:00:00 +0100
+
 secubox-clamav (0.1.6-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-clamav-proxy.socket, secubox-

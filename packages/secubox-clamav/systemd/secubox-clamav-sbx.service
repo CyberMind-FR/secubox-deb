@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox ClamAV (maillage) — base SBX signée tirée de gk2, garde mémoire [#4722]
+After=network-online.target secubox-clamav-reseau.service
+
+[Service]
+Type=oneshot
+# Root : lxc-attach dans le LXC clamav (essai, bascule de la base). Le paquet est vérifié (signature) avant tout.
+ExecStart=/usr/sbin/clamavctl cycle
+TimeoutStartSec=20min
+ProtectSystem=strict
+# /run : verrous et cgroup de lxc-attach ; état, série anti-rejeu, audit.
+ReadWritePaths=/run /var/lib/secubox/clamav /var/log/secubox
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+MemoryMax=256M
+# AF_INET : tirage du paquet et sonde de clamd ; AF_UNIX/AF_NETLINK : lxc-attach.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+# lxc-attach : setns (SYS_ADMIN), accès aux espaces du conteneur (SYS_PTRACE), changement d'identité, lecture root.
+# ProtectControlGroups N'EST PAS posé : lxc-attach rejoint le cgroup du conteneur.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_KILL CAP_SYS_CHROOT CAP_SYS_RESOURCE
