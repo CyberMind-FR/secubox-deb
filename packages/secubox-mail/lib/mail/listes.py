@@ -278,7 +278,7 @@ for d in /var/spool/mlmmj/*/; do
   typ=$(head -n1 "$d/control/x-secubox-type" 2>/dev/null)
   pub=0; [ -e "$d/control/x-secubox-public" ] && pub=1
   modo=0; [ -e "$d/control/moderated" ] && modo=1
-  ab=$(mlmmj-list -L "$d" -c 2>/dev/null || echo 0)
+  ab=$(/usr/bin/mlmmj-list -L "$d" -c 2>/dev/null || echo 0)
   att=$(find "$d/moderation" -maxdepth 1 -type f ! -name '*.*' 2>/dev/null | wc -li)
   conf=$(find "$d/subconf" -maxdepth 1 -type f 2>/dev/null | wc -li)
   der=$(find "$d/archive" -maxdepth 1 -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -n1)
@@ -357,7 +357,7 @@ def details(conf, nom) -> dict:
 
 
 def abonnes(conf, nom) -> dict:
-    r = dans(conf, 'mlmmj-list -L "$1"', rep(nom))
+    r = dans(conf, '/usr/bin/mlmmj-list -L "$1"', rep(nom))
     adresses = sorted({a.strip().lower() for a in r.stdout.splitlines() if RE_ADRESSE.fullmatch(a.strip())})
     return {"nom": nom, "abonnes": adresses, "total": len(adresses)}
 
@@ -448,7 +448,8 @@ set -e
 # $1 rép  $2 nom  $3 domaine  $4 propriétaire
 [ ! -e "$1" ] || { echo "la liste existe déjà" >&2; exit 3; }
 langue=en; [ -d /usr/share/mlmmj/text.skel/fr ] && langue=fr
-mlmmj-make-ml -L "$2" -s /var/spool/mlmmj -d "$3" -o "$4" -l "$langue" </dev/null >/dev/null
+# mlmmj-make-ml 1.3.0 n'a pas d'options -d/-o/-l : il pose ses questions (domaine, propriétaire, langue) sur stdin.
+printf '%s\n%s\n%s\n' "$3" "$4" "$langue" | mlmmj-make-ml -L "$2" -s /var/spool/mlmmj >/dev/null
 [ -f "$1/control/listaddress" ] || { echo "mlmmj-make-ml n'a pas créé la liste" >&2; exit 1; }
 printf '%s\n' "$4" > "$1/control/owner"
 printf '%s\n' "$4" > "$1/control/moderators"
@@ -513,7 +514,7 @@ SCRIPT_ABONNER = r"""
 opt=; [ "$2" = 1 ] && opt=-c
 while IFS= read -r a; do
   [ -n "$a" ] || continue
-  if mlmmj-sub -L "$1" -a "$a" -f -q -s $opt 2>/dev/null; then echo "OK $a"; else echo "KO $a"; fi
+  if /usr/bin/mlmmj-sub -L "$1" -a "$a" -f -q -s $opt 2>/dev/null; then echo "OK $a"; else echo "KO $a"; fi
 done
 """
 
@@ -542,7 +543,7 @@ def ajouter_abonnes(conf, nom, adresses, bienvenue=False) -> dict:
 def retirer_abonne(conf, nom, adresse) -> dict:
     une_liste(conf, nom_valide(nom))
     a = adresse_valide(adresse)
-    r = executer(commande_conteneur(conf, ["mlmmj-unsub", "-L", rep(nom), "-a", a, "-q", "-s"]))
+    r = executer(commande_conteneur(conf, ["/usr/bin/mlmmj-unsub", "-L", rep(nom), "-a", a, "-q", "-s"]))
     if r.returncode != 0:
         raise RuntimeError("désabonnement refusé")
     audit("liste_abonne_retire", liste=nom, adresse=a)
@@ -617,7 +618,7 @@ def annonce(conf, nom, sujet, message, test_a=None) -> dict:
     msg["Subject"] = (li["prefixe"] + " " + sujet) if li.get("prefixe") else sujet
     if (li.get("pied") or "").strip():
         msg.set_content(message.rstrip("\n") + "\n\n-- \n" + li["pied"].strip() + "\n")
-    # Fichier local lu par mlmmj-send : fins de ligne LF, pas CRLF.
+    # Fichier local lu par /usr/bin/mlmmj-send : fins de ligne LF, pas CRLF.
     dans(conf, SCRIPT_ENVOI_DIRECT, rep(nom), entree=msg.as_bytes(policy=email.policy.SMTP.clone(linesep="\n")),
          delai=600)
     audit("liste_annonce", liste=li["adresse"], abonnes=li["abonnes"])
@@ -630,7 +631,7 @@ f="$1/queue/secubox-annonce-$(date +%s)-$$"
 umask 027
 cat > "$f"
 chown mlmmj:mlmmj "$f"
-runuser -u mlmmj -- mlmmj-send -L "$1" -m "$f"
+runuser -u mlmmj -- /usr/bin/mlmmj-send -L "$1" -m "$f"
 """
 
 
@@ -664,7 +665,7 @@ def demande_publique(conf, nom, adresse, sens) -> dict:
     if not li["public"]:
         raise Refus("liste non publique")
     a = adresse_valide(adresse)
-    outil = {"abonnement": "mlmmj-sub", "desabonnement": "mlmmj-unsub"}.get(sens)
+    outil = {"abonnement": "/usr/bin/mlmmj-sub", "desabonnement": "/usr/bin/mlmmj-unsub"}.get(sens)
     if not outil:
         raise Refus("sens invalide")
     executer(commande_conteneur(conf, [outil, "-L", rep(nom), "-a", a, "-C"]))
