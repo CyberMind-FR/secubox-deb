@@ -23,13 +23,22 @@ Secrets : /etc/secubox/secrets/mail/externes/<boîte>.json (root 0600), à part 
 État : /var/lib/secubox/mail/externes/<boîte>.json (aucun secret, aucun contenu de message).
 
 Observation par défaut : mots-clés seulement ; `deplacer BOITE on` active les déplacements (MOVE).
-Sous-commandes : profils | list | add (JSON sur stdin) | del BOITE | deplacer BOITE on|off | run BOITE | deploy
+Sous-commandes : profils | list | add (JSON sur stdin) | del BOITE | deplacer BOITE on|off | suspendre BOITE on|off |
+etat BOITE | run BOITE | deploy. Options : `--proprietaire ID` (libre-service #4740 : la boîte doit appartenir à cette
+personne, sinon « boîte inconnue », code 5) ; `--usager` (run : délai minimal entre deux filtrages de la boîte).
+
+Libre-service (#4740) : chaque personne déclare SES boîtes depuis « Mon courrier » ; le propriétaire (identifiant de
+session, posé par l'API, jamais par la page) est gardé dans l'entrée ; au plus MAX_PAR_PERSONNE boîtes par personne.
+L'administrateur peut suspendre n'importe quelle boîte : une boîte suspendue n'est plus filtrée et son propriétaire
+ne peut pas la retirer (ni donc la redéclarer pour lever la suspension).
 """
 from __future__ import annotations
 
 import datetime as dt
 import fcntl
 import glob
+import hashlib
+import hmac
 import ipaddress
 import json
 import os
@@ -68,6 +77,10 @@ RE_ADRESSE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,62}[
 RE_HOTE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
 RE_MOT = re.compile(r"^\$[A-Za-z0-9-]{1,40}$")
 BACKOFF_BASE_S, BACKOFF_MAX_S = 15 * 60, 24 * 3600
+MAX_PAR_PERSONNE = 3            # libre-service #4740
+DELAI_USAGER_S = 60             # entre deux filtrages demandés par une personne, en plus du verrou
+FREIN_GESTE_S, FREIN_JOUR = 60, 10   # ajout/retrait en libre-service : 1 par minute, 10 par 24 h et par personne
+RE_PROPRIO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@+-]{0,63}$")
 COMPTEURS_JOURS = 30
 
 
@@ -116,6 +129,15 @@ def secret_valide(v) -> str:
     return s
 
 
+def proprietaire(v) -> str | None:
+    if v is None or v == "":
+        return None
+    p = str(v)
+    if not RE_PROPRIO.match(p):
+        raise ValueError("propriétaire invalide")
+    return p
+
+
 def valider_ajout(brut: dict) -> dict:
     if not isinstance(brut, dict):
         raise ValueError("objet attendu")
@@ -136,6 +158,7 @@ def valider_ajout(brut: dict) -> dict:
         "envoi": bool(brut.get("envoi", True)), "deplacer": brut.get("deplacer") is True,
         "depuis": horodatage(),
         "password": secret_valide(brut.get("password")), "ssl": "imaps",
+        "proprietaire": proprietaire(brut.get("proprietaire")), "suspendu": False,
     }
     if ext == local:
         raise ValueError("l'adresse externe ne peut pas être la boîte locale")
@@ -213,7 +236,8 @@ def public(e: dict) -> dict:
             if c in total and isinstance(n, int):
                 total[c] += n
     return {k: e.get(k) for k in ("local_user", "mode", "profil", "adresse", "host", "port", "user", "smtp_host",
-                                   "smtp_port", "envoi")} | {"deplacer": e.get("deplacer") is True, "depuis": e.get("depuis"),
+                                   "smtp_port", "envoi", "proprietaire")} | {"deplacer": e.get("deplacer") is True,
+        "suspendu": e.get("suspendu") is True, "depuis": e.get("depuis"), "lancement": etat.get("lancement"),
         "dernier": etat.get("dernier"), "dernier_ok": etat.get("dernier_ok"), "ok": etat.get("ok"),
         "erreur": etat.get("erreur"), "filtres_total": etat.get("filtres_total", 0),
         "deplaces_total": etat.get("deplaces_total", 0),
@@ -221,10 +245,46 @@ def public(e: dict) -> dict:
         "prochain_essai": etat.get("prochain_essai"), "couleurs_30j": total, "reste": etat.get("reste", False)}
 
 
-def lister() -> dict:
-    out = [public(e) for e in entrees()]
-    return {"externes": out, "count": len(out), "profils": PROFILS,
-            "deploiement": lire_json(os.path.join(ETAT, "deploiement.json")) or None}
+def lister(proprio: str | None = None) -> dict:
+    out = [public(e) for e in entrees() if proprio is None or e.get("proprietaire") == proprio]
+    return {"externes": out, "count": len(out), "profils": PROFILS, "max_par_personne": MAX_PAR_PERSONNE,
+            "deploiement": lire_json(os.path.join(ETAT, "deploiement.json")) or None,
+            "preconfig": lire_json(os.path.join(ETAT, "preconfig.json")) or None}
+
+
+class Inconnue(ValueError):
+    """Boîte absente, ou d'une autre personne : même réponse (pas d'énumération des boîtes d'autrui)."""
+
+
+def exiger(local: str, proprio: str | None = None) -> dict:
+    """Entrée de la boîte ; avec `proprio`, seulement si elle appartient à cette personne."""
+    e = lire_json(chemin_secret(local))
+    if not e or (proprio is not None and e.get("proprietaire") != proprio):
+        raise Inconnue("boîte inconnue")
+    return e
+
+
+class Frein(ValueError):
+    """Trop de déclarations/retraits pour cette personne (#4740) : code 6, HTTP 429."""
+
+
+def freiner(proprio: str, t: dt.datetime | None = None) -> None:
+    """Au plus 1 geste par minute et FREIN_JOUR par 24 h, par personne ; le geste accepté est compté."""
+    t = t or maintenant()
+    f = os.path.join(ETAT, "personnes", proprietaire(proprio) + ".json")
+    gestes = []
+    for x in lire_json(f).get("gestes") or []:
+        try:
+            g = dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if 0 <= (t - g).total_seconds() < 86400:
+            gestes.append(g)
+    if any((t - g).total_seconds() < FREIN_GESTE_S for g in gestes):
+        raise Frein("patientez une minute entre deux déclarations ou retraits")
+    if len(gestes) >= FREIN_JOUR:
+        raise Frein(f"au plus {FREIN_JOUR} déclarations ou retraits par jour")
+    ecrire_json(f, {"gestes": [horodatage(g) for g in gestes] + [horodatage(t)]}, 0o600)
 
 
 class Conflit(ValueError):
@@ -233,37 +293,72 @@ class Conflit(ValueError):
 
 def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
     e = valider_ajout(brut)
-    if os.path.exists(chemin_secret(e["local_user"])) and brut.get("remplacer") is not True:
+    avant = lire_json(chemin_secret(e["local_user"]))
+    if avant and brut.get("remplacer") is not True:
         raise Conflit("une boîte externe est déjà déclarée pour cette boîte locale (remplacer : true pour la remplacer)")
+    if e["proprietaire"]:
+        if avant and avant.get("proprietaire") != e["proprietaire"]:
+            raise Conflit("une boîte externe est déjà déclarée pour cette boîte locale")
+        if avant.get("suspendu") is True:
+            raise ValueError("boîte suspendue par l'administrateur")
+        siennes = [x for x in entrees() if x.get("proprietaire") == e["proprietaire"] and x["local_user"] != e["local_user"]]
+        if len(siennes) >= MAX_PAR_PERSONNE:
+            raise ValueError(f"plafond atteint : {MAX_PAR_PERSONNE} boîtes externes par personne")
+    elif avant:
+        # Remplacement par l'administrateur : propriétaire et suspension de l'entrée remplacée sont gardés.
+        e["proprietaire"], e["suspendu"] = avant.get("proprietaire"), avant.get("suspendu") is True
     for autre in entrees():
         if autre.get("mode") == "filtre" and autre.get("adresse") == e["adresse"] and autre["local_user"] != e["local_user"]:
-            raise ValueError("adresse externe déjà rattachée à une autre boîte")
+            # Libre-service : message neutre, sans confirmer qu'une autre personne a déclaré cette adresse.
+            raise ValueError("adresse externe refusée" if e["proprietaire"] else
+                             "adresse externe déjà rattachée à une autre boîte")
+    if e["proprietaire"]:
+        freiner(e["proprietaire"])
     ecrire_json(chemin_secret(e["local_user"]), e, 0o600)
-    audit("mail_externe_ajout", boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"])
+    audit("mail_externe_ajout", boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"],
+          proprietaire=e["proprietaire"])
     appliquer_tout(ct, wc, executer)
     return public(e)
 
 
-def regler_deplacer(local: str, actif: bool) -> dict:
+def regler_deplacer(local: str, actif: bool, proprio: str | None = None) -> dict:
     """Observation (défaut) ou application des déplacements chez le fournisseur ; audité."""
-    f = chemin_secret(local)
-    e = lire_json(f)
-    if not e:
-        raise ValueError("boîte inconnue")
+    e = exiger(local, proprio)
     e["deplacer"] = actif is True
-    ecrire_json(f, e, 0o600)
-    audit("mail_externe_deplacer", boite=e["local_user"], actif=e["deplacer"])
+    ecrire_json(chemin_secret(local), e, 0o600)
+    audit("mail_externe_deplacer", boite=e["local_user"], actif=e["deplacer"], proprietaire=e.get("proprietaire"))
     return public(e | {"mode": "filtre"})
 
 
-def retirer(local: str, ct: str, wc: str, executer=None) -> dict:
+def suspendre(local: str, actif: bool) -> dict:
+    """Administrateur seulement (#4740) : une boîte suspendue n'est plus filtrée ; audité."""
+    e = exiger(local)
+    e["suspendu"] = actif is True
+    ecrire_json(chemin_secret(local), e, 0o600)
+    audit("mail_externe_suspension", boite=e["local_user"], suspendu=e["suspendu"], proprietaire=e.get("proprietaire"))
+    return public(e | {"mode": "filtre"})
+
+
+def retirer(local: str, ct: str, wc: str, executer=None, proprio: str | None = None) -> dict:
     local = adresse(local, "boîte locale")
-    for f in (chemin_secret(local), chemin_etat(local)):
-        try:
-            os.unlink(f)
-        except FileNotFoundError:
-            pass
-    audit("mail_externe_retrait", boite=local)
+    try:
+        fd = verrou(local)              # jamais pendant un filtrage de la boîte ; contrôle et retrait sous le verrou
+    except EnCours:
+        raise Conflit("filtrage en cours : réessayez plus tard") from None
+    try:
+        if proprio is not None:
+            e = exiger(local, proprio)
+            if e.get("suspendu") is True:
+                raise ValueError("boîte suspendue par l'administrateur : retrait refusé")
+            freiner(proprio)
+        for f in (chemin_secret(local), chemin_etat(local)):
+            try:
+                os.unlink(f)
+            except FileNotFoundError:
+                pass
+    finally:
+        lacher(fd)
+    audit("mail_externe_retrait", boite=local, proprietaire=proprio)
     appliquer_tout(ct, wc, executer)
     return {"ok": True, "local_user": local}
 
@@ -487,13 +582,41 @@ def deployer_identites(wc: str, liste: list, executer=attach) -> None:
     ecrire_json(f, {"posees": sorted([list(x) for x in voulues])}, 0o600)
 
 
-def appliquer_tout(ct: str, wc: str, executer=None) -> list:
+CHAMPS_POSE = ("local_user", "mode", "adresse", "user", "password", "smtp_host", "smtp_port", "envoi")
+
+
+def empreinte_pose(liste: list) -> str:
+    """Empreinte de ce que posent Postfix/rspamd/webmail. HMAC à clé locale (0600) : le mot de passe y entre sans
+    qu'une empreinte nue permette de le deviner hors de la box."""
+    os.makedirs(ETAT, mode=0o700, exist_ok=True)
+    fk = os.path.join(ETAT, "empreinte.key")
+    try:
+        with open(fk, "rb") as f:
+            cle = f.read()
+    except OSError:
+        cle = b""
+    if len(cle) < 32:
+        cle = os.urandom(32)
+        fd = os.open(fk, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(cle)
+    donnees = json.dumps({"u": usurpation_active(), "l": sorted(([{k: e.get(k) for k in CHAMPS_POSE} for e in liste]),
+                                                              key=lambda x: str(x["local_user"]))}, sort_keys=True)
+    return hmac.new(cle, donnees.encode(), hashlib.sha256).hexdigest()
+
+
+def appliquer_tout(ct: str, wc: str, executer=None, forcer: bool = False) -> list:
     """Postfix, rspamd, Roundcube. Un conteneur arrêté : posé au prochain `deploy` (postinst, passage)."""
     executer = executer or attach
     liste, erreurs = entrees(), []
     # Aucune boîte filtrée et rien jamais posé : Postfix et rspamd restent intacts (pas de réglage inutile sur le parc).
     marque = os.path.join(ETAT, "pose")
     utile = any(e.get("mode") == "filtre" for e in liste) or os.path.exists(marque)
+    # Configuration générée inchangée depuis la dernière pose réussie : rien à reposer (ni Postfix, ni rspamd, ni webmail).
+    f_emp, emp = os.path.join(ETAT, "pose.empreinte"), empreinte_pose(liste)
+    dep = lire_json(os.path.join(ETAT, "deploiement.json"))
+    if utile and not forcer and dep.get("ok") is True and lire_json(f_emp).get("e") == emp:
+        return []
     if utile and ct and (executer is not attach or conteneur_actif(ct)):
         for fn in (deployer_postfix, deployer_rspamd):
             try:
@@ -511,6 +634,7 @@ def appliquer_tout(ct: str, wc: str, executer=None) -> list:
     if utile:
         # Lu par le panneau : « envoi non posé » tant que la dernière pose a été défaite (retour arrière).
         ecrire_json(os.path.join(ETAT, "deploiement.json"), {"ok": not erreurs, "erreurs": erreurs[:5], "ts": horodatage()}, 0o600)
+        ecrire_json(f_emp, {"e": emp if not erreurs else None}, 0o600)
     for e in erreurs:
         print("externes: " + e, file=sys.stderr)
     return erreurs
@@ -651,23 +775,38 @@ def lacher(fd) -> None:
     os.close(fd)
 
 
-def etat_boite(lu: str) -> dict:
-    """Pour l'API avant de lancer : filtrage en cours ? attente après échecs d'authentification ?"""
+def trop_tot(etat: dict, t: dt.datetime | None = None) -> bool:
+    """Dernier lancement il y a moins de DELAI_USAGER_S (#4740) ; horodatage illisible : pas de blocage."""
+    p = etat.get("lancement")
+    if not p:
+        return False
+    try:
+        ecart = ((t or maintenant()) - dt.datetime.fromisoformat(p.replace("Z", "+00:00"))).total_seconds()
+    except ValueError:
+        return False
+    return 0 <= ecart < DELAI_USAGER_S
+
+
+def etat_boite(lu: str, proprio: str | None = None) -> dict:
+    """Pour l'API avant de lancer : filtrage en cours ? attente après échecs d'authentification ? suspendue ? trop tôt ?"""
     lu = adresse(lu, "boîte locale")
-    if not os.path.exists(chemin_secret(lu)):
-        raise ValueError("boîte inconnue")
+    entree = exiger(lu, proprio)
     try:
         lacher(verrou(lu))
         en_cours = False
     except EnCours:
         en_cours = True
     e = lire_json(chemin_etat(lu))
-    return {"local_user": lu, "en_cours": en_cours, "attente": en_attente(e), "prochain_essai": e.get("prochain_essai")}
+    return {"local_user": lu, "en_cours": en_cours, "attente": en_attente(e), "prochain_essai": e.get("prochain_essai"),
+            "suspendu": entree.get("suspendu") is True, "trop_tot": trop_tot(e), "delai_s": DELAI_USAGER_S}
 
 
-def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = False) -> dict:
+def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = False, usager: bool = False,
+            proprio: str | None = None) -> dict:
     """Filtre les boîtes déclarées (ou la seule `cible`). Une ligne d'audit par action appliquée chez le fournisseur."""
     resultats = {}
+    if proprio is not None:
+        exiger(cible or "", proprio)        # une personne ne lance que SA boîte, jamais « toutes »
     if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", RELEVE_CT, "0700", entree=releve_source()).returncode != 0:
         raise RuntimeError("relevé non posé dans le conteneur")
     for e in entrees():
@@ -680,18 +819,24 @@ def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = F
             resultats[lu] = {"ok": False, "erreur": "filtrage_en_cours"}
             continue
         try:
-            resultats[lu] = _relever_une(ct, e, executer, forcer)
+            resultats[lu] = _relever_une(ct, e, executer, forcer, usager)
         finally:
             lacher(fd)
     return resultats
 
 
-def _relever_une(ct: str, e: dict, executer, forcer: bool) -> dict:
+def _relever_une(ct: str, e: dict, executer, forcer: bool, usager: bool = False) -> dict:
     lu = e["local_user"]
     f = chemin_etat(lu)
     etat = lire_json(f)
+    if e.get("suspendu") is True:
+        return {"ok": False, "erreur": "suspendue"}
     if en_attente(etat) and not forcer:
         return {"ok": False, "erreur": "attente_authentification", "prochain_essai": etat.get("prochain_essai")}
+    if usager and trop_tot(etat):       # vérifié SOUS le verrou : deux clics rapprochés ne font qu'un filtrage
+        return {"ok": False, "erreur": "trop_tot"}
+    etat["lancement"] = horodatage()
+    ecrire_json(f, etat, 0o600)
     politique, regles = regles_de(lu)
     r = executer(ct, "python3", "-I", RELEVE_CT, entree=json.dumps(requete(e, etat, plan_regles(politique, regles))),
                  timeout=900)
@@ -719,9 +864,14 @@ def _relever_une(ct: str, e: dict, executer, forcer: bool) -> dict:
 # ─── Entrée ──────────────────────────────────────────────────────────────────
 def main(argv: list) -> int:
     ct = wc = ""
+    proprio, usager = None, False
     args = []
     i = 0
     while i < len(argv):
+        if argv[i] == "--proprietaire" and i + 1 < len(argv):
+            proprio = argv[i + 1]; i += 2; continue     # noqa: E702
+        if argv[i] == "--usager":
+            usager = True; i += 1; continue             # noqa: E702
         if argv[i] == "--conteneur" and i + 1 < len(argv):
             ct = argv[i + 1]; i += 2; continue          # noqa: E702
         if argv[i] == "--webmail" and i + 1 < len(argv):
@@ -729,30 +879,47 @@ def main(argv: list) -> int:
         args.append(argv[i]); i += 1                    # noqa: E702
     cmd, reste = (args[0] if args else "list"), args[1:]
     try:
+        proprio = proprietaire(proprio)
         if cmd == "profils":
             print(json.dumps({"profils": PROFILS}))
         elif cmd in ("list", "status"):
-            print(json.dumps(lister()))
+            print(json.dumps(lister(proprio)))
         elif cmd in ("add", "del") and (cmd == "add" or len(reste) == 1):
-            r = ajouter(json.load(sys.stdin), ct, wc) if cmd == "add" else retirer(reste[0], ct, wc)
+            if cmd == "add":
+                brut = json.load(sys.stdin)
+                if isinstance(brut, dict) and proprio is not None:
+                    brut = brut | {"proprietaire": proprio, "remplacer": False}
+                r = ajouter(brut, ct, wc)
+            else:
+                r = retirer(reste[0], ct, wc, proprio=proprio)
             dep = lire_json(os.path.join(ETAT, "deploiement.json"))
             print(json.dumps(r | {"deploiement": dep or None}))
             return 3 if dep and not dep.get("ok") else 0     # 3 : enregistré, mais la pose a été défaite
         elif cmd == "deplacer" and len(reste) == 2 and reste[1] in ("on", "off"):
-            print(json.dumps(regler_deplacer(reste[0], reste[1] == "on")))
+            print(json.dumps(regler_deplacer(reste[0], reste[1] == "on", proprio)))
+        elif cmd == "suspendre" and len(reste) == 2 and reste[1] in ("on", "off") and proprio is None:
+            print(json.dumps(suspendre(reste[0], reste[1] == "on")))
         elif cmd == "etat" and len(reste) == 1:
-            print(json.dumps(etat_boite(reste[0])))
+            print(json.dumps(etat_boite(reste[0], proprio)))
         elif cmd == "run":
             cible = adresse(reste[0], "boîte locale") if reste and reste[0] != "--forcer" else None
-            print(json.dumps({"resultats": relever(ct, cible, forcer="--forcer" in reste)}))
+            forcer = "--forcer" in reste and proprio is None       # l'attente d'authentification : administrateur seul
+            print(json.dumps({"resultats": relever(ct, cible, forcer=forcer, usager=usager or proprio is not None,
+                                                   proprio=proprio)}))
         elif cmd == "deploy":
-            erreurs = appliquer_tout(ct, wc)
+            erreurs = appliquer_tout(ct, wc, forcer=True)       # postinst, passage : repose toujours
             print(json.dumps({"erreurs": erreurs}))
             return 3 if erreurs else 0
         else:
-            print("Usage: mailctl externes {profils|list|add|del BOITE|deplacer BOITE on|off|etat BOITE|run [BOITE] [--forcer]|deploy}",
-                  file=sys.stderr)
+            print("Usage: mailctl externes {profils|list|add|del BOITE|deplacer BOITE on|off|suspendre BOITE on|off|etat BOITE|"
+                  "run [BOITE] [--forcer]|deploy} [--proprietaire ID] [--usager]", file=sys.stderr)
             return 1
+    except Inconnue as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 5
+    except Frein as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 6
     except Conflit as exc:
         print(json.dumps({"error": str(exc), "conflit": True}))
         return 4

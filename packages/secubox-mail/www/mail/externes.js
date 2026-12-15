@@ -21,19 +21,20 @@
     }
     function rendre() {
         const tb = g('bExt'); if (!tb) return; tb.replaceChildren();
-        const vide = t => { const tr = document.createElement('tr'); const td = cellule(tr, t, 'vide'); td.colSpan = 6; tb.appendChild(tr); };
+        const vide = t => { const tr = document.createElement('tr'); const td = cellule(tr, t, 'vide'); td.colSpan = 7; tb.appendChild(tr); };
         if (!LISTE) return vide('—');
         if (!LISTE.length) return vide('Aucune boîte externe déclarée.');
         LISTE.forEach(e => {
             const tr = document.createElement('tr');
-            cellule(tr, e.adresse || (e.user + ' @ ' + e.host), 'mono'); cellule(tr, e.local_user, 'mono');
+            cellule(tr, e.adresse || (e.user + ' @ ' + e.host), 'mono'); cellule(tr, e.local_user, 'mono'); cellule(tr, e.proprietaire || 'administrateur', e.proprietaire ? 'mono' : '');
             cellule(tr, (PROFILS[e.profil] || {}).nom || e.profil || '—');
-            const etat = e.ok === true ? pastille('ok', depuis(e.dernier)) : e.ok === false ? pastille('hors', e.erreur || 'échec', e.prochain_essai ? 'nouvel essai ' + new Date(e.prochain_essai).toLocaleString() : '') : pastille('neutre', 'jamais filtrée');
+            const etat = e.suspendu ? pastille('hors', 'suspendue') : e.ok === true ? pastille('ok', depuis(e.dernier)) : e.ok === false ? pastille('hors', e.erreur || 'échec', e.prochain_essai ? 'nouvel essai ' + new Date(e.prochain_essai).toLocaleString() : '') : pastille('neutre', 'jamais filtrée');
             const td = cellule(tr, etat); if (e.ok === false && e.prochain_essai) { const s = document.createElement('small'); s.textContent = ' nouvel essai ' + depuis(e.prochain_essai).replace('il y a ', 'dans '); td.appendChild(s); }
             const sp = cellule(tr, spectre(e.couleurs_30j)); sp.title = (e.filtres_total || 0) + ' message(s) filtré(s), ' + (e.deplaces_total || 0) + ' déplacé(s) chez le fournisseur';
             const a = cellule(tr, '');
             const bouton = (txt, cle, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset[cle] = e.local_user; a.append(b, ' '); };
-            bouton('Filtrer maintenant', 'extRun');
+            if (!e.suspendu) bouton('Filtrer maintenant', 'extRun');
+            bouton(e.suspendu ? 'Reprendre' : 'Suspendre', e.suspendu ? 'extReprendre' : 'extSuspendre');
             const lab = document.createElement('label'); lab.title = 'Décoché (défaut) : observation, seuls les mots-clés $SBX-couleur sont posés. Coché : les messages sont aussi rangés (Quarantaine, Junk, dossiers des règles) chez le fournisseur.';
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = e.deplacer === true; cb.dataset.extDepl = e.local_user;
             lab.append(cb, ' appliquer les déplacements'); a.append(lab, ' ');
@@ -56,6 +57,12 @@
     document.addEventListener('click', async ev => {
         const pr = ev.target.closest('button[data-ext-profil]'); if (pr) { ouvrir(pr.dataset.extProfil); return; }
         const b = ev.target.closest('#bExt button'); if (!b) return;
+        const susp = b.dataset.extSuspendre || b.dataset.extReprendre;
+        if (susp) {
+            b.disabled = true; const rs = await ecrire('POST', '/externes/' + encodeURIComponent(susp) + '/suspendre', { actif: !!b.dataset.extSuspendre }); b.disabled = false;
+            g('mExt').textContent = reussi(rs) ? (b.dataset.extSuspendre ? 'Boîte suspendue : plus aucun filtrage, son propriétaire ne peut plus la retirer.' : 'Boîte reprise.') : 'Échec : ' + ((rs.data && rs.data.detail) || rs.statut || 'réseau');
+            charger(); return;
+        }
         const lu = b.dataset.extRun || b.dataset.extDel;
         if (b.dataset.extDel && !window.confirm('Retirer ' + lu + ' ? Les messages restent chez le fournisseur, là où le filtrage les a rangés ; identifiants, envoi et identité du webmail sont retirés.')) return;
         b.disabled = true;
@@ -65,7 +72,7 @@
         // Attente après échecs d'authentification : forcer reste un geste explicite (risque de verrouillage du compte).
         if (b.dataset.extRun && res.statut === 429 && window.confirm('Connexion refusée récemment par le fournisseur ; prochain essai prévu ' + (det && det.prochain_essai ? new Date(det.prochain_essai).toLocaleString() : 'plus tard') + '. Réessayer trop tôt peut faire verrouiller le compte chez lui. Forcer quand même ?')) res = await ecrire('POST', url + '/filtrer', { forcer: true });
         b.disabled = false;
-        const motif = res.statut === 409 ? 'un filtrage de cette boîte est déjà en cours.' : res.statut === 429 ? 'en attente après des échecs de connexion' + (det && det.prochain_essai ? ' (prochain essai ' + new Date(det.prochain_essai).toLocaleString() + ')' : '') + '.' : ((res.data && (typeof res.data.detail === 'string' ? res.data.detail : '')) || res.statut || 'réseau');
+        const motif = res.statut === 423 ? 'boîte suspendue.' : res.statut === 409 ? 'un filtrage de cette boîte est déjà en cours.' : res.statut === 429 ? 'en attente après des échecs de connexion' + (det && det.prochain_essai ? ' (prochain essai ' + new Date(det.prochain_essai).toLocaleString() + ')' : '') + '.' : ((res.data && (typeof res.data.detail === 'string' ? res.data.detail : '')) || res.statut || 'réseau');
         g('mExt').textContent = reussi(res) ? (b.dataset.extRun ? 'Filtrage lancé : nouveaux messages seulement, le résultat s’affiche dans la liste.' : 'Fait.') : 'Échec : ' + motif;
         charger();
     });

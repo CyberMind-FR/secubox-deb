@@ -1,3 +1,23 @@
+secubox-mail (2.25.0-1~trixie1) trixie; urgency=medium
+
+  * Boîtes externes en libre-service dans « Mon courrier » (#4740), réservé aux
+    personnes SBX OS : déclarer, lister, filtrer, appliquer les déplacements,
+    retirer SES boîtes ; propriétaire = user_uuid de la personne, boîte locale =
+    compte email lié ; 404 sur la boîte d'autrui ; 3 boîtes par personne ;
+    60 s minimum entre deux filtrages demandés (revérifié sous le verrou).
+  * Administrateur : colonne propriétaire, suspendre/reprendre une boîte
+    (une boîte suspendue n'est plus filtrée ni retirable par son propriétaire).
+  * mailctl webmail-preconfig : préconfiguration ident_switch seule, relancée en
+    tâche de fond après déclaration ou retrait ; résultat dans preconfig.json.
+  * Audit : acteur de session et propriétaire sur chaque geste.
+  * Revue de sécurité #4742 : frein ajout/retrait par personne (1/min, 10/jour),
+    ports imposés 993/465, message neutre sur adresse déjà déclarée, retrait
+    sous verrou, pose Postfix/rspamd/webmail seulement si la configuration
+    change, webmail-preconfig sous flock, atomique, relance de php-fpm
+    seulement si la préconfiguration change, audit mail_preconfig.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:00:00 +0100
+
 secubox-mail (2.24.2-1~trixie1) trixie; urgency=medium
 
   * #4738 : `sh -c '…' sh -- "$g"` donnait $1 = « -- » : la copie du greffon

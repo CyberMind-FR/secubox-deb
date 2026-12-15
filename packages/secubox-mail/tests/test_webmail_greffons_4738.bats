@@ -132,7 +132,30 @@ EOF
   grep -q '^ATTACH roundcube sh -c .* "\$1" .* -- ident_switch$' "$CALLS"
   ! grep -q '^ATTACH mail ' "$CALLS"
   grep -q '^RUNNING roundcube$' "$CALLS"
-  grep -q "^ATTACH roundcube sh -c umask 077; cat > \"\$1\" sh -- /etc/roundcube/secubox-ident-switch-preconfig.php$" "$CALLS"
+  grep -q "^ATTACH roundcube sh -c umask 077; cat > \"\$1.tmp\" && mv -f \"\$1.tmp\" \"\$1\" sh -- /etc/roundcube/secubox-ident-switch-preconfig.php$" "$CALLS"
+}
+
+@test "mailctl webmail-preconfig (#4740) : pose seule, puis rien tant que rien ne change ; état et audit" {
+  export DATA_PATH="$BATS_TEST_TMPDIR/data" LXC_PATH="$BATS_TEST_TMPDIR/lxc"
+  source_mailctl_functions
+  CONTAINER="mail"; WEBMAIL_CONTAINER="roundcube"
+  export LIB_DIR="$PKG/lib/mail" SECUBOX_AUDIT_LOG="$BATS_TEST_TMPDIR/audit.log" SBX_ACTEUR='al"ice'
+  export SECUBOX_MAIL_EXTERNES_SECRETS="$BATS_TEST_TMPDIR/s" SECUBOX_MAIL_EXTERNES_ETAT="$BATS_TEST_TMPDIR/e"
+  CALLS="$BATS_TEST_TMPDIR/calls"; : > "$CALLS"
+  lxc_running() { return 0; }
+  lxc_attach() { echo "ATTACH $*" >> "$CALLS"; cat > /dev/null; }
+  run cmd_webmail_preconfig
+  [ "$status" -eq 0 ]
+  grep -q '^ATTACH roundcube sh -s -- --preconfig /etc/roundcube/secubox-ident-switch-preconfig.php$' "$CALLS"
+  n=$(wc -l < "$CALLS")
+  run cmd_webmail_preconfig
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$CALLS")" -eq "$n" ]                       # inchangé : ni pose ni relance de php-fpm
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["ok"] and d["inchange"] and d["domaines"] == 2' "$SECUBOX_MAIL_EXTERNES_ETAT/preconfig.json"
+  [ "$(grep -c '"action": "mail_preconfig"' "$SECUBOX_AUDIT_LOG")" -eq 2 ]
+  python3 -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$SECUBOX_AUDIT_LOG"   # JSON valide malgré le guillemet
+  [ -z "$(ls "$SECUBOX_MAIL_EXTERNES_ETAT" | grep 'preconfig.php.')" ]   # temporaire retiré
+  grep -q 'flock -w 300 9' "$PKG/sbin/mailctl"
 }
 
 @test "état webmail-comptes reconnaît la graphie [] = 'ident_switch'" {

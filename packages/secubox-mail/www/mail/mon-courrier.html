@@ -43,6 +43,12 @@
         .vio{display:flex;gap:8px;align-items:flex-start;background:#efeafe;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px}
         .vio i{width:10px;height:10px;border-radius:50%;background:var(--c-violet);flex:none;margin-top:5px}
         a{color:#1f5fc7}
+        .ext{border:1px solid var(--trait);border-radius:12px;padding:10px;margin:8px 0;font-size:14px;background:#fff}
+        .ext b{word-break:break-all} .ext .etat{font-size:12px;color:var(--doux)} .ext .bout{margin-top:8px}
+        .ext label{display:flex;gap:8px;align-items:center;font-size:13px}
+        #fExt input,#fExt select{width:100%;font:inherit;padding:8px 10px;border:1px solid #b9c8e2;border-radius:9px;margin-top:4px;background:#fff;color:var(--texte)}
+        #fExt label{display:block;font-size:13px;margin-top:8px}
+        button.second{background:#fff;color:var(--bleu)} button.danger{background:#fff;color:#b3261e;border-color:#b3261e}
     </style>
 </head>
 <body>
@@ -66,6 +72,23 @@
             <p class="note" id="alertes" style="margin-top:0">—</p>
             <p class="note" data-i18n="mc.perso">Vos filtres personnels du webmail restent actifs : ils s’appliquent après ces règles.</p>
         </form>
+        <!-- Boîtes externes en libre-service (#4740) : boîte locale et propriétaire pris dans la session par l'API. -->
+        <section id="sExt" hidden>
+            <h2 data-i18n="mc.ext.titre">Mes boîtes externes</h2>
+            <p class="note" style="margin-top:0" data-i18n="mc.ext.intro">Vos règles et la quarantaine des messages violets s’appliquent aussi à vos boîtes OVH, Gmail ou IMAP, sur place chez le fournisseur : rien n’est rapatrié.</p>
+            <div id="lExt"></div>
+            <div class="bout"><button type="button" class="second" id="bExtNouv" data-i18n="mc.ext.ajouter">Ajouter une boîte externe</button></div>
+            <form id="fExt" autocomplete="off" hidden>
+                <label><span data-i18n="mc.ext.profil">Fournisseur</span><select name="profil"><option value="ovh">OVH</option><option value="gmail">Gmail</option><option value="imap" data-i18n="mc.ext.imap">Autre IMAP</option></select></label>
+                <label><span data-i18n="mc.ext.adresse">Adresse externe</span><input type="email" name="adresse" maxlength="254" required placeholder="prenom@domaine.fr"></label>
+                <label><span data-i18n="mc.ext.mdp">Mot de passe</span><input type="password" name="password" maxlength="512" required autocomplete="new-password"><small class="note" data-i18n="mc.ext.mdp.s">Transmis une fois, gardé par la box, jamais affiché. Gmail : mot de passe d’application.</small></label>
+                <label class="imap" hidden><span data-i18n="mc.ext.hote">Serveur IMAP (port 993)</span><input type="text" name="host" maxlength="253"></label>
+                <label class="imap" hidden><span data-i18n="mc.ext.smtp">Serveur SMTP (port 465)</span><input type="text" name="smtp_host" maxlength="253"></label>
+                <div class="bout"><button type="submit" id="bExtAjout" data-i18n="mc.ext.declarer">Déclarer cette boîte</button></div>
+            </form>
+            <p class="retour" id="mExt" role="status"></p>
+            <p class="note" data-i18n="mc.ext.note">Par défaut, observation : seuls des mots-clés de couleur sont posés. « Appliquer les déplacements » range aussi les messages chez le fournisseur. Un filtrage par minute au plus.</p>
+        </section>
     </main>
     <script>
         const Q = new URLSearchParams(location.search);
@@ -108,7 +131,65 @@
             } catch (e) { $('retour').className = 'retour ko'; $('retour').textContent = T("injoignable", "serveur injoignable"); }
             $('bEnr').disabled = false;
         });
-        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(charger);
+        // ── Boîtes externes (#4740) ──
+        const EXT = API + '/externes', fx = $('fExt');
+        const depuis = iso => iso ? new Date(iso).toLocaleString() : T("mc.ext.jamais", "jamais filtrée");
+        function msgExt(ok, txt) { $('mExt').className = 'retour ' + (ok ? 'ok' : 'ko'); $('mExt').textContent = txt; }
+        async function appel(methode, url, corps) {
+            try {
+                const r = await fetch(url, { method: methode, credentials: 'same-origin', headers: entetes(corps ? { 'Content-Type': 'application/json' } : {}), body: corps ? JSON.stringify(corps) : undefined });
+                let d = null; try { d = await r.json(); } catch (e) { /* vide */ }
+                return { ok: r.ok, statut: r.status, d };
+            } catch (e) { return { ok: false, statut: 0, d: null }; }
+        }
+        function motif(res) {
+            const det = res.d && res.d.detail;
+            if (res.statut === 423) return T("mc.ext.suspendue", "Boîte suspendue par l’administrateur.");
+            if (res.statut === 409) return T("mc.ext.encours", "Un filtrage de cette boîte est déjà en cours.");
+            if (res.statut === 429 && det && det.erreur === 'trop_tot') return T("mc.ext.troptot", "Patientez une minute entre deux filtrages.");
+            if (res.statut === 429) return T("mc.ext.attente", "Connexion refusée récemment par le fournisseur ; nouvel essai possible {d}.", { d: det && det.prochain_essai ? new Date(det.prochain_essai).toLocaleString() : '' });
+            return typeof det === 'string' ? det : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "serveur injoignable"));
+        }
+        function carteExt(e) {
+            const c = document.createElement('div'); c.className = 'ext';
+            const t = document.createElement('b'); t.textContent = e.adresse || e.user || ''; c.appendChild(t);
+            const et = document.createElement('div'); et.className = 'etat';
+            et.textContent = e.suspendu ? T("mc.ext.suspendue", "Boîte suspendue par l’administrateur.") : (e.ok === false ? T("mc.ext.echec", "Dernier filtrage en échec : {e}", { e: e.erreur || '?' }) : T("mc.ext.dernier", "Dernier filtrage : {d}", { d: depuis(e.dernier) }));
+            c.appendChild(et);
+            const b = document.createElement('div'); b.className = 'bout';
+            const bf = document.createElement('button'); bf.type = 'button'; bf.textContent = T("mc.ext.filtrer", "Filtrer maintenant"); bf.disabled = !!e.suspendu;
+            bf.addEventListener('click', async () => { bf.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.adresse) + '/filtrer'); bf.disabled = false; msgExt(r.ok, r.ok ? T("mc.ext.lance", "Filtrage lancé : nouveaux messages seulement.") : motif(r)); });
+            const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'sw'; cb.setAttribute('role', 'switch'); cb.checked = e.deplacer === true;
+            cb.addEventListener('change', async () => { cb.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.adresse) + '/deplacer', { actif: cb.checked }); cb.disabled = false; if (!r.ok) cb.checked = !cb.checked; msgExt(r.ok, r.ok ? T("mc.ok", "Enregistré.") : motif(r)); });
+            const sp = document.createElement('span'); sp.textContent = T("mc.ext.deplacer", "appliquer les déplacements"); lab.append(cb, sp);
+            const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'danger'; bd.textContent = T("mc.ext.retirer", "Retirer"); bd.disabled = !!e.suspendu;
+            bd.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.retirer.q", "Retirer cette boîte ? Les messages restent chez le fournisseur."))) return; bd.disabled = true; const r = await appel('DELETE', EXT + '/' + encodeURIComponent(e.adresse)); msgExt(r.ok, r.ok ? T("mc.ext.retiree", "Boîte retirée.") : motif(r)); chargerExt(); });
+            b.append(bf, lab, bd); c.appendChild(b); return c;
+        }
+        async function chargerExt() {
+            const r = await appel('GET', EXT);
+            if (!r.ok || !r.d) return;
+            $('sExt').hidden = false;
+            const l = $('lExt'); l.replaceChildren(); (r.d.externes || []).forEach(e => l.appendChild(carteExt(e)));
+            if (!(r.d.externes || []).length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T("mc.ext.aucune", "Aucune boîte externe."); l.appendChild(p); }
+            $('bExtNouv').hidden = (r.d.externes || []).length >= (r.d.max_par_personne || 3);
+            if (r.d.preconfig && r.d.preconfig.ok === false) msgExt(false, T("mc.ext.preconfig", "La boîte est déclarée, mais le webmail n’a pas encore été mis à jour : l’administrateur est prévenu."));
+        }
+        $('bExtNouv').addEventListener('click', () => { fx.hidden = !fx.hidden; });
+        fx.profil.addEventListener('change', () => fx.querySelectorAll('.imap').forEach(x => { x.hidden = fx.profil.value !== 'imap'; }));
+        fx.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const a = fx.adresse.value.trim().toLowerCase();
+            const corps = { profil: fx.profil.value, adresse: a, user: a, password: fx.password.value };
+            if (fx.profil.value === 'imap') { corps.host = fx.host.value.trim().toLowerCase() || undefined; corps.smtp_host = fx.smtp_host.value.trim().toLowerCase() || undefined; }
+            $('bExtAjout').disabled = true;
+            const r = await appel('POST', EXT, corps);
+            $('bExtAjout').disabled = false; fx.password.value = '';
+            msgExt(r.ok, r.ok ? T("mc.ext.declaree", "Boîte déclarée : rien n’est filtré tant que vous ne cliquez pas « Filtrer maintenant ».") : motif(r));
+            if (r.ok) { fx.hidden = true; fx.reset(); }
+            chargerExt();
+        });
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(() => { charger(); chargerExt(); });
     </script>
 </body>
 </html>
