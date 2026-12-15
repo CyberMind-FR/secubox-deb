@@ -309,55 +309,39 @@ cmd_user_repair() {
 # Fix Ports (container port checking)
 # ============================================================================
 
-# Pose (ou repose) le greffon zipjointes DANS le conteneur (#1029).
+# Pose (ou repose) les greffons Roundcube DANS le conteneur WEBMAIL (#1029, #4738) : zipjointes (maison) et
+# ident_switch (tiers épinglé, roundcube/vendor/README.md), puis les active par lib/roundcube-greffons.sh.
 #
-# PAR L'INTERIEUR, ET PAS AUTREMENT. Le conteneur mail est non privilegie : un
-# fichier ecrit depuis l hote y apparait avec une appartenance decalee, et
-# `chown` depuis l hote est refuse. On pousse donc une archive dans
-# `lxc-attach`, qui la deballe avec les droits du conteneur.
+# PAR L'INTERIEUR, ET PAS AUTREMENT. Le conteneur est non privilegie : un fichier ecrit depuis l hote y apparait avec
+# une appartenance decalee, et `chown` depuis l hote est refuse. On pousse donc une archive dans `lxc-attach`, qui la
+# deballe avec les droits du conteneur. Le conteneur est $WEBMAIL_CONTAINER (roundcube sur gk2), jamais $CONTAINER (mail).
+# Manuel : le postinst ne l'appelle pas (premier passage = creation de table dans la base du webmail).
+WEBMAIL_GREFFONS="ident_switch zipjointes"
 cmd_webmail_greffons() {
-    local src="/usr/share/secubox/roundcube-plugins"
+    local wc="$WEBMAIL_CONTAINER" src="${ROUNDCUBE_PLUGINS_SRC:-/usr/share/secubox/roundcube-plugins}"
+    local script="${LIB_DIR:-/usr/lib/secubox/mail/lib}/roundcube-greffons.sh" g
     [ -d "$src" ] || { echo "aucun greffon a poser ($src absent)"; return 0; }
-    lxc-info -n "$CONTAINER" 2>/dev/null | grep -q RUNNING || {
-        echo "conteneur arrete — greffons non poses"; return 1; }
-
-    # php-zip conditionne zipjointes ET zipdownload : sans lui, le second se
-    # desactive tout seul a son chargement et le bouton « telecharger en zip »
-    # n apparait jamais. Il manquait depuis l origine sur cette board.
-    if ! lxc-attach -n "$CONTAINER" -- php -r 'exit(class_exists("ZipArchive")?0:1);' 2>/dev/null; then
-        echo "  installation de php8.2-zip (requis par zipjointes et zipdownload)"
-        lxc-attach -n "$CONTAINER" -- sh -c \
-            "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php8.2-zip" >/dev/null 2>&1 || true
-    fi
-
-    ( cd "$src" && tar czf - . ) | lxc-attach -n "$CONTAINER" -- sh -c \
-        "cd /usr/share/roundcube/plugins && tar xzf - && chown -R root:root zipjointes && chmod -R u=rwX,go=rX zipjointes"
-
-    # ACTIVATION DANS LE FICHIER QUI FAIT FOI. `config.inc.php` ne porte que des
-    # entrees commentees ; la liste effective vit dans `config.inc.php.local`.
-    # Editer le premier ne changerait rien — en silence, ce qui est le pire.
-    local conf="/etc/roundcube/config.inc.php.local"
-    if lxc-attach -n "$CONTAINER" -- grep -q "zipjointes" "$conf" 2>/dev/null; then
-        echo "  greffon deja actif"
-    elif lxc-attach -n "$CONTAINER" -- grep -q '\$config\["plugins"\]' "$conf" 2>/dev/null; then
-        lxc-attach -n "$CONTAINER" -- cp "$conf" "$conf.avant-zipjointes"
-        lxc-attach -n "$CONTAINER" -- sed -i 's/\("ident_switch"\)\]/\1, "zipjointes"]/' "$conf"
-        lxc-attach -n "$CONTAINER" -- grep -q "zipjointes" "$conf" \
-            && echo "  zipjointes active" \
-            || { echo "  ECHEC d activation — liste des greffons inattendue" >&2; return 1; }
-    else
-        echo "  liste des greffons introuvable dans $conf" >&2; return 1
-    fi
-
-    # `php -l` AVANT de recharger : une configuration cassee ferait tomber le
-    # webmail entier, et l on ne s en apercevrait qu a la premiere connexion.
-    lxc-attach -n "$CONTAINER" -- php -l "$conf" >/dev/null 2>&1 || {
-        echo "  configuration invalide — restauration" >&2
-        lxc-attach -n "$CONTAINER" -- cp "$conf.avant-zipjointes" "$conf" 2>/dev/null
-        return 1
-    }
-    lxc-attach -n "$CONTAINER" -- systemctl restart php8.2-fpm >/dev/null 2>&1 || true
-    echo "greffons webmail poses"
+    [ -f "$script" ] || { error "script d'activation absent : $script"; return 1; }
+    lxc_running "$wc" || { echo "conteneur webmail '$wc' arrete — greffons non poses"; return 1; }
+    for g in $WEBMAIL_GREFFONS; do
+        [ -d "$src/$g" ] || { error "greffon $g absent de $src"; return 1; }
+        # Copie propre : une version precedente ne laisse aucun fichier orphelin.
+        # Copie propre : une version precedente ne laisse aucun fichier orphelin. Nom en argument positionnel ($1).
+        # shellcheck disable=SC2016 # $1 est développé dans le conteneur
+        ( cd "$src" && tar czf - "$g" ) | lxc_attach "$wc" sh -c \
+            'cd /usr/share/roundcube/plugins && rm -rf "$1" && tar xzf - && chown -R root:root "$1" && chmod -R u=rwX,go=rX "$1"' \
+            sh -- "$g" || { error "copie du greffon $g refusee"; return 1; }
+    done
+    # Anti-SSRF (#4738) : ident_switch limité aux domaines préconfigurés (Gmail + boîtes externes déclarées, #4729).
+    local pre=/etc/roundcube/secubox-ident-switch-preconfig.php
+    { python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/externes.py" list 2>/dev/null || echo '{}'; } \
+        | python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/rc_preconfig.py" \
+        | lxc_attach "$wc" sh -c 'umask 077; cat > "$1"' sh -- "$pre" \
+        || { error "préconfiguration ident_switch non posée"; return 1; }
+    # shellcheck disable=SC2086 # liste de mots voulue
+    lxc_attach "$wc" sh -s -- --preconfig "$pre" $WEBMAIL_GREFFONS < "$script" \
+        || { error "activation des greffons refusee — configuration du webmail restauree"; return 1; }
+    echo "greffons webmail poses ($wc)"
 }
 
 cmd_webmail_config() {
@@ -1443,6 +1427,12 @@ cmd_webmail_sieve() {
     log "Sieve activé dans le webmail ($wc) → managesieve :4190 sur $ms_host"
 }
 
+# Greffon cité sur une ligne NON commentée `$config['plugins']…` / `$config["plugins"]…` (les deux graphies, #4738).
+greffon_actif_dans() {
+    lxc-attach -n "$1" -- grep -E "^[[:space:]]*\\\$config\[[\"']plugins[\"']\]" "$2" 2>/dev/null \
+        | grep -Eq "[\"']${3}[\"']"
+}
+
 cmd_webmail_comptes() {
     # ÉTAT DU GREFFON DE COMPTES EXTERNES (#3028) : `ident_switch` dans Roundcube laisse chaque personne lire ses
     # boîtes IMAP distantes (Gmail, Outlook, IMAP) depuis le webmail, identifiants chiffrés par utilisateur. On dit
@@ -1451,7 +1441,7 @@ cmd_webmail_comptes() {
     if ! lxc_running "$wc"; then printf '{"webmail":false,"greffon":false,"comptes":0,"utilisateurs":0,"hotes":[]}\n'; return 0; fi
     local conf="/etc/roundcube/config.inc.php.local"
     local greffon=false
-    lxc-attach -n "$wc" -- grep -q '"ident_switch"' "$conf" 2>/dev/null && greffon=true
+    greffon_actif_dans "$wc" "$conf" ident_switch && greffon=true
     local db
     db=$(lxc-attach -n "$wc" -- sh -c "grep -ho 'sqlite:///[^?\"'\"'\"']*' $conf /etc/roundcube/debian-db.php 2>/dev/null | head -1 | sed 's#^sqlite:///#/#'")
     local comptes=0 utilisateurs=0 hotes='[]'
