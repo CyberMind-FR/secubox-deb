@@ -143,6 +143,12 @@ if [ "$1" = "configure" ]; then
                 systemctl reload nginx >/dev/null 2>&1 || true
             fi
         fi
+        # Boîtes externes filtrées (#4729) : cartes Postfix, règle d'usurpation rspamd, identités Roundcube (postfix check,
+        # configtest, retour arrière sinon), puis minuterie activée seulement si une boîte est déclarée.
+        install -d -m 0700 /var/lib/secubox/mail/externes
+        _ext=$(/usr/sbin/mailctl externes deploy 2>&1) \
+            || echo "secubox-mail: boîtes externes non posées — journalctl -t secubox-mail"
+        printf '%s\n' "$_ext" | logger -t secubox-mail 2>/dev/null || true
     fi
 
     # Autoconfig XML + SRV Unbound (ref #1169 task 11) — end of board-only

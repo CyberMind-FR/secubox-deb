@@ -268,6 +268,10 @@ rspamd_config:register_symbol({
     end
     e.auth_expediteur = auth_expediteur(task, dmarc, spf)
     e.usurpation_locale = usurpation_locale(task, dmarc == 'fail', spf == 'fail', dkim == 'allow')
+    -- #4729 : adresse externe déclarée (sbx_externes.lua) usurpée => même raison « usurpation ».
+    if not e.usurpation_locale and type(sbx_externe_usurpation) == 'function' then
+      e.usurpation_locale = sbx_externe_usurpation(task, dmarc, spf, dkim)
+    end
     local couleur, raison = decider(e, seuils)
     task:insert_result('SBX_COULEUR_' .. couleur:upper(), 1.0, raison)
     lua_mime.modify_headers(task, {

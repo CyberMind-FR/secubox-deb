@@ -40,6 +40,8 @@ app.include_router(_rspamd_router.router)
 app.include_router(_legacy_router.router)
 app.include_router(_listes_router.router)  # listes de diffusion mlmmj (#4719)
 app.include_router(_arc_router.router)  # Sieve à deux niveaux, calibrage, Mon courrier (#4722 lot 2)
+from .routers import externes as _externes_router
+app.include_router(_externes_router.router)  # boîtes externes filtrées (#4729)
 
 # Canonical config keys (Phase 1 rev. 2). Legacy keys are accepted as
 # fallback for one release so deploys mid-upgrade don't break.

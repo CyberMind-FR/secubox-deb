@@ -1542,6 +1542,8 @@ PY
                 [ -f "$f" ] || continue
                 local lu; lu=$(basename "$f" .json)
                 [ -z "$cible" ] || [ "$cible" = "$lu" ] || continue
+                # #4729 : une boîte convertie en mode filtré est relevée par `mailctl externes run` (rspamd + Sieve), plus par dsync.
+                python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("mode","sync")=="sync" else 1)' "$f" 2>/dev/null || continue
                 local host user debut fin sortie ok conf
                 eval "$(python3 -c 'import json,shlex,sys; c=json.load(open(sys.argv[1])); print("host=%s user=%s" % tuple(shlex.quote(str(c.get(k,""))) for k in ("host","user")))' "$f")"
                 debut=$(date +%s)
@@ -1603,6 +1605,21 @@ PY
             ;;
         *) echo "Usage: mailctl imap-sync {add LOCAL HOTE UTILISATEUR [PORT] | del LOCAL | list | run [LOCAL]}" >&2; return 1 ;;
     esac
+}
+
+# ── Boîtes externes filtrées (#4729) ──────────────────────────────────────
+#
+# Relève des NOUVEAUX messages (UID) d'une boîte OVH/Gmail/IMAP -> rspamd -> LMTP (Sieve) ; envoi par le SMTP du
+# fournisseur (transport par expéditeur) ; identité Roundcube ; usurpation repérée. Tout est dans lib/mail/externes.py.
+# Mot de passe : JSON sur stdin seulement. Copie gardée chez le fournisseur (lecture seule à distance).
+cmd_externes() {
+    case "${1:-}" in
+        run)
+            lxc_exists "$CONTAINER" || { log "externes run : conteneur $CONTAINER non provisionné"; return 0; }
+            lxc_running "$CONTAINER" || { log "externes run : rien à faire : conteneur $CONTAINER arrêté"; return 0; } ;;
+    esac
+    TEMPLATES_DIR="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}" python3 "$LIB_DIR/externes.py" "$@" \
+        --conteneur "$CONTAINER" --webmail "$WEBMAIL_CONTAINER"
 }
 
 cmd_fix_ports() {
@@ -2758,6 +2775,7 @@ case "${1:-}" in
     webmail-sieve) cmd_webmail_sieve ;;
     webmail-comptes) cmd_webmail_comptes ;;
     imap-sync)   shift; cmd_imap_sync "$@" ;;
+    externes)    shift; cmd_externes "$@" ;;
     webmail-openpgp) cmd_webmail_openpgp ;;
     autocrypt-sync) cmd_autocrypt_sync ;;
     couleurs)    shift; cmd_couleurs "$@" ;;

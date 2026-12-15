@@ -1,0 +1,597 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Boîtes externes filtrées OVH / Gmail / IMAP (#4729). Appelé par `mailctl externes …` (root, sur l'hôte).
+
+Décision (propriétaire, 15/12) : la copie reste chez le fournisseur, rien n'est supprimé à distance.
+
+- Réception : relève des seuls messages NOUVEAUX (UIDVALIDITY + dernier UID par dossier distant), INBOX et Envoyés en
+  option, jamais « Tous les messages » Gmail ; chaque message passe par rspamd puis LMTP (Sieve). Le relevé tourne
+  dans le conteneur (externes_releve.py), identifiants sur l'entrée standard.
+- Envoi : Postfix du conteneur, transport `sbxext` (TLS implicite 465, certificat vérifié) choisi PAR EXPÉDITEUR,
+  SASL par expéditeur ; seule la boîte locale propriétaire peut utiliser l'adresse (submission, login maps).
+- Webmail : identité de l'adresse externe dans Roundcube (base sqlite du conteneur roundcube), ajoutée et retirée
+  avec la boîte.
+- Usurpation : liste des adresses externes poussée à rspamd (sbx_externes.lua) ; un message qui s'en réclame sans
+  être authentifié par le fournisseur devient violet, raison « usurpation ».
+
+Secrets : /etc/secubox/secrets/mail/imap-sync/<boîte>.json (root 0600, mêmes fichiers que le rapatriement #3033 :
+une entrée sans « mode » reste un rapatriement doveadm, `convertir` la passe en mode filtré). État :
+/var/lib/secubox/mail/externes/<boîte>.json (aucun secret, aucune adresse en clair hors la boîte locale).
+
+Sous-commandes : profils | list | add (JSON sur stdin) | del BOITE | convertir BOITE | run [BOITE] | deploy | minuterie
+"""
+from __future__ import annotations
+
+import datetime as dt
+import glob
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+SECRETS = os.environ.get("SECUBOX_MAIL_EXTERNES_SECRETS", "/etc/secubox/secrets/mail/imap-sync")
+ETAT = os.environ.get("SECUBOX_MAIL_EXTERNES_ETAT", "/var/lib/secubox/mail/externes")
+AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+CONFIG = os.environ.get("CONFIG_FILE", "/etc/secubox/mail.toml")
+TEMPLATES = os.environ.get("TEMPLATES_DIR", "/usr/lib/secubox/mail/templates")
+ICI = os.path.dirname(os.path.abspath(__file__))
+CLE_COULEURS = "/etc/secubox/secrets/mail-couleurs.key"
+MINUTERIE = "secubox-mail-imap-sync.timer"
+
+RELEVE_CT = "/usr/local/lib/secubox-mail/externes_releve.py"
+PF_DIR = "/etc/postfix/sbx-externes"
+PF_TRANSPORT, PF_SASL, PF_LOGIN = PF_DIR + "/transport", PF_DIR + "/sasl", PF_DIR + "/login"
+PF_FICHIERS = ("/etc/postfix/main.cf", "/etc/postfix/master.cf", PF_TRANSPORT, PF_SASL, PF_LOGIN)
+RS_LUA, RS_MAP, RS_LOCAL = "/etc/rspamd/sbx_externes.lua", "/etc/rspamd/sbx_externes.map", "/etc/rspamd/rspamd.local.lua"
+RS_FICHIERS = (RS_LUA, RS_MAP, RS_LOCAL)
+
+PROFILS = {
+    "ovh": {"nom": "OVH (MX Plan, Email Pro)", "imap_host": "ssl0.ovh.net", "imap_port": 993,
+            "smtp_host": "ssl0.ovh.net", "smtp_port": 465, "gmail": False,
+            "note": "identifiant = adresse complète, mot de passe du compte e-mail OVH"},
+    "gmail": {"nom": "Gmail", "imap_host": "imap.gmail.com", "imap_port": 993,
+              "smtp_host": "smtp.gmail.com", "smtp_port": 465, "gmail": True,
+              "note": "mot de passe d'APPLICATION (validation en deux étapes requise) ; OAuth plus tard si Google le refuse"},
+    "imap": {"nom": "IMAP générique", "imap_host": "", "imap_port": 993, "smtp_host": "", "smtp_port": 465, "gmail": False,
+             "note": "IMAPS 993 et SMTP en TLS implicite 465 seulement"},
+}
+COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
+RE_ADRESSE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
+RE_HOTE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
+BACKOFF_BASE_S, BACKOFF_MAX_S = 15 * 60, 24 * 3600
+COMPTEURS_JOURS = 30
+
+
+# ─── Validation ──────────────────────────────────────────────────────────────
+def adresse(v, quoi: str = "adresse") -> str:
+    a = str(v or "").strip().lower()
+    if not RE_ADRESSE.match(a):
+        raise ValueError(f"{quoi} invalide")
+    return a
+
+
+def hote(v) -> str:
+    h = str(v or "").strip().lower()
+    if not RE_HOTE.match(h):
+        raise ValueError("hôte invalide")
+    return h
+
+
+def port(v) -> int:
+    try:
+        p = int(v)
+    except (TypeError, ValueError):
+        raise ValueError("port invalide") from None
+    if not 1 <= p <= 65535:
+        raise ValueError("port invalide")
+    return p
+
+
+def secret_valide(v) -> str:
+    s = str(v or "")
+    if not s or len(s) > 512 or any(ord(c) < 32 or ord(c) == 127 for c in s) or s != s.strip():
+        raise ValueError("mot de passe absent ou illisible (caractères de contrôle, espaces en bordure)")
+    return s
+
+
+def valider_ajout(brut: dict) -> dict:
+    if not isinstance(brut, dict):
+        raise ValueError("objet attendu")
+    profil = str(brut.get("profil") or "imap")
+    if profil not in PROFILS:
+        raise ValueError("profil inconnu")
+    pr = PROFILS[profil]
+    local = adresse(brut.get("local_user"), "boîte locale")
+    user = str(brut.get("user") or "").strip()
+    if not user or len(user) > 255 or any(ord(c) < 33 for c in user):
+        raise ValueError("identifiant distant invalide")
+    ext = adresse(brut.get("adresse") or user, "adresse externe")
+    e = {
+        "local_user": local, "mode": "filtre", "profil": profil, "adresse": ext, "user": user,
+        "host": hote(brut.get("host") or pr["imap_host"]), "port": port(brut.get("port") or pr["imap_port"]),
+        "smtp_host": hote(brut.get("smtp_host") or pr["smtp_host"]), "smtp_port": port(brut.get("smtp_port") or pr["smtp_port"]),
+        "envoi": bool(brut.get("envoi", True)), "envoyes": bool(brut.get("envoyes", False)),
+        "password": secret_valide(brut.get("password")), "ssl": "imaps",
+    }
+    if ext == local:
+        raise ValueError("l'adresse externe ne peut pas être la boîte locale")
+    return e
+
+
+# ─── Fichiers ────────────────────────────────────────────────────────────────
+def maintenant() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def horodatage(t: dt.datetime | None = None) -> str:
+    return (t or maintenant()).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def audit(action: str, **champs) -> None:
+    ligne = {"ts": horodatage(), "module": "mail", "action": action,
+             "acteur": os.environ.get("SBX_ACTEUR") or os.environ.get("SUDO_USER") or "root", **champs}
+    try:
+        with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    except OSError as exc:
+        print(f"externes: audit non écrit ({exc.__class__.__name__})", file=sys.stderr)
+
+
+def ecrire_json(chemin: str, donnees: dict, mode: int) -> None:
+    d = os.path.dirname(chemin)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    tmp = chemin + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(donnees, f)
+    os.chmod(tmp, mode)
+    os.replace(tmp, chemin)
+
+
+def lire_json(chemin: str) -> dict:
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def entrees() -> list:
+    out = []
+    for f in sorted(glob.glob(os.path.join(SECRETS, "*.json"))):
+        c = lire_json(f)
+        if c.get("local_user") and RE_ADRESSE.match(str(c["local_user"])):
+            c.setdefault("mode", "sync")                 # entrée #3033 : rapatriement doveadm tant qu'on ne la convertit pas
+            out.append(c)
+    return out
+
+
+def chemin_secret(local: str) -> str:
+    return os.path.join(SECRETS, adresse(local) + ".json")
+
+
+def chemin_etat(local: str) -> str:
+    return os.path.join(ETAT, adresse(local) + ".json")
+
+
+def identifiant(e: dict) -> str:
+    """X-SBX-Externe : empreinte de (boîte locale, hôte, identifiant distant), à clé si la clé des couleurs existe."""
+    base = f"{e.get('local_user')}|{e.get('host')}|{e.get('user')}".encode()
+    try:
+        with open(CLE_COULEURS, "rb") as f:
+            cle = f.read().strip()[:64]
+    except OSError:
+        cle = b""
+    return hashlib.blake2b(base, digest_size=8, key=cle).hexdigest()
+
+
+# ─── Liste, ajout, retrait, conversion ───────────────────────────────────────
+def public(e: dict) -> dict:
+    """Vue sans secret pour l'API et le panneau."""
+    etat = lire_json(chemin_etat(e["local_user"])) if e.get("mode") == "filtre" else {}
+    jours = etat.get("compteurs") or {}
+    total = {c: 0 for c in COULEURS}
+    for _jour, cs in jours.items():
+        for c, n in (cs or {}).items():
+            if c in total and isinstance(n, int):
+                total[c] += n
+    return {k: e.get(k) for k in ("local_user", "mode", "profil", "adresse", "host", "port", "user", "smtp_host",
+                                   "smtp_port", "envoi", "envoyes")} | {
+        "dernier": etat.get("dernier"), "dernier_ok": etat.get("dernier_ok"), "ok": etat.get("ok"),
+        "erreur": etat.get("erreur"), "importes_total": etat.get("importes_total", 0),
+        "ignores_taille": etat.get("ignores_taille_total", 0), "echecs_auth": etat.get("echecs_auth", 0),
+        "prochain_essai": etat.get("prochain_essai"), "couleurs_30j": total, "reste": etat.get("reste", False)}
+
+
+def lister() -> dict:
+    out = [public(e) for e in entrees()]
+    return {"externes": out, "count": len(out), "profils": PROFILS}
+
+
+def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
+    e = valider_ajout(brut)
+    for autre in entrees():
+        if autre.get("mode") == "filtre" and autre.get("adresse") == e["adresse"] and autre["local_user"] != e["local_user"]:
+            raise ValueError("adresse externe déjà rattachée à une autre boîte")
+    ecrire_json(chemin_secret(e["local_user"]), e, 0o600)
+    audit("mail_externe_ajout", boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"])
+    appliquer_tout(ct, wc, executer)
+    return public(e)
+
+
+def convertir(local: str, ct: str, wc: str, executer=None) -> dict:
+    f = chemin_secret(local)
+    e = lire_json(f)
+    if not e:
+        raise ValueError("boîte inconnue")
+    if e.get("mode") == "filtre":
+        return public(e)
+    e.update(mode="filtre", adresse=e.get("adresse") or (str(e.get("user", "")).lower() if RE_ADRESSE.match(str(e.get("user", "")).lower()) else ""))
+    if not e["adresse"]:
+        raise ValueError("identifiant distant sans adresse : déclarer l'adresse externe (add)")
+    pr = next((k for k, p in PROFILS.items() if p["imap_host"] and p["imap_host"] == e.get("host")), "imap")
+    e.setdefault("profil", pr)
+    e.setdefault("smtp_host", PROFILS[pr]["smtp_host"] or e.get("host"))
+    e.setdefault("smtp_port", 465)
+    e.setdefault("envoi", False)                         # l'envoi se décide à part : la conversion ne change que la réception
+    e.setdefault("envoyes", False)
+    ecrire_json(f, e, 0o600)
+    audit("mail_externe_conversion", boite=e["local_user"])
+    appliquer_tout(ct, wc, executer)
+    return public(e)
+
+
+def retirer(local: str, ct: str, wc: str, executer=None) -> dict:
+    local = adresse(local, "boîte locale")
+    for f in (chemin_secret(local), chemin_etat(local)):
+        try:
+            os.unlink(f)
+        except FileNotFoundError:
+            pass
+    audit("mail_externe_retrait", boite=local)
+    appliquer_tout(ct, wc, executer)
+    return {"ok": True, "local_user": local}
+
+
+# ─── Exécution dans les conteneurs ───────────────────────────────────────────
+def attach(ct: str, *cmd: str, entree: str | bytes | None = None, timeout: int = 120) -> subprocess.CompletedProcess:
+    texte = not isinstance(entree, bytes)
+    return subprocess.run(["lxc-attach", "-n", ct, "--", "env", "HOME=/root", *cmd], input=entree, capture_output=True,
+                          text=texte, timeout=timeout, check=False)
+
+
+def conteneur_actif(ct: str) -> bool:
+    try:
+        r = subprocess.run(["lxc-info", "-n", ct, "-sH"], capture_output=True, text=True, timeout=15, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.stdout.strip() == "RUNNING"
+
+
+SCRIPT_ECRIRE = r'''set -eu; umask 077; mkdir -p "$(dirname "$1")"; [ -L "$1" ] && exit 6; rm -f "$1.new"; cat > "$1.new"; chmod "$2" "$1.new"; mv -f "$1.new" "$1"'''
+SCRIPT_SAUVER = r'''for f in "$@"; do mkdir -p "$(dirname "$f")" || exit 1; rm -f "$f.avant-ext" "$f.absent-ext"; if [ -f "$f" ]; then cp -p "$f" "$f.avant-ext"; else : > "$f.absent-ext"; fi; done'''
+SCRIPT_RESTAURER = r'''for f in "$@"; do if [ -f "$f.absent-ext" ]; then rm -f "$f"; elif [ -f "$f.avant-ext" ]; then mv -f "$f.avant-ext" "$f"; fi; rm -f "$f.absent-ext" "$f.avant-ext"; done'''
+SCRIPT_NETTOYER = r'''for f in "$@"; do rm -f "$f.avant-ext" "$f.absent-ext"; done'''
+
+
+# ─── Envoi : cartes Postfix ──────────────────────────────────────────────────
+def generer_postfix(liste: list) -> dict:
+    """Trois cartes (texte) depuis les entrées filtrées avec envoi : transport et SASL par expéditeur, propriétaire."""
+    transport, sasl, login = [], [], []
+    for e in sorted((x for x in liste if x.get("mode") == "filtre" and x.get("envoi")), key=lambda x: x["adresse"]):
+        a = adresse(e["adresse"])
+        h, p = hote(e["smtp_host"]), port(e["smtp_port"])
+        transport.append(f"{a} sbxext:[{h}]:{p}")
+        sasl.append(f"{a} {e['user']}:{secret_valide(e['password'])}")
+        login.append(f"{a} {adresse(e['local_user'])}")
+    return {PF_TRANSPORT: "\n".join(transport) + "\n", PF_SASL: "\n".join(sasl) + "\n", PF_LOGIN: "\n".join(login) + "\n"}
+
+
+SBXEXT_OPTIONS = {
+    "smtp_tls_wrappermode": "yes", "smtp_tls_security_level": "secure", "smtp_tls_secure_cert_match": "nexthop",
+    "smtp_tls_CAfile": "/etc/ssl/certs/ca-certificates.crt", "smtp_sasl_auth_enable": "yes",
+    "smtp_sasl_password_maps": "hash:" + PF_SASL, "smtp_sender_dependent_authentication": "yes",
+    "smtp_sasl_security_options": "noanonymous", "smtp_sasl_tls_security_options": "noanonymous",
+}
+SUBMISSION_OPTIONS = {"smtpd_sender_login_maps": "hash:" + PF_LOGIN,
+                      "smtpd_sender_restrictions": "reject_known_sender_login_mismatch"}
+
+
+def commandes_postconf() -> list:
+    """Réglages posés par `postconf` (jamais d'édition de main.cf/master.cf à la main)."""
+    cmds = [["postconf", "-e", "sender_dependent_default_transport_maps=hash:" + PF_TRANSPORT],
+            ["postconf", "-M", "sbxext/unix=sbxext unix - - n - - smtp"]]
+    cmds += [["postconf", "-P", f"sbxext/unix/{k}={v}"] for k, v in SBXEXT_OPTIONS.items()]
+    for service in ("submission/inet", "submissions/inet"):
+        cmds += [["postconf", "-P", f"{service}/{k}={v}"] for k, v in SUBMISSION_OPTIONS.items()]
+    return cmds
+
+
+def deployer_postfix(ct: str, liste: list, executer=attach) -> None:
+    cartes = generer_postfix(liste)
+    if executer(ct, "sh", "-c", SCRIPT_SAUVER, "sbx", *PF_FICHIERS).returncode != 0:
+        raise RuntimeError("postfix : sauvegarde impossible — rien n'a changé")
+
+    def retour(motif: str) -> None:
+        executer(ct, "sh", "-c", SCRIPT_RESTAURER, "sbx", *PF_FICHIERS)
+        for f in (PF_TRANSPORT, PF_SASL, PF_LOGIN):
+            executer(ct, "sh", "-c", 'umask 077; [ -f "$1" ] && postmap "$1"; true', "sbx", f)
+        executer(ct, "postfix", "reload")
+        audit("mail_externe_postfix_retour", motif=motif)
+        raise RuntimeError(f"postfix : échec ({motif}) — configuration précédente remise")
+
+    for chemin, texte in cartes.items():
+        # 0600 root : la carte SASL porte des mots de passe ; postmap sous umask 077 garde le .db en 0600.
+        if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", chemin, "0600", entree=texte).returncode != 0:
+            retour("ecriture")
+        if executer(ct, "sh", "-c", 'umask 077; postmap "$1"', "sbx", chemin).returncode != 0:
+            retour("postmap")
+    for cmd in commandes_postconf():
+        if executer(ct, *cmd).returncode != 0:
+            retour("postconf")
+    if executer(ct, "postfix", "check").returncode != 0:
+        retour("check")
+    if executer(ct, "postfix", "reload").returncode != 0:
+        retour("reload")
+    executer(ct, "sh", "-c", SCRIPT_NETTOYER, "sbx", *PF_FICHIERS)
+    audit("mail_externe_postfix_pose", expediteurs=sum(1 for e in liste if e.get("mode") == "filtre" and e.get("envoi")))
+
+
+# ─── Usurpation : règle rspamd ───────────────────────────────────────────────
+def usurpation_active() -> bool:
+    try:
+        import tomllib  # noqa: PLC0415
+        with open(CONFIG, "rb") as f:
+            return bool(tomllib.load(f).get("externes", {}).get("usurpation", True))
+    except (OSError, ValueError, ModuleNotFoundError):
+        return True
+
+
+def usurpation_externe(adresses: set, de: str | None, authentifie: bool, dmarc: str, spf: str, dkim: str) -> bool:
+    """MIROIR de sbx_externes.lua::sbx_externe_usurpation (seul testé) : From = une adresse externe déclarée, message
+    non soumis par une session de la box, et non authentifié par le fournisseur (DMARC en échec, ou ni DKIM ni SPF)."""
+    if authentifie or not de or de.lower() not in adresses:
+        return False
+    return dmarc == "fail" or (dkim != "allow" and spf != "pass")
+
+
+def generer_map(liste: list) -> str:
+    if not usurpation_active():
+        return ""
+    return "".join(sorted({adresse(e["adresse"]) + "\n" for e in liste if e.get("mode") == "filtre" and e.get("adresse")}))
+
+
+def deployer_rspamd(ct: str, liste: list, executer=attach) -> None:
+    lua = open(os.path.join(TEMPLATES, "rspamd", "sbx_externes.lua"), encoding="utf-8").read()
+    if executer(ct, "sh", "-c", SCRIPT_SAUVER, "sbx", *RS_FICHIERS).returncode != 0:
+        raise RuntimeError("rspamd : sauvegarde impossible — rien n'a changé")
+
+    def retour(motif: str) -> None:
+        executer(ct, "sh", "-c", SCRIPT_RESTAURER, "sbx", *RS_FICHIERS)
+        executer(ct, "systemctl", "reload-or-restart", "rspamd")
+        audit("mail_externe_rspamd_retour", motif=motif)
+        raise RuntimeError(f"rspamd : échec ({motif}) — configuration précédente remise")
+
+    if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", RS_LUA, "0644", entree=lua).returncode != 0:
+        retour("ecriture")
+    if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", RS_MAP, "0644", entree=generer_map(liste)).returncode != 0:
+        retour("ecriture")
+    ligne = "dofile('/etc/rspamd/sbx_externes.lua')  -- SecuBox #4729"
+    if executer(ct, "sh", "-c", 'touch "$2"; grep -qF "$1" "$2" || printf "%s\\n" "$1" >> "$2"', "sbx", ligne, RS_LOCAL).returncode != 0:
+        retour("include")
+    if executer(ct, "rspamadm", "configtest").returncode != 0:
+        retour("configtest")
+    if executer(ct, "systemctl", "reload-or-restart", "rspamd").returncode != 0:
+        retour("reload")
+    executer(ct, "sh", "-c", SCRIPT_NETTOYER, "sbx", *RS_FICHIERS)
+
+
+# ─── Webmail : identités Roundcube ───────────────────────────────────────────
+def sql_identites(liste: list, avant: set) -> tuple[str, set]:
+    """SQL (sqlite) qui ajoute l'identité de chaque adresse externe à SA boîte et retire celles que la box avait
+    posées et qui ne sont plus déclarées. Les adresses sont validées par RE_ADRESSE (aucune apostrophe possible)."""
+    voulues = {(adresse(e["local_user"]), adresse(e["adresse"])) for e in liste if e.get("mode") == "filtre" and e.get("envoi")}
+    sql = ["BEGIN;"]
+    for lu, ext in sorted(voulues):
+        sql.append(
+            "INSERT INTO identities (user_id, changed, del, standard, name, email) "
+            f"SELECT u.user_id, datetime('now'), 0, 0, '{ext}', '{ext}' FROM users u WHERE u.username = '{lu}' "
+            f"AND NOT EXISTS (SELECT 1 FROM identities i WHERE i.user_id = u.user_id AND i.email = '{ext}' AND i.del = 0);")
+    for lu, ext in sorted(avant - voulues):
+        sql.append(f"UPDATE identities SET del = 1, changed = datetime('now') WHERE email = '{ext}' AND standard = 0 "
+                   f"AND user_id IN (SELECT user_id FROM users WHERE username = '{lu}');")
+    sql.append("COMMIT;")
+    return "\n".join(sql) + "\n", voulues
+
+
+def deployer_identites(wc: str, liste: list, executer=attach) -> None:
+    f = os.path.join(ETAT, "identites.json")
+    avant = {tuple(x) for x in lire_json(f).get("posees", []) if isinstance(x, list) and len(x) == 2}
+    sql, voulues = sql_identites(liste, avant)
+    r = executer(wc, "sh", "-c", "grep -ho 'sqlite:///[^?\"'\"'\"']*' /etc/roundcube/debian-db.php /etc/roundcube/config.inc.php "
+                 "2>/dev/null | head -1 | sed 's#^sqlite:///#/#'")
+    db = (r.stdout or "").strip()
+    if r.returncode != 0 or not db.startswith("/"):
+        raise RuntimeError("roundcube : base sqlite introuvable")
+    if executer(wc, "sqlite3", db, entree=sql).returncode != 0:
+        raise RuntimeError("roundcube : identités non posées")
+    ecrire_json(f, {"posees": sorted([list(x) for x in voulues])}, 0o600)
+
+
+# ─── Minuterie ───────────────────────────────────────────────────────────────
+def minuterie(liste: list | None = None, executer_hote=None) -> str:
+    """Active la minuterie seulement si au moins une boîte (rapatriement ou filtrée) est déclarée."""
+    liste = entrees() if liste is None else liste
+    run = executer_hote or (lambda *c: subprocess.run(list(c), capture_output=True, text=True, timeout=60, check=False))
+    if liste:
+        run("systemctl", "enable", "--now", MINUTERIE)
+        return "active"
+    run("systemctl", "disable", "--now", MINUTERIE)
+    return "inactive"
+
+
+def appliquer_tout(ct: str, wc: str, executer=None) -> list:
+    """Postfix, rspamd, Roundcube, minuterie. Un conteneur arrêté : posé au prochain `deploy` (postinst, passage)."""
+    executer = executer or attach
+    liste, erreurs = entrees(), []
+    # Aucune boîte filtrée et rien jamais posé : Postfix et rspamd restent intacts (pas de réglage inutile sur le parc).
+    marque = os.path.join(ETAT, "pose")
+    utile = any(e.get("mode") == "filtre" for e in liste) or os.path.exists(marque)
+    if utile and ct and (executer is not attach or conteneur_actif(ct)):
+        for fn in (deployer_postfix, deployer_rspamd):
+            try:
+                fn(ct, liste, executer)
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                erreurs.append(str(exc))
+        if not erreurs:
+            os.makedirs(ETAT, mode=0o700, exist_ok=True)
+            open(marque, "a").close()
+    if utile and wc and (executer is not attach or conteneur_actif(wc)):
+        try:
+            deployer_identites(wc, liste, executer)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            erreurs.append(str(exc))
+    if executer is attach:
+        minuterie(liste)
+    for e in erreurs:
+        print("externes: " + e, file=sys.stderr)
+    return erreurs
+
+
+# ─── Relève ──────────────────────────────────────────────────────────────────
+def attente_auth(echecs: int) -> int:
+    return min(BACKOFF_BASE_S * (2 ** max(0, echecs - 1)), BACKOFF_MAX_S)
+
+
+def en_attente(etat: dict, t: dt.datetime | None = None) -> bool:
+    p = etat.get("prochain_essai")
+    if not p:
+        return False
+    try:
+        return dt.datetime.fromisoformat(p.replace("Z", "+00:00")) > (t or maintenant())
+    except ValueError:
+        return False
+
+
+def requete(e: dict, etat: dict) -> dict:
+    """Entrée standard du relevé (porte le mot de passe : jamais en argument, jamais journalisée)."""
+    return {"boite": e["local_user"], "id": identifiant(e), "gmail": e.get("profil") == "gmail",
+            "imap": {"host": e["host"], "port": int(e.get("port", 993)), "user": e["user"], "password": e["password"]},
+            "dossiers": {"envoyes": bool(e.get("envoyes"))}, "plafonds": e.get("plafonds") or {},
+            "etat": {"dossiers": etat.get("dossiers") or {}, "vus": etat.get("vus") or []}}
+
+
+def fusionner(etat: dict, sortie: dict, t: dt.datetime | None = None) -> dict:
+    t = t or maintenant()
+    n = dict(etat)
+    n["dernier"] = horodatage(t)
+    ok = bool(sortie.get("ok"))
+    n["ok"], n["erreur"], n["reste"] = ok, (None if ok else str(sortie.get("erreur") or "inconnue")[:80]), bool(sortie.get("reste"))
+    if isinstance(sortie.get("etat"), dict):            # progrès partiel gardé même en échec : UID avancés après livraison
+        n["dossiers"] = sortie["etat"].get("dossiers") or n.get("dossiers") or {}
+        n["vus"] = sortie["etat"].get("vus") or n.get("vus") or []
+    if ok:
+        n["dernier_ok"], n["echecs_auth"], n["prochain_essai"] = horodatage(t), 0, None
+    elif sortie.get("auth_echec"):
+        n["echecs_auth"] = int(n.get("echecs_auth", 0)) + 1
+        n["prochain_essai"] = horodatage(t + dt.timedelta(seconds=attente_auth(n["echecs_auth"])))
+    jour = t.strftime("%Y%m%d")
+    cs = dict(n.get("compteurs") or {})
+    j = dict(cs.get(jour) or {})
+    for c, k in (sortie.get("couleurs") or {}).items():
+        if isinstance(k, int):
+            j[c] = j.get(c, 0) + k
+    cs[jour] = j
+    n["compteurs"] = {d: cs[d] for d in sorted(cs)[-COMPTEURS_JOURS:]}
+    n["importes_total"] = int(n.get("importes_total", 0)) + int(sortie.get("importes") or 0)
+    n["ignores_taille_total"] = int(n.get("ignores_taille_total", 0)) + int(sortie.get("ignores_taille") or 0)
+    return n
+
+
+def releve_source() -> str:
+    with open(os.path.join(ICI, "externes_releve.py"), encoding="utf-8") as f:
+        return f.read()
+
+
+def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = False) -> dict:
+    resultats = {}
+    if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", RELEVE_CT, "0700", entree=releve_source()).returncode != 0:
+        raise RuntimeError("relevé non posé dans le conteneur")
+    for e in entrees():
+        lu = e["local_user"]
+        if e.get("mode") != "filtre" or (cible and cible != lu):
+            continue
+        f = chemin_etat(lu)
+        etat = lire_json(f)
+        if en_attente(etat) and not forcer:
+            resultats[lu] = {"ok": False, "erreur": "attente_authentification", "prochain_essai": etat.get("prochain_essai")}
+            continue
+        r = executer(ct, "python3", "-I", RELEVE_CT, entree=json.dumps(requete(e, etat)), timeout=1800)
+        try:
+            sortie = json.loads((r.stdout or "").strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            sortie = {"ok": False, "erreur": "sortie_illisible"}   # jamais stderr recopié : il pourrait citer la requête
+        n = fusionner(etat, sortie)
+        ecrire_json(f, n, 0o600)
+        if sortie.get("auth_echec"):
+            audit("mail_externe_auth_echec", boite=lu, hote=e["host"], echecs=n["echecs_auth"], prochain=n["prochain_essai"])
+        elif not sortie.get("ok"):
+            audit("mail_externe_releve_echec", boite=lu, hote=e["host"], erreur=n["erreur"])
+        elif sortie.get("importes") or sortie.get("envoyes"):
+            audit("mail_externe_releve", boite=lu, importes=sortie.get("importes", 0), envoyes=sortie.get("envoyes", 0),
+                  couleurs=sortie.get("couleurs", {}))
+        resultats[lu] = {k: sortie.get(k) for k in ("ok", "erreur", "importes", "envoyes", "ignores_taille", "doublons",
+                                                    "couleurs", "reste")}
+    return resultats
+
+
+# ─── Entrée ──────────────────────────────────────────────────────────────────
+def main(argv: list) -> int:
+    ct = wc = ""
+    args = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--conteneur" and i + 1 < len(argv):
+            ct = argv[i + 1]; i += 2; continue          # noqa: E702
+        if argv[i] == "--webmail" and i + 1 < len(argv):
+            wc = argv[i + 1]; i += 2; continue          # noqa: E702
+        args.append(argv[i]); i += 1                    # noqa: E702
+    cmd, reste = (args[0] if args else "list"), args[1:]
+    try:
+        if cmd == "profils":
+            print(json.dumps({"profils": PROFILS}))
+        elif cmd in ("list", "status"):
+            print(json.dumps(lister()))
+        elif cmd == "add":
+            print(json.dumps(ajouter(json.load(sys.stdin), ct, wc)))
+        elif cmd == "del" and len(reste) == 1:
+            print(json.dumps(retirer(reste[0], ct, wc)))
+        elif cmd == "convertir" and len(reste) == 1:
+            print(json.dumps(convertir(reste[0], ct, wc)))
+        elif cmd == "run":
+            cible = adresse(reste[0], "boîte locale") if reste and reste[0] != "--forcer" else None
+            print(json.dumps({"resultats": relever(ct, cible, forcer="--forcer" in reste)}))
+        elif cmd == "deploy":
+            print(json.dumps({"erreurs": appliquer_tout(ct, wc)}))
+        elif cmd == "minuterie":
+            print(json.dumps({"minuterie": minuterie()}))
+        else:
+            print("Usage: mailctl externes {profils|list|add|del BOITE|convertir BOITE|run [BOITE] [--forcer]|deploy|minuterie}",
+                  file=sys.stderr)
+            return 1
+    except ValueError as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 2
+    except RuntimeError as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

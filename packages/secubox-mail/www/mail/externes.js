@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+//
+// Boîtes externes filtrées (#4729) : liste, ajout par profil (OVH, Gmail, IMAP), conversion d'un rapatriement #3033,
+// relève immédiate, retrait. S'appuie sur lire/ecrire/reussi/pastille/USERS/DEMO de la page (index.html).
+(function () {
+    'use strict';
+    const g = id => document.getElementById(id);
+    const COUL = ['vert', 'bleu', 'jaune', 'orange', 'rouge', 'violet'];
+    let PROFILS = {}, LISTE = null, PROFIL = 'imap';
+    const depuis = iso => { if (!iso) return 'jamais'; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 60 ? 'il y a ' + m + ' min' : m < 2880 ? 'il y a ' + Math.round(m / 60) + ' h' : 'il y a ' + Math.round(m / 1440) + ' j'; };
+    function cellule(tr, txt, cls) { const td = document.createElement('td'); if (cls) td.className = cls; if (txt instanceof Node) td.appendChild(txt); else td.textContent = txt; tr.appendChild(td); return td; }
+    function spectre(c) {
+        const total = COUL.reduce((n, k) => n + ((c && c[k]) || 0), 0);
+        const d = document.createElement('div'); d.className = 'spectre'; d.style.height = '8px'; d.style.margin = '0'; d.title = COUL.map(k => k + ' ' + ((c && c[k]) || 0)).join(' · ');
+        if (!total) { d.textContent = ''; return d; }
+        COUL.forEach(k => { const n = (c[k] || 0); if (!n) return; const b = document.createElement('div'); b.style.flex = String(n); b.style.background = 'var(--c-' + k + ')'; d.appendChild(b); });
+        return d;
+    }
+    function rendre() {
+        const tb = g('bExt'); if (!tb) return; tb.replaceChildren();
+        const vide = t => { const tr = document.createElement('tr'); const td = cellule(tr, t, 'vide'); td.colSpan = 6; tb.appendChild(tr); };
+        if (!LISTE) return vide('—');
+        if (!LISTE.length) return vide('Aucune boîte externe déclarée.');
+        LISTE.forEach(e => {
+            const tr = document.createElement('tr');
+            cellule(tr, e.adresse || (e.user + ' @ ' + e.host), 'mono'); cellule(tr, e.local_user, 'mono');
+            cellule(tr, e.mode === 'sync' ? 'rapatriement (non filtré)' : ((PROFILS[e.profil] || {}).nom || e.profil || '—'));
+            const etat = e.mode === 'sync' ? pastille('neutre', 'doveadm sync') : e.ok === true ? pastille('ok', depuis(e.dernier)) : e.ok === false ? pastille('hors', e.erreur || 'échec', e.prochain_essai ? 'nouvel essai ' + new Date(e.prochain_essai).toLocaleString() : '') : pastille('neutre', 'en attente');
+            const td = cellule(tr, etat); if (e.ok === false && e.prochain_essai) { const s = document.createElement('small'); s.textContent = ' nouvel essai ' + depuis(e.prochain_essai).replace('il y a ', 'dans '); td.appendChild(s); }
+            cellule(tr, e.mode === 'sync' ? '—' : spectre(e.couleurs_30j));
+            const a = cellule(tr, '');
+            const bouton = (txt, cle, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset[cle] = e.local_user; a.append(b, ' '); };
+            if (e.mode === 'sync') bouton('Passer en filtré', 'extConv'); else bouton('Maintenant', 'extRun');
+            bouton('Retirer', 'extDel', 'danger');
+            tb.appendChild(tr);
+        });
+    }
+    async function charger() {
+        if (typeof DEMO !== 'undefined' && DEMO) { PROFILS = { ovh: { nom: 'OVH' }, gmail: { nom: 'Gmail' } }; LISTE = [{ local_user: 'marie@exemple.test', adresse: 'marie@ancien-domaine.fr', profil: 'ovh', mode: 'filtre', ok: true, dernier: new Date().toISOString(), couleurs_30j: { vert: 12, bleu: 30, jaune: 9, orange: 3, rouge: 2, violet: 1 } }]; rendre(); return; }
+        try { const r = await lire('/externes'); LISTE = Array.isArray(r.externes) ? r.externes : null; PROFILS = r.profils || {}; } catch (e) { LISTE = null; }
+        rendre();
+    }
+    function ouvrir(profil) {
+        PROFIL = profil; const p = PROFILS[profil] || {}; const f = g('fExt'); f.hidden = false;
+        const sel = g('eLocal'); sel.replaceChildren(); (typeof USERS !== 'undefined' && USERS || []).forEach(u => { const o = document.createElement('option'); o.value = o.textContent = (u.email || u.user || String(u)); sel.appendChild(o); });
+        g('eHote').value = p.imap_host || ''; g('ePort').value = p.imap_port || 993; g('eSmtp').value = p.smtp_host || ''; g('eSmtpPort').value = p.smtp_port || 465;
+        g('eNote').textContent = p.note || 'Transmis une fois, gardé par la box (root, 0600), jamais affiché';
+    }
+    document.addEventListener('click', async ev => {
+        const pr = ev.target.closest('button[data-ext-profil]'); if (pr) { ouvrir(pr.dataset.extProfil); return; }
+        const b = ev.target.closest('#bExt button'); if (!b) return;
+        const lu = b.dataset.extRun || b.dataset.extDel || b.dataset.extConv;
+        if (b.dataset.extDel && !window.confirm('Retirer ' + lu + ' ? Les messages déjà relevés restent ; identifiants, envoi et identité du webmail sont retirés.')) return;
+        b.disabled = true;
+        const res = b.dataset.extRun ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/run') : b.dataset.extConv ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/convertir') : await ecrire('DELETE', '/externes/' + encodeURIComponent(lu));
+        b.disabled = false; g('mExt').textContent = reussi(res) ? 'Fait.' : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        charger();
+    });
+    document.addEventListener('submit', async ev => {
+        if (ev.target.id !== 'fExt') return; ev.preventDefault();
+        const num = id => parseInt(g(id).value, 10) || undefined;
+        const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked, envoyes: g('eEnvoyes').checked };
+        if (!corps.local_user || !corps.user || !corps.password) { g('mExt').textContent = 'Boîte SecuBox, identifiant et mot de passe sont requis.'; return; }
+        const bt = g('bExtAjout'); bt.disabled = true; const res = await ecrire('POST', '/externes', corps); bt.disabled = false; g('ePass').value = '';
+        g('mExt').textContent = reussi(res) ? 'Boîte déclarée : premier relevé à la prochaine minuterie (ou « Maintenant »).' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        if (reussi(res)) g('fExt').hidden = true;
+        charger();
+    });
+    document.addEventListener('click', ev => { if (ev.target.closest('[data-t="externe"]')) setTimeout(charger, 0); });
+    if (document.readyState !== 'loading') setTimeout(charger, 300); else document.addEventListener('DOMContentLoaded', () => setTimeout(charger, 300));
+})();

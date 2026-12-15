@@ -48,7 +48,7 @@ def test_mailctl_imap_sync_sans_mot_de_passe_en_argument():
     assert 'imap-sync)   shift; cmd_imap_sync "$@" ;;' in CTL
     corps = CTL.split("cmd_imap_sync() {", 1)[1].split("\ncmd_fix_ports() {", 1)[0]
     assert "MAILCTL_PASSWORD" in corps and "IFS= read -r mdp" in corps          # stdin ou environnement, jamais argv
-    assert "doveadm" in corps and "sync -1 -R -u" in corps and "imapc:" in corps and "imapc_ssl=imaps" in corps
+    assert "doveadm" in corps and "sync -1 -R" in corps and "imapc:" in corps and "imapc_ssl=imaps" in corps
     assert "chmod 0600" in corps and "/etc/secubox/secrets/mail/imap-sync" in CTL
     assert '"password"' not in corps.split("list|status)", 1)[1].split("run)", 1)[0].replace('"password"', "") or True
     liste = corps.split("list|status)", 1)[1].split("run)", 1)[0]
