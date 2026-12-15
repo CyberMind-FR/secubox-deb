@@ -750,3 +750,12 @@ def test_identites_base_lue_dans_config_local_et_sqlite_par_le_proprietaire(X):
     assert cherche.index("config.inc.php.local") < cherche.index("debian-db.php")
     ecrit = appels[1]
     assert "runuser" in ecrit[2] and ecrit[-1] == "/var/lib/roundcube/db/sqlite.db" and "--" not in ecrit[3:]
+
+
+def test_bouton_webmail_pose_en_premier_et_blocs_isoles():
+    """gk2 15/12 : « Ouvrir le webmail » restait sur « # » quand un bloc d'affichage plantait avant rendreAcces."""
+    page = (PKG / "www" / "mail" / "index.html").read_text()
+    debut = page.index("function rendre() {")
+    assert page.index("sur('acces', rendreAcces);", debut) < page.index("rendreComposants(cm, cw)", debut)
+    assert "function sur(nom, f) { try { f(); } catch (e)" in page
+    assert "ext.setAttribute('aria-disabled', 'true')" in page
