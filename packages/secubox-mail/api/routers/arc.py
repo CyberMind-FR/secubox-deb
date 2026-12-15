@@ -111,6 +111,7 @@ class Regles(BaseModel):
     factures: bool = False
     alerte_paiement: bool = False
     renvoi_vert: bool = False
+    promotions: bool = False
     renvoi_adresse: str = Field(default="", max_length=254)
 
 

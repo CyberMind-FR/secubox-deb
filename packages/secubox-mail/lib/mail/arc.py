@@ -55,6 +55,7 @@ QUARANTAINE = "Quarantaine"
 JUNK = "Junk"
 A_VERIFIER = "À vérifier"
 FACTURES = "Factures"
+PROMOTIONS = "Promotions"
 
 # Actions permises par couleur. Violet : quarantaine seulement, jamais assouplie. Aucune action « supprimer » ni
 # « refuser » n'existe : un message ne disparaît jamais par le Sieve.
@@ -69,9 +70,9 @@ POLITIQUE_DEFAUT = {"violet": "quarantaine", "rouge": "aucun", "orange": "aucun"
 DOSSIER_ACTION = {"quarantaine": QUARANTAINE, "indesirables": JUNK, "a_verifier": A_VERIFIER}
 
 # Règles toutes faites de la boîte.
-REGLES = ("a_verifier", "factures", "alerte_paiement", "renvoi_vert")
+REGLES = ("a_verifier", "factures", "alerte_paiement", "renvoi_vert", "promotions")
 REGLES_DEFAUT = {"a_verifier": False, "factures": False, "alerte_paiement": False, "renvoi_vert": False,
-                 "renvoi_adresse": ""}
+                 "promotions": False, "renvoi_adresse": ""}
 MOTS_FACTURE = ("facture", "invoice")
 MOTS_PAIEMENT = ("paiement", "virement", "iban", "rib", "payment", "wire transfer")
 DRAPEAU_ALERTE = "$SbxPaiement"
@@ -159,6 +160,11 @@ def _couleur(*cs: str) -> str:
     return f'header :matches "X-SBX-Couleur" {_liste([c + "*" for c in cs])}'
 
 
+def _publicitaire() -> str:
+    """Raison « publicitaire » posée par rspamd (lot 3c) dans X-SBX-Couleur, quelle que soit la couleur réglée."""
+    return 'header :contains "X-SBX-Couleur" "raison=publicitaire"'
+
+
 def generer_global(politique: dict) -> str:
     p = valider_politique(politique)
     out = [ENTETE, 'require ["fileinto", "mailbox"];\n',
@@ -193,8 +199,13 @@ def generer_boite(regles: dict, boite: str) -> str | None:
             f"          anyof(header :contains \"Subject\" {_liste(MOTS_PAIEMENT)},\n"
             f"                body :text :contains {_liste(MOTS_PAIEMENT)})) {{\n"
             f"    addflag {_q(DRAPEAU_ALERTE)};\n}}\n")
+    if r["promotions"]:
+        corps.append("# Courrier publicitaire (liens vers régies et traqueurs, lot 3c) -> « Promotions ».\n"
+                     f"if {_publicitaire()} {{\n    fileinto :create {_q(PROMOTIONS)};\n}}\n")
     if r["a_verifier"]:
-        corps.append(f"if {_couleur('orange')} {{\n    fileinto :create {_q(A_VERIFIER)};\n}}\n")
+        # Un message publicitaire déjà rangé en « Promotions » n'est pas copié aussi dans « À vérifier ».
+        test = f"allof({_couleur('orange')}, not {_publicitaire()})" if r["promotions"] else _couleur("orange")
+        corps.append(f"if {test} {{\n    fileinto :create {_q(A_VERIFIER)};\n}}\n")
     if r["factures"]:
         corps.append(
             f"if allof({_couleur('vert', 'bleu')}, header :contains \"Subject\" {_liste(MOTS_FACTURE)}) {{\n"

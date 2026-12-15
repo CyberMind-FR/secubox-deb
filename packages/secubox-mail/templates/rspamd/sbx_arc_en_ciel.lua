@@ -13,6 +13,7 @@
 -- Ce que la règle ne fait JAMAIS (lot 1) :
 --   · changer l'action rspamd : tous ses symboles pèsent 0, aucune force_action, aucun refus ;
 --   · trier : aucun Sieve ne lit encore X-SBX-Couleur ;
+--   · (lot 3c) la raison « publicitaire » ne change que la couleur de l'en-tête, jamais l'action ;
 --   · écrire une adresse en clair : les affinités sont des empreintes BLAKE2 (clé redis), et le journal ne cite que la couleur.
 --
 -- Affinités : un courriel ENVOYÉ par une session authentifiée enregistre (boîte, destinataire) dans le redis du conteneur
@@ -44,6 +45,10 @@ local seuils = {
   bleu_score_max = 2.0,
   affinite_jours = 180,
   stats_jours = 40,
+  pub_actif = true,
+  pub_part_min = 0.3,
+  pub_liens_min = 2,
+  pub_couleur = 'orange',
 }
 
 local function charge(contenu)
@@ -57,6 +62,10 @@ local function charge(contenu)
   if type(t) ~= 'table' then return end
   for k, v in pairs(t) do
     if seuils[k] ~= nil and type(v) == type(seuils[k]) then seuils[k] = v end
+  end
+  -- Lot 3c : la raison publicitaire ne pose jamais vert, bleu ni violet, même si le JSON est altéré.
+  if seuils.pub_couleur ~= 'jaune' and seuils.pub_couleur ~= 'orange' and seuils.pub_couleur ~= 'rouge' then
+    seuils.pub_couleur = 'orange'
   end
 end
 
@@ -95,6 +104,9 @@ local function decider(e, s)
   local auth_ko = e.dmarc == 'fail' or e.dkim == 'reject' or (e.spf == 'fail' and e.dkim ~= 'allow')
   if auth_ko then return 'orange', 'authentification' end
   if e.affinite and e.auth_expediteur then return 'vert', 'correspondant' end
+  if s.pub_actif and e.pub_liens >= s.pub_liens_min and e.pub_part >= s.pub_part_min then
+    return s.pub_couleur, 'publicitaire'
+  end
   if e.dmarc == 'allow' and e.score < s.bleu_score_max then return 'bleu', 'dmarc_aligne' end
   return 'jaune', 'inconnu'
 end
@@ -238,7 +250,15 @@ rspamd_config:register_symbol({
       virus = has('CLAM_VIRUS'),
       dmarc = dmarc, spf = spf, dkim = dkim,
       affinite = has('SBX_AFFINITE'),
+      pub_part = 0, pub_liens = 0,
     }
+    -- Lot 3c : part publicitaire posée par sbx_url_pub.lua (options part=, liens= du symbole SBX_URL_PUB).
+    for _, sym in ipairs(task:get_symbol('SBX_URL_PUB') or {}) do
+      for _, o in ipairs(sym.options or {}) do
+        local k, v = tostring(o):match('^(%a+)=([%d.]+)$')
+        if k == 'part' then e.pub_part = tonumber(v) or 0 elseif k == 'liens' then e.pub_liens = tonumber(v) or 0 end
+      end
+    end
     e.auth_expediteur = auth_expediteur(task, dmarc, spf)
     e.usurpation_locale = usurpation_locale(task, dmarc == 'fail', spf == 'fail', dkim == 'allow')
     local couleur, raison = decider(e, seuils)
@@ -259,6 +279,10 @@ rspamd_config:register_symbol({
             { cle, tostring(math.floor(seuils.stats_jours * 86400)) })
         end
       end, 'HINCRBY', { cle, couleur, '1' })
+      if raison == 'publicitaire' then
+        local cp = 'sbx:pub:' .. os.date('!%Y%m%d')
+        lua_redis.redis_make_request(task, redis_params, cp, true, function() end, 'HINCRBY', { cp, 'publicitaire', '1' })
+      end
       -- Lot 2 : histogramme des scores par tranche entière (bornée -10..50) pour le calibrage automatique.
       local cs = 'sbx:scores:' .. os.date('!%Y%m%d')
       local tr = tostring(math.max(-10, math.min(50, math.floor(score))))

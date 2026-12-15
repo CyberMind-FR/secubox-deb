@@ -34,7 +34,13 @@ DEFAUTS = {
     "bleu_score_max": 2.0,
     "affinite_jours": 180,
     "stats_jours": 40,
+    # Lot 3c : raison « publicitaire » (part des liens vers régies et traqueurs), en observation.
+    "pub_actif": True,
+    "pub_part_min": 0.3,
+    "pub_liens_min": 2,
+    "pub_couleur": "orange",
 }
+PUB_COULEURS = ("jaune", "orange", "rouge")
 
 CONFIG = os.environ.get("CONFIG_FILE", "/etc/secubox/mail.toml")
 
@@ -57,6 +63,9 @@ def decider(e: dict, s: dict) -> tuple[str, str]:
         return "orange", "authentification"
     if e.get("affinite") and e.get("auth_expediteur"):
         return "vert", "correspondant"
+    if (s["pub_actif"] and int(e.get("pub_liens", 0)) >= s["pub_liens_min"]
+            and float(e.get("pub_part", 0.0)) >= s["pub_part_min"]):
+        return s["pub_couleur"], "publicitaire"
     if dmarc == "allow" and score < s["bleu_score_max"]:
         return "bleu", "dmarc_aligne"
     return "jaune", "inconnu"
@@ -69,7 +78,15 @@ def valider(brut: dict) -> dict:
         if k not in DEFAUTS:
             continue
         d = DEFAUTS[k]
-        if isinstance(d, bool):
+        if k == "pub_couleur":
+            if v not in PUB_COULEURS:
+                raise ValueError(f"pub_couleur : {', '.join(PUB_COULEURS)} attendu")
+            s[k] = v
+        elif k == "pub_part_min":
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 < v <= 1.0:
+                raise ValueError("pub_part_min : nombre dans ]0, 1] attendu")
+            s[k] = float(v)
+        elif isinstance(d, bool):
             if not isinstance(v, bool):
                 raise ValueError(f"{k} : booléen attendu")
             s[k] = v

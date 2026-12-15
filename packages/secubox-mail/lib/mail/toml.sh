@@ -127,5 +127,9 @@ merge_mail_toml() {
         'seuil_violet = 20.0' \
         'bleu_score_max = 2.0' \
         'affinite_jours = 180' \
-        'stats_jours = 40'
+        'stats_jours = 40' \
+        'pub_actif = true' \
+        'pub_part_min = 0.3' \
+        'pub_liens_min = 2' \
+        'pub_couleur = "orange"'
 }

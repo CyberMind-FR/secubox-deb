@@ -411,5 +411,14 @@
   "mc.alertes.n": "{n} alert(s), {p} of them over the daily cap.",
   "mc.alertes.0": "No alert.",
   "mc.adr": "Invalid forwarding address.",
-  "mc.ok": "Saved."
+  "mc.ok": "Saved.",
+  "mc.promo": "File ads in “Promotions”",
+  "mc.promo.s": "messages mostly made of ad or tracker links",
+  "rb.promo": "ads → Promotions",
+  "pub.titre": "Advertising links",
+  "pub.carte": "Map: {p} ad and {t} tracker domains, updated {d}",
+  "pub.part": "Messages with ad links (7 days): {n} of {m} ({pc})",
+  "pub.obs": "Observation: only the X-SBX-Couleur header changes.",
+  "pub.aucune": "No map pushed yet.",
+  "r.pub": "ad links"
 }

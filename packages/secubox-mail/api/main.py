@@ -1399,6 +1399,22 @@ async def couleurs_stats(jours: int = 7):
     return await asyncio.to_thread(_couleurs_stats, max(1, min(int(jours), 40)))
 
 
+def _couleurs_pub(jours: int) -> dict:
+    ok, out, err = run_cmd(["/usr/sbin/mailctl", "pub", "stats", str(jours), "--json"], timeout=60)
+    if not ok:
+        return {"error": (err or out or "statistiques illisibles")[-300:], "observation": True}
+    try:
+        return json.loads(out)
+    except ValueError:
+        return {"error": "sortie illisible", "observation": True}
+
+
+@app.get("/couleurs/pub", dependencies=[Depends(require_lecture)])
+async def couleurs_pub(jours: int = 7):
+    """Lot 3c (#4722) : cartes des liens publicitaires et part des messages qui en portent (observation)."""
+    return await asyncio.to_thread(_couleurs_pub, max(1, min(int(jours), 40)))
+
+
 def _couleurs_derniers(historique: dict, limite: int = 30) -> list:
     """Lignes de l'historique rspamd qui portent un symbole SBX_COULEUR_* -> {ts, couleur, raison, expediteur, destinataire}."""
     out = []

@@ -304,6 +304,10 @@
             <div class="grille">
                 <div class="pan large"><h3 data-i18n="coul.derniers">Derniers messages colorés</h3>
                     <table><thead><tr><th data-i18n="coul.c">Couleur</th><th data-i18n="coul.exp">Expéditeur</th><th data-i18n="coul.dest">Destinataire</th><th data-i18n="coul.raison">Raison</th></tr></thead><tbody id="coulDerniers"></tbody></table></div>
+                <div class="pan"><h3><span data-i18n="pub.titre">Liens publicitaires</span> <i>7 j</i></h3>
+                    <p class="note" id="pubCarte">—</p><p class="note" id="pubPart">—</p>
+                    <div class="spark" id="pubSpark" style="--c:var(--c-orange);height:32px" role="img" aria-label="Liens publicitaires par jour"></div>
+                    <p class="note" data-i18n="pub.obs">Observation : seul l’en-tête X-SBX-Couleur change.</p></div>
                 <div class="pan"><h3><span data-i18n="coul.seuils">Seuils</span> <i data-i18n="coul.seuils.i">lecture seule, mail.toml [couleurs]</i></h3><div class="lignes" id="coulSeuils"></div></div>
             </div>
             <div class="grille">
@@ -760,7 +764,7 @@
         const COULEURS = [['vert', T("coul.vert", "connu")], ['bleu', T("coul.bleu", "bonne réputation")], ['jaune', T("coul.jaune", "inconnu")],
             ['orange', T("coul.orange", "douteux")], ['rouge', T("coul.rouge", "spam")], ['violet', T("coul.violet", "malveillant")]];
         const RAISONS = { correspondant: T("r.corr", "correspondant connu"), dmarc_aligne: T("r.dmarc", "DMARC aligné"), inconnu: T("r.inc", "expéditeur inconnu"),
-            score: T("r.score", "score rspamd"), authentification: T("r.auth", "authentification en échec"), virus: T("r.virus", "virus (ClamAV)"), usurpation: T("r.usurp", "usurpation d’un domaine de la box") };
+            score: T("r.score", "score rspamd"), authentification: T("r.auth", "authentification en échec"), virus: T("r.virus", "virus (ClamAV)"), usurpation: T("r.usurp", "usurpation d’un domaine de la box"), publicitaire: T("r.pub", "liens publicitaires") };
         async function chargerCouleurs() {
             let st = null, de = null;
             if (DEMO) {
@@ -774,11 +778,24 @@
                 try { de = await lire('/couleurs/derniers'); } catch (e) { de = null; }
             }
             rendreCouleurs(st, de);
-            if (!DEMO) chargerSieve();
+            if (!DEMO) { chargerSieve(); chargerPub(); }
+        }
+        // ------------------------------------------------------------------ Liens publicitaires (#4722, lot 3c)
+        async function chargerPub() {
+            let p = null;
+            try { p = await lire('/couleurs/pub?jours=7'); } catch (e) { p = null; }
+            const sk = $('pubSpark'); sk.replaceChildren();
+            if (!p || p.error) { $('pubCarte').textContent = T("coul.err", "Mesure illisible (conteneur mail arrêté ou redis absent).") + (p && p.error ? ' ' + p.error : ''); return; }
+            const c = p.cartes || {}, quand = p.pousse ? new Date(p.pousse * 1000).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            $('pubCarte').textContent = c.pub && quand ? T("pub.carte", "Carte : {p} domaines publicitaires et {t} traqueurs, mise à jour {d}", { p: c.pub.domaines, t: (c.traqueur || {}).domaines || 0, d: quand }) + ' · ' + Math.round(((c.pub.octets || 0) + ((c.traqueur || {}).octets || 0)) / 1024) + ' Kio' : T("pub.aucune", "Aucune carte posée pour l’instant.");
+            const t = p.total || {};
+            $('pubPart').textContent = T("pub.part", "Messages avec liens publicitaires (7 jours) : {n} sur {m} ({pc})", { n: t.avec_pub || 0, m: t.messages || 0, pc: Math.round((p.part_pub || 0) * 100) + ' %' });
+            const pj = p.par_jour || [], serie = pj.map(j => j.messages ? j.avec_pub / j.messages : 0), m = Math.max(0.01, ...serie);
+            serie.forEach((x, i) => { const b = el('i'); b.style.height = Math.max(4, x / m * 100) + '%'; b.title = (pj[i].jour || '') + ' : ' + Math.round(x * 100) + ' %'; sk.appendChild(b); });
         }
         // ------------------------------------------------------------------ Sieve à deux niveaux, calibrage (#4722, lot 2)
         let CAL = null;
-        const REGLE_NOM = { a_verifier: T("rb.verif", "orange → À vérifier"), factures: T("rb.fact", "factures"), alerte_paiement: T("rb.alerte", "alerte paiement"), renvoi_vert: T("rb.renvoi", "renvoi des vert") };
+        const REGLE_NOM = { a_verifier: T("rb.verif", "orange → À vérifier"), factures: T("rb.fact", "factures"), alerte_paiement: T("rb.alerte", "alerte paiement"), renvoi_vert: T("rb.renvoi", "renvoi des vert"), promotions: T("rb.promo", "pub → Promotions") };
         async function chargerSieve() {
             let po = null, rb = null;
             try { po = await lire('/couleurs/politique'); } catch (e) { po = null; }

@@ -83,6 +83,13 @@ seuil_violet = 20.0
 bleu_score_max = 2.0
 affinite_jours = 180
 stats_jours = 40
+# Lot 3c (#4722) : raison « publicitaire » = au moins pub_liens_min liens vers des régies ou traqueurs, formant au moins
+# pub_part_min (0 à 1) des liens du message. Couleur posée : jaune | orange | rouge (défaut orange). Vient après
+# « correspondant » (un vert reste vert) et avant « bleu ». Observation : seul l'en-tête change. Cartes : mailctl pub.
+pub_actif = true
+pub_part_min = 0.3
+pub_liens_min = 2
+pub_couleur = "orange"
 
 # Lot 2 (#4722) : Sieve à deux niveaux. Politique de l'ADMINISTRATEUR, appliquée avant toute règle d'utilisateur.
 # violet = quarantaine (seule valeur permise, suivie de stop : jamais en INBOX, jamais supprimé).

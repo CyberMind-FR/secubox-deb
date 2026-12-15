@@ -411,5 +411,14 @@
   "mc.alertes.n": "{n} avviso/i, di cui {p} oltre il limite giornaliero.",
   "mc.alertes.0": "Nessun avviso.",
   "mc.adr": "Indirizzo di inoltro non valido.",
-  "mc.ok": "Salvato."
+  "mc.ok": "Salvato.",
+  "mc.promo": "Metti la pubblicità in «Promotions»",
+  "mc.promo.s": "messaggi composti soprattutto da link pubblicitari o traccianti",
+  "rb.promo": "pubblicità → Promotions",
+  "pub.titre": "Link pubblicitari",
+  "pub.carte": "Mappa: {p} domini pubblicitari e {t} traccianti, aggiornata {d}",
+  "pub.part": "Messaggi con link pubblicitari (7 giorni): {n} su {m} ({pc})",
+  "pub.obs": "Osservazione: cambia solo l'intestazione X-SBX-Couleur.",
+  "pub.aucune": "Nessuna mappa ancora inviata.",
+  "r.pub": "link pubblicitari"
 }

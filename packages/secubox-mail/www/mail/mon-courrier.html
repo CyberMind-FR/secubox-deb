@@ -55,6 +55,7 @@
         <form id="f" hidden>
             <h2 data-i18n="mc.regles">Mes règles</h2>
             <label class="regle"><span><span data-i18n="mc.verif">Ranger les messages orange dans « À vérifier »</span><small data-i18n="mc.verif.s">expéditeurs douteux</small></span><input class="sw" type="checkbox" role="switch" name="a_verifier"></label>
+            <label class="regle"><span><span data-i18n="mc.promo">Ranger la pub dans « Promotions »</span><small data-i18n="mc.promo.s">messages surtout faits de liens publicitaires ou de traqueurs</small></span><input class="sw" type="checkbox" role="switch" name="promotions"></label>
             <label class="regle"><span><span data-i18n="mc.fact">Archiver les factures automatiquement</span><small data-i18n="mc.fact.s">« facture » ou « invoice » d’un expéditeur connu ou de bonne réputation → « Factures »</small></span><input class="sw" type="checkbox" role="switch" name="factures"></label>
             <label class="regle"><span><span data-i18n="mc.alerte">M’alerter si un inconnu parle de paiement</span><small data-i18n="mc.alerte.s">paiement, virement, IBAN, RIB ; alertes plafonnées par jour</small></span><input class="sw" type="checkbox" role="switch" name="alerte_paiement"></label>
             <label class="regle"><span><span data-i18n="mc.renvoi">Renvoyer mes messages vert vers une autre adresse</span><small data-i18n="mc.renvoi.s">une copie ; l’original reste ici</small></span><input class="sw" type="checkbox" role="switch" name="renvoi_vert"></label>
@@ -86,7 +87,7 @@
             if (!r.ok) { $('sous').textContent = T("mc.err", "Règles illisibles (HTTP {s}).", { s: r.status }); return; }
             const d = await r.json(), g = d.regles || {};
             $('sous').textContent = d.boite || '';
-            ['a_verifier', 'factures', 'alerte_paiement', 'renvoi_vert'].forEach(k => { f[k].checked = !!g[k]; });
+            ['a_verifier', 'factures', 'alerte_paiement', 'renvoi_vert', 'promotions'].forEach(k => { f[k].checked = !!g[k]; });
             f.renvoi_adresse.value = g.renvoi_adresse || '';
             adresseVisible();
             const al = d.alertes || [], vues = al.filter(a => !a.plafonnee).length;
@@ -95,7 +96,7 @@
         }
         f.addEventListener('submit', async ev => {
             ev.preventDefault();
-            const corps = { a_verifier: f.a_verifier.checked, factures: f.factures.checked, alerte_paiement: f.alerte_paiement.checked,
+            const corps = { a_verifier: f.a_verifier.checked, factures: f.factures.checked, alerte_paiement: f.alerte_paiement.checked, promotions: f.promotions.checked,
                 renvoi_vert: f.renvoi_vert.checked, renvoi_adresse: f.renvoi_vert.checked ? f.renvoi_adresse.value.trim() : '' };
             if (corps.renvoi_vert && !f.renvoi_adresse.checkValidity()) { $('retour').className = 'retour ko'; $('retour').textContent = T("mc.adr", "Adresse de renvoi invalide."); return; }
             $('bEnr').disabled = true;
