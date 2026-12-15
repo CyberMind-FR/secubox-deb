@@ -3,7 +3,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 
-"""Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage sur place chez le fournisseur, à la demande.
+"""Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage sur place chez le fournisseur, à la demande ;
+#4752 : ou automatiquement (toutes les 30 min) pour les seules boîtes où l'option « auto » a été activée.
 
 L'API valide puis délègue à `mailctl externes …` (validation refaite, postfix check, configtest, retour arrière, audit).
 Le mot de passe distant part sur l'ENTRÉE STANDARD de mailctl, jamais en argument ni dans l'environnement.
@@ -170,6 +171,18 @@ async def externes_deplacer(ident: str, req: Deplacer, qui: dict = Depends(requi
                                    _acteur(qui))
 
 
+class Auto(BaseModel):
+    actif: bool
+
+
+@router.post("/externes/{ident}/auto", dependencies=[Depends(require_jwt)])
+async def externes_auto(ident: str, req: Auto, qui: dict = Depends(require_jwt)):
+    """#4752 : « filtrer automatiquement » (désactivé par défaut). Activé, la minuterie secubox-mail-externes-auto filtre
+    la boîte toutes les 30 min, en respectant verrou, attente après échecs, suspension et reconnexion Google. Audité."""
+    return await asyncio.to_thread(_mailctl, ["auto", _ident(ident), "on" if req.actif else "off"], None, 45,
+                                   _acteur(qui))
+
+
 class Filtrer(BaseModel):
     forcer: bool = False            # passer outre l'attente après échecs d'authentification : geste explicite seulement
 
@@ -333,6 +346,16 @@ async def mes_externes_deplacer(ident: str, req: Deplacer, qui: dict = Depends(r
     e = await _mienne(ident, p)
     return await asyncio.to_thread(_mailctl, ["deplacer", e["id"], "on" if req.actif else "off",
                                               "--proprietaire", p], None, 30, _acteur(qui))
+
+
+@router.post("/mon-courrier/externes/{ident}/auto")
+async def mes_externes_auto(ident: str, req: Auto, qui: dict = Depends(require_personne)):
+    """#4752 : la personne propriétaire active ou coupe le filtrage automatique de SA boîte. Frein des déclarations
+    (mailctl, code 6 -> 429) ; boîte suspendue : refus (400) ; boîte d'autrui : 404."""
+    p = _personne(qui)
+    e = await _mienne(ident, p)
+    return await asyncio.to_thread(_mailctl, ["auto", e["id"], "on" if req.actif else "off", "--proprietaire", p],
+                                   None, 45, _acteur(qui))
 
 
 @router.post("/mon-courrier/externes/{ident}/filtrer")

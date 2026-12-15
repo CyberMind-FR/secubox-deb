@@ -4,7 +4,7 @@
 // See LICENCE-CMSD-1.0.md for terms.
 //
 // Boîtes externes filtrées (#4729) : liste, ajout par profil (OVH, Gmail, IMAP), « Filtrer maintenant » (filtrage
-// sur place chez le fournisseur, geste manuel, aucune minuterie), retrait. #4744 : chaque boîte a son identifiant
+// sur place chez le fournisseur, geste manuel ; #4752 : « filtrer automatiquement », désactivé par défaut), retrait. #4744 : chaque boîte a son identifiant
 // (ext-…) et appartient à une personne ; la boîte SecuBox est facultative (identité webmail + envoi seulement). S'appuie sur lire/ecrire/reussi/pastille/USERS/DEMO de la page (index.html).
 (function () {
     'use strict';
@@ -45,6 +45,10 @@
             const lab = document.createElement('label'); lab.title = 'Décoché (défaut) : observation, seuls les mots-clés $SBX-couleur sont posés. Coché : les messages sont aussi rangés (Quarantaine, Junk, dossiers des règles) chez le fournisseur.';
             const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = e.deplacer === true; cb.dataset.extDepl = e.id;
             lab.append(cb, ' appliquer les déplacements'); a.append(lab, ' ');
+            // #4752 : désactivé par défaut ; activé, la minuterie filtre la boîte toutes les 30 min.
+            const la = document.createElement('label'); la.title = 'Décoché (défaut) : filtrage à la main seulement. Coché : la minuterie filtre cette boîte toutes les 30 min (attente après échecs, suspension et reconnexion Google respectées).';
+            const ca = document.createElement('input'); ca.type = 'checkbox'; ca.checked = e.auto === true; ca.dataset.extAuto = e.id; ca.disabled = !!e.suspendu;
+            la.append(ca, ' filtrer automatiquement'); a.append(la, ' ');
             bouton('Retirer', 'extDel', 'danger');
             tb.appendChild(tr);
         });
@@ -106,6 +110,12 @@
         charger();
     });
     document.addEventListener('change', async ev => {
+        const au = ev.target.closest('input[data-ext-auto]');
+        if (au) {
+            au.disabled = true; const ra = await ecrire('POST', '/externes/' + encodeURIComponent(au.dataset.extAuto) + '/auto', { actif: au.checked });
+            au.disabled = false; g('mExt').textContent = reussi(ra) ? (au.checked ? 'Filtrage automatique activé : toutes les 30 min.' : 'Filtrage automatique coupé : à la main seulement.') : 'Échec : ' + ((ra.data && ra.data.detail) || ra.statut || 'réseau');
+            charger(); return;
+        }
         const cb = ev.target.closest('input[data-ext-depl]'); if (!cb) return;
         cb.disabled = true; const res = await ecrire('POST', '/externes/' + encodeURIComponent(cb.dataset.extDepl) + '/deplacer', { actif: cb.checked });
         cb.disabled = false; g('mExt').textContent = reussi(res) ? (cb.checked ? 'Déplacements appliqués au prochain filtrage.' : 'Observation : mots-clés seulement, aucun déplacement.') : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');

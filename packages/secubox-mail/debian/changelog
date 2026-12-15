@@ -1,3 +1,32 @@
+secubox-mail (2.28.0-1~trixie1) trixie; urgency=medium
+
+  * Statistiques de filtrage (ref #4752) : onglet « Filtrage » de la page
+    Messagerie, tuiles par action rspamd (analysés, acceptés, greylist,
+    marqués spam, sujet réécrit, refus temporaire, rejetés) et virus, avec
+    30 mini-barres d'un jour, tendance et pic ; un bloc par boîte externe
+    (couleurs 30 j, filtrés, déplacés, dernier passage, manuel ou auto).
+    Blocs rendus isolés (try/catch). Clés i18n en-US, en-GB, de-DE, es-ES,
+    it-IT.
+  * Collecte par minuterie root secubox-mail-filtrage-stats (15 min),
+    `mailctl filtrage-stats collecter` : `rspamc -j stat` relevé par
+    différence entre deux passes (compteur qui baisse = remise à zéro :
+    valeur courante comptée, jamais d'écart négatif), gardé 90 jours ;
+    compteurs antivirus sbx:antivirus:AAAAMMJJ du redis du conteneur.
+    Cache /var/cache/secubox/mail/filtrage-stats.json en double tampon
+    (.new validé, .prec gardé) ; passe en échec : relevé local précédent
+    repris et marqué dégradé, jamais écrasé.
+  * GET /api/v1/mail/filtrage/stats (require_jwt) : lecture du cache seule.
+  * Option par boîte externe « filtrer automatiquement », désactivée par
+    défaut et jamais posée à la déclaration : POST /externes/{id}/auto
+    (administrateur) et /mon-courrier/externes/{id}/auto (propriétaire,
+    frein des déclarations, 404 pour autrui), audit mail_externe_auto.
+    Minuterie secubox-mail-externes-auto (30 min, aléa) : `mailctl externes
+    run-auto` ne lance que ces boîtes, respecte verrou, attente après
+    échecs, suspension et reconnexion Google ; jamais « forcer ».
+  * Non repris : `rspamc history` (vide sur gk2).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 23:00:00 +0100
+
 secubox-mail (2.27.0-1~trixie1) trixie; urgency=medium
 
   * Boîtes externes Gmail par OAuth2 (ref #4750) : « Connecter avec Google »

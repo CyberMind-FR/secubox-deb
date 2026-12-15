@@ -13,6 +13,9 @@ if [ "$1" = "remove" ]; then
     systemctl disable --now secubox-mail-arc-alertes.timer secubox-mail-calibrage.timer secubox-mail-pub.timer 2>/dev/null || true
     # Antivirus déporté (#4722 lot 3a) : minuterie arrêtée, route maillée du paquet SBX retirée.
     systemctl disable --now secubox-mail-clamav.timer 2>/dev/null || true
+    # #4752 : statistiques de filtrage et filtrage automatique des boîtes externes.
+    systemctl disable --now secubox-mail-filtrage-stats.timer secubox-mail-externes-auto.timer 2>/dev/null || true
+    systemctl stop secubox-mail-externes-auto.service 2>/dev/null || true
     systemctl stop secubox-mail-clamav.service 2>/dev/null || true
     rm -f /etc/nginx/secubox-mesh.d/mail-clamav.conf
     # Vhost public des listes (#4719) : un lien pendant ferait échouer nginx -t pour toute la box.
