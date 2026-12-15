@@ -70,7 +70,7 @@ codes 0 = fait, 2 = refusé, 1 = échec ; chaque geste écrit une ligne dans `/v
   moderee, public), `public-request`.
 
 API (`/api/v1/mail/listes`) : `GET ""`, `GET /domaines` (require_lecture) ; `GET /{nom}`, `/{nom}/abonnes`,
-`/{nom}/moderation`, `/{nom}/archives[/{n}]` (require_jwt) ; `POST /init`, `/creer`, `/{nom}/supprimer`,
+`/{nom}/confirmations`, `/{nom}/moderation`, `/{nom}/archives[/{n}]`, `/domaines/verifier` (require_jwt) ; `POST /init`, `/creer`, `/{nom}/supprimer`,
 `/{nom}/abonnes/ajouter|retirer`, `/{nom}/moderateurs`, `/{nom}/moderation/{id}/accepter|rejeter`, `/{nom}/annonce`,
 `/{nom}/reglages` (require_jwt). Publiques (inventoriées dans `tests/publiques-assumees.txt`) : `GET /public/listes`
 (listes marquées publiques, jamais d'abonné) et `POST /public/demande` (double confirmation mlmmj `-C`, débit
@@ -80,6 +80,25 @@ Page d'admin : `/mail/listes.html`. Page publique : vhost `listes.*` (`/etc/ngin
 `limit_req` 6/min par IP), route sbxwaf posée par le postinst ; l'exposition HAProxy reste un geste de
 l'administrateur (`haproxyctl vhost add listes.<domaine>`). Abonnement aussi par e-mail : `<liste>+subscribe@…`,
 `<liste>+unsubscribe@…`.
+
+### Détail d'une liste et alerte de domaine (#4755)
+
+Clic sur une liste de `/mail/listes.html` : panneau de droite avec tuiles (abonnés, confirmations, à modérer, envois
+14 j en mini-histogramme et pic), onglets abonnés (ajout, retrait confirmé), confirmations en attente (adresse et
+ancienneté, lues dans `subconf/` du spool), modération (expéditeur, objet, date ; accepter par le chemin natif
+`+moderate-<id>`, rejeter = suppression du fichier du spool), 10 dernières archives (date, expéditeur, objet),
+réglages (type, publique, modération, préfixe, pied, modérateurs), suppression vers la corbeille. Tout texte venu d'un
+message est posé par `textContent`.
+
+- `mailctl listes confirmations <nom>` → `GET /{nom}/confirmations` (require_jwt : adresses personnelles).
+- `mailctl listes domain-check <domaine>` → `GET /domaines/verifier?domaine=` (require_jwt). Verdict : `ok`,
+  `sans_mx`, `mx_ailleurs`, `non_servi` (alerte), `non_verifie` (MX présent, aucun autre domaine servi pour comparer),
+  `inconnu` (DNS muet : pas d'alerte). « Vers la box » = une adresse d'un MX du domaine est aussi celle du MX d'un autre
+  domaine servi par Postfix. Résolution côté serveur (python3-dnspython, sinon `dig`), délai 3 s, cache
+  `/var/cache/secubox/mail/listes-mx.json` 10 min (un échec n'est pas mis en cache). `show` et `create` rendent
+  `alerte_domaine` ; la création n'est jamais bloquée par l'alerte.
+- `POST /{nom}/reglages` accepte `type` (`annonces|discussion`), appliqué par les mêmes fichiers de contrôle qu'à la
+  création.
 
 ## Couleurs arc-en-ciel, lot 1 : observation (#4722)
 

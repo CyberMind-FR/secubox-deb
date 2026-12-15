@@ -34,6 +34,7 @@ RE_NOM = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
 RE_ADRESSE = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?"
                         r"(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}[A-Za-z0-9])?)+$")
 RE_COOKIE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
+RE_DOMAINE = re.compile(r"^(?=.{3,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
 
 
 def nom_ou_422(nom: str) -> str:
@@ -46,6 +47,13 @@ def adresse_ou_422(adr: str) -> str:
     if not isinstance(adr, str) or not RE_ADRESSE.fullmatch(adr) or ".." in adr:
         raise HTTPException(422, "adresse invalide")
     return adr.lower()
+
+
+def domaine_ou_422(dom: str) -> str:
+    dom = dom.lower() if isinstance(dom, str) else dom
+    if not isinstance(dom, str) or not RE_DOMAINE.fullmatch(dom):
+        raise HTTPException(422, "domaine invalide")
+    return dom
 
 
 def commande(*args: str) -> list:
@@ -98,6 +106,7 @@ class Annonce(BaseModel):
 
 
 class Reglages(BaseModel):
+    type: Optional[str] = Field(None, pattern="^(annonces|discussion)$")
     prefixe: Optional[str] = Field(None, max_length=40)
     pied: Optional[str] = Field(None, max_length=2000)
     moderee: Optional[bool] = None
@@ -115,6 +124,12 @@ async def domaines():
     return await ctl("domaines", delai=30)
 
 
+@router.get("/domaines/verifier", dependencies=[Depends(require_jwt)])
+async def verifier_domaine(domaine: str):
+    """Domaine servi par Postfix et MX vers la box (#4755) : DNS résolu côté serveur, délai court, cache."""
+    return await ctl("domain-check", domaine_ou_422(domaine), delai=20)
+
+
 @router.get("/{nom}", dependencies=[Depends(require_jwt)])
 async def detail(nom: str):
     # Modérateurs et propriétaires = adresses personnelles : administrateur seulement.
@@ -125,6 +140,12 @@ async def detail(nom: str):
 async def abonnes(nom: str):
     # Adresses personnelles : administrateur seulement, pas la simple lecture.
     return await ctl("subscribers", nom_ou_422(nom), "list", delai=60)
+
+
+@router.get("/{nom}/confirmations", dependencies=[Depends(require_jwt)])
+async def confirmations(nom: str):
+    # Demandes d'abonnement non confirmées (spool subconf) : adresses personnelles, administrateur seulement.
+    return await ctl("confirmations", nom_ou_422(nom), delai=60)
 
 
 @router.get("/{nom}/moderation", dependencies=[Depends(require_jwt)])

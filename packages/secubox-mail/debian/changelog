@@ -1,3 +1,24 @@
+secubox-mail (2.29.0-1~trixie1) trixie; urgency=medium
+
+  * Détail d'une liste de diffusion (ref #4755) : panneau de droite de
+    /mail/listes.html avec tuiles (abonnés, confirmations, à modérer, envois
+    14 jours en mini-histogramme et pic), onglet « Confirmations » (adresse
+    et ancienneté, spool subconf de mlmmj), 10 dernières archives avec date,
+    expéditeur et objet, type de liste modifiable dans les réglages.
+  * Alerte de domaine : `mailctl listes domain-check` et
+    GET /listes/domaines/verifier (require_jwt) vérifient que le domaine est
+    servi par Postfix et que son MX mène à la box (même adresse que le MX
+    d'un autre domaine servi). DNS résolu côté serveur, délai 3 s, cache
+    10 min. Avertissement à la création et dans le détail, domaines servis
+    proposés ; la création reste permise. Constat gk2 : info@gk2.secubox.in,
+    gk2.secubox.in sans MX.
+  * GET /listes/{nom}/confirmations (require_jwt). Noms, adresses et domaines
+    validés par liste blanche avant mailctl et lxc-attach.
+  * Recommends python3-dnspython (repli sur dig). Clés i18n en-US, en-GB,
+    de-DE, es-ES, it-IT. Tests test_listes_detail_4755.py.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 23:30:00 +0100
+
 secubox-mail (2.28.0-1~trixie1) trixie; urgency=medium
 
   * Statistiques de filtrage (ref #4752) : onglet « Filtrage » de la page

@@ -25,8 +25,11 @@ import email.policy
 import json
 import os
 import re
+import ipaddress
+import secrets
 import subprocess
 import sys
+import time
 from email.message import EmailMessage
 
 try:
@@ -57,6 +60,10 @@ MAX_PREFIX = 40
 MAX_SUJET = 200
 MAX_MESSAGE = 100_000
 MAX_ARCHIVE = 262_144
+# Alerte de domaine (#4755) : résolution DNS côté serveur, délai court, cache fichier.
+CACHE_MX = os.environ.get("LISTES_CACHE_MX", "/var/cache/secubox/mail/listes-mx.json")
+CACHE_MX_TTL = 600
+DELAI_DNS = 3.0
 
 
 class Refus(Exception):
@@ -329,6 +336,192 @@ def une_liste(conf, nom) -> dict:
     raise Refus("liste inconnue")
 
 
+SCRIPT_CONFIRMATIONS = r"""
+cd "$1/subconf" 2>/dev/null || exit 0
+for f in *; do
+  [ -f "$f" ] || continue
+  printf '%s\t%s\t%s\n' "$f" "$(stat -c %Y "$f")" "$(head -n1 "$f" | tr -d '\t\r')"
+done
+"""
+
+
+def analyser_confirmations(sortie: str, maintenant=None) -> list:
+    """Lignes « cookie TAB mtime TAB adresse » du spool subconf de mlmmj → demandes en attente, plus récentes d'abord."""
+    m = int(time.time() if maintenant is None else maintenant)
+    items = []
+    for ligne in (sortie or "").splitlines():
+        c = ligne.split("\t")
+        if len(c) < 3 or not RE_COOKIE_FICHIER.fullmatch(c[0]):
+            continue
+        adr = c[2].strip().lower()
+        if not RE_ADRESSE.fullmatch(adr):
+            continue
+        depuis = entier(c[1])
+        items.append({"adresse": adr, "depuis": depuis or None, "age_s": max(0, m - depuis) if depuis else None})
+    items.sort(key=lambda x: x["depuis"] or 0, reverse=True)
+    return items
+
+
+# Fichier subconf : <cookie>-<adresse où @ devient => (ex. 3edb3cfa683609b7-alice=exemple.fr).
+RE_COOKIE_FICHIER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._=+%-]{0,200}$")
+
+
+def confirmations(conf, nom) -> dict:
+    r = dans(conf, SCRIPT_CONFIRMATIONS, rep(nom), delai=60)
+    items = analyser_confirmations(r.stdout)
+    return {"nom": nom, "confirmations": items, "total": len(items)}
+
+
+# ---------------------------------------------------------------- alerte de domaine (#4755)
+def _resoudre(nom: str, rdtype: str) -> list:
+    """Réponses DNS (texte) ; [] si absent. dnspython si présent, sinon dig ; délai court. None = résolution impossible.
+
+    Le nom est revalidé ici (commence par [a-z0-9]) : jamais pris pour une option de dig.
+    """
+    if not isinstance(nom, str) or not RE_DOMAINE.fullmatch(nom) or rdtype not in ("MX", "A", "AAAA"):
+        return None
+    try:
+        import dns.resolver  # type: ignore
+        res = dns.resolver.Resolver()
+        res.lifetime = res.timeout = DELAI_DNS
+        try:
+            return [r.to_text() for r in res.resolve(nom, rdtype)]
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            return []
+        except Exception:  # délai dépassé, serveur muet
+            return None
+    except ImportError:
+        pass
+    try:
+        r = subprocess.run(["dig", "+short", "+time=2", "+tries=1", "-t", rdtype, nom],
+                           capture_output=True, text=True, timeout=DELAI_DNS + 2)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    return [x.strip() for x in r.stdout.splitlines() if x.strip() and not x.startswith(";")]
+
+
+def cibles_mx(domaine: str):
+    """Noms des serveurs MX du domaine (sans le point final). None = résolution impossible."""
+    rep_ = _resoudre(domaine, "MX")
+    if rep_ is None:
+        return None
+    cibles = []
+    for r in rep_:
+        champs = r.split()
+        if len(champs) == 2:
+            cible = champs[1].rstrip(".").lower()
+            if cible and RE_DOMAINE.fullmatch(cible):
+                cibles.append(cible)
+    return sorted(set(cibles))
+
+
+def adresses_de(hote: str) -> set:
+    """Adresses A et AAAA du serveur, par _resoudre (délai DELAI_DNS) ; les noms (CNAME de dig) sont écartés."""
+    ips = set()
+    for rdtype in ("A", "AAAA"):
+        for v in _resoudre(hote, rdtype) or []:
+            try:
+                ips.add(str(ipaddress.ip_address(v.strip())))
+            except ValueError:
+                continue
+    return ips
+
+
+def evaluer_domaine(domaine: str, servis: list, mx_par_domaine: dict, ip_par_hote: dict) -> dict:
+    """Verdict PUR (testable) : servi par Postfix, MX présent, MX vers la box.
+
+    « Vers la box » : une adresse d'un MX du domaine est aussi celle d'un MX d'un AUTRE domaine servi (domaine qui reçoit
+    déjà ici). Sans référence, la présence d'un MX suffit et le verdict le dit (« non_verifie »).
+    """
+    servi = domaine in servis
+    mx = mx_par_domaine.get(domaine)
+    references = set()
+    for d in servis:
+        if d != domaine:
+            for h in mx_par_domaine.get(d) or []:
+                references |= ip_par_hote.get(h, set())
+    ips = set()
+    for h in mx or []:
+        ips |= ip_par_hote.get(h, set())
+    if not servi:
+        etat = "non_servi"
+    elif mx is None:
+        etat = "inconnu"
+    elif not mx:
+        etat = "sans_mx"
+    elif not references:
+        etat = "non_verifie"
+    elif ips & references:
+        etat = "ok"
+    else:
+        etat = "mx_ailleurs"
+    # Domaines à proposer : servis ici ET dotés d'un MX (les confirmations peuvent y revenir).
+    recus = [d for d in servis if d != domaine and mx_par_domaine.get(d)]
+    return {"domaine": domaine, "etat": etat, "alerte": etat in ("non_servi", "sans_mx", "mx_ailleurs"),
+            "mx": mx or [], "domaines_servis": servis, "domaines_recus": sorted(recus)}
+
+
+def _cache_lire() -> dict:
+    try:
+        with open(CACHE_MX, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _cache_ecrire(v: dict) -> None:
+    """Écriture sûre (mailctl = root) : répertoire 0750 qui n'est pas un lien, fichier temporaire au nom aléatoire
+    ouvert O_CREAT|O_EXCL|O_NOFOLLOW en 0640, fsync, os.replace. Échec non bloquant mais journalisé (stderr)."""
+    rep_ = os.path.dirname(CACHE_MX)
+    tmp = None
+    try:
+        if not os.path.lexists(rep_):
+            os.makedirs(rep_, mode=0o750, exist_ok=True)
+            os.chmod(rep_, 0o750)
+        if os.path.islink(rep_) or not os.path.isdir(rep_):
+            raise OSError(f"répertoire du cache refusé (lien ou non-répertoire) : {rep_}")
+        tmp = os.path.join(rep_, f".{os.path.basename(CACHE_MX)}.{secrets.token_hex(8)}")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(v, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o640)   # umask ne doit pas changer le mode
+        os.replace(tmp, CACHE_MX)
+        tmp = None
+    except OSError as e:
+        print(f"listes : cache MX non écrit ({e})", file=sys.stderr)
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
+def releve_dns(domaines: list, maintenant=None) -> tuple:
+    """MX et adresses des domaines servis, en cache CACHE_MX_TTL secondes (un passage n'interroge le DNS qu'au besoin)."""
+    m = time.time() if maintenant is None else maintenant
+    cache = _cache_lire()
+    if cache.get("t", 0) + CACHE_MX_TTL > m and set(domaines) <= set(cache.get("mx", {})):
+        return cache["mx"], {h: set(v) for h, v in cache.get("ip", {}).items()}
+    mx = {d: cibles_mx(d) for d in domaines}
+    ip = {h: adresses_de(h) for cibles in mx.values() for h in (cibles or [])}
+    if all(v is not None for v in mx.values()):   # résolution complète seulement : un échec n'est pas mis en cache
+        _cache_ecrire({"t": m, "mx": mx, "ip": {h: sorted(v) for h, v in ip.items()}})
+    return mx, ip
+
+
+def verifier_domaine(conf, domaine, servis=None) -> dict:
+    domaine = domaine_valide(domaine.lower() if isinstance(domaine, str) else domaine)
+    servis = servis if servis is not None else domaines_servis(conf)
+    mx, ip = releve_dns(sorted(set(servis) | {domaine}))
+    return evaluer_domaine(domaine, servis, mx, ip)
+
+
 def lire_controle(conf, nom, fichier) -> str:
     r = dans(conf, 'cat "$1/control/$2" 2>/dev/null || true', rep(nom), fichier)
     return r.stdout
@@ -353,6 +546,10 @@ def details(conf, nom) -> dict:
         local, dom = adr.split("@", 1)
         li["mailto_abonnement"] = f"mailto:{local}+subscribe@{dom}"
         li["mailto_desabonnement"] = f"mailto:{local}+unsubscribe@{dom}"
+        try:
+            li["alerte_domaine"] = verifier_domaine(conf, dom)
+        except (Refus, RuntimeError, OSError, subprocess.SubprocessError):
+            li["alerte_domaine"] = None
     return li
 
 
@@ -498,7 +695,11 @@ def creer(conf, nom, domaine, type_liste, proprietaire, public=False, moderee=Fa
         dans(conf, 'mv "$1" "$2/$3-$(date +%s)"', rep(nom), CORBEILLE, nom, verifier=False)
         raise
     audit("liste_creee", liste=adresse, type=type_liste, proprietaire=proprietaire)
-    return {"success": True, "adresse": adresse}
+    try:   # n'empêche pas la création : le MX peut venir plus tard, mais on prévient
+        alerte = verifier_domaine(conf, domaine)
+    except (Refus, RuntimeError, OSError, subprocess.SubprocessError):
+        alerte = None
+    return {"success": True, "adresse": adresse, "alerte_domaine": alerte}
 
 
 def supprimer(conf, nom) -> dict:
@@ -638,6 +839,11 @@ runuser -u mlmmj -- /usr/bin/mlmmj-send -L "$1" -m "$f"
 def reglages(conf, nom, valeurs: dict) -> dict:
     li = une_liste(conf, nom_valide(nom))
     changes = []
+    if "type" in valeurs and valeurs["type"] != li["type"]:
+        t = type_valide(valeurs["type"])
+        reglages_type(conf, nom, t, bool(valeurs.get("moderee", li["moderee"])))
+        li["type"] = t
+        changes.append("type")
     if "prefixe" in valeurs:
         p = ligne_simple(valeurs["prefixe"], MAX_PREFIX, "préfixe").strip()
         ecrire_controle(conf, nom, "prefix", (p + "\n") if p else None)
@@ -690,10 +896,10 @@ def corps_json() -> dict:
     return v
 
 
-USAGE = """listes init | list | publiques | domaines | show <nom> | create <nom> <domaine> <annonces|discussion> <propriétaire>
+USAGE = """listes init | list | publiques | domaines | domain-check <domaine> | confirmations <nom> | show <nom> | create <nom> <domaine> <annonces|discussion> <propriétaire>
        delete <nom> | subscribers <nom> list|add|remove [adresse…] | moderators <nom> <adresse…>
        moderation <nom> list|accept|reject [id] | archives <nom> list|read [numéro]
-       send <nom>  (JSON stdin : sujet, message, test_a?) | set <nom> (JSON stdin : prefixe, pied, moderee, public)
+       send <nom>  (JSON stdin : sujet, message, test_a?) | set <nom> (JSON stdin : type, prefixe, pied, moderee, public)
        public-request <nom> <adresse> abonnement|desabonnement"""
 
 
@@ -710,6 +916,10 @@ def principal(argv: list, conf=None) -> tuple:
         return publiques(conf)
     if cmd == "domaines":
         return {"domaines": domaines_servis(conf)}
+    if cmd == "domain-check" and len(a) == 1:
+        return verifier_domaine(conf, a[0])
+    if cmd == "confirmations" and len(a) == 1:
+        return confirmations(conf, nom_valide(a[0]))
     if cmd == "show" and len(a) == 1:
         return details(conf, a[0])
     if cmd == "create" and len(a) >= 4:

@@ -25,7 +25,8 @@ Replaces: secubox-mail-lxc (<< 2.2),
  secubox-smtp-relay (<< 1.1.2~)
 Suggests: acme.sh
 Recommends: libsasl2-modules,
- ca-certificates
+ ca-certificates,
+ python3-dnspython
 Description: SecuBox Mail Module
  Complete email server management API and dashboard.
  Postfix/Dovecot mail server and Roundcube webmail in Debian LXC containers.
