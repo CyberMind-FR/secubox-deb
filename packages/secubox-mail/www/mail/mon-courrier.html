@@ -82,6 +82,7 @@
             <form id="fExt" autocomplete="off" hidden>
                 <label><span data-i18n="mc.ext.profil">Fournisseur</span><select name="profil"><option value="ovh">OVH</option><option value="gmail">Gmail</option><option value="imap" data-i18n="mc.ext.imap">Autre IMAP</option></select></label>
                 <label><span data-i18n="mc.ext.adresse">Adresse externe</span><input type="email" name="adresse" maxlength="254" required placeholder="prenom@domaine.fr"></label>
+                <label class="gmail" hidden><input type="checkbox" name="oauth" checked> <span data-i18n="mc.ext.oauth">Connecter avec Google (sans mot de passe d’application)</span></label>
                 <label><span data-i18n="mc.ext.mdp">Mot de passe</span><input type="password" name="password" maxlength="512" required autocomplete="new-password"><small class="note" data-i18n="mc.ext.mdp.s">Transmis une fois, gardé par la box, jamais affiché. Gmail : mot de passe d’application.</small></label>
                 <label><span data-i18n="mc.ext.lier">Lier à ma boîte locale (lecture webmail)</span><select name="lier"><option value="" data-i18n="mc.ext.lier.aucune">Non : filtrage seulement</option></select><small class="note" data-i18n="mc.ext.lier.s">Sans boîte locale, la boîte est filtrée chez le fournisseur, mais ni lue ni utilisée pour écrire depuis le webmail de la box.</small></label>
                 <label class="imap" hidden><span data-i18n="mc.ext.hote">Serveur IMAP (port 993)</span><input type="text" name="host" maxlength="253"></label>
@@ -135,6 +136,14 @@
         });
         // ── Boîtes externes (#4740) ──
         const EXT = API + '/externes', fx = $('fExt');
+        let OAUTH = false;
+        const MOTIFS_G = { refus_google: T("mc.ext.g.refus", "accès refusé chez Google"), autre_compte_google: T("mc.ext.g.autre", "le compte Google choisi n’est pas l’adresse déclarée"), state_expire: T("mc.ext.g.expire", "délai de 10 minutes dépassé"), state_inconnu_ou_rejoue: T("mc.ext.g.rejoue", "lien déjà utilisé"), autre_porteur: T("mc.ext.g.porteur", "connexion ouverte par une autre session") };
+        async function versGoogle(id) {
+            const r = await appel('POST', EXT + '/' + encodeURIComponent(id) + '/oauth', {});
+            if (r.ok && r.d && typeof r.d.url === 'string' && r.d.url.indexOf('https://accounts.google.com/') === 0) { window.location.assign(r.d.url); return true; }
+            msgExt(false, T("mc.ext.g.impossible", "Connexion Google impossible : {m}", { m: motif(r) })); return false;
+        }
+        function majProfil() { const g = fx.profil.value === 'gmail' && OAUTH; fx.querySelectorAll('.gmail').forEach(x => { x.hidden = !g; }); fx.password.required = !(g && fx.oauth.checked); }
         const depuis = iso => iso ? new Date(iso).toLocaleString() : T("mc.ext.jamais", "jamais filtrée");
         function msgExt(ok, txt) { $('mExt').className = 'retour ' + (ok ? 'ok' : 'ko'); $('mExt').textContent = txt; }
         async function appel(methode, url, corps) {
@@ -158,6 +167,8 @@
             const et = document.createElement('div'); et.className = 'etat';
             et.textContent = e.suspendu ? T("mc.ext.suspendue", "Boîte suspendue par l’administrateur.") : (e.ok === false ? T("mc.ext.echec", "Dernier filtrage en échec : {e}", { e: e.erreur || '?' }) : T("mc.ext.dernier", "Dernier filtrage : {d}", { d: depuis(e.dernier) }));
             c.appendChild(et);
+            if (e.auth === 'oauth') { const go = document.createElement('div'); go.className = 'etat'; go.textContent = e.oauth_reconnexion ? T("mc.ext.g.reconnexion", "Reconnexion Google requise.") : e.oauth_connecte ? T("mc.ext.g.connecte", "Connectée par Google.") : T("mc.ext.g.aconnecter", "Google à connecter."); c.appendChild(go); }
+            if (e.envoi_motif) { const en = document.createElement('div'); en.className = 'note'; en.textContent = T("mc.ext.g.envoi", "Envoi depuis le webmail impossible sans mot de passe d’application (Gmail par OAuth : lecture et filtrage seulement)."); c.appendChild(en); }
             const li = document.createElement('div'); li.className = 'note';
             li.textContent = e.local_user ? T("mc.ext.liee", "Lue dans le webmail de {b}.", { b: e.local_user }) : T("mc.ext.nonliee", "Filtrage seulement : non liée à une boîte locale.");
             c.appendChild(li);
@@ -169,12 +180,22 @@
             const sp = document.createElement('span'); sp.textContent = T("mc.ext.deplacer", "appliquer les déplacements"); lab.append(cb, sp);
             const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'danger'; bd.textContent = T("mc.ext.retirer", "Retirer"); bd.disabled = !!e.suspendu;
             bd.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.retirer.q", "Retirer cette boîte ? Les messages restent chez le fournisseur."))) return; bd.disabled = true; const r = await appel('DELETE', EXT + '/' + encodeURIComponent(e.id)); msgExt(r.ok, r.ok ? T("mc.ext.retiree", "Boîte retirée.") : motif(r)); chargerExt(); });
-            b.append(bf, lab, bd); c.appendChild(b); return c;
+            b.append(bf, lab, bd);
+            if (e.profil === 'gmail' && OAUTH && !e.suspendu) {
+                const bg = document.createElement('button'); bg.type = 'button'; bg.textContent = e.auth === 'oauth' && e.oauth_connecte && !e.oauth_reconnexion ? T("mc.ext.g.reconnecter", "Reconnecter Google") : T("mc.ext.g.connecter", "Connecter avec Google");
+                bg.addEventListener('click', async () => { bg.disabled = true; await versGoogle(e.id); bg.disabled = false; }); b.append(bg);
+            }
+            if (e.auth === 'oauth' && e.oauth_connecte) {
+                const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'second'; bc.textContent = T("mc.ext.g.couper", "Couper Google");
+                bc.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.g.couper.q", "Couper la connexion Google ? L’accès accordé à la box est révoqué chez Google."))) return; bc.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.id) + '/oauth/revoquer', {}); msgExt(r.ok, r.ok ? T("mc.ext.g.coupe", "Connexion Google coupée.") : motif(r)); chargerExt(); }); b.append(bc);
+            }
+            c.appendChild(b); return c;
         }
         async function chargerExt() {
             const r = await appel('GET', EXT);
             if (!r.ok || !r.d) return;
             $('sExt').hidden = false;
+            OAUTH = !!(r.d.oauth && r.d.oauth.configure); majProfil();
             const l = $('lExt'); l.replaceChildren(); (r.d.externes || []).forEach(e => l.appendChild(carteExt(e)));
             if (!(r.d.externes || []).length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T("mc.ext.aucune", "Aucune boîte externe."); l.appendChild(p); }
             $('bExtNouv').hidden = (r.d.externes || []).length >= (r.d.max_par_personne || 5);
@@ -183,20 +204,28 @@
             if (r.d.preconfig && r.d.preconfig.ok === false) msgExt(false, T("mc.ext.preconfig", "La boîte est déclarée, mais le webmail n’a pas encore été mis à jour : l’administrateur est prévenu."));
         }
         $('bExtNouv').addEventListener('click', () => { fx.hidden = !fx.hidden; });
-        fx.profil.addEventListener('change', () => fx.querySelectorAll('.imap').forEach(x => { x.hidden = fx.profil.value !== 'imap'; }));
+        fx.profil.addEventListener('change', () => { fx.querySelectorAll('.imap').forEach(x => { x.hidden = fx.profil.value !== 'imap'; }); majProfil(); });
+        fx.oauth.addEventListener('change', majProfil);
         fx.addEventListener('submit', async ev => {
             ev.preventDefault();
             const a = fx.adresse.value.trim().toLowerCase();
-            const corps = { profil: fx.profil.value, adresse: a, user: a, password: fx.password.value, lier_boite_locale: !!fx.lier.value };
+            const oauth = fx.profil.value === 'gmail' && OAUTH && fx.oauth.checked;
+            const corps = { auth: oauth ? 'oauth' : 'mot_de_passe', profil: fx.profil.value, adresse: a, user: a, password: fx.password.value || undefined, lier_boite_locale: !!fx.lier.value };
             if (fx.profil.value === 'imap') { corps.host = fx.host.value.trim().toLowerCase() || undefined; corps.smtp_host = fx.smtp_host.value.trim().toLowerCase() || undefined; }
             $('bExtAjout').disabled = true;
             const r = await appel('POST', EXT, corps);
             $('bExtAjout').disabled = false; fx.password.value = '';
             msgExt(r.ok, r.ok ? T("mc.ext.declaree", "Boîte déclarée : rien n’est filtré tant que vous ne cliquez pas « Filtrer maintenant ».") : motif(r));
             if (r.ok) { fx.hidden = true; fx.reset(); }
+            if (r.ok && oauth && r.d && r.d.id && await versGoogle(r.d.id)) return;
             chargerExt();
         });
-        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(() => { charger(); chargerExt(); });
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(() => {
+            charger(); chargerExt();
+            // Retour de Google (#4750) : code court seulement, puis l'adresse est nettoyée.
+            const o = Q.get('oauth');
+            if (o) { msgExt(o === 'ok', o === 'ok' ? T("mc.ext.g.ok", "Boîte connectée par Google.") : T("mc.ext.g.echec", "Connexion Google refusée : {m}.", { m: MOTIFS_G[Q.get('motif')] || Q.get('motif') || '?' })); history.replaceState(null, '', location.pathname + (Q.get('embed') === '1' ? '?embed=1' : '')); }
+        });
     </script>
 </body>
 </html>

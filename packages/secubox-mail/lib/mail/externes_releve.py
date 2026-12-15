@@ -9,7 +9,7 @@ contenus en les rapatriant ». Rien n'est donc copié sur la box : le message es
 les règles de la boîte sont appliquées CHEZ LE FOURNISSEUR par IMAP (MOVE vers un dossier, mot-clé $SBX-<couleur>).
 
 Lancé par `mailctl externes run BOITE` (lib/mail/externes.py) : `lxc-attach -n mail -- env HOME=/root python3 -I
-<ce fichier>`, avec sur l'ENTRÉE STANDARD un JSON {boite, imap{host,port,user,password}, plan, etat, plafonds}. Le mot
+<ce fichier>`, avec sur l'ENTRÉE STANDARD un JSON {boite, imap{host,port,user,password|oauth}, plan, etat, plafonds}. Le mot
 de passe n'apparaît jamais dans un argument ni dans un journal ; il ne touche aucun disque. Sortie : un JSON (état =
 UIDVALIDITY + dernier UID, compteurs, liste des actions SANS contenu : uid, couleur, dossier, mots-clés).
 
@@ -347,7 +347,14 @@ class Filtrage:
             raise ErreurReleve("connexion") from exc
         try:
             try:
-                m.login(imap.get("user", ""), imap.get("password", ""))
+                if imap.get("oauth"):
+                    # #4750 : Gmail par OAuth2 (SASL XOAUTH2), jeton d'accès rafraîchi par l'hôte. Une seule réponse :
+                    # sur refus, Gmail renvoie un défi d'erreur, auquel on répond vide pour clore l'échange.
+                    xoauth = ("user=" + str(imap.get("user", "")) + "\x01auth=Bearer " + str(imap["oauth"]) + "\x01\x01").encode()
+                    envoye = []
+                    m.authenticate("XOAUTH2", lambda _defi: b"" if envoye else (envoye.append(1) or xoauth))
+                else:
+                    m.login(imap.get("user", ""), imap.get("password", ""))
             except imaplib.IMAP4.error as exc:
                 raise ErreurReleve("authentification", auth=True) from exc
             self.caps = {str(c).upper() for c in (getattr(m, "capabilities", ()) or ())}
