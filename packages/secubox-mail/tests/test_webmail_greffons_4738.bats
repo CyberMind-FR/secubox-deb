@@ -129,10 +129,10 @@ EOF
   run cmd_webmail_greffons
   [ "$status" -eq 0 ]
   grep -q '^ATTACH roundcube sh -s -- --preconfig /etc/roundcube/secubox-ident-switch-preconfig.php ident_switch zipjointes$' "$CALLS"
-  grep -q '^ATTACH roundcube sh -c .* "\$1" .* -- ident_switch$' "$CALLS"
+  grep -q '^ATTACH roundcube sh -c .* "\$1" .* sh ident_switch$' "$CALLS"
   ! grep -q '^ATTACH mail ' "$CALLS"
   grep -q '^RUNNING roundcube$' "$CALLS"
-  grep -q "^ATTACH roundcube sh -c umask 077; cat > \"\$1.tmp\" && mv -f \"\$1.tmp\" \"\$1\" sh -- /etc/roundcube/secubox-ident-switch-preconfig.php$" "$CALLS"
+  grep -q "^ATTACH roundcube sh -c umask 077; cat > \"\$1.tmp\" && mv -f \"\$1.tmp\" \"\$1\" sh /etc/roundcube/secubox-ident-switch-preconfig.php$" "$CALLS"
 }
 
 @test "mailctl webmail-preconfig (#4740) : pose seule, puis rien tant que rien ne change ; état et audit" {
