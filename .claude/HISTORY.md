@@ -9,6 +9,21 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-15 — Listes de diffusion mlmmj dans le serveur mail de gk2 (PR #4720, #4721, ref #4719)
+
+- `secubox-mail` 2.18.0 puis 2.18.1 : `mailctl listes …`, API `/api/v1/mail/listes/*`, page Aurora `mail/listes.html`
+  (d'après la maquette approuvée), page publique d'abonnement (double confirmation, débit limité). Relecture
+  sécurité : 0 bloquant, 3 à corriger appliqués (limiteur, corps non objet, verrou + trap ERR Postfix) ; listes
+  d'annonces modérées d'office, l'envoi depuis la page passe en direct.
+- Au déploiement : mlmmj-make-ml 1.3.0 sans `-d/-o/-l` (réponses sur stdin) et binaires mlmmj exigeant le
+  chemin complet → 2.18.1.
+- VALIDÉ gk2 (06:42-06:45 UTC) : `listes init` (mlmmj 1.3.0-4, tables `mlmmj_transport`/`mlmmj_virtual`) ;
+  test-discussion : message reçu, préfixé, archivé ; test-annonces : envoi par e-mail retenu en modération,
+  annonce de la page envoyée et archivée ; abonnement public : courriel de confirmation en français reçu, réponse
+  à `+confsub-…` → abonné. mlmmj lit l'en-tête `To:` (un envoi sans `To:` reçoit l'aide).
+- Reste : page publique non exposée (`haproxyctl vhost add listes.<domaine>` à décider) ; API mail toujours root
+  (sortir les routes publiques vers un service dédié, remarque de la relecture). Listes de test laissées en place.
+
 ## 2026-12-14 (suite 4) — Botnet de gk6 vers gk2 (PR #4716, #4717), vitrine et certificat gk2.net, bêta 4 publiée (ref #4713)
 
 - Constat : registre botnets de gk2 vide. Deux causes : gk2 refusait (404) le rapport d'un échantillon hors de sa file
