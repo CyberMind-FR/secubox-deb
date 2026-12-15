@@ -5579,3 +5579,7 @@ Essai sur gk2 : zéro écart, 5 fichiers réécrits, Unbound ni rechargé ni red
 - Validé : EICAR en pièce jointe → CLAM_VIRUS [Eicar-Signature], rejet ; gk6 arrêté → message passé (no action). NON VÉRIFIÉ : en-tête `X-SBX-Antivirus: injoignable` (rspamc --mime ne le montre pas).
 - Défaut connu : `clamavctl status` sur gk6 dit « endormi » alors que clamd répond (sonde de l'hôte bloquée par la table secubox_clamav).
 - gk1 : rgk viewer → admin à la demande du propriétaire (moteur + audit) ; geste webui #4735 (PR #4737) en relecture.
+
+### 2026-12-15 (suite 5) — Boîtes externes filtrées sur place (#4729) et rôle en webui (#4735)
+- secubox-mail 2.24.0 (PR #4731) installé sur gk2 : boîtes OVH/Gmail/IMAP filtrées CHEZ LE FOURNISSEUR, à la demande (« Filtrer maintenant »), rien rapatrié ; observation par défaut (mots-clés $SBX-couleur), déplacements par case ; rspamd no_log,no_stat ; verrou par boîte ; attente après échecs d'authentification. postfix check et rspamadm configtest OK, route 401 sans jeton. VALIDATION : NON TESTÉE sur une vraie boîte (aucune déclarée).
+- secubox-auth 1.9.0 (PR #4737) installé sur gk2 et gk1 : Utilisateurs → Comptes système → Modifier → Rôle ; `usersctl set-role` ; PUT /user/{n}/role (roles.assign + admin réel), garde du dernier admin, refus de son propre rôle, audit, sessions révoquées. Route 401 sans jeton sur les deux. Geste webui NON ESSAYÉ par le propriétaire.
