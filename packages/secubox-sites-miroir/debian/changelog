@@ -1,3 +1,24 @@
+secubox-sites-miroir (0.1.2-1~trixie1) trixie; urgency=medium
+
+  * Échecs constatés sur gk1 et gk6 avec 0.1.1 (ref #4757) :
+  * « SetCredential=signature: » (valeur vide) est rejeté dans un fichier
+    d'unité (systemd-analyze verify : Invalid syntax) ; systemd-run
+    l'acceptait, d'où un diagnostic trompeur. Sans repli, la clé absente des
+    nœuds donnait 243/CREDENTIALS. Repli SetCredential=signature:absente,
+    reconnu comme « pas de clé ».
+  * gk6 : nginx y écoute lui-même 443, et nginx -t lie ce port : poser
+    reçoit CAP_NET_BIND_SERVICE (profil AppArmor aussi).
+  * gk1 : nginx créait le journal du vhost en root:root, illisible pour le
+    comptage des visites ; poser le prépare en www-data:adm 0640.
+  * Rôle détecté (consigne du propriétaire) : rôle vide = un pair local du
+    maître se reconnaît seul si 10.10.0.1:8799 répond par un manifeste signé
+    par la clé du maître (épinglée, sinon celle de gk2 livrée par le paquet),
+    jamais sur le maître lui-même ; détection auditée au changement, rôle
+    déclaré prioritaire. Unité .path : poser relancé au changement de rôle.
+    Domaine déduit de secubox-domaine, sinon du nom d'hôte (<hôte>.secubox.in).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 18:30:00 +0100
+
 secubox-sites-miroir (0.1.1-1~trixie1) trixie; urgency=medium
 
   * Trois échecs constatés sur gk2 avec 0.1.0 (ref #4757) :

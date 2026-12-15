@@ -3,7 +3,9 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 # secubox-sites-miroir (#4757) — miroir des sites publics du maître sur les nœuds du maillage.
-# role = "" : rien n'est fait (défaut). "maitre" : gk2 seulement. "noeud" : les autres box.
+# role = "" (défaut) : DÉTECTÉ. Si le maître répond par le maillage avec un manifeste signé par sa clé, la box se
+# reconnaît pair local du maître (rôle noeud, audité) ; sinon rien n'est fait. Un rôle déclaré ici prime toujours.
+# "maitre" : gk2 seulement. "noeud" : forcer le rôle de nœud.
 # Après modification : sudo secubox-sites-miroir poser
 role = ""
 
@@ -19,9 +21,10 @@ nom = "gk2"
 # Source : l'écouteur du MAILLAGE du maître (jamais un nom, jamais Internet).
 source = "http://10.10.0.1:8799/secubox/sites-miroir"
 reseau_maillage = "10.10.0.0/24"
-# Clé publique du maître, ÉPINGLÉE à la main (copiée depuis gk2 : secubox-sites-miroir cle).
+# Clé publique du maître épinglée à la main ; absente : celle de gk2 livrée par le paquet
+# (/usr/share/secubox/sites-miroir/maitre-gk2.pub).
 cle_publique = "/etc/secubox/sites-miroir/maitre.pub"
-# Vide : le nom de la box (secubox-domaine), ex. gk1.secubox.in.
+# Vide : secubox-domaine (secubox-noeud), sinon <nom d'hôte>.secubox.in.
 domaine = ""
 # true : sert aussi secubox.in et live.secubox.in (étape 2, round robin) ; false par défaut.
 noms_partages = false

@@ -19,6 +19,7 @@ profile secubox-sites-miroir-poser flags=(attach_disconnected, complain) {
   capability dac_override,
   capability dac_read_search,
   capability chown,
+  capability net_bind_service,
 
   /usr/bin/python3* rix,
   /usr/sbin/secubox-sites-miroir r,
@@ -29,6 +30,10 @@ profile secubox-sites-miroir-poser flags=(attach_disconnected, complain) {
   /{usr/,}bin/dash ix,
 
   /etc/secubox/sites-miroir.toml r,
+  # Rôle détecté par le tour (seul « noeud » est retenu) ; le domaine est recalculé ici.
+  /var/lib/secubox-sites-miroir/ r,
+  /var/lib/secubox-sites-miroir/role-detecte.json r,
+  /etc/hostname r,
   /usr/share/secubox/sites-miroir/** r,
   deny /etc/secubox/secrets/** rwklx,
 
