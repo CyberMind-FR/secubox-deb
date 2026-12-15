@@ -45,7 +45,8 @@ MINUTERIE = "secubox-mail-imap-sync.timer"
 RELEVE_CT = "/usr/local/lib/secubox-mail/externes_releve.py"
 PF_DIR = "/etc/postfix/sbx-externes"
 PF_TRANSPORT, PF_SASL, PF_LOGIN = PF_DIR + "/transport", PF_DIR + "/sasl", PF_DIR + "/login"
-PF_FICHIERS = ("/etc/postfix/main.cf", "/etc/postfix/master.cf", PF_TRANSPORT, PF_SASL, PF_LOGIN)
+PF_RELAIS = PF_DIR + "/relais.cidr"
+PF_FICHIERS = ("/etc/postfix/main.cf", "/etc/postfix/master.cf", PF_TRANSPORT, PF_SASL, PF_LOGIN, PF_RELAIS)
 RS_LUA, RS_MAP, RS_LOCAL = "/etc/rspamd/sbx_externes.lua", "/etc/rspamd/sbx_externes.map", "/etc/rspamd/rspamd.local.lua"
 RS_FICHIERS = (RS_LUA, RS_MAP, RS_LOCAL)
 
@@ -302,9 +303,25 @@ SUBMISSION_OPTIONS = {"smtpd_sender_login_maps": "hash:" + PF_LOGIN,
                       "smtpd_sender_restrictions": "reject_known_sender_login_mismatch"}
 
 
+CLASSE = "sbx_externe_proprio"
+# Port 25 (#4729) : un client de mynetworks (relais sans authentification) ne peut pas non plus utiliser une adresse
+# externe déclarée sans être la boîte propriétaire. Seuls les clients de mynetworks entrent dans la classe : le courrier
+# entrant d'Internet (MAIL FROM = l'adresse externe, cas légitime) n'est jamais concerné. La valeur existante de
+# smtpd_sender_restrictions est gardée, notre contrôle est mis en tête (idempotent).
+SCRIPT_RELAIS = r'''set -eu; umask 077
+postconf -h mynetworks | tr ', ' '\n\n' | sed 's/^\[\([^]]*\)\]/\1/' | grep -v '^$' \
+  | sed "s|\$|\t$2|" > "$1.new"; mv -f "$1.new" "$1"
+cur=$(postconf -h smtpd_sender_restrictions | tr ',' ' ' | sed "s|check_client_access cidr:$1||g")
+postconf -e "smtpd_sender_restrictions=check_client_access cidr:$1 $(echo $cur)"'''
+
+
 def commandes_postconf() -> list:
     """Réglages posés par `postconf` (jamais d'édition de main.cf/master.cf à la main)."""
     cmds = [["postconf", "-e", "sender_dependent_default_transport_maps=hash:" + PF_TRANSPORT],
+            ["postconf", "-e", "smtpd_sender_login_maps=hash:" + PF_LOGIN],
+            ["postconf", "-e", "smtpd_restriction_classes=" + CLASSE],
+            ["postconf", "-e", CLASSE + "=reject_known_sender_login_mismatch"],
+            ["sh", "-c", SCRIPT_RELAIS, "sbx", PF_RELAIS, CLASSE],
             ["postconf", "-M", "sbxext/unix=sbxext unix - - n - - smtp"]]
     cmds += [["postconf", "-P", f"sbxext/unix/{k}={v}"] for k, v in SBXEXT_OPTIONS.items()]
     for service in ("submission/inet", "submissions/inet"):

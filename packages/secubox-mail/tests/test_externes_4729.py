@@ -228,7 +228,11 @@ def test_cartes_postfix_et_reglages(X):
     cmds = [" ".join(c) for c in X.commandes_postconf()]
     assert "postconf -P sbxext/unix/smtp_tls_wrappermode=yes" in cmds
     assert "postconf -P submission/inet/smtpd_sender_restrictions=reject_known_sender_login_mismatch" in cmds
-    assert not any("smtpd_sender_restrictions" in c and "-e" in c for c in cmds)   # jamais sur le port 25
+    # Port 25 : seuls les clients de mynetworks entrent dans la classe ; jamais un refus global de l'entrant.
+    assert "postconf -e smtpd_restriction_classes=sbx_externe_proprio" in cmds
+    assert "postconf -e sbx_externe_proprio=reject_known_sender_login_mismatch" in cmds
+    assert not any(c.startswith("postconf -e smtpd_sender_restrictions=reject") for c in cmds)
+    assert "check_client_access cidr:$1" in X.SCRIPT_RELAIS and "postconf -h mynetworks" in X.SCRIPT_RELAIS
     assert ("mail", ("postfix", "check"), None) in ex.appels
 
 
