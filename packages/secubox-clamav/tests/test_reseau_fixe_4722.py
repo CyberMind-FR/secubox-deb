@@ -14,3 +14,15 @@ def test_dhcp_du_modele_retire_avant_le_premier_demarrage():
 def test_conteneur_existant_repare_puis_redemarre():
     j = SCRIPT.index('if [ -f "$LXC_PATH/$LXC_NAME/rootfs/etc/systemd/network/eth0.network" ]')
     assert SCRIPT.index("reseau_fixe", j) < SCRIPT.index("lxc-stop", j)
+
+
+def test_lien_symbolique_refuse(tmp_path):
+    import subprocess
+    fonction = SCRIPT[SCRIPT.index("reseau_fixe() {"):]
+    fonction = fonction[:fonction.index("\n}\n") + 3]
+    hote = tmp_path / "hote"; (hote).mkdir()
+    cible = hote / "eth0.network"; cible.write_text("x")
+    rootfs = tmp_path / "rootfs"; (rootfs / "etc" / "systemd").mkdir(parents=True)
+    (rootfs / "etc" / "systemd" / "network").symlink_to(hote)
+    r = subprocess.run(["sh", "-c", 'log() { :; }\n' + fonction + 'reseau_fixe "$1"', "sh", str(rootfs)])
+    assert r.returncode == 1 and cible.exists()

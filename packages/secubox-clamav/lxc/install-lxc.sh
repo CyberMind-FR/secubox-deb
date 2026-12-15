@@ -73,7 +73,11 @@ lxc_sans_credentials() {
 # reseau_fixe <rootfs> : le modèle trixie lance systemd-networkd en DHCP sur eth0, ce qui EFFACE l'adresse
 # fixe posée par LXC (lxc.net.0.ipv4.address) — constaté sur gk6 le 15/12 (#4722) : eth0 sans IPv4,
 # apt-get échoue (100). L'adresse appartient à la config LXC : on retire le DHCP du modèle.
+# Root de l'hôte dans un rootfs qu'un conteneur a pu modifier : on refuse tout lien sur le chemin.
 reseau_fixe() {
+    for c in "$1" "$1/etc" "$1/etc/systemd" "$1/etc/systemd/network" "$1/etc/systemd/network/eth0.network"; do
+        if [ -L "$c" ]; then log "lien symbolique refusé : $c"; return 1; fi
+    done
     rm -f "$1/etc/systemd/network/eth0.network"
 }
 
