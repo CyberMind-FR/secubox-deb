@@ -7,7 +7,9 @@
 Décision du propriétaire (15/12) : « ne faire que le filtrage sieve et forcer manuellement plutôt que de dédoubler les
 contenus en les rapatriant ».
 
-- Filtrage SUR PLACE, déclenché à la main (« Filtrer maintenant », aucune minuterie) : les seuls messages NOUVEAUX de
+- Filtrage SUR PLACE, déclenché à la main (« Filtrer maintenant ») ; #4752 : option par boîte « filtrer
+  automatiquement » (`auto`, DÉSACTIVÉE par défaut, décision du propriétaire), seule lue par la minuterie
+  secubox-mail-externes-auto (`run-auto`, toutes les 30 min). Les seuls messages NOUVEAUX de
   l'INBOX distante (UIDVALIDITY + dernier UID) sont notés par rspamd (externes_releve.py, dans le conteneur, identifiants
   sur l'entrée standard), puis les règles de la boîte (politique d'administration + règles toutes faites, traduites du
   Sieve de lib/mail/arc.py par `plan_regles`) sont appliquées CHEZ LE FOURNISSEUR : MOVE vers un dossier, mot-clé
@@ -34,7 +36,7 @@ audité ; anciens fichiers gardés dans <secrets>/.avant-4744/, jamais affichés
 
 Observation par défaut : mots-clés seulement ; `deplacer BOITE on` active les déplacements (MOVE).
 Sous-commandes : profils | list | add (JSON sur stdin) | del ID | deplacer ID on|off | suspendre ID on|off |
-lier ID BOITE|- | etat ID | run [ID] | deploy | migrer | oauth-client [--statut|--retirer] | oauth-debut ID |
+lier ID BOITE|- | etat ID | run [ID] | auto ID on|off | run-auto | deploy | migrer | oauth-client [--statut|--retirer] | oauth-debut ID |
 oauth-fin | oauth-revoquer ID (#4750, Gmail par OAuth2 : voir lib/mail/oauth_google.py). Options : `--proprietaire ID` (libre-service #4740 : la boîte doit appartenir à cette
 personne, sinon « boîte inconnue », code 5) ; `--usager` (run : délai minimal entre deux filtrages de la boîte).
 
@@ -242,6 +244,7 @@ def valider_ajout(brut: dict) -> dict:
         "depuis": horodatage(),
         "ssl": "imaps", "auth": auth,
         "proprietaire": proprietaire(brut.get("proprietaire")), "suspendu": False,
+        "auto": False,              # #4752 : jamais à la déclaration ; geste explicite (`auto ID on`) seulement
     }
     # OAuth : le mot de passe d'application reste FACULTATIF (seul l'envoi SMTP s'en sert : Postfix ne sait pas faire
     # XOAUTH2 sans greffon SASL hors Debian). Sans lui, envoi coupé, dit clairement par `envoi_motif`.
@@ -338,7 +341,8 @@ def public(e: dict) -> dict:
                 total[c] += n
     return {k: e.get(k) for k in ("id", "local_user", "mode", "profil", "adresse", "host", "port", "user", "smtp_host",
                                    "smtp_port", "envoi", "proprietaire")} | {"deplacer": e.get("deplacer") is True,
-        "suspendu": e.get("suspendu") is True, "depuis": e.get("depuis"), "lancement": etat.get("lancement"),
+        "suspendu": e.get("suspendu") is True, "auto": e.get("auto") is True, "depuis": e.get("depuis"),
+        "lancement": etat.get("lancement"),
         "dernier": etat.get("dernier"), "dernier_ok": etat.get("dernier_ok"), "ok": etat.get("ok"),
         "erreur": etat.get("erreur"), "filtres_total": etat.get("filtres_total", 0),
         "deplaces_total": etat.get("deplaces_total", 0),
@@ -462,6 +466,7 @@ def _ajouter_sous_verrou(brut: dict) -> dict:
             raise Inconnue("boîte inconnue")
         e["id"], e["proprietaire"], e["suspendu"] = avant["id"], avant.get("proprietaire"), avant.get("suspendu") is True
         e["depuis"], e["deplacer"] = avant.get("depuis") or e["depuis"], avant.get("deplacer") is True
+        e["auto"] = avant.get("auto") is True
         refresh = (avant.get("oauth") or {}).get("refresh_token")
         if refresh and e["auth"] == "oauth" and avant.get("adresse") == e["adresse"] and avant.get("id") == e["id"]:
             e["oauth"] = avant["oauth"]             # même boîte, même adresse : connexion Google gardée
@@ -503,6 +508,76 @@ def regler_deplacer(i: str, actif: bool, proprio: str | None = None) -> dict:
     enregistrer(e)
     audit("mail_externe_deplacer", id=e["id"], actif=e["deplacer"], proprietaire=e.get("proprietaire"))
     return public(e)
+
+
+def regler_auto(i: str, actif: bool, proprio: str | None = None) -> dict:
+    """#4752 : « filtrer automatiquement » (défaut : non). Sous le verrou des déclarations ; en libre-service, le frein
+    par personne des déclarations s'applique (1 geste par minute, FREIN_JOUR par 24 h). Audité."""
+    fd = verrou_declarations()
+    try:
+        e = exiger(i, proprio)
+        if proprio is not None and e.get("suspendu") is True:
+            raise ValueError("boîte suspendue par l'administrateur")
+        if (e.get("auto") is True) != (actif is True):
+            if proprio is not None:
+                freiner(proprio)
+            e["auto"] = actif is True
+            enregistrer(e)
+            audit("mail_externe_auto", id=e["id"], actif=e["auto"], proprietaire=e.get("proprietaire"))
+    finally:
+        lacher(fd)
+    return public(e)
+
+
+def motif_hors_auto(e: dict, etat: dict, t: dt.datetime | None = None) -> str | None:
+    """Pourquoi la minuterie ne lance PAS cette boîte (None : elle la lance). Option absente = non."""
+    if e.get("auto") is not True:
+        return "auto_desactive"
+    if e.get("suspendu") is True:
+        return "suspendue"
+    if e.get("auth") == "oauth" and (etat.get("oauth_reconnexion") is True
+                                     or not (e.get("oauth") or {}).get("refresh_token")):
+        return "reconnexion_google"
+    if en_attente(etat, t):
+        return "attente_authentification"
+    return None
+
+
+def relever_auto(ct: str, executer=None) -> dict:
+    """Passage de la minuterie (#4752) : seules les boîtes « filtrer automatiquement » ; jamais `forcer` ; verrou par
+    boîte (un filtrage manuel en cours l'emporte) ; suspension, attente après échecs et reconnexion Google respectées.
+    Aucune boîte éligible : rien n'est posé dans le conteneur."""
+    executer = executer or attach
+    eligibles, ignorees = [], {}
+    for e in entrees():
+        m = motif_hors_auto(e, lire_json(chemin_etat(e["id"])))
+        if m:
+            ignorees[e["id"]] = m
+        else:
+            eligibles.append(e)
+    resultats = {}
+    if eligibles:
+        if executer(ct, "sh", "-c", SCRIPT_ECRIRE, "sbx", RELEVE_CT, "0700", entree=releve_source()).returncode != 0:
+            raise RuntimeError("relevé non posé dans le conteneur")
+        for e in eligibles:
+            try:
+                fd = verrou(e["id"])
+            except EnCours:
+                resultats[e["id"]] = {"ok": False, "erreur": "filtrage_en_cours"}
+                continue
+            try:
+                resultats[e["id"]] = _relever_une(ct, e, executer, False, False)
+            except Exception as exc:  # noqa: BLE001 — une boîte en panne n'arrête jamais la passe
+                # Classe seulement : le message pourrait citer la requête (identifiants sur l'entrée standard).
+                resultats[e["id"]] = {"ok": False, "erreur": exc.__class__.__name__}
+                audit("mail_externe_auto_echec", id=e["id"], erreur=exc.__class__.__name__,
+                      proprietaire=e.get("proprietaire"))
+            finally:
+                lacher(fd)
+    if eligibles or any(m != "auto_desactive" for m in ignorees.values()):
+        audit("mail_externe_auto_passage", lancees=len(eligibles), ok=sum(1 for r in resultats.values() if r.get("ok")),
+              ignorees={k: v for k, v in ignorees.items() if v != "auto_desactive"})
+    return {"resultats": resultats, "ignorees": ignorees}
 
 
 def suspendre(i: str, actif: bool) -> dict:
@@ -1355,6 +1430,10 @@ def main(argv: list) -> int:
             return 3 if dep and not dep.get("ok") else 0     # 3 : enregistré, mais la pose a été défaite
         elif cmd == "deplacer" and len(reste) == 2 and reste[1] in ("on", "off"):
             print(json.dumps(regler_deplacer(ident(reste[0]), reste[1] == "on", proprio)))
+        elif cmd == "auto" and len(reste) == 2 and reste[1] in ("on", "off"):
+            print(json.dumps(regler_auto(ident(reste[0]), reste[1] == "on", proprio)))
+        elif cmd == "run-auto" and not reste and proprio is None:
+            print(json.dumps(relever_auto(ct)))
         elif cmd == "suspendre" and len(reste) == 2 and reste[1] in ("on", "off") and proprio is None:
             print(json.dumps(suspendre(ident(reste[0]), reste[1] == "on")))
         elif cmd == "lier" and len(reste) == 2:
@@ -1403,7 +1482,7 @@ def main(argv: list) -> int:
             return 3 if erreurs else 0
         else:
             print("Usage: mailctl externes {profils|list|add|del ID|deplacer ID on|off|suspendre ID on|off|lier ID BOITE|-|"
-                  "etat ID|run [ID] [--forcer]|deploy|migrer [--annuler]|oauth-client [--statut|--retirer]|"
+                  "etat ID|run [ID] [--forcer]|auto ID on|off|run-auto|deploy|migrer [--annuler]|oauth-client [--statut|--retirer]|"
                   "oauth-debut ID|oauth-fin|oauth-revoquer ID} [--proprietaire ID] [--usager]", file=sys.stderr)
             return 1
     except Inconnue as exc:

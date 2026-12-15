@@ -111,6 +111,13 @@ if [ "$1" = "configure" ]; then
         # Liens publicitaires et traqueurs (#4722 lot 3c) : cartes rspamd quotidiennes, en observation.
         install -d -o root -g root -m 0755 /var/lib/secubox/mail/pub
         systemctl enable --now secubox-mail-pub.timer >/dev/null 2>&1 || true
+        # Statistiques de filtrage (#4752) : relevé rspamd par différence + boîtes externes, cache en double tampon.
+        install -d -o root -g root -m 0750 /var/lib/secubox/mail/filtrage
+        install -d -o root -g root -m 0750 /var/cache/secubox/mail
+        systemctl enable --now secubox-mail-filtrage-stats.timer >/dev/null 2>&1 || true
+        # Filtrage automatique (#4752) : la minuterie ne lance QUE les boîtes où l'option « auto » est activée (défaut :
+        # aucune) ; sans option, elle ne touche à rien.
+        systemctl enable --now secubox-mail-externes-auto.timer >/dev/null 2>&1 || true
     fi
     # Couleurs arc-en-ciel en observation (#4722) : règle rspamd + seuils, configtest avant rechargement, retour arrière sinon.
     # Conteneur arrêté : rien (posé au prochain passage). N'altère jamais l'action rspamd.
@@ -144,7 +151,8 @@ if [ "$1" = "configure" ]; then
             fi
         fi
         # Boîtes externes filtrées (#4729) : cartes Postfix, règle d'usurpation rspamd, identités Roundcube (postfix check,
-        # configtest, retour arrière sinon). Aucune minuterie : le filtrage se lance à la main (« Filtrer maintenant »).
+        # configtest, retour arrière sinon). Filtrage à la main (« Filtrer maintenant ») ; minuterie #4752 pour les seules
+        # boîtes « filtrer automatiquement » (option désactivée par défaut).
         install -d -m 0700 /var/lib/secubox/mail/externes
         # #4744 : ancien rangement par boîte locale -> <propriétaire>/<id> (idempotent, audité, aucun secret affiché).
         # Migration en échec ou ancien fichier non converti (code 7, audit mail_externe_migration_bloquee) : rien n'est

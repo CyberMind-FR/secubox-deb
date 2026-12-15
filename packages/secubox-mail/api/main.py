@@ -1396,6 +1396,38 @@ def _couleurs_stats(jours: int) -> dict:
         return {"error": "sortie illisible", "observation": True}
 
 
+# ── Statistiques de filtrage (#4752) ─────────────────────────────────────
+# Jamais calculées à la requête : la minuterie secubox-mail-filtrage-stats (root) écrit le cache en double tampon
+# (lib/mail/filtrage_stats.py) ; ici, lecture seule du cache ou, à défaut, de sa copie précédente. require_jwt : le
+# bloc des boîtes externes porte des adresses et des propriétaires.
+FILTRAGE_CACHE = os.environ.get("SECUBOX_MAIL_FILTRAGE_CACHE", "/var/cache/secubox/mail/filtrage-stats.json")
+
+
+def _filtrage_stats() -> dict:
+    import datetime as _dt  # noqa: PLC0415
+    for chemin in (FILTRAGE_CACHE, FILTRAGE_CACHE + ".prec"):
+        try:
+            with open(chemin, encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict) and isinstance(d.get("local"), dict) and isinstance(d.get("externes"), list):
+            try:
+                g = _dt.datetime.fromisoformat(str(d.get("genere")).replace("Z", "+00:00"))
+                d["age_s"] = max(0, int((_dt.datetime.now(_dt.timezone.utc) - g).total_seconds()))
+            except ValueError:
+                d["age_s"] = None
+            d["source"] = "prec" if chemin.endswith(".prec") else "cache"
+            return d
+    return {"error": "cache_absent", "en_attente": True,
+            "message": "statistiques pas encore relevées (minuterie secubox-mail-filtrage-stats)"}
+
+
+@app.get("/filtrage/stats", dependencies=[Depends(require_jwt)])
+async def filtrage_stats():
+    return await asyncio.to_thread(_filtrage_stats)
+
+
 @app.get("/couleurs/stats", dependencies=[Depends(require_lecture)])
 async def couleurs_stats(jours: int = 7):
     return await asyncio.to_thread(_couleurs_stats, max(1, min(int(jours), 40)))

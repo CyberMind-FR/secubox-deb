@@ -129,6 +129,11 @@ override_dh_auto_install:
 	# ClamAV sur la base SBX du labo et collecte labo (#4722 lot 3a).
 	install -m 644 debian/secubox-mail-clamav.service debian/secubox-mail/usr/lib/systemd/system/
 	install -m 644 debian/secubox-mail-clamav.timer debian/secubox-mail/usr/lib/systemd/system/
+	# Statistiques de filtrage (cache) et filtrage automatique des boîtes externes où l'option est activée (#4752).
+	install -m 644 debian/secubox-mail-filtrage-stats.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-filtrage-stats.timer debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-externes-auto.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-externes-auto.timer debian/secubox-mail/usr/lib/systemd/system/
 	install -D -m 0644 nginx/mail-clamav-maillage.conf debian/secubox-mail/usr/share/secubox/mail/mail-clamav-maillage.conf
 	# Composant absorbé : smtp-relay (#2050)
 	install -d debian/secubox-mail/usr/lib/secubox/smtp-relay/

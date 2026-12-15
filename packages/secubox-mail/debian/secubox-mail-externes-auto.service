@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox Mail — filtrage automatique des seules boîtes externes où l'option est activée [#4752]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4752
+After=secubox-mail.service
+
+[Service]
+Type=oneshot
+# Root : lxc-attach entre dans le conteneur mail (relevé rspamd des nouveaux messages distants). Ne lance QUE les
+# boîtes « filtrer automatiquement » (désactivé par défaut) ; verrou par boîte, attente après échecs, suspension et
+# reconnexion Google respectés (lib/mail/externes.py relever_auto). Jamais « forcer ».
+ExecStart=/usr/sbin/mailctl externes run-auto
+UMask=0077
+ProtectSystem=full
+# Écritures du passage (vérifié, #4752) : état et verrous des boîtes (ETAT, y compris l'échec OAuth de _jeton_oauth) et
+# audit. oauth_google.jeton_acces/oublier ne tiennent qu'un cache EN MÉMOIRE (_CACHE) ; les fichiers secrets ne sont
+# réécrits que par oauth-fin/oauth-revoquer/add/lier (gestes API), jamais par run-auto : /etc/secubox/secrets reste en
+# lecture seule ici (test_unite_auto_chemins_ecrits).
+ReadWritePaths=-/var/lib/secubox/mail/externes -/var/log/secubox
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+Nice=10
+TimeoutStartSec=2h

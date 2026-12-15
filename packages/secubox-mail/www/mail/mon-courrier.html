@@ -178,9 +178,13 @@
             const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'sw'; cb.setAttribute('role', 'switch'); cb.checked = e.deplacer === true;
             cb.addEventListener('change', async () => { cb.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.id) + '/deplacer', { actif: cb.checked }); cb.disabled = false; if (!r.ok) cb.checked = !cb.checked; msgExt(r.ok, r.ok ? T("mc.ok", "Enregistré.") : motif(r)); });
             const sp = document.createElement('span'); sp.textContent = T("mc.ext.deplacer", "appliquer les déplacements"); lab.append(cb, sp);
+            // #4752 : filtrage automatique (toutes les 30 min), désactivé par défaut ; sinon à la main seulement.
+            const la = document.createElement('label'); const ca = document.createElement('input'); ca.type = 'checkbox'; ca.className = 'sw'; ca.setAttribute('role', 'switch'); ca.checked = e.auto === true; ca.disabled = !!e.suspendu;
+            ca.addEventListener('change', async () => { ca.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.id) + '/auto', { actif: ca.checked }); ca.disabled = false; if (!r.ok) ca.checked = !ca.checked; msgExt(r.ok, r.ok ? (ca.checked ? T("mc.ext.auto.on", "Filtrage automatique activé : toutes les 30 min.") : T("mc.ext.auto.off", "Filtrage automatique coupé : à la main seulement.")) : motif(r)); });
+            const sa = document.createElement('span'); sa.textContent = T("mc.ext.auto", "filtrer automatiquement"); la.title = T("mc.ext.auto.t", "Désactivé par défaut. Activé, la box filtre cette boîte toutes les 30 min."); la.append(ca, sa);
             const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'danger'; bd.textContent = T("mc.ext.retirer", "Retirer"); bd.disabled = !!e.suspendu;
             bd.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.retirer.q", "Retirer cette boîte ? Les messages restent chez le fournisseur."))) return; bd.disabled = true; const r = await appel('DELETE', EXT + '/' + encodeURIComponent(e.id)); msgExt(r.ok, r.ok ? T("mc.ext.retiree", "Boîte retirée.") : motif(r)); chargerExt(); });
-            b.append(bf, lab, bd);
+            b.append(bf, lab, la, bd);
             if (e.profil === 'gmail' && OAUTH && !e.suspendu) {
                 const bg = document.createElement('button'); bg.type = 'button'; bg.textContent = e.auth === 'oauth' && e.oauth_connecte && !e.oauth_reconnexion ? T("mc.ext.g.reconnecter", "Reconnecter Google") : T("mc.ext.g.connecter", "Connecter avec Google");
                 bg.addEventListener('click', async () => { bg.disabled = true; await versGoogle(e.id); bg.disabled = false; }); b.append(bg);

@@ -108,6 +108,13 @@
         @container a (min-width:700px){.coul{grid-template-columns:repeat(6,minmax(0,1fr))}}
         .coul .tuile{border-top:3px solid var(--c)} .coul .tuile .v{color:var(--c)}
         .spark{display:flex;gap:2px;align-items:flex-end;height:24px;margin-top:4px}.spark i{flex:1;background:var(--c);opacity:.75;border-radius:2px;min-height:2px}
+        /* Filtrage (#4752) : tuiles par action, 30 mini-barres d'un jour */
+        .filt{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+        @container a (min-width:700px){.filt{grid-template-columns:repeat(4,minmax(0,1fr))}}
+        .filt .tuile{border-top:3px solid var(--c)} .filt .tuile .v{color:var(--c)} .filt .spark i:last-child{opacity:1}
+        .lext{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--trait)}
+        @container a (max-width:699px){.lext{grid-template-columns:minmax(0,1fr)}}
+        .lext .spectre{height:8px;margin:0} .lext small{color:var(--faible);font-size:.74rem;display:block}
         .pc{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
         /* ClamAV et collecte labo, lot 3a (#4722) */
         #avRssT .v{color:var(--c)}
@@ -168,6 +175,7 @@
             <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions" data-i18n="o.actions">Actions</button>
             <button type="button" role="tab" id="o-socle" data-t="socle" aria-selected="false" aria-controls="t-socle" data-i18n="o.socle">Socle</button>
             <button type="button" role="tab" id="o-couleurs" data-t="couleurs" aria-selected="false" aria-controls="t-couleurs" data-i18n="o.couleurs">Couleurs</button>
+            <button type="button" role="tab" id="o-filtrage" data-t="filtrage" aria-selected="false" aria-controls="t-filtrage" data-i18n="o.filtrage">Filtrage</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
@@ -318,6 +326,15 @@
                 <p class="note" data-i18n="socle.note">Gestes délégués à mailctl confiné. La bascule Maildir est destructive : une sauvegarde est prise avant, et la bascule est annulée si elle échoue.</p></div>
         </section>
 
+        <section id="t-filtrage" role="tabpanel" aria-labelledby="o-filtrage" hidden>
+            <div class="pan"><h3><span data-i18n="fil.titre">Filtrage du courrier local</span> <i id="filPeriode">30 j · rspamd</i></h3>
+                <div class="filt" id="filTuiles"></div>
+                <p class="note" id="filNote">—</p></div>
+            <div class="pan"><h3><span data-i18n="fil.ext.titre">Boîtes externes</span> <i data-i18n="fil.ext.i">couleurs sur 30 j, filtrés, déplacés, dernier passage</i></h3>
+                <div class="lignes" id="filExt"></div>
+                <p class="note" data-i18n="fil.ext.note">Le filtrage d’une boîte externe reste manuel (« Filtrer maintenant ») sauf si « filtrer automatiquement » est activé pour elle : la minuterie la passe alors toutes les 30 min.</p></div>
+        </section>
+
         <section id="t-couleurs" role="tabpanel" aria-labelledby="o-couleurs" hidden>
             <div class="obs" data-i18n="coul.obs">● Observation (lot 1) : chaque courriel entrant reçoit une couleur dans ses en-têtes ; aucun message n’est trié ni refusé.</div>
             <div class="pan"><h3><span data-i18n="coul.titre">Répartition des couleurs</span> <i id="coulPeriode">7 jours</i></h3>
@@ -380,7 +397,7 @@
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const PORTS = [[25, 'SMTP'], [587, () => T("port.soumission", "Soumission")], [465, 'SMTPS'], [143, 'IMAP'], [993, 'IMAPS'], [110, 'POP3'], [995, 'POP3S']];
-        const ONGLETS = ['apercu', 'boites', 'alias', 'externe', 'journaux', 'reglages', 'actions', 'socle', 'couleurs'];
+        const ONGLETS = ['apercu', 'boites', 'alias', 'externe', 'journaux', 'reglages', 'actions', 'socle', 'couleurs', 'filtrage'];
 
         // Données lues (null = non lisible ; « — » à l'affichage).
         let S = null, ACC = null, SSL = null, USERS = null, ALIAS = null, DKIMREC = null, SPAM = null, AV = null, SOCLE = null, SETT = null, LOGS = null, DNS = null, EXT = null, RELAIS = null, SYNC = null, SYNC_A_RETIRER = null;
@@ -951,6 +968,73 @@
             annoncer();
         }
 
+        // ------------------------------------------------------------------ Filtrage (#4752) : cache de la minuterie, jamais calculé à l'affichage
+        const FIL_ACTIONS = [['analyses', () => T("fil.analyses", "analysés"), 'var(--cyan)'], ['no action', () => T("fil.a.no", "acceptés"), 'var(--c-vert)'],
+            ['greylist', () => T("fil.a.grey", "greylist"), 'var(--c-bleu)'], ['add header', () => T("fil.a.add", "marqués spam"), 'var(--c-jaune)'],
+            ['rewrite subject', () => T("fil.a.rewrite", "sujet réécrit"), 'var(--c-jaune)'], ['soft reject', () => T("fil.a.soft", "refus temporaire"), 'var(--c-orange)'],
+            ['reject', () => T("fil.a.reject", "rejetés"), 'var(--c-rouge)'], ['virus', () => T("fil.a.virus", "virus (antivirus)"), 'var(--c-violet)']];
+        let FIL = null;
+        async function chargerFiltrage() {
+            if (DEMO) {
+                const pj = []; for (let i = 29; i >= 0; i--) { const n = 20 + (i * 7) % 13; pj.push({ jour: 'J-' + i, analyses: n, actions: { 'no action': n - 6, greylist: 3, 'add header': 2, 'rewrite subject': 0, 'soft reject': 0, reject: 1 }, antivirus: { virus: i % 11 === 0 ? 1 : 0, injoignable: 0 } }); }
+                FIL = { genere: new Date().toISOString(), age_s: 60, local: { ok: true, par_jour: pj, remises: 0, antivirus_lisible: true }, externes: [{ id: 'ext-0123456789ab', adresse: 'marie@ancien-domaine.fr', auto: false, ok: true, dernier: new Date().toISOString(), filtres_total: 42, deplaces_total: 5, couleurs_30j: { vert: 12, bleu: 20, jaune: 6, orange: 2, rouge: 1, violet: 1 }, par_jour: pj.map(j => ({ jour: j.jour, bleu: j.analyses % 4 })) }] };
+            } else { try { FIL = await lire('/filtrage/stats'); } catch (e) { FIL = e && e.statut ? { error: 'HTTP ' + e.statut } : null; } }
+            sur('filtrage local', rendreFiltrageLocal);
+            sur('filtrage externes', rendreFiltrageExternes);
+            annoncer();
+        }
+        function serieFil(pj, cle) { return pj.map(j => cle === 'analyses' ? (j.analyses || 0) : cle === 'virus' ? ((j.antivirus || {}).virus || 0) : ((j.actions || {})[cle] || 0)); }
+        function sparkFil(serie, jours) {
+            const k = el('div', 'spark'), m = Math.max(1, ...serie), pic = serie.indexOf(Math.max(...serie));
+            k.setAttribute('role', 'img'); k.setAttribute('aria-label', T("fil.serie", "{n} jours, pic {p}", { n: serie.length, p: serie[pic] || 0 }));
+            serie.forEach((x, i) => { const b = el('i'); b.style.height = Math.max(4, x / m * 100) + '%'; if (i === pic && x) b.style.opacity = '1'; b.title = (jours[i] || '') + ' : ' + x; k.appendChild(b); });
+            return k;
+        }
+        function rendreFiltrageLocal() {
+            const zt = $('filTuiles'); zt.replaceChildren();
+            if (!FIL || FIL.error) { $('filNote').textContent = FIL && FIL.en_attente ? T("fil.attente", "Statistiques pas encore relevées : la minuterie passe toutes les 15 min.") : T("fil.err", "Statistiques illisibles.") + (FIL && FIL.error ? ' ' + FIL.error : ''); return; }
+            const L = FIL.local || {}, pj = L.par_jour || [], jours = pj.map(j => j.jour);
+            FIL_ACTIONS.forEach(([cle, nom, c]) => {
+                const serie = serieFil(pj, cle), tot = serie.reduce((a, b) => a + b, 0), auj = serie[serie.length - 1] || 0, hier = serie[serie.length - 2] || 0;
+                const t = el('div', 'tuile'); t.style.setProperty('--c', c);
+                t.appendChild(el('span', 'l', nom()));
+                t.appendChild(el('span', 'v', String(tot)));
+                const d = auj - hier, tend = d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '= 0';
+                const s = el('span', 's', T("fil.auj", "aujourd’hui {a} · {t} sur hier", { a: auj, t: tend }));
+                if (cle === 'virus' && L.antivirus_lisible === false) s.textContent = T("fil.av.illisible", "compteurs antivirus illisibles");
+                t.appendChild(s); t.appendChild(sparkFil(serie, jours));
+                t.title = T("fil.tuile.t", "{n} sur 30 jours, par jour (UTC) ; barre pleine : pic.", { n: tot });
+                zt.appendChild(t);
+            });
+            const age = FIL.age_s != null ? Math.round(FIL.age_s / 60) : null;
+            let note = T("fil.note", "Relevé par différence des compteurs rspamd (remises à zéro au redémarrage comptées), gardé 90 jours. Mis à jour il y a {m} min.", { m: age == null ? '—' : age });
+            if (L.degrade) note += ' ' + T("fil.degrade", "Dernière passe en échec ({e}) : relevé précédent affiché.", { e: L.erreur || '?' });
+            if (L.remises) note += ' ' + T("fil.remises", "Remises à zéro de rspamd vues : {n}.", { n: L.remises });
+            $('filNote').textContent = note;
+        }
+        function rendreFiltrageExternes() {
+            const z = $('filExt'); z.replaceChildren();
+            const liste = (FIL && Array.isArray(FIL.externes)) ? FIL.externes : null;
+            if (!liste) { z.appendChild(el('p', 'note', '—')); return; }
+            if (!liste.length) { z.appendChild(el('p', 'note', T("fil.ext.aucune", "Aucune boîte externe déclarée."))); return; }
+            liste.forEach(e => {
+                const r = el('div', 'lext'), g = el('div');
+                g.appendChild(el('b', 'mono', e.adresse || e.id));
+                const quand = e.dernier ? new Date(e.dernier).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : T("fil.jamais", "jamais");
+                g.appendChild(el('small', '', T("fil.ext.ligne", "{f} filtrés · {d} déplacés · dernier passage {q}", { f: e.filtres_total || 0, d: e.deplaces_total || 0, q: quand })));
+                r.appendChild(g);
+                const m = el('div'), c = e.couleurs_30j || {}, tot = COULEURS.reduce((n, [k]) => n + (c[k] || 0), 0), sp = el('div', 'spectre');
+                sp.title = COULEURS.map(([k]) => k + ' ' + (c[k] || 0)).join(' · ');
+                COULEURS.forEach(([k]) => { if (!c[k]) return; const b = el('div'); b.style.flex = String(c[k]); b.style.background = 'var(--c-' + k + ')'; sp.appendChild(b); });
+                m.appendChild(sp);
+                const pj = e.par_jour || [], serie = pj.map(j => COULEURS.reduce((n, [k]) => n + (j[k] || 0), 0)), k2 = sparkFil(serie, pj.map(j => j.jour));
+                k2.style.setProperty('--c', 'var(--cyan)'); m.appendChild(k2); m.appendChild(el('small', '', T("fil.ext.total", "{n} messages colorés sur 30 j", { n: tot })));
+                r.appendChild(m);
+                const etat = e.suspendu ? pastille('hors', T("fil.ext.suspendue", "suspendue")) : e.oauth_reconnexion ? pastille('hors', T("fil.ext.google", "reconnexion Google")) : e.ok === false ? pastille('att', e.erreur || T("fil.ext.echec", "échec")) : e.auto ? pastille('ok', T("fil.ext.auto", "auto 30 min")) : pastille('neutre', T("fil.ext.manuel", "manuel"));
+                r.appendChild(etat); z.appendChild(r);
+            });
+        }
+
         // ------------------------------------------------------------------ onglets
         function onglet(nom) {
             ONGLET = nom;
@@ -958,6 +1042,7 @@
             ONGLETS.forEach(t => { $('t-' + t).hidden = t !== nom; });
             if (nom === 'socle') chargerSocle();
             if (nom === 'couleurs') chargerCouleurs();
+            if (nom === 'filtrage') chargerFiltrage();
             if (nom === 'externe') chargerExterne();
             if (nom === 'reglages') chargerReglages();
             if (nom === 'journaux') chargerJournal();

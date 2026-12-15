@@ -273,12 +273,35 @@ mémoire de clamd sur gk6, détections, messages sans verdict) et table « Colle
 
 **Déploiement** (ordre) : voir `packages/secubox-clamav/README.md` § Mode maillage. Sur gk2 : `secubox-mail` 2.23.0,
 puis `[clamav] actif = true`, `serveur = "10.10.0.11"` dans `/etc/secubox/mail.toml`, puis `mailctl clamav cycle`.
+## Statistiques de filtrage (#4752)
+
+Onglet **Filtrage** de la page Messagerie : tuiles par action (analysés, acceptés, greylist, marqués spam, sujet
+réécrit, refus temporaire, rejetés, virus) avec 30 mini-barres d'un jour, tendance sur la veille et pic ; un bloc par
+boîte externe (couleurs sur 30 j, filtrés, déplacés, dernier passage, mode manuel ou auto). Chaque bloc est rendu isolé
+(`sur(…)`, try/catch) : une donnée inattendue n'arrête pas le reste de la page.
+
+- **Jamais calculé à la requête** : la minuterie `secubox-mail-filtrage-stats.timer` (15 min, root) lance
+  `mailctl filtrage-stats collecter` (`lib/mail/filtrage_stats.py`) ; `GET /api/v1/mail/filtrage/stats` (`require_jwt` :
+  le bloc externe porte des adresses) ne lit que le cache.
+- **Local** : `rspamc -j stat` dans le conteneur `mail` (analysés, actions). Ces compteurs sont cumulés ; le relevé
+  journalier (UTC) se fait par **différence** entre deux passes. Un compteur qui baisse = remise à zéro (redémarrage de
+  rspamd sans statistiques gardées) : la valeur courante entière est comptée, jamais un écart négatif ; un redémarrage
+  qui garde les compteurs (constaté sur gk2) n'est pas une remise. Première passe : base posée, rien n'est attribué.
+  Relevé gardé 90 jours dans `/var/lib/secubox/mail/filtrage/releve.json`.
+- **Antivirus** : compteurs par jour `sbx:antivirus:AAAAMMJJ` (`virus`, `injoignable`) tenus par `sbx_arc_en_ciel` dans
+  le redis du conteneur (clamd déporté sur gk6) ; illisibles : tuile « compteurs antivirus illisibles », le reste vaut.
+- **Externes** : compteurs déjà tenus par `lib/mail/externes.py` (aucune nouvelle lecture chez les fournisseurs).
+- **Double tampon** : `/var/cache/secubox/mail/filtrage-stats.json` écrit en `.new`, relu, validé, l'ancien gardé en
+  `.prec`, bascule atomique ; l'API lit le cache, sinon `.prec`. Une passe en échec (conteneur arrêté, rspamc muet) ne
+  remplace jamais le relevé local complet : il est repris, marqué `degrade` avec l'erreur, et le relevé n'avance pas.
+- Non repris : `rspamc history` (vide sur gk2) ; aucune adresse, aucun sujet n'est lu ni gardé par la collecte.
+
 ## Boîtes externes filtrées OVH / Gmail / IMAP (#4729)
 
 Décision du propriétaire (15/12) : filtrage seulement, déclenché à la main, **sans rapatriement** (aucun contenu dédoublé
 sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, à part.
 
-- **Filtrer maintenant** (`POST /externes/{boîte}/filtrer`, aucune minuterie) : `mailctl externes run BOITE` lit les seuls
+- **Filtrer maintenant** (`POST /externes/{boîte}/filtrer`, geste manuel ; minuterie seulement si l'option #4752 est activée) : `mailctl externes run BOITE` lit les seuls
   messages NOUVEAUX de l'INBOX distante (UIDVALIDITY + dernier UID ; premier passage : seulement les messages arrivés
   après la déclaration de la boîte, INTERNALDATE ; date inconnue : point de départ, rien d'ancien), en `BODY.PEEK[]` borné
   (rien n'est marqué lu), les fait noter par rspamd `/checkv2` (X-SBX-* venus de dehors retirés) :
@@ -361,6 +384,19 @@ API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes
 `POST /externes/{id}/deplacer`, `POST /externes/{id}/suspendre {"actif": bool}`, `POST /externes/{id}/lier
 {"local_user": "x@… "|null}` (administrateur, `require_jwt` ; la liste porte `id` et `proprietaire`). Remplacement par
 l'administrateur : `POST /externes` avec `id` + `remplacer: true` (propriétaire, suspension, mode et état gardés).
+
+### Filtrer automatiquement (#4752)
+
+Option par boîte `auto`, **désactivée par défaut** (décision du propriétaire : le filtrage reste manuel sauf s'il
+l'active) ; jamais posée à la déclaration, gardée au remplacement. Interrupteur dans l'onglet Externes (administrateur,
+`POST /externes/{id}/auto {"actif": bool}`, `require_jwt`) et dans « Mon courrier » pour la personne propriétaire
+(`POST /mon-courrier/externes/{id}/auto`, `require_personne`, boîte d'autrui = 404, boîte suspendue = refus, frein des
+déclarations : 1 geste par minute, 10 par 24 h, 429). Audit `mail_externe_auto`.
+
+`secubox-mail-externes-auto.timer` (toutes les 30 min, aléa 5 min) lance `mailctl externes run-auto` : seules les boîtes
+`auto` ; ignorées (motif rendu) : `auto_desactive`, `suspendue`, `reconnexion_google` (OAuth à reconnecter ou jamais
+connecté), `attente_authentification` (attente après échecs, jamais forcée) ; un filtrage manuel en cours (verrou par
+boîte) n'est pas doublé. Aucune boîte éligible : rien n'est posé dans le conteneur. Audit `mail_externe_auto_passage`.
 
 ### Rattachement à la personne, secrets par usager (#4744)
 
