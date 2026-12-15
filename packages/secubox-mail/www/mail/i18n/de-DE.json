@@ -481,5 +481,10 @@
   "mc.ext.retiree": "Postfach entfernt.",
   "mc.ext.aucune": "Kein externes Postfach.",
   "mc.ext.preconfig": "Das Postfach ist angemeldet, aber das Webmail wurde noch nicht aktualisiert: der Administrator ist informiert.",
-  "mc.ext.declaree": "Postfach angemeldet: nichts wird gefiltert, bis Sie auf „Jetzt filtern“ klicken."
+  "mc.ext.declaree": "Postfach angemeldet: nichts wird gefiltert, bis Sie auf „Jetzt filtern“ klicken.",
+  "mc.ext.lier": "Mit meinem lokalen Postfach verknüpfen (Lesen im Webmail)",
+  "mc.ext.lier.aucune": "Nein: nur filtern",
+  "mc.ext.lier.s": "Ohne lokales Postfach wird das Konto beim Anbieter gefiltert, aber im Webmail der Box weder gelesen noch zum Schreiben genutzt.",
+  "mc.ext.liee": "Gelesen im Webmail von {b}.",
+  "mc.ext.nonliee": "Nur Filterung: mit keinem lokalen Postfach verknüpft."
 }

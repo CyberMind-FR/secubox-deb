@@ -149,3 +149,10 @@ pieces_max_jour = 50
 messages_max_passe = 200
 # Fenêtre de relève de la Quarantaine, en jours.
 jours = 2
+
+# Boîtes externes filtrées (#4729, #4744). Clés facultatives ; défauts ci-dessous.
+# usurpation : repérer le courrier qui se réclame d'une adresse externe déclarée sans être authentifié.
+# max_par_personne : nombre de boîtes externes qu'une personne SBX peut déclarer en libre-service (1..50).
+[externes]
+usurpation = true
+max_par_personne = 5

@@ -481,5 +481,10 @@
   "mc.ext.retiree": "Casella rimossa.",
   "mc.ext.aucune": "Nessuna casella esterna.",
   "mc.ext.preconfig": "La casella è dichiarata, ma il webmail non è ancora aggiornato: l’amministratore è avvisato.",
-  "mc.ext.declaree": "Casella dichiarata: nulla viene filtrato finché non clicca «Filtra ora»."
+  "mc.ext.declaree": "Casella dichiarata: nulla viene filtrato finché non clicca «Filtra ora».",
+  "mc.ext.lier": "Collega alla mia casella locale (lettura webmail)",
+  "mc.ext.lier.aucune": "No: solo filtraggio",
+  "mc.ext.lier.s": "Senza casella locale, l'account è filtrato presso il fornitore, ma non viene letto né usato per scrivere dal webmail della box.",
+  "mc.ext.liee": "Letto nel webmail di {b}.",
+  "mc.ext.nonliee": "Solo filtraggio: non collegato a una casella locale."
 }

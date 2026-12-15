@@ -12,6 +12,10 @@ Profils : lecture (`require_lecture`) ; /externes… : administrateur (`require_
 Libre-service (#4740) : /mon-courrier/externes… (`require_personne` + personne SBX OS réelle, `_personne`). La boîte
 locale vient de la session (compte « email » lié, comme « Mon courrier ») et le propriétaire est le user_uuid de la
 personne SBX OS, jamais le corps de la requête.
+Rattachement (#4744) : une boîte externe appartient à la PERSONNE (user_uuid) et porte un identifiant `ext-<12 hex>`,
+utilisé dans les URL. Plusieurs boîtes par personne (plafond `[externes] max_par_personne`, lu par mailctl). La boîte
+locale est FACULTATIVE : « lier à ma boîte locale » ne transmet que le compte « email » lié à la session (jamais une
+adresse du corps) ; sans elle, filtrage seulement (ni identité webmail, ni envoi par le fournisseur).
 Une boîte d'autrui (ou inexistante) répond 404, jamais 403 : pas d'énumération. mailctl revérifie le propriétaire
 (`--proprietaire`). Filtrage demandé par une personne : délai minimal par boîte en plus du verrou ; jamais « forcer ».
 """
@@ -35,12 +39,14 @@ router = APIRouter(tags=["externes"])
 logger = logging.getLogger("secubox.mail.externes")
 
 MAILCTL = "/usr/sbin/mailctl"
+_ID = re.compile(r"^ext-[0-9a-f]{12}$")
 _ADRESSE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
 PROFILS = ("ovh", "gmail", "imap")
 
 
 class ExterneCreate(BaseModel):
-    local_user: str = Field(..., max_length=254)
+    local_user: Optional[str] = Field(None, max_length=254)     # facultative (#4744)
+    id: Optional[str] = Field(None, max_length=16)              # remplacement d'une boîte existante (avec remplacer)
     profil: str = "imap"
     user: str = Field(..., min_length=1, max_length=255)
     password: str = Field(..., min_length=1, max_length=512)
@@ -85,6 +91,13 @@ def _boite(v: str) -> str:
     return v
 
 
+def _ident(v: str) -> str:
+    v = (v or "").strip()
+    if not _ID.match(v):
+        raise HTTPException(404, "boîte inconnue")
+    return v
+
+
 @router.get("/externes/profils", dependencies=[Depends(require_lecture)])
 async def externes_profils():
     return await asyncio.to_thread(_mailctl, ["profils"], None, 20)
@@ -97,27 +110,46 @@ async def externes_liste():
 
 
 @router.post("/externes", dependencies=[Depends(require_jwt)])
-async def externes_ajout(req: ExterneCreate, qui: dict = Depends(require_jwt)):
+async def externes_ajout(req: ExterneCreate, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
     if req.profil not in PROFILS:
         raise HTTPException(400, "profil inconnu")
     corps = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    corps["local_user"] = _boite(corps["local_user"])
-    return await asyncio.to_thread(_mailctl, ["add"], corps, 180, _acteur(qui))
+    corps["local_user"] = _boite(corps["local_user"]) if corps.get("local_user") else None
+    if corps.get("id") is not None:
+        corps["id"] = _ident(corps["id"])
+    else:
+        corps.pop("id", None)
+    r = await asyncio.to_thread(_mailctl, ["add"], corps, 180, _acteur(qui))
+    _preconfig_en_fond(background_tasks)
+    return r
 
 
-@router.delete("/externes/{local_user}", dependencies=[Depends(require_jwt)])
-async def externes_retrait(local_user: str, qui: dict = Depends(require_jwt)):
-    return await asyncio.to_thread(_mailctl, ["del", _boite(local_user)], None, 180, _acteur(qui))
+@router.delete("/externes/{ident}", dependencies=[Depends(require_jwt)])
+async def externes_retrait(ident: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
+    r = await asyncio.to_thread(_mailctl, ["del", _ident(ident)], None, 180, _acteur(qui))
+    _preconfig_en_fond(background_tasks)
+    return r
+
+
+class Lier(BaseModel):
+    local_user: Optional[str] = Field(None, max_length=254)     # None : délier
+
+
+@router.post("/externes/{ident}/lier", dependencies=[Depends(require_jwt)])
+async def externes_lier(ident: str, req: Lier, qui: dict = Depends(require_jwt)):
+    """Lie la boîte externe à une boîte locale (identité webmail, envoi par le fournisseur) ou la délie."""
+    lu = _boite(req.local_user) if req.local_user else "-"
+    return await asyncio.to_thread(_mailctl, ["lier", _ident(ident), lu], None, 180, _acteur(qui))
 
 
 class Deplacer(BaseModel):
     actif: bool
 
 
-@router.post("/externes/{local_user}/deplacer", dependencies=[Depends(require_jwt)])
-async def externes_deplacer(local_user: str, req: Deplacer, qui: dict = Depends(require_jwt)):
+@router.post("/externes/{ident}/deplacer", dependencies=[Depends(require_jwt)])
+async def externes_deplacer(ident: str, req: Deplacer, qui: dict = Depends(require_jwt)):
     """Observation (mots-clés seulement) ou application des déplacements chez le fournisseur."""
-    return await asyncio.to_thread(_mailctl, ["deplacer", _boite(local_user), "on" if req.actif else "off"], None, 30,
+    return await asyncio.to_thread(_mailctl, ["deplacer", _ident(ident), "on" if req.actif else "off"], None, 30,
                                    _acteur(qui))
 
 
@@ -125,10 +157,10 @@ class Filtrer(BaseModel):
     forcer: bool = False            # passer outre l'attente après échecs d'authentification : geste explicite seulement
 
 
-@router.post("/externes/{local_user}/filtrer", dependencies=[Depends(require_jwt)])
-async def externes_filtrer(local_user: str, background_tasks: BackgroundTasks, req: Optional[Filtrer] = None,
+@router.post("/externes/{ident}/filtrer", dependencies=[Depends(require_jwt)])
+async def externes_filtrer(ident: str, background_tasks: BackgroundTasks, req: Optional[Filtrer] = None,
                            qui: dict = Depends(require_jwt)):
-    lu = _boite(local_user)
+    lu = _ident(ident)
     forcer = bool(req and req.forcer)
     etat = await asyncio.to_thread(_mailctl, ["etat", lu], None, 20)
     if etat.get("suspendu"):
@@ -157,16 +189,17 @@ class Suspendre(BaseModel):
     actif: bool
 
 
-@router.post("/externes/{local_user}/suspendre", dependencies=[Depends(require_jwt)])
-async def externes_suspendre(local_user: str, req: Suspendre, qui: dict = Depends(require_jwt)):
+@router.post("/externes/{ident}/suspendre", dependencies=[Depends(require_jwt)])
+async def externes_suspendre(ident: str, req: Suspendre, qui: dict = Depends(require_jwt)):
     """#4740 : une boîte suspendue n'est plus filtrée, et son propriétaire ne peut pas la retirer pour la redéclarer."""
-    return await asyncio.to_thread(_mailctl, ["suspendre", _boite(local_user), "on" if req.actif else "off"], None, 30,
+    return await asyncio.to_thread(_mailctl, ["suspendre", _ident(ident), "on" if req.actif else "off"], None, 30,
                                    _acteur(qui))
 
 
 # ─── Libre-service : « Mon courrier » (#4740) ────────────────────────────────
 class MonExterne(BaseModel):
-    """Pas de boîte locale, de propriétaire, de « remplacer » ni de « deplacer » : la session et le défaut décident."""
+    """Pas de boîte locale, de propriétaire, de « remplacer » ni de « deplacer » : la session et le défaut décident.
+    `lier_boite_locale` : lier au compte « email » de la session (lecture webmail + envoi) ; jamais une adresse reçue."""
     profil: str = "imap"
     user: str = Field(..., min_length=1, max_length=255)
     password: str = Field(..., min_length=1, max_length=512)
@@ -174,6 +207,7 @@ class MonExterne(BaseModel):
     host: Optional[str] = Field(None, max_length=253)
     smtp_host: Optional[str] = Field(None, max_length=253)
     envoi: bool = True
+    lier_boite_locale: bool = False
     # Pas de port : IMAPS 993 et SMTP 465 imposés en libre-service (un port reçu dans le corps est ignoré).
 
 
@@ -209,14 +243,23 @@ def _preconfig_en_fond(background_tasks: BackgroundTasks) -> None:
     background_tasks.add_task(do)
 
 
-async def _mienne(adresse: str, personne: str) -> dict:
-    """La boîte externe `adresse` de CETTE personne, sinon 404 (inexistante et étrangère se confondent)."""
-    a = (adresse or "").strip().lower()
+async def _mienne(ident: str, personne: str) -> dict:
+    """La boîte externe `ident` de CETTE personne, sinon 404 (inexistante et étrangère se confondent). mailctl
+    revérifie de son côté (--proprietaire)."""
+    i = _ident(ident)
     liste = await asyncio.to_thread(_mailctl, ["list", "--proprietaire", personne], None, 30)
     for e in liste.get("externes") or []:
-        if isinstance(e, dict) and e.get("adresse") == a and e.get("proprietaire") == personne:
+        if isinstance(e, dict) and e.get("id") == i and e.get("proprietaire") == personne:
             return e
     raise HTTPException(404, "boîte inconnue")
+
+
+def _compte_local(qui: dict) -> Optional[str]:
+    """Compte « email » lié à la session, ou None (aucune boîte locale : filtrage seul)."""
+    try:
+        return boite_de_session(qui)
+    except HTTPException:
+        return None
 
 
 @router.get("/mon-courrier/externes")
@@ -225,7 +268,8 @@ async def mes_externes(qui: dict = Depends(require_personne)):
     d = await asyncio.to_thread(_mailctl, ["list", "--proprietaire", p], None, 30)
     mes = [e for e in d.get("externes") or [] if isinstance(e, dict) and e.get("proprietaire") == p]
     return {"externes": mes, "count": len(mes), "profils": d.get("profils") or {},
-            "max_par_personne": d.get("max_par_personne"), "preconfig": d.get("preconfig")}
+            "max_par_personne": d.get("max_par_personne"), "preconfig": d.get("preconfig"),
+            "comptes_locaux": [c for c in (_compte_local(qui),) if c]}
 
 
 @router.post("/mon-courrier/externes")
@@ -234,34 +278,49 @@ async def mes_externes_ajout(req: MonExterne, background_tasks: BackgroundTasks,
     if req.profil not in PROFILS:
         raise HTTPException(400, "profil inconnu")
     corps = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    corps |= {"local_user": boite_de_session(qui), "deplacer": False, "remplacer": False, "port": 993, "smtp_port": 465}
+    lier = corps.pop("lier_boite_locale", False)
+    # Boîte locale facultative (#4744) : seulement celle de la session, et seulement si la personne le demande.
+    corps |= {"local_user": boite_de_session(qui) if lier else None, "deplacer": False, "remplacer": False,
+              "port": 993, "smtp_port": 465}
     r = await asyncio.to_thread(_mailctl, ["add", "--proprietaire", p], corps, 180, _acteur(qui))
     _preconfig_en_fond(background_tasks)
     return r | {"preconfig": "en_cours"}
 
 
-@router.delete("/mon-courrier/externes/{adresse}")
-async def mes_externes_retrait(adresse: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_personne)):
+@router.delete("/mon-courrier/externes/{ident}")
+async def mes_externes_retrait(ident: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_personne)):
     p = _personne(qui)
-    e = await _mienne(adresse, p)
-    r = await asyncio.to_thread(_mailctl, ["del", _boite(e["local_user"]), "--proprietaire", p], None, 180, _acteur(qui))
+    e = await _mienne(ident, p)
+    r = await asyncio.to_thread(_mailctl, ["del", e["id"], "--proprietaire", p], None, 180, _acteur(qui))
     _preconfig_en_fond(background_tasks)
     return r | {"preconfig": "en_cours"}
 
 
-@router.post("/mon-courrier/externes/{adresse}/deplacer")
-async def mes_externes_deplacer(adresse: str, req: Deplacer, qui: dict = Depends(require_personne)):
+class MonLien(BaseModel):
+    actif: bool                     # True : lier au compte « email » de la session ; False : délier
+
+
+@router.post("/mon-courrier/externes/{ident}/lier")
+async def mes_externes_lier(ident: str, req: MonLien, qui: dict = Depends(require_personne)):
     p = _personne(qui)
-    e = await _mienne(adresse, p)
-    return await asyncio.to_thread(_mailctl, ["deplacer", _boite(e["local_user"]), "on" if req.actif else "off",
+    e = await _mienne(ident, p)
+    lu = boite_de_session(qui) if req.actif else "-"
+    return await asyncio.to_thread(_mailctl, ["lier", e["id"], lu, "--proprietaire", p], None, 180, _acteur(qui))
+
+
+@router.post("/mon-courrier/externes/{ident}/deplacer")
+async def mes_externes_deplacer(ident: str, req: Deplacer, qui: dict = Depends(require_personne)):
+    p = _personne(qui)
+    e = await _mienne(ident, p)
+    return await asyncio.to_thread(_mailctl, ["deplacer", e["id"], "on" if req.actif else "off",
                                               "--proprietaire", p], None, 30, _acteur(qui))
 
 
-@router.post("/mon-courrier/externes/{adresse}/filtrer")
-async def mes_externes_filtrer(adresse: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_personne)):
+@router.post("/mon-courrier/externes/{ident}/filtrer")
+async def mes_externes_filtrer(ident: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_personne)):
     p = _personne(qui)
-    e = await _mienne(adresse, p)
-    lu = _boite(e["local_user"])
+    e = await _mienne(ident, p)
+    lu = e["id"]
     etat = await asyncio.to_thread(_mailctl, ["etat", lu, "--proprietaire", p], None, 20)
     if etat.get("suspendu"):
         raise HTTPException(423, "boîte suspendue par l'administrateur")

@@ -481,5 +481,10 @@
   "mc.ext.retiree": "Buzón quitado.",
   "mc.ext.aucune": "Ningún buzón externo.",
   "mc.ext.preconfig": "El buzón está declarado, pero el webmail aún no se ha actualizado: el administrador está avisado.",
-  "mc.ext.declaree": "Buzón declarado: no se filtra nada hasta que pulse «Filtrar ahora»."
+  "mc.ext.declaree": "Buzón declarado: no se filtra nada hasta que pulse «Filtrar ahora».",
+  "mc.ext.lier": "Vincular a mi buzón local (lectura en webmail)",
+  "mc.ext.lier.aucune": "No: solo filtrado",
+  "mc.ext.lier.s": "Sin buzón local, la cuenta se filtra en el proveedor, pero no se lee ni se usa para escribir desde el webmail de la caja.",
+  "mc.ext.liee": "Leído en el webmail de {b}.",
+  "mc.ext.nonliee": "Solo filtrado: no vinculado a un buzón local."
 }

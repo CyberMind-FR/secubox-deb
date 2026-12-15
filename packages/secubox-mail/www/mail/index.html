@@ -223,7 +223,7 @@
                 <div class="tab"><table><thead><tr><th>Boîte externe</th><th>Boîte SecuBox</th><th>Propriétaire</th><th>Fournisseur</th><th>Dernier filtrage</th><th>Couleurs (30 j)</th><th>Actions</th></tr></thead><tbody id="bExt"><tr><td colspan="7" class="vide">—</td></tr></tbody></table></div>
                 <div class="barre-actions" style="margin-top:8px"><span class="lbl">+ Ajouter une boîte</span><button type="button" class="btn" data-ext-profil="ovh">OVH</button><button type="button" class="btn" data-ext-profil="gmail">Gmail</button><button type="button" class="btn" data-ext-profil="imap">Autre IMAP</button></div>
                 <form class="saisie" id="fExt" autocomplete="off" hidden style="margin-top:8px">
-                    <label><span>Boîte SecuBox</span><select class="sel" id="eLocal"></select></label>
+                    <label><span>Boîte SecuBox (facultative)</span><select class="sel" id="eLocal"></select><small>Lecture webmail et envoi par le fournisseur ; sans elle, filtrage seul</small></label>
                     <label><span>Adresse externe</span><input type="email" id="eAdresse" placeholder="prenom@domaine.fr"></label>
                     <label><span>Identifiant distant</span><input type="text" id="eUser" placeholder="adresse complète en général"></label>
                     <label><span>Mot de passe</span><input type="password" id="ePass" autocomplete="new-password"><small id="eNote">Transmis une fois, gardé par la box (root, 0600), jamais affiché</small></label>

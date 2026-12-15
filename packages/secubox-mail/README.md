@@ -331,9 +331,36 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   hors session de la box, non authentifié (DMARC en échec, ou ni DKIM ni SPF) → violet, raison `usurpation`.
   Désactivable : `mail.toml` `[externes] usurpation = false`.
 
-API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`, `POST /externes/{boîte}/filtrer`,
-`POST /externes/{boîte}/deplacer`, `POST /externes/{boîte}/suspendre {"actif": bool}` (administrateur, `require_jwt` ;
-la liste porte la colonne `proprietaire`).
+API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{id}`, `POST /externes/{id}/filtrer`,
+`POST /externes/{id}/deplacer`, `POST /externes/{id}/suspendre {"actif": bool}`, `POST /externes/{id}/lier
+{"local_user": "x@… "|null}` (administrateur, `require_jwt` ; la liste porte `id` et `proprietaire`). Remplacement par
+l'administrateur : `POST /externes` avec `id` + `remplacer: true` (propriétaire, suspension, mode et état gardés).
+
+### Rattachement à la personne, secrets par usager (#4744)
+
+Une boîte externe appartient à la **personne** SBX (`user_uuid`), plus à une boîte locale. Rangement :
+
+| Chemin | Contenu |
+|---|---|
+| `/etc/secubox/secrets/mail/externes/<propriétaire>/<id>.json` | entrée complète avec mot de passe ; dossier 0700, fichier 0600, root ; `<propriétaire>` = user_uuid, ou `admin` (boîte déclarée par l'administrateur ; `admin` est refusé comme user_uuid) |
+| `/var/lib/secubox/mail/externes/<id>.json`, `<id>.lock` | état du filtrage (UID atteint, compteurs), verrou ; aucun secret |
+| `/etc/secubox/secrets/mail/externes/.avant-4744/` | anciens fichiers `<boîte locale>.json` après migration (0700/0600) |
+
+- Identifiant `ext-<12 hex>` tiré au hasard, utilisé dans les URL et par `mailctl externes del|deplacer|suspendre|lier|etat|run ID`.
+- **Plusieurs boîtes par personne** (OVH + Gmail + autre…), plafond `mail.toml` `[externes] max_par_personne` (défaut 5,
+  borné 1..50, lu côté serveur). Aucune contrainte « une par boîte locale » : plusieurs boîtes externes peuvent être liées
+  à la même boîte locale (une identité Roundcube et une ligne d'envoi par adresse externe) ou à aucune.
+- Une adresse externe n'est déclarée qu'**une fois sur la box** (libre-service : message neutre « adresse externe refusée »).
+- **Boîte locale facultative** (`local_user`) : en libre-service, seulement le compte « email » lié à la session, et
+  seulement si la personne coche « lier à ma boîte locale » (`lier_boite_locale`, ou `POST /mon-courrier/externes/{id}/lier
+  {"actif": bool}`). **Sans boîte locale** : le filtrage marche (règles = politique d'administration + règles par défaut,
+  car les règles de « Mon courrier » sont rangées par boîte locale) et l'usurpation est repérée, mais **ni lecture ni
+  écriture depuis le webmail de la box** : aucune identité Roundcube, aucun transport d'envoi Postfix.
+- **Migration** (`mailctl externes migrer`, appelée par le postinst avant `deploy`, administrateur seulement) : chaque
+  ancien `<boîte locale>.json` devient `<propriétaire>/<id>.json` (propriétaire, suspension, mode, date de déclaration,
+  boîte locale liée gardés), l'état `<boîte>.json` devient `<id>.json`, l'ancien fichier part dans `.avant-4744/` ; une
+  ligne d'audit `mail_externe_migration` par entrée ; idempotente (reprise après interruption : l'adresse déjà convertie
+  est reconnue) ; entrée illisible laissée en place et comptée (`ignorees`). Aucun secret n'est affiché.
 
 ### Libre-service dans « Mon courrier » (#4740)
 
@@ -346,13 +373,14 @@ jeton à portée restreinte. Le propriétaire enregistré est le `user_uuid` de 
 | Route | Effet |
 |---|---|
 | `GET /mon-courrier/externes` | SES boîtes seulement (`mailctl externes list --proprietaire UUID`) |
-| `POST /mon-courrier/externes` | déclarer (profil OVH/Gmail/IMAP, mot de passe dans le corps → stdin de mailctl → secrets 0600) ; observation imposée, jamais « remplacer » ; au plus 3 boîtes par personne |
-| `DELETE /mon-courrier/externes/{adresse}` | retirer (refusé si suspendue) |
-| `POST /mon-courrier/externes/{adresse}/filtrer` | filtrer maintenant : 423 suspendue, 409 en cours, 429 `trop_tot` (60 s mini entre deux filtrages, revérifié sous le verrou) ou attente d'authentification (jamais « forcer ») |
-| `POST /mon-courrier/externes/{adresse}/deplacer` | appliquer les déplacements (défaut : non) |
+| `POST /mon-courrier/externes` | déclarer (profil OVH/Gmail/IMAP, mot de passe dans le corps → stdin de mailctl → secrets 0600) ; observation imposée, jamais « remplacer » ; au plus `max_par_personne` boîtes (défaut 5) ; `lier_boite_locale` facultatif |
+| `DELETE /mon-courrier/externes/{id}` | retirer (refusé si suspendue) |
+| `POST /mon-courrier/externes/{id}/lier` | lier au compte « email » de la session (`{"actif": true}`) ou délier |
+| `POST /mon-courrier/externes/{id}/filtrer` | filtrer maintenant : 423 suspendue, 409 en cours, 429 `trop_tot` (60 s mini entre deux filtrages, revérifié sous le verrou) ou attente d'authentification (jamais « forcer ») |
+| `POST /mon-courrier/externes/{id}/deplacer` | appliquer les déplacements (défaut : non) |
 
 Boîte d'autrui ou inexistante : **404** (pas d'énumération) ; mailctl revérifie (`--proprietaire`, code 5). Règles :
-celles de « Mon courrier » de la personne, plus la politique d'administration (violet → Quarantaine, toujours). Après
+celles de « Mon courrier » de la boîte locale liée (aucune si non liée), plus la politique d'administration (violet → Quarantaine, toujours). Après
 déclaration ou retrait, `mailctl webmail-preconfig` (même chemin que `webmail-greffons`, préconfiguration ident_switch
 seule) tourne en tâche de fond ; son résultat est dans `/var/lib/secubox/mail/externes/preconfig.json` (`preconfig` de
 la liste) ; un échec ne défait pas la déclaration. Audit : `acteur` = session, `proprietaire` = UUID.
@@ -363,7 +391,8 @@ sous le verrou de la boîte ; Postfix/rspamd/webmail reposés seulement si la co
 (`externes/preconfig.lock`), temporaire `mktemp`, écriture atomique dans le conteneur, pose et relance de php-fpm
 seulement si l'empreinte du fichier change ; audit `mail_preconfig` (ok, inchangé, nombre de domaines).
 L'hôte IMAP est revérifié (adresse publique) à chaque filtrage (`externes_releve.py::hote_public`).
-Limite : une boîte externe par boîte locale (modèle #4729) — une personne n'ayant qu'une boîte liée en a donc une.
+Limite (#4744) : la liste des comptes locaux proposée à la liaison est le seul compte « email » lié à la session
+(`capacites.compte_lie`) ; une personne sans compte local ne peut que filtrer.
 
 ## License
 

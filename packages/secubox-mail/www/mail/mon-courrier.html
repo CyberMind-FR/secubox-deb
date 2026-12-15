@@ -72,7 +72,8 @@
             <p class="note" id="alertes" style="margin-top:0">—</p>
             <p class="note" data-i18n="mc.perso">Vos filtres personnels du webmail restent actifs : ils s’appliquent après ces règles.</p>
         </form>
-        <!-- Boîtes externes en libre-service (#4740) : boîte locale et propriétaire pris dans la session par l'API. -->
+        <!-- Boîtes externes en libre-service (#4740, #4744) : rattachées à la personne (propriétaire pris dans la session par
+             l'API) ; boîte locale facultative, seulement celle liée à la session. -->
         <section id="sExt" hidden>
             <h2 data-i18n="mc.ext.titre">Mes boîtes externes</h2>
             <p class="note" style="margin-top:0" data-i18n="mc.ext.intro">Vos règles et la quarantaine des messages violets s’appliquent aussi à vos boîtes OVH, Gmail ou IMAP, sur place chez le fournisseur : rien n’est rapatrié.</p>
@@ -82,6 +83,7 @@
                 <label><span data-i18n="mc.ext.profil">Fournisseur</span><select name="profil"><option value="ovh">OVH</option><option value="gmail">Gmail</option><option value="imap" data-i18n="mc.ext.imap">Autre IMAP</option></select></label>
                 <label><span data-i18n="mc.ext.adresse">Adresse externe</span><input type="email" name="adresse" maxlength="254" required placeholder="prenom@domaine.fr"></label>
                 <label><span data-i18n="mc.ext.mdp">Mot de passe</span><input type="password" name="password" maxlength="512" required autocomplete="new-password"><small class="note" data-i18n="mc.ext.mdp.s">Transmis une fois, gardé par la box, jamais affiché. Gmail : mot de passe d’application.</small></label>
+                <label><span data-i18n="mc.ext.lier">Lier à ma boîte locale (lecture webmail)</span><select name="lier"><option value="" data-i18n="mc.ext.lier.aucune">Non : filtrage seulement</option></select><small class="note" data-i18n="mc.ext.lier.s">Sans boîte locale, la boîte est filtrée chez le fournisseur, mais ni lue ni utilisée pour écrire depuis le webmail de la box.</small></label>
                 <label class="imap" hidden><span data-i18n="mc.ext.hote">Serveur IMAP (port 993)</span><input type="text" name="host" maxlength="253"></label>
                 <label class="imap" hidden><span data-i18n="mc.ext.smtp">Serveur SMTP (port 465)</span><input type="text" name="smtp_host" maxlength="253"></label>
                 <div class="bout"><button type="submit" id="bExtAjout" data-i18n="mc.ext.declarer">Déclarer cette boîte</button></div>
@@ -156,14 +158,17 @@
             const et = document.createElement('div'); et.className = 'etat';
             et.textContent = e.suspendu ? T("mc.ext.suspendue", "Boîte suspendue par l’administrateur.") : (e.ok === false ? T("mc.ext.echec", "Dernier filtrage en échec : {e}", { e: e.erreur || '?' }) : T("mc.ext.dernier", "Dernier filtrage : {d}", { d: depuis(e.dernier) }));
             c.appendChild(et);
+            const li = document.createElement('div'); li.className = 'note';
+            li.textContent = e.local_user ? T("mc.ext.liee", "Lue dans le webmail de {b}.", { b: e.local_user }) : T("mc.ext.nonliee", "Filtrage seulement : non liée à une boîte locale.");
+            c.appendChild(li);
             const b = document.createElement('div'); b.className = 'bout';
             const bf = document.createElement('button'); bf.type = 'button'; bf.textContent = T("mc.ext.filtrer", "Filtrer maintenant"); bf.disabled = !!e.suspendu;
-            bf.addEventListener('click', async () => { bf.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.adresse) + '/filtrer'); bf.disabled = false; msgExt(r.ok, r.ok ? T("mc.ext.lance", "Filtrage lancé : nouveaux messages seulement.") : motif(r)); });
+            bf.addEventListener('click', async () => { bf.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.id) + '/filtrer'); bf.disabled = false; msgExt(r.ok, r.ok ? T("mc.ext.lance", "Filtrage lancé : nouveaux messages seulement.") : motif(r)); });
             const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'sw'; cb.setAttribute('role', 'switch'); cb.checked = e.deplacer === true;
-            cb.addEventListener('change', async () => { cb.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.adresse) + '/deplacer', { actif: cb.checked }); cb.disabled = false; if (!r.ok) cb.checked = !cb.checked; msgExt(r.ok, r.ok ? T("mc.ok", "Enregistré.") : motif(r)); });
+            cb.addEventListener('change', async () => { cb.disabled = true; const r = await appel('POST', EXT + '/' + encodeURIComponent(e.id) + '/deplacer', { actif: cb.checked }); cb.disabled = false; if (!r.ok) cb.checked = !cb.checked; msgExt(r.ok, r.ok ? T("mc.ok", "Enregistré.") : motif(r)); });
             const sp = document.createElement('span'); sp.textContent = T("mc.ext.deplacer", "appliquer les déplacements"); lab.append(cb, sp);
             const bd = document.createElement('button'); bd.type = 'button'; bd.className = 'danger'; bd.textContent = T("mc.ext.retirer", "Retirer"); bd.disabled = !!e.suspendu;
-            bd.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.retirer.q", "Retirer cette boîte ? Les messages restent chez le fournisseur."))) return; bd.disabled = true; const r = await appel('DELETE', EXT + '/' + encodeURIComponent(e.adresse)); msgExt(r.ok, r.ok ? T("mc.ext.retiree", "Boîte retirée.") : motif(r)); chargerExt(); });
+            bd.addEventListener('click', async () => { if (!window.confirm(T("mc.ext.retirer.q", "Retirer cette boîte ? Les messages restent chez le fournisseur."))) return; bd.disabled = true; const r = await appel('DELETE', EXT + '/' + encodeURIComponent(e.id)); msgExt(r.ok, r.ok ? T("mc.ext.retiree", "Boîte retirée.") : motif(r)); chargerExt(); });
             b.append(bf, lab, bd); c.appendChild(b); return c;
         }
         async function chargerExt() {
@@ -172,7 +177,9 @@
             $('sExt').hidden = false;
             const l = $('lExt'); l.replaceChildren(); (r.d.externes || []).forEach(e => l.appendChild(carteExt(e)));
             if (!(r.d.externes || []).length) { const p = document.createElement('p'); p.className = 'note'; p.textContent = T("mc.ext.aucune", "Aucune boîte externe."); l.appendChild(p); }
-            $('bExtNouv').hidden = (r.d.externes || []).length >= (r.d.max_par_personne || 3);
+            $('bExtNouv').hidden = (r.d.externes || []).length >= (r.d.max_par_personne || 5);
+            const sel = fx.lier; while (sel.options.length > 1) sel.remove(1);
+            (r.d.comptes_locaux || []).forEach(c => { const o = document.createElement('option'); o.value = o.textContent = c; sel.appendChild(o); });
             if (r.d.preconfig && r.d.preconfig.ok === false) msgExt(false, T("mc.ext.preconfig", "La boîte est déclarée, mais le webmail n’a pas encore été mis à jour : l’administrateur est prévenu."));
         }
         $('bExtNouv').addEventListener('click', () => { fx.hidden = !fx.hidden; });
@@ -180,7 +187,7 @@
         fx.addEventListener('submit', async ev => {
             ev.preventDefault();
             const a = fx.adresse.value.trim().toLowerCase();
-            const corps = { profil: fx.profil.value, adresse: a, user: a, password: fx.password.value };
+            const corps = { profil: fx.profil.value, adresse: a, user: a, password: fx.password.value, lier_boite_locale: !!fx.lier.value };
             if (fx.profil.value === 'imap') { corps.host = fx.host.value.trim().toLowerCase() || undefined; corps.smtp_host = fx.smtp_host.value.trim().toLowerCase() || undefined; }
             $('bExtAjout').disabled = true;
             const r = await appel('POST', EXT, corps);
