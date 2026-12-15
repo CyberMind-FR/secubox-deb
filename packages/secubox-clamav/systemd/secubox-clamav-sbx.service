@@ -29,4 +29,5 @@ MemoryMax=256M
 RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
 # lxc-attach : setns (SYS_ADMIN), accès aux espaces du conteneur (SYS_PTRACE), changement d'identité, lecture root.
 # ProtectControlGroups N'EST PAS posé : lxc-attach rejoint le cgroup du conteneur.
-CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_KILL CAP_SYS_CHROOT CAP_SYS_RESOURCE
+# CAP_SETFCAP : exigé par lxc-attach (constaté sur gk2 le 15/12, sans lui « lxc-attach » échoue).
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_PTRACE CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_KILL CAP_SYS_CHROOT CAP_SYS_RESOURCE CAP_SETFCAP
