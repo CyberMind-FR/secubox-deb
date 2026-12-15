@@ -8,7 +8,7 @@
 # secubox-sites-miroir
 
 Miroir signé des sites publics du maître (gk2) sur les nœuds du maillage (#4757, étape 1 ; le round robin DNS
-est l'étape 2). Paquet `0.1.0-1~trixie1`, architecture `all`.
+est l'étape 2). Paquet `0.1.1-1~trixie1`, architecture `all`.
 
 ## Ce qui est copié
 

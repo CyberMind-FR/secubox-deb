@@ -19,6 +19,7 @@ Depends: ${misc:Depends},
  secubox-core (>= 1.8.66~),
  nginx,
  adduser,
+ acl,
  systemd
 Description: SecuBox — miroir signé des sites publics du maître sur les nœuds
  Le maître (gk2) publie un instantané de ses sites publics (accueil 3D du nœud,

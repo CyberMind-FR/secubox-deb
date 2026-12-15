@@ -42,7 +42,9 @@ def test_poser_exception_ecrite_dans_rules_code():
 def test_poser_durci():
     assert _directive(POSER, "PrivateDevices") == ["yes"]
     assert _directive(POSER, "SystemCallArchitectures") == ["native"]
-    assert _directive(POSER, "RestrictAddressFamilies") == ["AF_UNIX"]
+    # AF_INET/AF_INET6 : nginx -t crée un socket par `listen` (constaté sur gk2, test_gk2_4757.py) ; aucun trafic IP.
+    assert set(_directive(POSER, "RestrictAddressFamilies")[0].split()) == {"AF_UNIX", "AF_INET", "AF_INET6"}
+    assert _directive(POSER, "IPAddressDeny") == ["any"]
     caps = _directive(POSER, "CapabilityBoundingSet")
     assert caps and set(caps[0].split()) <= {"CAP_DAC_OVERRIDE", "CAP_DAC_READ_SEARCH", "CAP_CHOWN"}
     assert _directive(POSER, "AppArmorProfile") == ["-secubox-sites-miroir-poser"]
@@ -56,10 +58,11 @@ def test_poser_durci():
 def test_poser_readwritepaths_nommes():
     chemins = " ".join(_directive(POSER, "ReadWritePaths")).split()
     assert chemins, "ReadWritePaths absent"
-    for interdit in ("/var/lib", "/run", "/etc/nginx", "/etc/secubox/waf", "-/etc/secubox/noeud", "/var/log/nginx"):
+    for interdit in ("/var/lib", "/run", "/etc/nginx", "/etc/secubox/waf", "-/etc/secubox/noeud"):
         assert interdit not in chemins
+    # Journaux et pid de nginx : nginx -t les ouvre tous (constaté sur gk2, test_gk2_4757.py).
     assert set(chemins) == {"/etc/nginx/conf.d", "/etc/nginx/secubox-mesh.d", "/var/lib/nginx",
-                            "-/var/log/nginx/error.log", "-/var/log/secubox/audit.log"}
+                            "-/var/log/nginx", "-/run/nginx.pid", "-/var/log/secubox/audit.log"}
 
 
 def test_poser_ne_lance_pas_secubox_noeud_dans_son_bac_a_sable():

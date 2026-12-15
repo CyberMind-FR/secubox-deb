@@ -1,3 +1,22 @@
+secubox-sites-miroir (0.1.1-1~trixie1) trixie; urgency=medium
+
+  * Trois échecs constatés sur gk2 avec 0.1.0 (ref #4757) :
+  * LoadCredential n'accepte pas le préfixe « - » : systemd 257 créait un
+    credential nommé « -signature » (et 243/CREDENTIALS tant que la clé
+    manquait). Clé chargée sans préfixe, SetCredential=signature: vide en
+    défaut pour les nœuds ; credential vide = refus clair et audité.
+  * poser : nginx -t ouvre tous les journaux (/var/log/nginx, lien vers
+    /data/log/nginx sur gk2) et son pid, et crée un socket par listen. Ajout
+    de -/var/log/nginx et -/run/nginx.pid aux ReadWritePaths,
+    RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 (IPAddressDeny=any
+    garde tout trafic IP fermé), profil AppArmor complété d'après les
+    journaux de gk2.
+  * audit.log : le groupe secubox n'y a que la lecture (ACL group::r--) ; le
+    postinst pose l'ACL d'écriture u:secubox-sites-miroir:w, comme les autres
+    modules. Dépendance acl.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 17:30:00 +0100
+
 secubox-sites-miroir (0.1.0-1~trixie1) trixie; urgency=medium
 
   * Nouveau paquet (ref #4757) : miroir des sites publics du maître gk2 sur les

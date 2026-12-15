@@ -380,7 +380,11 @@ def charger_cle(chemin: str | None = None):
     cred = os.environ.get("CREDENTIALS_DIRECTORY")
     chemin = chemin or (os.path.join(cred, "signature") if cred else CLE_PRIVEE)
     with open(chemin, "rb") as f:
-        return serialization.load_pem_private_key(f.read(), password=None)
+        brut = f.read()
+    if not brut.strip():
+        # SetCredential=signature: vide (défaut de l'unité) : la clé root n'existe pas encore.
+        raise Refus("clé de signature absente : `secubox-sites-miroir cle` (root) sur le maître")
+    return serialization.load_pem_private_key(brut, password=None)
 
 
 def cmd_cle() -> int:
@@ -898,6 +902,7 @@ def main(argv: list) -> int:
         try:
             r = publier(c) if role == "maitre" else tirer(c, accepter_serie=accepter)
         except Refus as e:
+            audit(verbe, "refus", motif=str(e)[:300])
             log(f"REFUS : {e}")
             return 1
         except (OSError, ValueError) as e:

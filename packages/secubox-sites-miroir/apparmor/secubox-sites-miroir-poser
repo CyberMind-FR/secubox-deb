@@ -50,8 +50,13 @@ profile secubox-sites-miroir-poser flags=(attach_disconnected, complain) {
   /usr/share/secubox/** r,
   /var/lib/nginx/ rw,
   /var/lib/nginx/** rw,
-  /var/log/nginx/error.log w,
-  /run/nginx.pid r,
+  # Tous les journaux déclarés (relevés sur gk2 : /data/log/nginx/*.log), le pid, les cartes des modules.
+  /{var/log,data/log}/nginx/{,**} rw,
+  /run/nginx.pid rwk,
+  /var/lib/secubox/** r,
+  @{PROC}/cmdline r,
+  network inet stream,
+  network inet6 stream,
 
   # systemctl reload nginx, systemctl start secubox-noeud (D-Bus du gestionnaire).
   /{usr/,}bin/systemctl ix,

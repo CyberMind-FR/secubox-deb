@@ -14,6 +14,12 @@ case "$1" in
             install -m 0640 -o root -g secubox /usr/share/secubox/sites-miroir/sites-miroir.toml.example /etc/secubox/sites-miroir.toml
         fi
         # Clé publique épinglée du maître : lue par le compte du service (groupe secubox), jamais par tous.
+        # audit.log : groupe en lecture seule, une ACL d'écriture par compte (patron des autres modules ; 0.1.0 sur gk2 :
+        # PermissionError, le groupe secubox ne suffit pas).
+        if [ -f /var/log/secubox/audit.log ] && [ ! -L /var/log/secubox/audit.log ] && command -v setfacl >/dev/null 2>&1; then
+            setfacl -m u:secubox-sites-miroir:w /var/log/secubox/audit.log \
+              || echo "secubox-sites-miroir : ACL d'écriture de audit.log non posée" >&2
+        fi
         [ -e /etc/secubox/sites-miroir ] || install -d -o root -g secubox -m 0750 /etc/secubox/sites-miroir
         if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] \
            && command -v apparmor_parser >/dev/null 2>&1; then
