@@ -31,6 +31,9 @@ override_dh_auto_install:
 	# Rspamd config templates (Phase 2)
 	install -d debian/secubox-mail/usr/lib/secubox/mail/templates/rspamd/local.d
 	[ -d templates/rspamd ] && cp -r templates/rspamd/. debian/secubox-mail/usr/lib/secubox/mail/templates/rspamd/ || true
+	# Sieve à deux niveaux et imapsieve (#4722 lot 2), poussés dans le conteneur par `mailctl arc deploy`.
+	install -d debian/secubox-mail/usr/lib/secubox/mail/templates/dovecot
+	cp -r templates/dovecot/. debian/secubox-mail/usr/lib/secubox/mail/templates/dovecot/
 
 	# Control scripts (sbin)
 	install -d debian/secubox-mail/usr/sbin
@@ -112,6 +115,11 @@ override_dh_auto_install:
 	# Fenêtre de relance planifiée du conteneur mail (#3925).
 	install -m 644 debian/secubox-mail-fenetre.service debian/secubox-mail/usr/lib/systemd/system/
 	install -m 644 debian/secubox-mail-fenetre.timer debian/secubox-mail/usr/lib/systemd/system/
+	# Sieve à deux niveaux : alertes « paiement » et calibrage automatique (#4722 lot 2).
+	install -m 644 debian/secubox-mail-arc-alertes.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-arc-alertes.timer debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-calibrage.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-calibrage.timer debian/secubox-mail/usr/lib/systemd/system/
 	# Composant absorbé : smtp-relay (#2050)
 	install -d debian/secubox-mail/usr/lib/secubox/smtp-relay/
 	cp -r composants/smtp-relay/api debian/secubox-mail/usr/lib/secubox/smtp-relay/

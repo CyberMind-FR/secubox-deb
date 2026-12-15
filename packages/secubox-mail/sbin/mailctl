@@ -579,8 +579,29 @@ cmd_couleurs() {
             _antispam_audit "couleurs_observation_posees"
             log "couleurs arc-en-ciel posées en observation (aucun tri, aucun refus)"
             ;;
-        *) error "usage: mailctl couleurs deploy|stats [jours] [--json]"; return 1 ;;
+        calibrer|calibrage-etat|gel)
+            local sous="$1"; shift
+            [ "$sous" = "calibrage-etat" ] && sous="etat"
+            [ "$sous" = "calibrer" ] && { lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; }; }
+            python3 "$LIB_DIR/calibrage.py" "$sous" "$@" --conteneur "$ct" ;;
+        *) error "usage: mailctl couleurs deploy|stats [jours] [--json]|calibrer|calibrage-etat|gel on|off"; return 1 ;;
     esac
+}
+
+# ── Sieve à deux niveaux, lot 2 (#4722) ─────────────────────────────────────
+#
+# Politique globale (mail.toml [couleurs.politique]) -> /var/vmail/sieve/default.sieve (sieve_before) ; règles toutes
+# faites de chaque boîte -> ~/sbx-regles.sieve (sieve_before2), le script personnel n'est jamais touché ; imapsieve
+# (Junk) -> apprentissage rspamd + affinités. Tout est dans lib/mail/arc.py : sauvegarde, sievec avant bascule,
+# doveconf -n, doveadm reload, retour arrière et audit. Aucun discard ni reject.
+cmd_arc() {
+    local ct="$CONTAINER"
+    case "${1:-}" in
+        deploy|alertes|regles-ecrire|politique-ecrire)
+            lxc_exists "$ct" || { log "conteneur '$ct' non provisionné : rien à poser"; return 0; }
+            lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; } ;;
+    esac
+    TEMPLATES_DIR="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}" python3 "$LIB_DIR/arc.py" "$@" --conteneur "$ct"
 }
 
 # ── Apprentissage antispam : le geste « indésirable » du webmail ───────────
@@ -2728,6 +2749,7 @@ case "${1:-}" in
     webmail-openpgp) cmd_webmail_openpgp ;;
     autocrypt-sync) cmd_autocrypt_sync ;;
     couleurs)    shift; cmd_couleurs "$@" ;;
+    arc)         shift; cmd_arc "$@" ;;
     webmail-pgp) cmd_webmail_pgp ;;
     antispam-apprentissage) cmd_antispam_apprentissage ;;
     redis)       cmd_redis ;;

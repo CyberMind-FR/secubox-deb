@@ -83,3 +83,32 @@ seuil_violet = 20.0
 bleu_score_max = 2.0
 affinite_jours = 180
 stats_jours = 40
+
+# Lot 2 (#4722) : Sieve à deux niveaux. Politique de l'ADMINISTRATEUR, appliquée avant toute règle d'utilisateur.
+# violet = quarantaine (seule valeur permise, suivie de stop : jamais en INBOX, jamais supprimé).
+# rouge  = indesirables (Junk) | quarantaine | aucun.   orange = aucun | a_verifier | indesirables.
+# Aucun discard ni reject n'existe. Appliquer : mailctl arc deploy (sievec, doveconf -n, retour arrière).
+[couleurs.politique]
+violet = "quarantaine"
+rouge = "indesirables"
+orange = "aucun"
+
+# Alertes « paiement » des boîtes qui ont coché la règle : plafond par boîte et par jour (1 à 10).
+[couleurs.alertes]
+max_par_jour = 3
+
+# Calibrage automatique quotidien (secubox-mail-calibrage.timer) des seuils orange/rouge/violet. N'agit qu'au-delà de
+# min_echantillon messages et min_reclassements gestes (Junk) sur `jours` jours, dans les bornes ci-dessous, d'au plus
+# pas_max par jour, ordre tenu. Violet ne monte jamais. Gel depuis la page Couleurs (ou mailctl couleurs gel on).
+[couleurs.auto]
+actif = true
+jours = 14
+min_echantillon = 200
+min_reclassements = 10
+pas_max = 1.0
+orange_min = 3.0
+orange_max = 8.0
+rouge_min = 7.0
+rouge_max = 15.0
+violet_min = 15.0
+violet_max = 30.0

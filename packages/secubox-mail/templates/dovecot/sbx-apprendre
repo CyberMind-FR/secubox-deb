@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""SecuBox #4722 lot 2 — apprentissage par le geste (imapsieve, dans le conteneur mail, en vmail).
+
+sbx-apprendre spam|ham BOITE < message
+
+- rspamc learn_spam / learn_ham (contrôleur local, 127.0.0.1) ;
+- affinité (boîte, expéditeur) : posée si le message SORT de Junk, retirée s'il y ENTRE. Même empreinte BLAKE2 à clé
+  que la règle rspamd sbx_arc_en_ciel (clé /etc/dovecot/sbx_arc_en_ciel.key, root:5000 0640) ; sans clé, rien ;
+- compteurs de reclassement par tranche de score et par couleur (sbx:reclass:AAAAMMJJ, 40 j) pour le calibrage.
+
+N'écrit jamais d'adresse en clair (ni journal, ni redis). Sort toujours 0 : un apprentissage manqué ne bloque pas
+le déplacement du message.
+"""
+import datetime
+import email.parser
+import email.utils
+import hashlib
+import json
+import math
+import re
+import subprocess
+import sys
+
+MAX = 10 * 1024 * 1024
+RE_BOITE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9.-]{1,253}$")
+COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
+
+
+def redis(*args):
+    subprocess.run(["redis-cli", "--raw", *args], capture_output=True, timeout=10, check=False)
+
+
+def tranche(score):
+    return max(-10, min(50, math.floor(score)))
+
+
+def main(argv):
+    if len(argv) != 2 or argv[0] not in ("spam", "ham"):
+        return 0
+    sens, boite = argv[0], argv[1].strip().lower()
+    if not RE_BOITE.fullmatch(boite):
+        return 0
+    brut = sys.stdin.buffer.read(MAX + 1)
+    if len(brut) > MAX:
+        return 0
+    subprocess.run(["rspamc", "-h", "127.0.0.1:11334", "learn_" + sens], input=brut, capture_output=True,
+                   timeout=60, check=False)
+    entetes = email.parser.BytesHeaderParser().parsebytes(brut)
+    jour = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
+    cle = "sbx:reclass:" + jour
+    couleur = str(entetes.get("X-SBX-Couleur", "")).split(";", 1)[0].strip()
+    try:
+        score = float(str(entetes.get("X-SBX-Score", "")).strip())
+    except ValueError:
+        score = None
+    if score is not None and math.isfinite(score):
+        redis("HINCRBY", cle, f"{sens}:{tranche(score)}", "1")
+    if couleur in COULEURS:
+        redis("HINCRBY", cle, f"{sens}_c:{couleur}", "1")
+    redis("EXPIRE", cle, str(40 * 86400))
+    # Affinité
+    exp = email.utils.parseaddr(str(entetes.get("From", "")))[1].strip().lower()
+    if not exp or "@" not in exp or exp == boite:
+        return 0
+    try:
+        k = open("/etc/dovecot/sbx_arc_en_ciel.key", encoding="ascii").read()
+    except OSError:
+        return 0
+    k = re.sub(r"\s+", "", k)
+    if len(k) < 32 or len(k) > 64:
+        return 0
+    h = "sbx:aff:" + hashlib.blake2b(f"{boite}|{exp}".encode(), key=k.encode()).hexdigest()[:32]
+    if sens == "spam":
+        redis("DEL", h)
+    else:
+        jours = 180
+        try:
+            jours = int(json.load(open("/etc/rspamd/sbx_arc_en_ciel.json")).get("affinite_jours", 180))
+        except (OSError, ValueError, TypeError):
+            pass
+        redis("SETEX", h, str(max(1, min(jours, 3650)) * 86400), "1")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:  # noqa: BLE001 — jamais bloquer le geste de l'utilisateur
+        sys.exit(0)

@@ -106,6 +106,8 @@ if [ "$1" = "configure" ]; then
         # à la première installation et respecte une désactivation voulue par l'administrateur lors des mises à jour.
         # Veille des services de courrier (#3842) : relance un Postfix/Dovecot/rspamd en échec, sinon unité en échec.
         systemctl enable --now secubox-mail-veille.timer >/dev/null 2>&1 || true
+        # Sieve à deux niveaux (#4722 lot 2) : alertes « paiement » (15 min) et calibrage des seuils (quotidien, bornes dures).
+        systemctl enable --now secubox-mail-arc-alertes.timer secubox-mail-calibrage.timer >/dev/null 2>&1 || true
     fi
     # Couleurs arc-en-ciel en observation (#4722) : règle rspamd + seuils, configtest avant rechargement, retour arrière sinon.
     # Conteneur arrêté : rien (posé au prochain passage). N'altère jamais l'action rspamd.
@@ -113,6 +115,12 @@ if [ "$1" = "configure" ]; then
         _couleurs=$(/usr/sbin/mailctl couleurs deploy 2>&1) \
             || echo "secubox-mail: couleurs arc-en-ciel non posées — journalctl -t secubox-mail"
         printf '%s\n' "$_couleurs" | logger -t secubox-mail 2>/dev/null || true
+        # Sieve à deux niveaux (#4722 lot 2) : script global (violet -> Quarantaine + stop, rouge -> Junk), imapsieve.
+        # sievec + doveconf -n avant rechargement, retour arrière sinon. Jamais de discard ni de reject.
+        install -d -m 0750 /var/lib/secubox/mail
+        _arc=$(/usr/sbin/mailctl arc deploy 2>&1) \
+            || echo "secubox-mail: Sieve à deux niveaux non posé — journalctl -t secubox-mail"
+        printf '%s\n' "$_arc" | logger -t secubox-mail 2>/dev/null || true
     fi
 
     # Autoconfig XML + SRV Unbound (ref #1169 task 11) — end of board-only

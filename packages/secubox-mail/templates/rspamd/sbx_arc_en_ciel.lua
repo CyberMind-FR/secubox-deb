@@ -259,6 +259,15 @@ rspamd_config:register_symbol({
             { cle, tostring(math.floor(seuils.stats_jours * 86400)) })
         end
       end, 'HINCRBY', { cle, couleur, '1' })
+      -- Lot 2 : histogramme des scores par tranche entière (bornée -10..50) pour le calibrage automatique.
+      local cs = 'sbx:scores:' .. os.date('!%Y%m%d')
+      local tr = tostring(math.max(-10, math.min(50, math.floor(score))))
+      lua_redis.redis_make_request(task, redis_params, cs, true, function(err, n)
+        if not err and tonumber(n) == 1 then
+          lua_redis.redis_make_request(task, redis_params, cs, true, function() end, 'EXPIRE',
+            { cs, tostring(math.floor(seuils.stats_jours * 86400)) })
+        end
+      end, 'HINCRBY', { cs, tr, '1' })
     end
   end,
 })

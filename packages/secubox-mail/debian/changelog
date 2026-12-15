@@ -1,3 +1,21 @@
+secubox-mail (2.20.0-1~trixie1) trixie; urgency=medium
+
+  * Sieve à deux niveaux, lot 2 (ref #4722) : script global généré depuis mail.toml [couleurs.politique]
+    (violet -> « Quarantaine » + stop, rouge -> Junk, orange -> rien par défaut ; aucun discard ni reject),
+    sievec avant bascule, doveconf -n, doveadm reload, retour arrière et audit (`mailctl arc deploy`).
+  * Règles toutes faites par boîte (À vérifier, factures, alerte paiement, renvoi des vert :copy) dans
+    ~/sbx-regles.sieve via sieve_before2 : le script personnel actif n'est jamais touché. Base SQLite
+    /var/lib/secubox/mail/arc.db. Page « Mon courrier » (require_personne, boîte liée à la session).
+  * Apprentissage par le geste (imapsieve) : vers / hors de Junk -> rspamc learn_spam / learn_ham, affinité
+    retirée / posée (empreinte BLAKE2 à clé), compteurs de reclassement par tranche de score.
+  * Calibrage automatique quotidien des seuils (secubox-mail-calibrage.timer) dans des bornes dures
+    ([couleurs.auto]) : échantillon minimal 200, pas maximal, ordre tenu, violet jamais assoupli, gel,
+    historique et audit ; histogramme des scores ajouté à la règle rspamd.
+  * Alertes « paiement » relevées toutes les 15 min (secubox-mail-arc-alertes.timer), file locale plafonnée
+    par boîte et par jour ; pas encore d'envoi SMS par boîte (voir README).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 18:00:00 +0100
+
 secubox-mail (2.19.0-1~trixie1) trixie; urgency=medium
 
   * Couleurs arc-en-ciel, lot 1, EN OBSERVATION (ref #4722) : règle rspamd
