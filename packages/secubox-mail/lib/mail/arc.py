@@ -428,7 +428,7 @@ FICHIERS_GLOBAUX = ("/var/vmail/sieve/default.sieve", "/var/vmail/sieve/sbx-appr
                     "/var/vmail/sieve/sbx-apprendre-ham.sieve", "/usr/lib/dovecot/sieve-pipe/sbx-apprendre",
                     "/etc/dovecot/sbx-arc.conf", "/etc/dovecot/dovecot.conf", "/etc/dovecot/sbx_arc_en_ciel.key")
 
-SCRIPT_SAUVER = r'''for f in "$@"; do rm -f "$f.avant-arc" "$f.absent"; if [ -f "$f" ]; then cp -p "$f" "$f.avant-arc"; else : > "$f.absent"; fi; done'''
+SCRIPT_SAUVER = r'''for f in "$@"; do mkdir -p "$(dirname "$f")" || exit 1; rm -f "$f.avant-arc" "$f.absent"; if [ -f "$f" ]; then cp -p "$f" "$f.avant-arc"; else : > "$f.absent"; fi; done'''
 SCRIPT_RESTAURER = r'''for f in "$@"; do if [ -f "$f.absent" ]; then rm -f "$f"; elif [ -f "$f.avant-arc" ]; then mv -f "$f.avant-arc" "$f"; fi; rm -f "$f.absent" "$f.avant-arc"; done
 for s in /var/vmail/sieve/*.sieve; do [ -f "$s" ] && sievec "$s" >/dev/null 2>&1; done; doveadm reload >/dev/null 2>&1; true'''
 SCRIPT_NETTOYER = r'''for f in "$@"; do rm -f "$f.avant-arc" "$f.absent"; done'''

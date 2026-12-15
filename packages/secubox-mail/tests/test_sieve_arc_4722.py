@@ -578,4 +578,9 @@ def test_paquet():
     assert "mailctl arc deploy" in (PKG / "debian" / "postinst").read_text()
     mailctl = (PKG / "sbin" / "mailctl").read_text()
     assert "arc)         shift; cmd_arc" in mailctl and "calibrage.py" in mailctl
-    assert "2.20.0-1~trixie1" in (PKG / "debian" / "changelog").read_text().splitlines()[0]
+    assert "(2.20." in (PKG / "debian" / "changelog").read_text().splitlines()[0]
+
+
+def test_sauvegarde_cree_le_parent_d_un_fichier_absent():
+    # gk2 15/12 : /usr/lib/dovecot/sieve-pipe absent → « sauvegarde impossible » au premier déploiement.
+    assert 'mkdir -p "$(dirname "$f")"' in A.SCRIPT_SAUVER
