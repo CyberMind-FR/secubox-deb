@@ -31,7 +31,8 @@ def compte(nom, role="viewer", **k):
 def box(tmp_path, monkeypatch):
     users = tmp_path / "users.json"
     users.write_text(json.dumps({"version": 2, "groups": [], "users": [
-        compte("chef", role="admin"), compte("bob"), compte("adjoint", role="admin")]}))
+        compte("chef", role="admin"), compte("bob"), compte("adjoint", role="admin"),
+        compte("double", role="operator", roles=["admin", "user"])]}))
     monkeypatch.setenv("USERS_FILE", str(users))
     monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
     monkeypatch.setenv("SECUBOX_CONF", str(tmp_path / "secubox.conf"))
@@ -46,6 +47,7 @@ def box(tmp_path, monkeypatch):
     m.app.dependency_overrides[m.require_jwt] = lambda: sujet
     m.app.dependency_overrides[m.require_session] = lambda: sujet
     monkeypatch.setattr(m, "user_has_permission", lambda *_a, **_k: True)
+    monkeypatch.setattr(m, "est_admin_reel", lambda _p: True)
     revoques = []
     monkeypatch.setattr(m._engine, "revoke_sessions", lambda u: revoques.append(u) or 0)
 
@@ -96,7 +98,42 @@ def test_moteur_refuse_dernier_admin(box):
     assert box.u("chef")["role"] == "admin"
 
 
+def test_moteur_admin_par_roles_retrograde(box):
+    """Relecture #4737 : role=operator + roles=["admin"] reste admin ; le quitter retire « admin » de roles."""
+    assert box.e.changer_role("double", "viewer", par="chef") is True
+    u = box.u("double")
+    assert u["role"] == "viewer" and "admin" not in u["roles"] and "user" in u["roles"]
+    assert box.revoques == ["double"] and box.audit()[-1]["ancien_admin"] is True
+
+
+def test_moteur_erreurs_typees(box):
+    E = box.m._engine_mod
+    with pytest.raises(E.RoleInconnu):
+        box.e.changer_role("bob", "root")
+    with pytest.raises(E.CompteInconnu):
+        box.e.changer_role("personne", "viewer")
+    box.e.changer_role("adjoint", "viewer")
+    box.e.changer_role("double", "viewer")
+    with pytest.raises(E.DernierAdmin):
+        box.e.changer_role("chef", "viewer")
+
+
+def test_moteur_echec_ecriture_audite(box, monkeypatch):
+    def casse(_doc):
+        raise OSError("disque plein")
+    monkeypatch.setattr(box.e, "_save", casse)
+    with pytest.raises(OSError):
+        box.e.changer_role("bob", "operator")
+    assert box.audit()[-1]["evenement"] == "role_change_echec"
+
+
 # --- API ---
+
+def test_api_exige_admin_reel(box, monkeypatch):
+    monkeypatch.setattr(box.m, "est_admin_reel", lambda _p: False)
+    assert box.c.put("/user/bob/role", json={"role": "operator"}).status_code == 403
+    assert box.u("bob")["role"] == "viewer"
+
 
 def test_api_change_role(box):
     r = box.c.put("/user/bob/role", json={"role": "admin"})
@@ -128,6 +165,9 @@ def test_usersctl_set_role(box):
     r = subprocess.run([sys.executable, str(USERSCTL), "set-role", "bob", "root"],
                        env=env, capture_output=True, text=True)
     assert r.returncode != 0
+    r = subprocess.run([sys.executable, str(USERSCTL), "set-role", "adjoint", "viewer"],
+                       env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and "NOT revoked" in r.stdout
 
 
 # --- page ---

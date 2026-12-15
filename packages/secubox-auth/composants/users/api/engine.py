@@ -37,6 +37,18 @@ class EngineError(ValueError):
     """Raised for any policy/state violation. Maps to HTTP 4xx in API."""
 
 
+class CompteInconnu(EngineError):
+    """Compte absent de users.json : HTTP 404."""
+
+
+class RoleInconnu(EngineError):
+    """Rôle hors ALLOWED_ROLES : HTTP 400."""
+
+
+class DernierAdmin(EngineError):
+    """Le geste laisserait la box sans administrateur configuré : HTTP 409."""
+
+
 class EngineBusy(EngineError):
     """Verrou du registre indisponible : HTTP 503, réessayer."""
 
@@ -484,25 +496,40 @@ class Engine:
 
     @_ecrit
     def changer_role(self, username: str, role: str, par: Optional[str] = None) -> bool:
-        """Changer le rôle unique d'un compte (#4735). Rend vrai si le rôle a changé. Jamais le dernier administrateur
-        configuré ; audité AVANT l'écriture ; une rétrogradation d'administrateur révoque ses sessions (le jeton en
-        cours ne garde pas des droits retirés)."""
+        """Changer le rôle unique d'un compte (#4735). Rend vrai si le compte a changé. Administrateur avant = `role`
+        admin OU « admin » dans `roles` (relecture #4737) : le quitter retire aussi « admin » de `roles`. Jamais le
+        dernier administrateur configuré ; audité AVANT l'écriture, l'échec d'écriture audité aussi ; quitter
+        l'administration révoque les sessions (le jeton en cours ne garde pas des droits retirés)."""
         if role not in ALLOWED_ROLES:
-            raise EngineError(f"role invalid: {role!r}")
+            raise RoleInconnu(f"role invalid: {role!r}")
         doc = self._load()
         u = self._find(doc, username)
         if not u:
-            raise EngineError(f"utilisateur inconnu : {username}")
+            raise CompteInconnu(f"utilisateur inconnu : {username}")
         ancien = u.get("role")
-        if ancien == role:
+        roles = u.get("roles") if isinstance(u.get("roles"), list) else None
+        ancien_admin = ancien == "admin" or bool(roles and "admin" in roles)
+        quitte_admin = ancien_admin and role != "admin"
+        if ancien == role and not quitte_admin:
             return False
-        if ancien == "admin":
-            self._garde_dernier_admin(doc, u)
-        self._auditer_securite("role_change", compte=username, ancien=ancien, nouveau=role, par=par)
+        if quitte_admin and u.get("enabled") and not _comptes_admin().admin_configure(doc, sauf=username):
+            raise DernierAdmin("dernier administrateur configuré : configurez d'abord un autre administrateur")
+        self._auditer_securite("role_change", compte=username, ancien=ancien, nouveau=role, par=par,
+                               ancien_admin=ancien_admin)
         u["role"] = role
-        self._save(doc)
+        if quitte_admin and roles is not None:
+            u["roles"] = [r for r in roles if r != "admin"]
+        try:
+            self._save(doc)
+        except Exception as exc:
+            try:
+                self._auditer_securite("role_change_echec", compte=username, nouveau=role, par=par,
+                                       erreur=exc.__class__.__name__)
+            except EngineError:
+                pass
+            raise
         self._audit("role_change", username, {"ancien": ancien, "nouveau": role, "par": par})
-        if ancien == "admin":
+        if quitte_admin:
             self.revoke_sessions(username)
         return True
 

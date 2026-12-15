@@ -76,9 +76,12 @@ Rôle unique d'un compte système : `admin`, `operator`, `viewer` (le garde d'ad
 
 - Page : **Utilisateurs → Comptes système → Modifier → Rôle**, puis « Enregistrer ». Le rôle est appliqué avant le
   reste du formulaire ; un refus s'affiche et rien d'autre n'est changé. La liste montre le rôle sous le courriel.
-- API : `PUT /api/v1/users/user/{username}/role` `{"role": "operator"}`, permission `roles.assign` (administrateur).
-  400 rôle inconnu, 404 compte inconnu, 409 son propre rôle ou dernier administrateur configuré.
-- CLI : `usersctl set-role NOM ROLE`.
+- API : `PUT /api/v1/users/user/{username}/role` `{"role": "operator"}`, permission `roles.assign` et administrateur réel
+  (`est_admin_reel` : ni appareil, ni jeton plafonné ; sinon 403). 400 rôle inconnu, 404 compte inconnu, 409 son propre rôle ou dernier administrateur configuré.
+- CLI : `usersctl set-role NOM ROLE`. usersctl ne révoque pas les sessions : il le signale, les fermer depuis
+  l'onglet Sessions.
+- Administrateur = `role == "admin"` ou « admin » dans `roles` ; quitter l'administration retire aussi « admin »
+  de `roles`. Un échec d'écriture est audité (`role_change_echec`).
 - Audit `role_change` (ancien, nouveau, par) dans `/var/log/secubox/audit.log` avant l'écriture ; rétrograder un
   administrateur révoque ses sessions.
 
