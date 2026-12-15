@@ -330,7 +330,7 @@ cmd_webmail_greffons() {
         # shellcheck disable=SC2016 # $1 est développé dans le conteneur
         ( cd "$src" && tar czf - "$g" ) | lxc_attach "$wc" sh -c \
             'cd /usr/share/roundcube/plugins && rm -rf "$1" && tar xzf - && chown -R root:root "$1" && chmod -R u=rwX,go=rX "$1"' \
-            sh -- "$g" || { error "copie du greffon $g refusee"; return 1; }
+            sh "$g" || { error "copie du greffon $g refusee"; return 1; }
     done
     local pre_gen
     pre_gen=$(mktemp) || return 1
@@ -355,7 +355,7 @@ poser_preconfig() {
     local wc="$1" script="$2" fichier="$3" pre="$WEBMAIL_PRECONFIG"
     shift 3
     # shellcheck disable=SC2016 # $1 est développé dans le conteneur
-    lxc_attach "$wc" sh -c 'umask 077; cat > "$1.tmp" && mv -f "$1.tmp" "$1"' sh -- "$pre" < "$fichier" \
+    lxc_attach "$wc" sh -c 'umask 077; cat > "$1.tmp" && mv -f "$1.tmp" "$1"' sh "$pre" < "$fichier" \
         || { error "préconfiguration ident_switch non posée"; return 1; }
     lxc_attach "$wc" sh -s -- --preconfig "$pre" "$@" < "$script" \
         || { error "activation des greffons refusee — configuration du webmail restauree"; return 1; }
