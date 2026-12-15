@@ -124,3 +124,28 @@ rouge_min = 7.0
 rouge_max = 15.0
 violet_min = 15.0
 violet_max = 30.0
+
+# Lot 3a (#4722) : antivirus DÉPORTÉ. clamd vit dans le LXC `clamav` d'une autre box du maillage (gk6, paquet
+# secubox-clamav en mode maillage : base officielle + base SBX). Ici : clamd local arrêté, module rspamd vers
+# serveur:port, délai court ; gk6 arrêté = message PASSÉ avec X-SBX-Antivirus: injoignable (jamais bloqué).
+# Base SBX : empreintes CONFIRMÉES par le labo, publiées en paquet signé que gk6 tire. YARA du sas : jamais par défaut.
+# Collecte : pièces des messages violets aux raisons listées -> labo sas-analyse (site « mail »), jamais exécutées ici.
+# Minuterie secubox-mail-clamav (horaire) ; à la main : mailctl clamav cycle.
+[clamav]
+actif = false
+# Adresse de la box antivirus DANS LE MAILLAGE (ex. "10.10.0.11" pour gk6) ; vide = module rspamd non posé.
+serveur = ""
+nom_serveur = "gk6"
+port = 3310
+# Délai par essai (s), 1 nouvel essai : rester sous task_timeout de rspamd (8 s par défaut).
+timeout_s = 3
+yara = false
+yara_permises = []
+collecte = true
+collecte_raisons = ["virus", "usurpation"]
+message_max_ko = 25600
+piece_max_ko = 10240
+pieces_max_jour = 50
+messages_max_passe = 200
+# Fenêtre de relève de la Quarantaine, en jours.
+jours = 2

@@ -109,6 +109,9 @@
         .coul .tuile{border-top:3px solid var(--c)} .coul .tuile .v{color:var(--c)}
         .spark{display:flex;gap:2px;align-items:flex-end;height:24px;margin-top:4px}.spark i{flex:1;background:var(--c);opacity:.75;border-radius:2px;min-height:2px}
         .pc{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
+        /* ClamAV et collecte labo, lot 3a (#4722) */
+        #avRssT .v{color:var(--c)}
+        .jauge{height:8px;border-radius:5px;background:rgba(86,150,255,.14);overflow:hidden;margin-top:6px}.jauge i{display:block;height:100%;background:var(--c);border-radius:5px}
     </style>
     <script src="/shared/i18n.js"></script>
 </head>
@@ -327,6 +330,20 @@
                     <div class="bout"><button class="btn" id="calGel" type="button">—</button></div></div>
                 <div class="pan"><h3><span data-i18n="rb.titre">Règles des boîtes</span> <i id="rbN"></i></h3><div class="lignes" id="rbListe"></div>
                     <p class="note"><a href="/mail/mon-courrier.html" style="color:var(--cyan)" data-i18n="rb.lien">Page « Mon courrier » des utilisateurs</a></p></div>
+            </div>
+            <div class="grille">
+                <div class="pan"><h3><span data-i18n="av.titre">Antivirus ClamAV</span> <span class="actif neutre" id="avEtat">—</span> <i id="avOu">—</i></h3>
+                    <div class="tuiles3">
+                        <div class="tuile cy" style="--c:var(--cyan)"><span class="v" id="avSig">—</span><span class="l" id="avSigL">signatures SBX</span><div class="spark" id="avSigSpark"></div></div>
+                        <div class="tuile" style="--c:var(--cyan)"><span class="v pt" id="avOff">—</span><span class="l" data-i18n="av.off">base officielle (daily)</span><span class="s" id="avOffS"></span></div>
+                        <div class="tuile" id="avRssT" style="--c:var(--vert)"><span class="v" id="avRss">—</span><span class="l" data-i18n="av.mem">mémoire de clamd (gk6)</span><div class="jauge"><i id="avJauge" style="width:0"></i></div></div>
+                        <div class="tuile" style="--c:var(--c-violet)"><span class="v" id="avDet">—</span><span class="l" data-i18n="av.det">détections sur 7 jours</span><div class="spark" id="avDetSpark"></div></div>
+                        <div class="tuile" style="--c:var(--orange)"><span class="v" id="avInj">—</span><span class="l" data-i18n="av.inj">messages sans verdict (7 j)</span><div class="spark" id="avInjSpark"></div></div>
+                    </div>
+                    <p class="note" id="avNote"></p></div>
+                <div class="pan large"><h3><span data-i18n="col.titre">Collecte vers le labo</span> <i id="colN"></i></h3>
+                    <table><thead><tr><th data-i18n="col.piece">Pièce</th><th data-i18n="col.origine">Origine</th><th>sha256</th><th data-i18n="col.labo">État au labo</th></tr></thead><tbody id="colListe"></tbody></table>
+                    <p class="note" data-i18n="col.note">Pièces des messages violets, chiffrées (zip AES) vers sas-analyse ; jamais exécutées sur la box, détonation au banc seulement. Ni adresse ni nom de fichier gardés.</p></div>
             </div>
         </section>
     </div></div></main>
@@ -778,7 +795,7 @@
                 try { de = await lire('/couleurs/derniers'); } catch (e) { de = null; }
             }
             rendreCouleurs(st, de);
-            if (!DEMO) { chargerSieve(); chargerPub(); }
+            if (!DEMO) { chargerSieve(); chargerPub(); chargerClamav(); }
         }
         // ------------------------------------------------------------------ Liens publicitaires (#4722, lot 3c)
         async function chargerPub() {
@@ -822,6 +839,50 @@
             $('rbN').textContent = rb ? T("rb.n", "{n} boîte(s)", { n: bs.length }) : '';
             bs.forEach(b => { const d = el('div', 'ligne'), n = el('span', 'nom'); n.appendChild(el('b', '', b.boite)); n.appendChild(el('small', '', b.regles.map(k => REGLE_NOM[k] || k).join(' · ') || T("rb.aucune", "aucune règle"))); d.appendChild(n); if (b.alertes_jour) d.appendChild(pastille('att', T("rb.alertes", "{n} alerte(s) aujourd’hui", { n: b.alertes_jour }))); l.appendChild(d); });
             if (rb && !bs.length) l.appendChild(el('div', 'note', T("rb.vide", "Aucune boîte n’a encore activé de règle.")));
+        }
+        // ------------------------------------------------------------------ ClamAV et collecte labo (#4722, lot 3a)
+        const LABO = { en_file: T("col.en_file", "en file du banc"), botnet: T("col.botnet", "botnet reconnu"), deja_connue: T("col.connue", "déjà connue du labo"),
+            analyse: T("col.analyse", "analysée"), depose: T("col.depose", "déposée, en attente d’analyse") };
+        function barres(id, serie, c) { const k = $(id); k.replaceChildren(); const m = Math.max(1, ...serie.map(x => x || 0)); k.style.setProperty('--c', c);
+            serie.forEach(x => { const b = el('i'); b.style.height = Math.max(4, (x || 0) / m * 100) + '%'; b.title = String(x == null ? '—' : x); k.appendChild(b); }); }
+        async function chargerClamav() {
+            let e = null;
+            try { e = DEMO ? null : await lire('/couleurs/clamav'); } catch (x) { e = null; }
+            const p = $('avEtat'), tb = $('colListe'); tb.replaceChildren();
+            if (!e || !e.clamd) { p.className = 'actif neutre'; p.textContent = T("av.inconnu", "inconnu"); $('avNote').textContent = (e && e.note) || T("av.err", "État illisible."); vide(tb, 4, '—'); return; }
+            const c = e.clamd, s = e.signatures || {}, co = e.collecte || {}, o = c.officielle || {};
+            $('avOu').textContent = c.serveur ? T("av.ou", "sur {n} ({a}) par le maillage", { n: c.nom || '?', a: c.serveur }) : T("av.aucun", "aucun serveur réglé ([clamav].serveur)");
+            p.className = 'actif' + (!e.actif || !c.serveur ? ' neutre' : c.joignable ? '' : ' hors');
+            p.textContent = !e.actif || !c.serveur ? T("av.inactif", "désactivé") : c.joignable ? T("av.joignable", "joignable") : T("av.injoignable", "injoignable");
+            $('avSig').textContent = String(s.nombre || 0);
+            $('avSigL').textContent = c.sbx_serie == null ? T("av.sig", "signatures SBX") :
+                (c.sbx_serie === s.serie ? T("av.sigok", "signatures SBX, chargées sur {n}", { n: c.nom || '?' }) : T("av.sigvieux", "signatures SBX, {n} en retard", { n: c.nom || '?' }));
+            barres('avSigSpark', (s.par_jour || []).map(x => x.nombre), 'var(--cyan)');
+            $('avOff').textContent = o.daily ? String(o.daily) : '—';
+            $('avOffS').textContent = o.moteur ? 'ClamAV ' + o.moteur + (o.date ? ' · ' + o.date : '') : '';
+            const mem = c.memoire_mo, max = 1400, r = mem == null ? 0 : mem / max;
+            $('avRss').textContent = mem == null ? '—' : Math.round(mem) + ' Mo';
+            $('avRssT').style.setProperty('--c', r > 0.9 ? 'var(--rouge)' : r > 0.7 ? 'var(--orange)' : 'var(--vert)');
+            $('avJauge').style.width = Math.min(100, Math.round(r * 100)) + '%';
+            const det = (e.detections || []).map(x => x.n || 0), inj = (e.detections || []).map(x => x.injoignable || 0);
+            $('avDet').textContent = String(det.reduce((a, b) => a + b, 0)); barres('avDetSpark', det, 'var(--c-violet)');
+            $('avInj').textContent = String(inj.reduce((a, b) => a + b, 0)); barres('avInjSpark', inj, 'var(--orange)');
+            let n = '';
+            if (s.maj) { const min = Math.max(0, Math.round((Date.now() - new Date(s.maj)) / 60000)); n = T("av.maj", "Base SBX publiée il y a {n} min, produite par le labo ({y} règle(s) YARA).", { n: min, y: s.yara || 0 }); }
+            n += ' ' + T("av.panne", "Sans réponse de clamd, le message passe avec l’en-tête X-SBX-Antivirus: injoignable (jamais bloqué).");
+            if (e.rspamd && e.rspamd.module === false) n += ' ' + T("av.rspamd", "Module rspamd non posé.");
+            (e.erreurs || []).forEach(x => { n += ' ⚠ ' + x; });
+            $('avNote').textContent = n.trim();
+            $('colN').textContent = T("col.n", "{t} pièce(s), {j}/{p} aujourd’hui", { t: co.total || 0, j: co.jour || 0, p: co.plafond_jour || 0 });
+            (co.pieces || []).forEach(x => {
+                const tr = el('tr'); tr.appendChild(el('td', 'mono', x.extension ? '.' + x.extension : T("col.sansext", "(sans extension)")));
+                const td = el('td'), pc = el('span', 'pc'); pc.style.setProperty('--c', 'var(--c-violet)'); td.appendChild(pc); td.appendChild(document.createTextNode('violet · ' + (RAISONS[x.raison] || x.raison))); tr.appendChild(td);
+                const h = el('td', 'mono', x.sha256.slice(0, 12) + '…'); h.title = x.sha256; tr.appendChild(h);
+                const et = String(x.etat_labo || ''), lib = et.startsWith('famille:') ? T("col.famille", "famille {f}", { f: et.slice(8) }) : (LABO[et] || et);
+                const td2 = el('td'); td2.appendChild(pastille(et === 'botnet' || et.startsWith('famille:') ? 'hors' : et === 'en_file' ? 'att' : 'neutre', lib)); tr.appendChild(td2);
+                tb.appendChild(tr);
+            });
+            if (!(co.pieces || []).length) vide(tb, 4, co.actif === false ? T("col.off", "Collecte désactivée ([clamav].collecte)") : T("col.vide", "Aucune pièce collectée"));
         }
         $('polEcrire').addEventListener('click', () => demander(T("pol.conf", "Appliquer la politique de tri à toutes les boîtes ?"),
             () => agir(T("pol.titre", "Politique de tri"), 'POST', '/couleurs/politique', { rouge: $('polRouge').value, orange: $('polOrange').value }).then(chargerSieve)));

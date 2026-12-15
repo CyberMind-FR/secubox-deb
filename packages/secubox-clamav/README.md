@@ -41,6 +41,52 @@ clamavctl status [--json]  état du LXC, de clamd, âge de la base
 (`local.d/antivirus.conf`, délai 120 s) et porte `task_timeout` à 150 s. **Rien n'est installé dans le
 conteneur mail.** `mailctl antivirus status` montre l'état du LXC et du module.
 
+## Mode maillage (#4722 lot 3a) — box antivirus du maillage (gk6)
+
+`/etc/secubox/clamav.toml` avec `mode = "maillage"` (modèle : `/usr/share/secubox/clamav/clamav.toml.exemple`).
+clamd **toujours actif** (base officielle + base SBX), servi à **un seul** pair du maillage (gk2).
+
+```
+gk2 (conteneur mail, rspamd) ──NAT gk2──► 10.10.0.1 ══ wg-mesh ══► gk6 10.10.0.11:3310
+                                                         └─ DNAT (seule source 10.10.0.1) ─► br-clamav 10.103.0.2:3310 (LXC clamav)
+gk6 LXC clamav ──► Internet 53/80/443 seulement (freshclam) ; jamais l'hôte, ni 10/8, 172.16/12, 192.168/16
+gk6 LXC clamav ◄── tire http://10.10.0.1:8799/secubox/mail-clamav/sbx.bundle (paquet signé Ed25519 de gk2)
+```
+
+**Menace.** gk6 fait exploser des maliciels : clones du banc sur `br-banc` (10.101.0.0/24), émulateurs sur
+`br-devlab` (10.102.0.0/24). Un clone qui atteindrait clamd pourrait viser ses analyseurs de formats ou empoisonner sa
+base ; un clamd compromis ne doit pas atteindre le reste. Donc :
+- **pont dédié** `br-clamav` (jamais br-lxc, br-banc, br-devlab, refusés par la configuration) ;
+- table `inet secubox_clamav` (priorité -210, avant les autres) : DNAT de `wg-mesh` `10.10.0.11:3310` vers le LXC
+  **seulement depuis `client`** ; **drop explicite** `br-banc`/`br-devlab` -> `br-clamav` ; **tout autre trafic vers le
+  pont jeté** (LAN, public, autres pairs, autres LXC) ; entrée de l'hôte depuis le pont jetée ; sortie du LXC limitée à
+  53/80/443 hors réseaux privés. Aucun port sur la LAN ni sur l'adresse publique. `nft -c` avant chargement ;
+- **base SBX tirée, pas poussée** : pousser exigerait que gk2 détienne un accès d'écriture (clé SSH, jeton) vers la box
+  qui exécute des maliciels et que gk6 expose un point d'écriture ; ici gk2 publie un fichier public (des empreintes)
+  sur l'écouteur du maillage et gk6 ne croit qu'une **clé publique épinglée à la main**. Série croissante (rejeu
+  refusé), noms de fichiers et lignes validés, essai `clamscan -d` (canari détecté), copie, bascule, `RELOAD`, canari
+  vérifié auprès de clamd ; échec -> base précédente remise et rechargée, état final audité ; essai toujours nettoyé ;
+- **garde mémoire** : RSS de clamd au-delà de `rss_max_mo` (1400) -> clamd arrêté, audit ; `ConcurrentDatabaseReload
+  no` (pas de double base pendant un rechargement) ; `MemoryMax=1500M` de clamd dans le conteneur ; cgroup du LXC
+  `memory.high` 1400M / `memory.max` 1800M ; freshclam 4 vérifications par jour (miroir par défaut).
+- tout vit sur `/data` (LXC `/data/lxc`, cache du modèle `/data/lxc/.cache-lxc`) : racine de gk6 à 96 %.
+
+| Commande | Rôle |
+|---|---|
+| `clamavctl reseau` | pont + nftables (unité `secubox-clamav-reseau`, avant `lxc.service`) |
+| `clamavctl sbx` / `garde` / `cycle` | base SBX tirée, garde mémoire (minuterie `secubox-clamav-sbx`, horaire) |
+| `clamavctl status --json` | + `sbx` (série, nombre), `garde` (RSS) |
+
+**Déploiement (quelle box reçoit quoi)** — aucun n'est fait à ce jour :
+1. **gk2** : `secubox-mail` 2.21.0 (postinst : clé de signature, paquet SBX publié, clamd local arrêté, route
+   maillée). `mailctl clamav cle-publique > sbx-signature.pub`.
+2. **gk6** : poser `/etc/secubox/clamav.toml` (modèle) **et** `/etc/secubox/clamav/sbx-signature.pub` (copie de l'étape 1,
+   vérifier l'empreinte) **avant** `apt install secubox-clamav` 0.2.0 ; puis `clamavctl install` (LXC trixie sur
+   `br-clamav`, freshclam : plusieurs minutes) ; `clamavctl cycle` ; vérifier `nft list table inet secubox_clamav`,
+   qu'un clone du banc et la LAN n'atteignent pas 3310, et la RSS.
+3. **gk2** : `[clamav] actif = true`, `serveur = "10.10.0.11"` dans `/etc/secubox/mail.toml`, `mailctl clamav cycle`,
+   vérifier `X-SBX-Antivirus` sur un message de test avec gk6 arrêté puis relancé.
+
 ## Pièges rencontrés (et corrigés)
 
 - **clamd ignore `TCPSocket`** quand il est démarré par activation de socket (Debian) : l'écoute TCP se

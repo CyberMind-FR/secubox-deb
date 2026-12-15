@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox Mail — antivirus déporté (gk6) : base SBX signée, module rspamd, sonde, collecte labo [#4722]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4722
+After=secubox-mail.service
+
+[Service]
+Type=oneshot
+# ROOT nécessaire : lxc-attach dans le conteneur mail (rspamd, Quarantaine en lecture), lecture du labo sas-analyse
+# (/data/secubox/sas, /var/lib/secubox-sas-analyse) et dépôt root:secubox-sas-telnet dans son site « mail ».
+# La lecture MIME des messages hostiles se fait dans un enfant SANS privilège (nobody, setrlimit), pas ici.
+# ProtectControlGroups N'EST PAS posé : lxc-attach rejoint le cgroup du conteneur (écriture dans cgroupfs).
+ExecStart=/usr/sbin/mailctl clamav cycle
+TimeoutStartSec=15min
+UMask=0027
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+MemoryMax=1G
+ReadWritePaths=/var/lib/secubox/mail /var/lib/secubox/mail-clamav-public /var/log/secubox
+ReadWritePaths=-/data/secubox/sas/sites

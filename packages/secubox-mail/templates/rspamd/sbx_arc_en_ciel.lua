@@ -234,7 +234,7 @@ rspamd_config:register_symbol({
   callback = function(task)
     -- Un en-tête X-SBX-* venu de l'extérieur n'est jamais cru : retiré à chaque passage, règle active ou non
     -- (Postfix le retire aussi, header_checks, indépendamment de rspamd).
-    lua_mime.modify_headers(task, { remove = { ['X-SBX-Couleur'] = 0, ['X-SBX-Score'] = 0 } })
+    lua_mime.modify_headers(task, { remove = { ['X-SBX-Couleur'] = 0, ['X-SBX-Score'] = 0, ['X-SBX-Antivirus'] = 0 } })
     if not seuils.actif then return end
     if boite_authentifiee(task) then return end          -- départ : pas de couleur
     if #destinataires(task) == 0 then return end
@@ -269,6 +269,12 @@ rspamd_config:register_symbol({
         ['X-SBX-Score'] = { value = string.format('%.2f', score), order = 1 },
       },
     })
+    -- Lot 3a : clamd est sur une autre box (gk6). Pas de verdict n'est PAS « propre » : le message passe (jamais
+    -- bloqué parce que gk6 est arrêté) mais porte X-SBX-Antivirus: injoignable, et le jour est compté.
+    local av = (e.virus and 'virus') or (has('CLAM_VIRUS_FAIL') and 'injoignable') or nil
+    if av then
+      lua_mime.modify_headers(task, { add = { ['X-SBX-Antivirus'] = { value = av, order = 1 } } })
+    end
     rspamd_logger.infox(task, '%s: couleur %s (%s)', N, couleur, raison)
     if redis_params then
       local cle = 'sbx:couleurs:' .. os.date('!%Y%m%d')
@@ -292,6 +298,15 @@ rspamd_config:register_symbol({
             { cs, tostring(math.floor(seuils.stats_jours * 86400)) })
         end
       end, 'HINCRBY', { cs, tr, '1' })
+      if av then
+        local ca = 'sbx:antivirus:' .. os.date('!%Y%m%d')
+        lua_redis.redis_make_request(task, redis_params, ca, true, function(err, n)
+          if not err and tonumber(n) == 1 then
+            lua_redis.redis_make_request(task, redis_params, ca, true, function() end, 'EXPIRE',
+              { ca, tostring(math.floor(seuils.stats_jours * 86400)) })
+          end
+        end, 'HINCRBY', { ca, av, '1' })
+      end
     end
   end,
 })

@@ -225,6 +225,52 @@ API (`/api/v1/mail`) :
 Pages : onglet « Couleurs » de `/mail/` (politique, calibrage, règles des boîtes) et `/mail/mon-courrier.html`
 (carte claire, `?embed=1` pour le webmail).
 
+## Antivirus déporté sur gk6, base SBX signée, collecte labo : lot 3a (#4722)
+
+Arbitrage du 15/12 : **clamd ne tourne plus sur la box courrier** (gk2, mémoire juste). Il vit dans le LXC `clamav` de
+gk6 (paquet `secubox-clamav` en mode maillage : base officielle freshclam + base SBX). `mailctl clamav cycle`
+(minuterie `secubox-mail-clamav.timer`, horaire, et postinst), code dans `lib/mail/clamav.py` :
+
+1. **clamd local** du conteneur mail (et freshclam) : arrêtés et désactivés, audit `clamav_local_arrete`.
+2. **rspamd** : `local.d/antivirus.conf` -> `[clamav] serveur:port` (adresse de gk6 dans le maillage), délai 3 s (sous le task_timeout de 8 s de rspamd),
+   1 nouvel essai, **aucune action**. gk6 arrêté = **le message passe** avec `CLAM_VIRUS_FAIL` et l'en-tête
+   `X-SBX-Antivirus: injoignable` (règle `sbx_arc_en_ciel`, compteur `sbx:antivirus:AAAAMMJJ`) : pas de verdict ≠
+   propre, et jamais de courrier bloqué parce que gk6 est arrêté. Le fichier porte une marque ; un `antivirus.conf`
+   **sans marque n'est jamais écrasé ni supprimé** (audit `clamav_rspamd_etranger`), sauf celui de l'ancien
+   `mailctl antivirus on` (mandataire `10.100.0.1:3310`), **migré** avec copie gardée `antivirus.conf.avant-lot3a`.
+   `mailctl antivirus on|off|status` est retiré (renvoie vers `mailctl clamav`). `rspamadm configtest` avant
+   rechargement ; copie gardée jusqu'au succès ; retour arrière sinon.
+3. **Base SBX** : `sbx.hsb` (sha256:taille:nom) des charges **confirmées** par le labo sas-analyse — famille au statut
+   `confirmee` ou élément du registre `banc/botnets/registre.json` ; jamais une empreinte venue du site `mail`
+   (pièces collectées ici, `echantillons.json` du site, `site = "mail"`) : pas d'auto-alimentation. Plus
+   `Sbx.Test.EICAR` et un **canari** `Sbx.Canari-s<série>`. Règles YARA du sas telnet : jamais par défaut
+   (`yara = false`, liste blanche `yara_permises`). Publiée en paquet **signé Ed25519** (clé privée
+   `/etc/secubox/secrets/mail-clamav-signature.key`, créée par le postinst, 0600) :
+   `/var/lib/secubox/mail-clamav-public/sbx.bundle` (ancien gardé en `.avant`, relu et vérifié avant bascule), servi
+   par l'écouteur du **maillage** seulement (`/etc/nginx/secubox-mesh.d/mail-clamav.conf`, :8799,
+   `GET /secubox/mail-clamav/sbx.bundle`). gk6 le **tire** (justification : README de secubox-clamav).
+4. **Sonde** de gk6 à chaque passage : `PING`, `VERSION` (version de la base officielle), `STATS` (mémoire déclarée par
+   clamd), `INSTREAM` du canari (série SBX **réellement** chargée).
+5. **Collecte** : messages de `.Quarantaine` (2 jours, les plus récents d'abord, déjà vus filtrés avant la borne)
+   portant `X-SBX-Couleur: violet` **et** une raison de `collecte_raisons` (défaut `virus`, `usurpation`) -> pièces
+   -> `/data/secubox/sas/sites/mail/echantillons/<sha256>.zip` (zip AES « infected ») + `echantillons.json`, le chemin
+   des sites (#4489) que le labo lit déjà : **aucune modification de secubox-sas-analyse**. Lecture dans le conteneur
+   par `realpath` (le fichier lu est exactement le chemin listé, dans la Quarantaine). **MIME lu par
+   `clamav_mime.py` dans un enfant sans privilège** (nobody, `RLIMIT_AS` 768 Mo, CPU 20 s, aucune écriture), délai
+   30 s ; échec -> message noté `illisible`. Écritures du site **par descripteur** (`O_DIRECTORY|O_NOFOLLOW`,
+   `dir_fd`, `fchmod`/`fchown`, `root:secubox-sas-telnet` 0750/0640). Plafonds `[clamav]` (message 25 Mio, pièce
+   10 Mio, 50 pièces neuves par jour, 200 messages par passage) ; base validée **message par message**. Audit
+   `clamav_collecte_labo` en comptes et empreintes : ni adresse, ni chemin de boîte, ni nom de fichier.
+
+Unité `secubox-mail-clamav.service` : root (lxc-attach, labo), `ProtectSystem=full`, `ReadWritePaths` bornés,
+`ProtectKernelTunables`, `RestrictSUIDSGID`, `LockPersonality`, `MemoryMax=1G` ; **pas** `ProtectControlGroups`
+(lxc-attach rejoint le cgroup du conteneur). `GET /api/v1/mail/couleurs/clamav` (`require_jwt`) lit le cache
+`/var/lib/secubox/mail/clamav-etat.json` ; carte « Antivirus ClamAV » (où, joignable, versions officielle et SBX,
+mémoire de clamd sur gk6, détections, messages sans verdict) et table « Collecte vers le labo » dans l'onglet Couleurs.
+
+**Déploiement** (ordre) : voir `packages/secubox-clamav/README.md` § Mode maillage. Sur gk2 : `secubox-mail` 2.21.0,
+puis `[clamav] actif = true`, `serveur = "10.10.0.11"` dans `/etc/secubox/mail.toml`, puis `mailctl clamav cycle`.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

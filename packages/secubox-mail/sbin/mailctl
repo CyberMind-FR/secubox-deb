@@ -613,6 +613,22 @@ cmd_pub() {
     esac
 }
 
+# ── ClamAV sur la base SBX du labo, collecte labo, lot 3a (#4722) ─────────
+#
+# Tout est dans lib/mail/clamav.py : clamd DÉPORTÉ sur gk6 (LXC clamav, secubox-clamav mode maillage) ; ici clamd
+# local arrêté, module rspamd vers [clamav].serveur (panne = message passé avec X-SBX-Antivirus: injoignable), base SBX
+# du labo publiée en paquet SIGNÉ (gk6 la tire), sonde de gk6, collecte des pièces violettes vers le labo.
+cmd_clamav() {
+    local ct="$CONTAINER"
+    case "${1:-}" in
+        publier|sonder|cle-publique|etat) ;;
+        rspamd|retirer|collecte|cycle)
+            lxc_exists "$ct" || { log "conteneur '$ct' non provisionné : rien à faire"; return 0; }
+            lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; } ;;
+    esac
+    python3 "$LIB_DIR/clamav.py" "$@" --conteneur "$ct"
+}
+
 # ── Sieve à deux niveaux, lot 2 (#4722) ─────────────────────────────────────
 #
 # Politique globale (mail.toml [couleurs.politique]) -> /var/vmail/sieve/default.sieve (sieve_before) ; règles toutes
@@ -2384,61 +2400,19 @@ cmd_dkim() {
 }
 
 # ============================================================================
-# Antivirus (ClamAV, optionnel — drapeau [mail.antivirus].enabled, off par
-# défaut). clamd ne tient PAS dans le budget mémoire du conteneur mail (384 Mo, #496) :
-# depuis #1912 il vit dans le LXC dédié `clamav` (paquet secubox-clamav), éveillé à la
-# demande. `on` ne pose donc que le module Rspamd, qui pointe sur le mandataire de l'hôte
-# (10.100.0.1:3310) ; rien n'est installé dans le conteneur mail. `off` retire le module.
+# Antivirus : ANCIEN CHEMIN RETIRÉ (#4722 lot 3a). `mailctl antivirus on` déposait un module rspamd vers le LXC
+# `clamav` local (mandataire 10.100.0.1:3310, #1912). Remplacé par `mailctl clamav` : clamd déporté (gk6, maillage),
+# réglé dans mail.toml [clamav] (actif, serveur). Un antivirus.conf de l'ancien chemin est MIGRÉ au premier
+# `mailctl clamav cycle` (copie gardée en antivirus.conf.avant-lot3a) ; tout autre fichier n'est jamais touché.
 # ============================================================================
-
 cmd_antivirus() {
-    case "${1:-status}" in
+    case "${1:-}" in
         on)
-            if ! command -v clamavctl >/dev/null 2>&1; then
-                error "paquet secubox-clamav absent : apt install secubox-clamav (ClamAV tourne dans un LXC dédié)"
-                return 1
-            fi
-            local templates="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}/rspamd/local.d"
-            if [ ! -f "$templates/antivirus.conf" ]; then
-                error "gabarit antivirus.conf introuvable ($templates) — module Rspamd non déposé"
-                return 1
-            fi
-            # Même mécanique que configure_rspamd_milter (lib/mail/rspamd.sh) : le gabarit
-            # packagé est poussé dans le LXC via `lxc-attach -- tee`.
-            lxc_attach "$CONTAINER" install -d -m 0755 /etc/rspamd/local.d
-            lxc_attach "$CONTAINER" tee /etc/rspamd/local.d/antivirus.conf < "$templates/antivirus.conf" >/dev/null
-            lxc_attach "$CONTAINER" chmod 0644 /etc/rspamd/local.d/antivirus.conf
-            # task_timeout (8 s par défaut) coupait le scan pendant le démarrage à froid du LXC clamav :
-            # le message passait SANS verdict. Porté à 150 s (idempotent). ÉCRIT CÔTÉ HÔTE, dans le
-            # rootfs : options.inc appartient à l'uid 0 de l'HÔTE (« nobody » dans le conteneur), root
-            # du conteneur ne peut pas le modifier — l'ajout par lxc-attach échouait en silence.
-            local opt="${LXC_PATH:-/data/lxc}/$CONTAINER/rootfs/etc/rspamd/local.d/options.inc"
-            if [ -f "$opt" ]; then
-                grep -q '^task_timeout' "$opt" || echo 'task_timeout = 150s;' >> "$opt"
-            else
-                warn "options.inc introuvable ($opt) — task_timeout non posé : un démarrage à froid du scanner serait coupé à 8 s"
-            fi
-            lxc_attach "$CONTAINER" sh -c 'rspamadm configtest >/dev/null' \
-                && lxc_attach "$CONTAINER" systemctl restart rspamd
-            log "antivirus activé (clamd : LXC clamav, éveillé à la demande)"
-            ;;
-        off)
-            lxc_attach "$CONTAINER" rm -f /etc/rspamd/local.d/antivirus.conf 2>/dev/null || true
-            lxc_attach "$CONTAINER" systemctl restart rspamd 2>/dev/null || true
-            log "antivirus désactivé (défaut)"
-            ;;
-        status)
-            if command -v clamavctl >/dev/null 2>&1; then
-                clamavctl status
-            else
-                echo "secubox-clamav absent (apt install secubox-clamav)"
-            fi
-            lxc_attach "$CONTAINER" sh -c 'test -f /etc/rspamd/local.d/antivirus.conf && echo "module Rspamd : déposé" || echo "module Rspamd : absent"'
-            ;;
-        *)
-            error "usage: mailctl antivirus on|off|status"
-            return 1
-            ;;
+            warn "mailctl antivirus on est retiré : régler [clamav] actif = true et serveur = <adresse maillage> dans $CONFIG_FILE"
+            cmd_clamav cycle ;;
+        off)    cmd_clamav retirer ;;
+        status) cmd_clamav etat ;;
+        *)      error "usage: mailctl antivirus on|off|status (obsolète : mailctl clamav)"; return 1 ;;
     esac
 }
 
@@ -2557,9 +2531,9 @@ SSL & DNS:
   dns-setup            Show DNS records to configure
 
 Antivirus (optionnel, off par défaut) :
-  antivirus on          Activer le module Rspamd vers le LXC clamav (secubox-clamav)
-  antivirus off         Désactiver le module Rspamd (n'installe rien)
-  antivirus status      État du LXC clamav et du module Rspamd
+  antivirus on|off|status  OBSOLÈTE : renvoie vers mailctl clamav (#4722 lot 3a)
+  clamav cycle          clamd déporté (gk6), base SBX signée, sonde, collecte labo (#4722 lot 3a)
+  clamav etat|publier [--force]|sonder|rspamd|retirer|collecte|cle-publique
 
 Diagnostics:
   logs [lines]         View mail logs
@@ -2789,6 +2763,7 @@ case "${1:-}" in
     couleurs)    shift; cmd_couleurs "$@" ;;
     pub)         shift; cmd_pub "$@" ;;
     arc)         shift; cmd_arc "$@" ;;
+    clamav)      shift; cmd_clamav "$@" ;;
     webmail-pgp) cmd_webmail_pgp ;;
     antispam-apprentissage) cmd_antispam_apprentissage ;;
     redis)       cmd_redis ;;

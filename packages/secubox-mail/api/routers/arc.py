@@ -105,6 +105,12 @@ async def calibrage_gel(g: Gel, qui: dict = Depends(require_jwt)):
     return await _ctl(["couleurs", "gel", "on" if g.gel else "off"], acteur=str(qui.get("sub", "")))
 
 
+@router.get("/couleurs/clamav", dependencies=[Depends(require_jwt)])
+async def clamav_etat():
+    """Lot 3a : état mis en cache par la minuterie secubox-mail-clamav (clamd, base SBX, RSS, collecte labo)."""
+    return await _ctl(["clamav", "etat"], timeout=30)
+
+
 # ─── Usager : « Mon courrier » ────────────────────────────────────────────────
 class Regles(BaseModel):
     a_verifier: bool = False

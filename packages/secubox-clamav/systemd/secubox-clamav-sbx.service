@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox ClamAV (maillage) — base SBX signée tirée de gk2, garde mémoire [#4722]
+After=network-online.target secubox-clamav-reseau.service
+
+[Service]
+Type=oneshot
+# Root : lxc-attach dans le LXC clamav (essai, bascule de la base). Le paquet est vérifié (signature) avant tout.
+ExecStart=/usr/sbin/clamavctl cycle
+TimeoutStartSec=20min
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

@@ -2,9 +2,21 @@
 set -e
 if [ "$1" = "configure" ]; then
     install -d -m 0755 /var/lib/secubox/clamav
+    install -d -m 0755 /etc/secubox/clamav
     systemctl daemon-reload || true
-    # Le socket ne réveille le LXC qu'à la première connexion ; la minuterie met la base à jour.
-    systemctl enable --now secubox-clamav-proxy.socket >/dev/null 2>&1 || true
+    if grep -qE '^mode *= *"maillage"' /etc/secubox/clamav.toml 2>/dev/null; then
+        # Mode maillage (#4722 lot 3a) : clamd toujours actif sur un pont dédié, servi au seul client ; pas de
+        # mandataire local. Réseau d'abord (pont + nftables vérifiées par nft -c), puis base SBX et garde, horaires.
+        systemctl disable --now secubox-clamav-proxy.socket >/dev/null 2>&1 || true
+        systemctl enable --now secubox-clamav-reseau.service >/dev/null 2>&1 \
+            || echo "secubox-clamav : réseau du mode maillage non posé — journalctl -u secubox-clamav-reseau" >&2
+        systemctl enable --now secubox-clamav-sbx.timer >/dev/null 2>&1 || true
+        [ -s /etc/secubox/clamav/sbx-signature.pub ] \
+            || echo "secubox-clamav : clé publique de gk2 à épingler dans /etc/secubox/clamav/sbx-signature.pub" >&2
+    else
+        # Le socket ne réveille le LXC qu'à la première connexion ; la minuterie met la base à jour.
+        systemctl enable --now secubox-clamav-proxy.socket >/dev/null 2>&1 || true
+    fi
     systemctl enable --now secubox-clamav-update.timer >/dev/null 2>&1 || true
     # Provisionnement du conteneur (long : modèle Debian + base de signatures) : en arrière-plan,
     # pour ne pas bloquer dpkg. Idempotent ; sans effet s'il est déjà fait.

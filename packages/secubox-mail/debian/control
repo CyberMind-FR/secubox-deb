@@ -13,6 +13,7 @@ Depends: ${misc:Depends},
  debootstrap,
  openssl,
  python3-httpx,
+ python3-cryptography,
  postfix | msmtp
 Breaks: secubox-mail-lxc (<< 2.2),
  secubox-webmail (<< 2.2),
