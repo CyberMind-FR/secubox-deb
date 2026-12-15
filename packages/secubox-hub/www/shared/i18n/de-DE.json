@@ -168,5 +168,7 @@
   "inconnu.retour": "← Zurück zum Dashboard",
   "inconnu.astuce": "Tipp: Prüfen Sie die Adresse; dieses Modul ist auf dieser SecuBox vielleicht nicht installiert.",
   "erreur.404.avant": "Die Seite",
-  "erreur.404.apres": "existiert nicht. Vielleicht ist sie weggelaufen?"
+  "erreur.404.apres": "existiert nicht. Vielleicht ist sie weggelaufen?",
+  "theme.box": "Design der Box",
+  "theme.choisir": "Design"
 }

@@ -38,10 +38,27 @@ sudo apt install secubox-hub
 
 Configuration file: `/etc/secubox/hub.toml`
 
+### Thème de la webui (#4743)
+
+`/etc/secubox/webui.toml` (fichier propre au réglage, réécrit en entier) :
+
+```toml
+[webui]
+theme_defaut = "aurora"   # ou "borealis" ; absent ou inconnu = aurora
+```
+
+- Le choix d'un navigateur (sélecteur du pied de la barre latérale, `localStorage.sbx_theme`) prime toujours ; le défaut de la box ne
+  s'applique qu'à qui n'a rien choisi (mis en cache dans `sbx_theme_box`, premier passage possible en sombre puis bascule).
+- Poser le défaut : `secubox-theme-defaut borealis` (sans argument : affiche le thème courant) ou
+  `POST /api/v1/hub/theme_defaut {"theme": "borealis"}` (administrateur). Écriture tampon → validation → swap atomique,
+  ancienne version en `webui.toml.prev`, ligne `webui_theme_defaut` dans `/var/log/secubox/audit.log`.
+
 ## API Endpoints
 
 - `GET /api/v1/hub/status` - Module status
 - `GET /api/v1/hub/health` - Health check
+- `GET /api/v1/hub/public/theme` - Thème par défaut de la box, sans session (`{"theme_defaut": "aurora", "themes": [...]}`)
+- `POST /api/v1/hub/theme_defaut` - Pose le thème par défaut (`require_jwt`, audité)
 
 ## Graphiques vivants : `/shared/pouls.js` (#3945)
 

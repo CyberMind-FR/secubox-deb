@@ -1,3 +1,17 @@
+secubox-hub (1.14.0-1~trixie1) trixie; urgency=medium
+
+  * #4743 : thème alternatif « Borealis » (clair) pour les pages Aurora ; Aurora (sombre) reste le défaut.
+    /shared/borealis.css chargé par sidebar.js (v2.49.0) sous html[data-theme="borealis"] : jetons remplacés,
+    composants .app/.tuile/.pan/boutons/champs/tableaux repris, contre-règles de hybrid-skin.css, fonds sombres
+    propres à une page éclaircis par un passage léger (marqué, réversible). Sélecteur dans le pied de la barre
+    latérale (Thème de la box / Aurora / Borealis), choix du navigateur en localStorage sbx_theme ; les fragments
+    encadrés même origine suivent.
+  * Défaut par box : [webui] theme_defaut dans /etc/secubox/webui.toml (aurora si absent), lu sans session par
+    GET /api/v1/hub/public/theme, posé par POST /api/v1/hub/theme_defaut (require_jwt, audité) ou la commande
+    secubox-theme-defaut [aurora|borealis] (tampon, validation, swap atomique, copie .prev).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:40:00 +0100
+
 secubox-hub (1.13.32-1~trixie1) trixie; urgency=medium
 
   * #4707 : menu latéral, le contenu suit l'état du menu sur toutes les pages : calé au bord du rail replié

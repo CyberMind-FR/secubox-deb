@@ -168,5 +168,7 @@
   "inconnu.retour": "← Torna al pannello",
   "inconnu.astuce": "Suggerimento: controllare l'indirizzo; questo modulo potrebbe non essere installato su questa SecuBox.",
   "erreur.404.avant": "La pagina",
-  "erreur.404.apres": "non esiste. Forse è scappata?"
+  "erreur.404.apres": "non esiste. Forse è scappata?",
+  "theme.box": "Tema del box",
+  "theme.choisir": "Tema"
 }

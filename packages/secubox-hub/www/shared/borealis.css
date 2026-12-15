@@ -1,0 +1,170 @@
+/* SPDX-License-Identifier: LicenseRef-CMSD-1.0
+ * Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+ * Source-Disclosed License — All rights reserved except as expressly granted.
+ * See LICENCE-CMSD-1.0.md for terms.
+ *
+ * BOREALIS (#4743) — thème clair ALTERNATIF des pages Aurora. Aurora (sombre) reste le défaut.
+ *
+ * Chargé par sidebar.js sur toutes les pages d'administration ; n'agit que sous `html[data-theme="borealis"].sbx-aurora`
+ * (page à `.cadre .app`, AURORA-REFERENCE §3). Les anciennes pages « hybrid-dark » restent sombres.
+ *
+ * Pourquoi ça marche sans toucher aux ~170 pages : elles posent leurs jetons sur `:root` (spécificité 0,1,0) ;
+ * `html[data-theme=borealis]` (0,1,1) les remplace. Leurs dégradés sombres codés en dur (.app, .tuile, .pan, boutons…)
+ * sont repris ici avec une spécificité supérieure. Les fonds sont posés en `background-image` + `!important` : hybrid-skin.css
+ * met `background-color: transparent !important` sur tout `main *`, et seul un dégradé (même uni) passe au travers.
+ *
+ * Même sens des couleurs qu'Aurora ; chaque couleur de texte tient 4,5:1 sur blanc et sur --fond (tests/test_borealis_4743.py).
+ */
+html[data-theme="borealis"] {
+  color-scheme: light;
+  --fond: #f4f7fb; --surface: #ffffff;
+  --trait: #d9e3f2; --trait2: #cfdcef; --trait3: #9cc3e6;
+  --texte: #0f1b33; --doux: #3c4c68; --faible: #5b6b86;
+  --cyan: #0b6aa6; --bleu: #1d5fd1; --vert: #1b7f45; --rouge: #c0263a; --orange: #a8470a; --violet: #5b3fc4; --jaune: #8a6a00;
+  /* jetons du cadre (cadre-aurora.css) */
+  --au-fond: #f4f7fb; --au-trait: #d9e3f2; --au-trait2: #cfdcef;
+  --au-texte: #0f1b33; --au-doux: #3c4c68; --au-faible: #5b6b86;
+  --au-cyan: #0b6aa6; --au-bleu: #1d5fd1; --au-vert: #1b7f45; --au-rouge: #c0263a; --au-orange: #a8470a;
+  --bo-ombre: 0 8px 30px rgba(11,106,166,.08);
+}
+
+/* ── fond de la page ───────────────────────────────────────────── */
+html[data-theme="borealis"].sbx-aurora body,
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin {
+  background: radial-gradient(1200px 520px at 85% -10%, rgba(59,130,246,.10), transparent 60%),
+              radial-gradient(900px 500px at -10% 110%, rgba(20,184,166,.08), transparent 60%), #f4f7fb !important;
+  color: #0f1b33 !important;
+}
+
+/* ── composants Aurora (§3) ────────────────────────────────────── */
+html[data-theme="borealis"].sbx-aurora .app {
+  background: linear-gradient(#ffffff, #ffffff) !important; border-color: #cfdcef; box-shadow: 0 8px 30px rgba(11,106,166,.08);
+}
+html[data-theme="borealis"].sbx-aurora .tuile {
+  background: linear-gradient(160deg, #ffffff, #f7faff) !important; border-color: #d9e3f2; box-shadow: 0 2px 10px rgba(11,106,166,.05);
+}
+html[data-theme="borealis"].sbx-aurora .pan,
+html[data-theme="borealis"].sbx-aurora .carte,
+html[data-theme="borealis"].sbx-aurora .bloc {
+  background: linear-gradient(#ffffff, #ffffff) !important; border-color: #d9e3f2;
+}
+html[data-theme="borealis"].sbx-aurora .onglets { border-color: #d9e3f2; }
+html[data-theme="borealis"].sbx-aurora .onglets button,
+html[data-theme="borealis"].sbx-aurora .onglets a {
+  background: linear-gradient(#f4f7fb, #f4f7fb) !important; border-color: #d9e3f2; color: #3c4c68;
+}
+html[data-theme="borealis"].sbx-aurora .onglets button:hover,
+html[data-theme="borealis"].sbx-aurora .onglets a:hover { border-color: #0b6aa6; color: #0f1b33; }
+html[data-theme="borealis"].sbx-aurora .onglets button[aria-selected="true"],
+html[data-theme="borealis"].sbx-aurora .onglets .actif,
+html[data-theme="borealis"].sbx-aurora .onglets [aria-current="page"] {
+  background: linear-gradient(rgba(11,106,166,.10), rgba(11,106,166,.10)) !important; border-color: #0b6aa6; color: #0b4f7c;
+}
+
+/* boutons */
+html[data-theme="borealis"].sbx-aurora .btn,
+html[data-theme="borealis"].sbx-aurora .app button:not([role="tab"]):not(.sidebar-logout) {
+  background: linear-gradient(#ffffff, #ffffff) !important; border-color: #cfdcef; color: #0f1b33;
+}
+html[data-theme="borealis"].sbx-aurora .btn:hover,
+html[data-theme="borealis"].sbx-aurora .app button:hover { border-color: #0b6aa6; }
+html[data-theme="borealis"].sbx-aurora .btn.prim { background: linear-gradient(rgba(11,106,166,.10), rgba(11,106,166,.10)) !important; border-color: #0b6aa6; color: #0b4f7c; }
+html[data-theme="borealis"].sbx-aurora .btn.danger { color: #c0263a; border-color: #c0263a; }
+html[data-theme="borealis"].sbx-aurora .btn.ok { color: #1b7f45; border-color: #1b7f45; }
+html[data-theme="borealis"].sbx-aurora .btn.att { color: #a8470a; border-color: #a8470a; }
+
+/* champs */
+html[data-theme="borealis"].sbx-aurora .app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="borealis"].sbx-aurora .app select,
+html[data-theme="borealis"].sbx-aurora .app textarea {
+  background: linear-gradient(#ffffff, #ffffff) !important; border-color: #cfdcef; color: #0f1b33;
+}
+html[data-theme="borealis"].sbx-aurora .app input::placeholder,
+html[data-theme="borealis"].sbx-aurora .app textarea::placeholder { color: #5b6b86; }
+html[data-theme="borealis"].sbx-aurora .app :is(input, select, textarea):focus { border-color: #0b6aa6; outline-color: #0b6aa6; }
+
+/* tableaux */
+html[data-theme="borealis"].sbx-aurora .app th { color: #5b6b86; }
+html[data-theme="borealis"].sbx-aurora .app td { border-top-color: #e3ebf6; }
+html[data-theme="borealis"].sbx-aurora .app tbody tr:hover { background: linear-gradient(rgba(11,106,166,.05), rgba(11,106,166,.05)) !important; }
+
+/* bandeaux */
+html[data-theme="borealis"].sbx-aurora .demo { background: linear-gradient(#a8470a, #a8470a) !important; color: #ffffff; }
+html[data-theme="borealis"].sbx-aurora .info { background: linear-gradient(rgba(11,106,166,.07), rgba(11,106,166,.07)) !important; border-color: #0b6aa6; color: #0f1b33; }
+
+/* listes et barres */
+html[data-theme="borealis"].sbx-aurora .barre { background: linear-gradient(#e3ebf6, #e3ebf6) !important; }
+
+/* blocs de code / mono sur fond sombre codé en dur */
+html[data-theme="borealis"].sbx-aurora .app pre,
+html[data-theme="borealis"].sbx-aurora .app code { background: linear-gradient(#f4f7fb, #f4f7fb) !important; color: #0f1b33; }
+
+/* ── barre latérale (cadre-aurora.css pose des !important : même poids, spécificité supérieure) ── */
+html[data-theme="borealis"].sbx-aurora #sidebar,
+html[data-theme="borealis"].sbx-aurora .sidebar {
+  background: linear-gradient(180deg, #ffffff, #f4f7fb) !important;
+  border-right: 1px solid #cfdcef !important;
+  box-shadow: 0 8px 30px rgba(11,106,166,.08) !important;
+  color: #0f1b33 !important;
+}
+html[data-theme="borealis"].sbx-aurora .sidebar .logo,
+html[data-theme="borealis"].sbx-aurora .sidebar .logo-sbx,
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-section-title > span { color: #0f1b33 !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-section-title { color: #5b6b86 !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-item { color: #3c4c68 !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-item:hover { background: rgba(11,106,166,.08) !important; color: #0f1b33 !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-item.active,
+html[data-theme="borealis"].sbx-aurora .sidebar .nav-item[aria-current="page"] {
+  background: rgba(11,106,166,.12) !important; color: #0f1b33 !important; box-shadow: inset 3px 0 0 #0b6aa6 !important;
+}
+html[data-theme="borealis"].sbx-aurora .sidebar-footer,
+html[data-theme="borealis"].sbx-aurora .sidebar-clock,
+html[data-theme="borealis"].sbx-aurora .sidebar-user-name,
+html[data-theme="borealis"].sbx-aurora .sidebar-user-role,
+html[data-theme="borealis"].sbx-aurora .led-metric-val { color: #3c4c68 !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar-footer button { background: #ffffff !important; color: #3c4c68 !important; border-color: #cfdcef !important; }
+html[data-theme="borealis"].sbx-aurora .sidebar input,
+html[data-theme="borealis"].sbx-aurora .sidebar select { background: #ffffff !important; color: #0f1b33 !important; border-color: #cfdcef !important; }
+
+/* menu du haut et barre du bas (s'ils existent) */
+html[data-theme="borealis"].sbx-aurora #global-menu-bar,
+html[data-theme="borealis"].sbx-aurora #global-status-bar { background: rgba(255,255,255,.94) !important; border-color: #cfdcef !important; }
+
+/* sélecteur de thème (pied de la barre latérale) : sombre par défaut, clair en Borealis */
+.sbx-theme select option { color: #0f172a; }
+
+/* ── contre hybrid-skin.css ──────────────────────────────────────
+ * La peau hybride (gardée : elle porte la mise en page du cadre) force le sombre en !important sur le corps, les boutons, les champs,
+ * les tableaux et les blocs de code. Même poids, spécificité supérieure ; les variantes sémantiques des pages sont reprises. */
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin,
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin main,
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .main,
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .main-content,
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin > div:not(.sidebar) { color: #0f1b33 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)) {
+  background: linear-gradient(#ffffff, #ffffff) !important; border: 1px solid #cfdcef !important; color: #0f1b33 !important; box-shadow: none !important;
+}
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):hover {
+  background: linear-gradient(rgba(11,106,166,.06), rgba(11,106,166,.06)) !important; border-color: #0b6aa6 !important;
+}
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):is(.active, .actif, .prim, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
+  background: linear-gradient(rgba(11,106,166,.12), rgba(11,106,166,.12)) !important; border-color: #0b6aa6 !important; color: #0b4f7c !important;
+}
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):is(.danger, .hors) { color: #c0263a !important; border-color: #c0263a !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):is(.ok) { color: #1b7f45 !important; border-color: #1b7f45 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):is(.att) { color: #a8470a !important; border-color: #a8470a !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(.btn, button:not(.sidebar-logout):not(.theme-toggle):not(.filter-btn)):disabled { opacity: .55; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background: linear-gradient(#ffffff, #ffffff) !important; border: 1px solid #cfdcef !important; color: #0f1b33 !important;
+}
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre :is(input, select, textarea):focus { border-color: #0b6aa6 !important; box-shadow: 0 0 0 2px rgba(11,106,166,.15) !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre table th {
+  background: transparent !important; color: #5b6b86 !important; border-bottom: 1px solid #d9e3f2 !important;
+}
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre table td { color: inherit !important; border-bottom-color: #e3ebf6 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre table tr:hover td { background: rgba(11,106,166,.05) !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre pre { background: #f4f7fb !important; color: #0f1b33 !important; border-color: #d9e3f2 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre .text-muted { color: #5b6b86 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre .tab { color: #3c4c68 !important; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre .tab.active { color: #0b6aa6 !important; border-bottom-color: #0b6aa6 !important; text-shadow: none; }
+html[data-theme="borealis"].sbx-aurora body.hybrid-skin .cadre .tabs { background: transparent !important; border-bottom-color: #d9e3f2 !important; }

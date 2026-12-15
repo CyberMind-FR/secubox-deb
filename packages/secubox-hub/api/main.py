@@ -28,9 +28,11 @@ from secubox_core.auth import require_lecture
 try:
     from . import netstats          # uvicorn `api.main:app` / aggregator import
     from .apercu import construire_apercu   # #3302 : importé au chargement (dans secubox-groupd, un import tardif relatif échoue)
+    from . import theme_box         # #4743 : thème par défaut de la box
 except ImportError:                 # standalone with api/ on sys.path (collector)
     import netstats  # #758 — shared collector/reader module
     from apercu import construire_apercu
+    import theme_box
 
 app = FastAPI(title="secubox-hub", version="1.7.0", root_path="/api/v1/hub")
 
@@ -357,6 +359,13 @@ async def public_menu():
 
     # Nothing yet — never block; the background task will fill it shortly.
     return {"categories": [], "total_installed": 0, "total_active": 0, "warming": True}
+
+
+@public_router.get("/theme")
+def public_theme():
+    """Thème par défaut de la webui sur cette box (#4743), lu sans session : sidebar.js l'applique avant toute connexion
+    quand le navigateur n'a pas de choix enregistré. Ne révèle qu'un nom de thème."""
+    return {"theme_defaut": theme_box.lire_defaut(), "themes": list(theme_box.THEMES)}
 
 
 @public_router.get("/info")
@@ -1430,6 +1439,22 @@ async def set_theme(req: ThemeRequest, user=Depends(require_jwt)):
     prefs["theme"] = req.theme
     prefs_file.write_text(json.dumps(prefs, indent=2))
     return {"success": True}
+
+
+class ThemeDefautRequest(BaseModel):
+    theme: str
+
+
+@router.post("/theme_defaut")
+def set_theme_defaut(req: ThemeDefautRequest, user=Depends(require_jwt)):
+    """Thème par défaut de la box (#4743) : administrateur seulement, écrit dans /etc/secubox/webui.toml, audité."""
+    try:
+        return {"success": True, **theme_box.ecrire_defaut(req.theme, auteur=str((user or {}).get("sub", "?")))}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except OSError as e:
+        log.error("theme_defaut: écriture refusée : %s", e)
+        raise HTTPException(status_code=500, detail="écriture du réglage impossible")
 
 
 @router.get("/version")
