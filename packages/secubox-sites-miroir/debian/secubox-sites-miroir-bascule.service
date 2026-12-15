@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# #4762 — bascule DNS des noms partagés, sur le MAÎTRE seulement (ailleurs : sortie immédiate). Root : seul
+# secubox-dns-joker (root, clés d'API Gandi en 0600) écrit le DNS ; ce programme ne lit aucune clé lui-même.
+# Exception à RULES-CODE § 10 (User=root, pas de profil AppArmor propre) : voir README du paquet.
+# Observation par défaut ([partage] observation = true) : décision auditée, rien n'est écrit.
+[Unit]
+Description=SecuBox — bascule DNS des noms partagés (maître) [#4762]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4762
+After=network-online.target secubox-sites-miroir-sonde.service
+ConditionPathExists=/etc/secubox/sites-miroir.toml
+ConditionPathExists=/usr/sbin/secubox-dns-joker
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-sites-miroir-partage bascule
+TimeoutStartSec=5min
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox-sites-miroir -/var/lib/secubox/dns-provider -/var/log/secubox/audit.log
+# CAP_DAC_OVERRIDE : écrire bascule.json dans l'état du compte du service (0750) ; CAP_CHOWN : le lui rendre.
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Sortie IP non restreinte par adresse : api.gandi.net est derrière un CDN aux adresses changeantes (IPAddressAllow=
+# ne prend que des préfixes figés, une liste périmée couperait la bascule en silence) ; résolution DNS par la box.
+# Bornes : le programme ne joint que secubox-dns-joker (lui-même ne joint que l'API du fournisseur configuré).
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=128M

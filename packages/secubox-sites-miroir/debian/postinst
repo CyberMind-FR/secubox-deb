@@ -32,6 +32,9 @@ case "$1" in
             systemctl daemon-reload || true
             systemctl enable --now secubox-sites-miroir.timer || true
             systemctl enable --now secubox-sites-miroir-poser.path || true
+            # #4762 : [partage] actif = false par défaut (les deux sortent aussitôt) ; bascule = maître seulement.
+            systemctl enable --now secubox-sites-miroir-sonde.timer || true
+            systemctl enable --now secubox-sites-miroir-bascule.timer || true
             # Pose nginx selon le rôle (rien si le rôle est vide), sans bloquer dpkg.
             systemctl start --no-block secubox-sites-miroir-poser.service || true
         fi

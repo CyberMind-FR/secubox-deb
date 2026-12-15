@@ -35,6 +35,16 @@ profile secubox-sites-miroir flags=(attach_disconnected) {
   /var/cache/secubox/live/etat.json r,
   /srv/metablogizer/sites/wall/public/ r,
   /srv/metablogizer/sites/wall/public/** r,
+  # gk2 : /srv/metablogizer est un lien vers /data/metablogizer ; AppArmor juge le chemin RÉSOLU (#4762).
+  /data/metablogizer/sites/wall/public/ r,
+  /data/metablogizer/sites/wall/public/** r,
+  # Santé des noms partagés (#4762) : contenu attendu, hisper.toml (ips_wan), certificats des autorités.
+  /etc/secubox/hisper/hisper.toml r,
+  /usr/sbin/secubox-sites-miroir-partage r,
+  /etc/ssl/certs/ r,
+  /etc/ssl/certs/** r,
+  /usr/share/ca-certificates/** r,
+  /etc/ssl/openssl.cnf r,
 
   # État : instantané publié (maître), objets, versions, lien courant, statistiques (nœud).
   /var/lib/secubox-sites-miroir/ rw,

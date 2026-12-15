@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# #4762 — santé croisée des noms partagés (secubox.in, live.secubox.in) : HTTPS avec SNI et certificat vérifié, par
+# le chemin public et par le maillage. Compte dédié, aucune capacité ; n'écrit que sante.json et audit.log.
+# [partage] actif = false (défaut) : sort aussitôt.
+[Unit]
+Description=SecuBox — santé des noms partagés du miroir (sonde croisée) [#4762]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4762
+After=network-online.target
+ConditionPathExists=/etc/secubox/sites-miroir.toml
+
+[Service]
+Type=oneshot
+User=secubox-sites-miroir
+Group=www-data
+SupplementaryGroups=secubox
+ExecStart=/usr/sbin/secubox-sites-miroir-partage sonder
+TimeoutStartSec=3min
+AppArmorProfile=-secubox-sites-miroir
+StateDirectory=secubox-sites-miroir
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=-/var/log/secubox/audit.log
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+# Cibles : IP publiques du parc (vérifiées contre hisper.toml ips_wan par le code), maillage, boucle locale.
+MemoryMax=96M
+Nice=10

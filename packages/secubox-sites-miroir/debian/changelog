@@ -1,3 +1,27 @@
+secubox-sites-miroir (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Noms partagés secubox.in / live.secubox.in (ref #4762), priorité au maître
+    gk2 (arbitrage du propriétaire) : mode « secours » par défaut, actif/passif.
+    Le maître seul est publié ; un nœud de secours le remplace s'il est déclaré
+    en panne (hystérésis), le maître reprend sa place à son retour. Mode
+    « tourniquet » (round robin) en option, désactivé.
+  * secubox-sites-miroir-partage sonder (toutes les box, compte dédié, minuteur
+    1 min) : GET https avec SNI et certificat vérifié, par le chemin public (soi :
+    127.0.0.1:443) et par le maillage ; contenu du miroir signé exigé d'un nœud.
+    Seul le public décide ; public KO et maillage OK = « public non prouvé ».
+    Retrait après 3 échecs, retour après 3 succès, transitions auditées.
+  * bascule (maître seul, root : secubox-dns-joker publier --partage, TTL 300) :
+    observation par défaut (« bascule_simulee » audité une fois par décision,
+    rien n'est écrit), jamais une liste vide, jamais une IP hors du parc, santé
+    de plus de 5 min ignorée. etat : IP publiées, santé par nœud, dernier
+    changement. [partage] actif = false par défaut.
+  * Constaté sur gk2 le 15/12 : wall (secubox.in) absent de chaque instantané.
+    /srv/metablogizer est un lien vers /data/metablogizer et AppArmor refusait
+    le chemin résolu ; os.walk taisait l'erreur. Profil complété, un dossier
+    source illisible arrête désormais la publication.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 22:00:00 +0100
+
 secubox-sites-miroir (0.1.2-1~trixie1) trixie; urgency=medium
 
   * Échecs constatés sur gk1 et gk6 avec 0.1.1 (ref #4757) :

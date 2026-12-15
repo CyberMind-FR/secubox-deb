@@ -173,12 +173,16 @@ def duree_s(texte: str) -> int:
 
 # ───────────────────────────────── réglage ─────────────────────────────────
 
-def _ipv4(valeur, ou: str) -> str:
+CIBLE_MIROIR = "http://127.0.0.1:9080"   # vhost local de secubox-sites-miroir (#4762), noms partagés seulement
+NOMS_PARTAGES = frozenset({"secubox.in", "live.secubox.in"})   # seuls noms admis avec partage = true
+
+
+def _ipv4(valeur, ou: str, boucle: bool = False) -> str:
     try:
         ip = ipaddress.IPv4Address(str(valeur))
     except ValueError as e:
         raise Erreur(f"{ou} : adresse IPv4 invalide « {valeur} »") from e
-    if ip.is_loopback or ip.is_multicast or ip.is_unspecified:
+    if (ip.is_loopback and not boucle) or ip.is_multicast or ip.is_unspecified:
         raise Erreur(f"{ou} : adresse refusée « {valeur} »")
     return str(ip)
 
@@ -361,11 +365,22 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         ou = f"redirection « {rid} »"
         sorte = e.get("type")
         cible = None
-        if sorte == "nom":
+        if sorte == "nom" and e.get("partage") is True:
+            # #4762 (relecture #4764) : partage = noms partagés connus ET vhost du miroir, rien d'autre.
+            noms_p = e.get("noms", [])
+            if (e.get("cible") != CIBLE_MIROIR or not isinstance(noms_p, list) or not noms_p
+                    or not all(isinstance(n, str) and n.lower() in NOMS_PARTAGES for n in noms_p)):
+                raise Erreur(f"{ou} : partage = true exige noms parmi {', '.join(sorted(NOMS_PARTAGES))} "
+                             f"et cible = « {CIBLE_MIROIR} »")
+            # #4762 : seule cible en boucle locale admise, le vhost du miroir signé (secubox-sites-miroir, :9080).
+            cible = ("http", "127.0.0.1", 9080, "")
+            e = dict(e, destination="127.0.0.1")
+        elif sorte == "nom":
             cible = _cible(e.get("cible", ""), f"{ou}.cible")
             e = dict(e, destination=cible[1])
         r = {"id": rid, "type": sorte, "actif": _bool(e, "actif", True, ou),
-             "destination": _ipv4(e.get("destination", ""), f"{ou}.destination"),
+             "destination": _ipv4(e.get("destination", ""), f"{ou}.destination",
+                                  boucle=sorte == "nom" and cible == ("http", "127.0.0.1", 9080, "")),
              "description": str(e.get("description", ""))[:200]}
         if sorte != "nom" and "portee" in e:
             raise Erreur(f"{ou}.portee : réservée aux redirections par nom")
@@ -418,6 +433,12 @@ def charger_reglage(chemin: Path = CONF) -> dict:
                     or not all(isinstance(d, str) and nom_valide(d.lower()) for d in noms)):
                 raise Erreur(f"{ou}.noms : 1 à {NOMS_MAX} noms DNS")
             r["noms"] = sorted({d.lower() for d in noms})
+            # Nom PARTAGÉ avec le maître (#4762, secubox.in / live.secubox.in) : le DNS public pointe d'abord vers le
+            # maître (actif/passif), jamais seulement ici. Le certificat se prouve par la sonde HTTP-01 (le maître
+            # relaie les défis inconnus aux nœuds, [acme] relais), pas par « A = mon IP ».
+            r["partage"] = _bool(e, "partage", False, ou)
+            if r["partage"] and proto != "https":
+                raise Erreur(f"{ou} : partage = true exige protocole = « https »")
             for n in r["noms"]:
                 if n in noms_pris:
                     raise Erreur(f"{ou} : nom {n} déjà déclaré par « {noms_pris[n]} » (un nom = une cible)")
@@ -1322,14 +1343,20 @@ def examiner(nom: str, reglage: dict, etat: dict, ip_pub: str) -> str:
             lancer(["haproxyctl", "vhost", "add", nom, "sbxwaf_inspector", "false"], timeout=180, check=False)
         d.update({"etat": "servi", "depuis": horodatage(), "motif": ""})
         return "servi"
-    if not dns["ok"]:
+    partage = bool(r.get("partage"))
+    if partage:
+        # #4762 : A peut nommer le maître seul (passif) ou plusieurs box (round robin). Exigé : un A public, aucun
+        # AAAA, et la sonde HTTP-01 publique TOUJOURS faite (elle prouve que le défi revient ici, relais compris).
+        if not dns["a"] or dns["aaaa"]:
+            return dns["motif"] or "DNS public A absent"
+    elif not dns["ok"]:
         return dns["motif"]
     certificat = CERTS_DIR / f"{nom}.pem"
     if not (certificat.exists() and certificat.stat().st_size > 0):
         plafond = plafond_atteint(etat, reglage)
         if plafond:
             return plafond
-        if reglage["certificats"]["sonde_publique"] and not sonde_publique(nom):
+        if (reglage["certificats"]["sonde_publique"] or partage) and not sonde_publique(nom):
             return "sonde HTTP-01 publique sans retour (bascule DMZ pas encore faite ?)"
         etat["emissions"].append(int(time.time()))
         etat_ecrire(etat)

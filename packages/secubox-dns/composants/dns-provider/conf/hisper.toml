@@ -9,7 +9,10 @@
 # ips_wan : IP WAN publiques des box du parc. Seule une valeur DNS déjà en place ET listée ici peut être remplacée
 #           (adoptée) ; vide = seuls des noms neufs peuvent être écrits, rien d'existant n'est jamais touché.
 # zones   : zones où publier est permis (secubox.in si absent).
+# noms_partages : noms servis par plusieurs box (#4762, « publier --partage ») ; seuls ceux-ci, absent = aucun.
+#           Ex. ["secubox.in", "live.secubox.in"] (secubox.in = apex de la zone).
 
 [parc]
 ips_wan = []
 zones = ["secubox.in"]
+noms_partages = []

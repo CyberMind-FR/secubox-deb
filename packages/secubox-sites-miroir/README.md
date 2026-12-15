@@ -64,3 +64,45 @@ livrée par le paquet), la box se reconnaît pair local du maître : rôle `noeu
 déclaré dans le TOML prime toujours ; le fichier détecté ne peut porter que `noeud`. Domaine : `[noeud] domaine`,
 sinon `secubox-domaine`, sinon `<nom d'hôte>.secubox.in`. Une box derrière la même Freebox que gk2 (gk6) est servie
 au public par le WAF de gk2 (`secubox-relais-maillage relayer gk6.secubox.in 10.10.0.11`), comme secubox.in.
+
+## Noms partagés et bascule DNS (0.2.0, #4762)
+
+`secubox.in` et `live.secubox.in` peuvent être servis par le maître (gk2) et par un nœud (gk1) qui sert sa copie
+signée. Réglage : `[partage]` de `/etc/secubox/sites-miroir.toml` (`actif = false`, `observation = true` par défaut).
+
+- **Priorité au maître** (mode `secours`, défaut) : seul gk2 est publié. Un nœud de secours ne le remplace que si
+  gk2 est déclaré en panne (`retrait_apres` échecs consécutifs, 3 à 1 min) ; gk2 reprend sa place après
+  `retour_apres` succès. Mode `tourniquet` (round robin, tous les nœuds sains) en option.
+- **Sonde** (`secubox-sites-miroir-partage sonder`, toutes les box, compte `secubox-sites-miroir`, minuteur 1 min) :
+  `GET https://<nom>/` en joignant l'IP du nœud avec SNI (comme `curl --resolve`), certificat vérifié, HTTP 200,
+  page HTML ; d'un nœud autre que le maître, l'empreinte de la page doit être celle d'un manifeste signé connu.
+  - **santé publique** : IP publique du nœud (la box elle-même : `127.0.0.1:443`, même HAProxy → sbxwaf). C'est ce
+    que sert le DNS : seule elle décide.
+  - **santé du maillage** : IP du nœud sur `10.10.0.0/24`. Elle prouve que le service vit, pas qu'Internet le
+    joint. Public KO + maillage OK = « public non prouvé » (routeur du site, NAT, filtrage) ; les deux KO =
+    « en panne ». Le 15/12, gk1 répondait par le maillage mais 80/443 de son IP publique étaient fermés depuis gk2.
+- **Bascule** (`… bascule`, maître seul, root) : lit les IP publiées (`secubox-dns-joker lire --partage`), décide,
+  publie par `secubox-dns-joker publier --partage` (TTL 300). Jamais une liste vide (le dernier nœud reste),
+  jamais une IP hors de `hisper.toml ips_wan`, aucune décision sur une santé de plus de 5 min. Observation :
+  `bascule_simulee` audité une fois par décision, rien n'est écrit. Chaque transition de santé et chaque écriture
+  vont dans `audit.log`.
+- **Santé lue par root** : `sante.json` est écrit par le compte `secubox-sites-miroir` et lu par la bascule
+  (root). Il n'est accepté que s'il n'est pas un lien, est un fichier régulier du propriétaire du dossier d'état,
+  sans écriture de groupe ni d'autrui, de 4 Mo au plus ; sinon rien n'est décidé (`sante_refusee` audité au
+  changement de motif). **Limite qui reste** : ce compte, s'il était compromis, peut écrire une santé fausse. Il ne
+  peut alors que faire publier des IP du parc (`hisper.toml ips_wan`, root), jamais une liste vide ni un autre nom :
+  au pire gk2 remplacé par gk1, ou l'inverse. La décision repose sur la sonde de gk2 lui-même, pas sur une preuve
+  signée.
+- **État** : `secubox-sites-miroir-partage etat` (IP publiées, santé publique et maillage par nœud, dernier changement).
+- **Limite assumée** : seul gk2 détient les accès Gandi. gk2 entièrement hors service = aucune écriture possible.
+  En mode secours, le DNS reste alors sur gk2 seul et les noms tombent avec lui ; seul le mode tourniquet garde
+  gk1 dans les enregistrements pour que les navigateurs essaient d'eux-mêmes l'adresse restante. La bascule
+  `secours` couvre donc la panne du service web de gk2 (HAProxy, WAF, nginx), pas celle de la box entière.
+- **Exception RULES-CODE § 10** (écrite dans `.claude/RULES-CODE.md` § Exceptions) : `secubox-sites-miroir-bascule.service`
+  tourne en root sans profil AppArmor propre, parce que `secubox-dns-joker` exige root (clés d'API en 0600). Bornes :
+  `ProtectSystem=strict`, écriture limitée à l'état du miroir, au journal du fournisseur DNS et à `audit.log`,
+  `SystemCallFilter=@system-service`, `ProtectProc=invisible`, capacités `CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH
+  CAP_CHOWN` ; sortie immédiate hors du maître. Sortie IP non restreinte par adresse : l'API Gandi est derrière un
+  CDN aux adresses changeantes, une liste figée couperait la bascule en silence.
+- **Côté nœud** : le service web des noms partagés passe par la DMZ (`secubox-dmz`, redirection `type = "nom"`,
+  `partage = true`, cible `http://127.0.0.1:9080`) et `noms_partages = true` ici ; aucun vhost HAProxy en parallèle.
