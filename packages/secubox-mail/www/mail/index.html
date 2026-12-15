@@ -306,6 +306,24 @@
                     <table><thead><tr><th data-i18n="coul.c">Couleur</th><th data-i18n="coul.exp">Expéditeur</th><th data-i18n="coul.dest">Destinataire</th><th data-i18n="coul.raison">Raison</th></tr></thead><tbody id="coulDerniers"></tbody></table></div>
                 <div class="pan"><h3><span data-i18n="coul.seuils">Seuils</span> <i data-i18n="coul.seuils.i">lecture seule, mail.toml [couleurs]</i></h3><div class="lignes" id="coulSeuils"></div></div>
             </div>
+            <div class="grille">
+                <div class="pan"><h3><span data-i18n="pol.titre">Politique de tri</span> <i data-i18n="pol.i">avant les règles de chaque boîte</i></h3>
+                    <div class="lignes">
+                        <div class="ligne"><span class="pc" style="--c:var(--c-violet)"></span><span class="nom"><b>violet</b><small data-i18n="pol.violet">Quarantaine, toujours ; aucune règle d’utilisateur ne l’en sort.</small></span></div>
+                        <div class="ligne"><span class="pc" style="--c:var(--c-rouge)"></span><span class="nom"><b>rouge</b></span>
+                            <select class="sel" id="polRouge" aria-label="rouge"><option value="indesirables" data-i18n="pol.junk">Indésirables (Junk)</option><option value="quarantaine" data-i18n="pol.quar">Quarantaine</option><option value="aucun" data-i18n="pol.aucun">Aucun tri</option></select></div>
+                        <div class="ligne"><span class="pc" style="--c:var(--c-orange)"></span><span class="nom"><b>orange</b></span>
+                            <select class="sel" id="polOrange" aria-label="orange"><option value="aucun" data-i18n="pol.aucun">Aucun tri</option><option value="a_verifier" data-i18n="pol.verif">« À vérifier »</option><option value="indesirables" data-i18n="pol.junk">Indésirables (Junk)</option></select></div>
+                    </div>
+                    <p class="note" data-i18n="pol.note">Aucune couleur n’est supprimée ni refusée. Écriture : mail.toml [couleurs.politique], sievec avant bascule, retour arrière sinon.</p>
+                    <div class="bout"><button class="btn prim" id="polEcrire" type="button" data-i18n="pol.appliquer">Appliquer la politique</button></div></div>
+                <div class="pan"><h3><span data-i18n="cal.titre">Calibrage automatique</span> <i id="calEtat">—</i></h3>
+                    <p class="note" id="calNote"></p>
+                    <div class="lignes" id="calHisto"></div>
+                    <div class="bout"><button class="btn" id="calGel" type="button">—</button></div></div>
+                <div class="pan"><h3><span data-i18n="rb.titre">Règles des boîtes</span> <i id="rbN"></i></h3><div class="lignes" id="rbListe"></div>
+                    <p class="note"><a href="/mail/mon-courrier.html" style="color:var(--cyan)" data-i18n="rb.lien">Page « Mon courrier » des utilisateurs</a></p></div>
+            </div>
         </section>
     </div></div></main>
 
@@ -756,7 +774,41 @@
                 try { de = await lire('/couleurs/derniers'); } catch (e) { de = null; }
             }
             rendreCouleurs(st, de);
+            if (!DEMO) chargerSieve();
         }
+        // ------------------------------------------------------------------ Sieve à deux niveaux, calibrage (#4722, lot 2)
+        let CAL = null;
+        const REGLE_NOM = { a_verifier: T("rb.verif", "orange → À vérifier"), factures: T("rb.fact", "factures"), alerte_paiement: T("rb.alerte", "alerte paiement"), renvoi_vert: T("rb.renvoi", "renvoi des vert") };
+        async function chargerSieve() {
+            let po = null, rb = null;
+            try { po = await lire('/couleurs/politique'); } catch (e) { po = null; }
+            try { CAL = await lire('/couleurs/calibrage'); } catch (e) { CAL = null; }
+            try { rb = await lire('/couleurs/regles'); } catch (e) { rb = null; }
+            if (po) { $('polRouge').value = po.rouge; $('polOrange').value = po.orange; }
+            const h = $('calHisto'); h.replaceChildren();
+            if (!CAL) { $('calEtat').textContent = '—'; $('calNote').textContent = T("cal.err", "État du calibrage illisible."); }
+            else {
+                const a = CAL.auto || {};
+                $('calEtat').textContent = !a.actif ? T("cal.inactif", "désactivé") : CAL.gel ? T("cal.gele", "gelé") : T("cal.actif", "actif");
+                $('calNote').textContent = T("cal.note", "Chaque jour, à partir de {m} messages et {r} gestes Junk sur {j} jours : orange {o1}–{o2}, rouge {r1}–{r2}, au plus {p} par jour ; violet ne monte jamais.",
+                    { m: a.min_echantillon, r: a.min_reclassements, j: a.jours, o1: a.orange_min, o2: a.orange_max, r1: a.rouge_min, r2: a.rouge_max, p: a.pas_max });
+                (CAL.historique || []).slice(0, 8).forEach(x => {
+                    const d = el('div', 'ligne'), quand = new Date(x.ts).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                    const ch = ['seuil_orange', 'seuil_rouge', 'seuil_violet'].filter(k => x.avant[k] !== x.apres[k]).map(k => k.replace('seuil_', '') + ' ' + x.avant[k] + ' → ' + x.apres[k]).join(', ');
+                    d.appendChild(el('span', 'nom', T("cal.ligne", "ajustés automatiquement le {d} : {c} ({n} messages)", { d: quand, c: ch, n: x.messages }))); h.appendChild(d);
+                });
+                if (!(CAL.historique || []).length) h.appendChild(el('div', 'note', T("cal.vide", "Aucun ajustement : échantillon encore insuffisant ou seuils déjà au mieux.")));
+                $('calGel').textContent = CAL.gel ? T("cal.degeler", "Reprendre l’ajustement automatique") : T("cal.geler", "Geler les seuils");
+            }
+            const l = $('rbListe'); l.replaceChildren();
+            const bs = (rb && rb.boites) || [];
+            $('rbN').textContent = rb ? T("rb.n", "{n} boîte(s)", { n: bs.length }) : '';
+            bs.forEach(b => { const d = el('div', 'ligne'), n = el('span', 'nom'); n.appendChild(el('b', '', b.boite)); n.appendChild(el('small', '', b.regles.map(k => REGLE_NOM[k] || k).join(' · ') || T("rb.aucune", "aucune règle"))); d.appendChild(n); if (b.alertes_jour) d.appendChild(pastille('att', T("rb.alertes", "{n} alerte(s) aujourd’hui", { n: b.alertes_jour }))); l.appendChild(d); });
+            if (rb && !bs.length) l.appendChild(el('div', 'note', T("rb.vide", "Aucune boîte n’a encore activé de règle.")));
+        }
+        $('polEcrire').addEventListener('click', () => demander(T("pol.conf", "Appliquer la politique de tri à toutes les boîtes ?"),
+            () => agir(T("pol.titre", "Politique de tri"), 'POST', '/couleurs/politique', { rouge: $('polRouge').value, orange: $('polOrange').value }).then(chargerSieve)));
+        $('calGel').addEventListener('click', () => { if (CAL) agir(T("cal.titre", "Calibrage automatique"), 'POST', '/couleurs/calibrage/gel', { gel: !CAL.gel }).then(chargerSieve); });
         function rendreCouleurs(st, de) {
             const sp = $('coulSpectre'), ca = $('coulCartes'), tb = $('coulDerniers'), se = $('coulSeuils');
             sp.replaceChildren(); ca.replaceChildren(); tb.replaceChildren(); se.replaceChildren();

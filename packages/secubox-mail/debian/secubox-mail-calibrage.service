@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+[Unit]
+Description=SecuBox Mail — calibrage automatique des seuils arc-en-ciel, dans des bornes dures [#4722]
+Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/4722
+After=secubox-mail.service
+
+[Service]
+Type=oneshot
+# Root : lit les compteurs redis du conteneur et relance `mailctl couleurs deploy` (configtest + retour arrière).
+# Sous 200 messages, gel, ou [couleurs.auto] actif = false : ne change rien.
+ExecStart=/usr/sbin/mailctl couleurs calibrer
+UMask=0027
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

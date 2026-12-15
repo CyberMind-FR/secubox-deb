@@ -86,11 +86,48 @@ def valider(brut: dict) -> dict:
     return s
 
 
-def lire_config(chemin: str = CONFIG) -> dict:
+SEUILS_AUTO = os.environ.get("SECUBOX_MAIL_SEUILS_AUTO", "/var/lib/secubox/mail/seuils-auto.json")
+
+
+def lire_toml_brut(chemin: str = CONFIG) -> dict:
     if tomllib is None or not os.path.exists(chemin):
-        return valider({})
+        return {}
     with open(chemin, "rb") as f:
-        return valider(tomllib.load(f).get("couleurs", {}))
+        return tomllib.load(f)
+
+
+def _seuils_auto(auto: dict) -> dict:
+    """Seuils posés par le calibrage automatique (lot 2), seulement s'il est actif et dans ses bornes ; sinon {}."""
+    if isinstance(auto, dict) and auto.get("actif") is False:
+        return {}
+    try:
+        with open(SEUILS_AUTO, encoding="utf-8") as f:
+            d = json.load(f).get("seuils", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for k in ("seuil_orange", "seuil_rouge", "seuil_violet"):
+        v = d.get(k) if isinstance(d, dict) else None
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return {}
+        c = k.split("_")[1]
+        lo, hi = (auto or {}).get(c + "_min"), (auto or {}).get(c + "_max")
+        if isinstance(lo, (int, float)) and v < lo or isinstance(hi, (int, float)) and v > hi:
+            return {}
+        out[k] = float(v)
+    return out
+
+
+def lire_config(chemin: str = CONFIG) -> dict:
+    brut = dict(lire_toml_brut(chemin).get("couleurs", {}))
+    base = valider(brut)
+    auto = _seuils_auto(brut.get("auto", {}))
+    if not auto:
+        return base
+    try:
+        return valider({**brut, **auto})
+    except ValueError:
+        return base
 
 
 def _jours(n: int, aujourd_hui: dt.date | None = None) -> list[str]:

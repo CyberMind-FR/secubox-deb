@@ -408,6 +408,8 @@ plugin {
   # filtre perso, désactivant l'anti-spam dès le premier filtre créé (#1181).
   sieve_before = /var/vmail/sieve/default.sieve
 }
+# Sieve à deux niveaux et apprentissage imapsieve (#4722 lot 2) : posé par `mailctl arc deploy` ; absent = ignoré.
+!include_try /etc/dovecot/sbx-arc.conf
 EOF
     fi
 

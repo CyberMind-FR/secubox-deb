@@ -114,6 +114,78 @@ La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lu
   journalise la sortie (`journalctl -t secubox-mail`).
 - Table de décision de référence : `lib/mail/couleurs.py::decider` (testée), reproduite dans la règle Lua.
 
+## Sieve à deux niveaux, apprentissage, calibrage : lot 2 (#4722)
+
+Ordre Sieve à la livraison (Dovecot, conteneur `mail`) :
+
+1. **Politique de l'administrateur** (`sieve_before = /var/vmail/sieve/default.sieve`), générée depuis
+   `/etc/secubox/mail.toml` `[couleurs.politique]` par `mailctl arc deploy` (aussi lancé par le postinst) :
+   violet → `Quarantaine` puis `stop` (seule valeur permise : jamais en INBOX, jamais supprimé, aucun script après) ;
+   rouge → `aucun` (**défaut, observation**) | `indesirables` (Junk) | `quarantaine` ; orange → `aucun` (défaut) |
+   `a_verifier` | `indesirables`. Nouvelle protection : seul le violet trie d'office jusqu'à validation sur gk2. La règle `X-Spam-Status: Yes` → Junk (#1181) est conservée. **Aucun `discard` ni `reject`.**
+2. **Règles toutes faites de la boîte** (`sieve_before2 = file:%h/sbx-regles.sieve`) : ranger les orange dans
+   « À vérifier » ; archiver « facture »/« invoice » des vert/bleu dans « Factures » ; alerte si un jaune/orange
+   parle de paiement (paiement, virement, IBAN, RIB) ; renvoi des vert (`redirect :copy`, une seule adresse validée,
+   jamais la boîte elle-même). Pas de Sieve libre. Fichier à part : le **script personnel actif** (webmail,
+   ManageSieve) n'est ni lu, ni réécrit, ni désactivé, et s'exécute après. Tout décoché = fichier retiré.
+   Le fichier est écrit **en vmail** (`runuser -u vmail`), jamais par root dans ce répertoire inscriptible par vmail ;
+   tout lien symbolique est refusé. Le drapeau d'alerte porte sur la livraison implicite (aucun `keep` explicite).
+   Renvoi : à chaque activation ou changement de cible, un avis part vers la boîte elle-même ; l'audit ne garde que
+   des empreintes à clé (boîte, cible). **Reste à faire** : confirmation par la cible (lien ou code) avant activation.
+3. Script personnel de l'utilisateur, inchangé.
+
+Déploiement global : le script neuf doit passer `sievec` avant toute bascule (essai dans un `mktemp -d` privé,
+jamais un nom fixe dans `/tmp`) ; écritures sous `umask 077` puis mode final (la clé n'est jamais lisible par tous,
+même un instant) ; `politique-ecrire` remet `mail.toml` précédent (atomique, audité) si le déploiement échoue ; puis copies `.avant-arc`, écriture de
+`/etc/dovecot/sbx-arc.conf` (inclus par `!include_try` en fin de `dovecot.conf`), `doveconf -n`, `sievec` de chaque
+script, `doveadm reload` ; tout échec = fichiers précédents remis, rechargés, audit `arc_retour_arriere`. Règles d'une
+boîte : `sievec` sur le `.new` avant bascule, retour à l'ancien fichier sinon. Base : `/var/lib/secubox/mail/arc.db`
+(SQLite : règles par boîte, alertes).
+
+**Apprentissage par le geste** (imapsieve, plugin `imap_sieve` + `sieve_extprograms` déjà dans le conteneur) :
+déplacer un message **vers** Junk → `rspamc learn_spam` et affinité (boîte, expéditeur) retirée ; le **sortir** de Junk
+(sauf vers la corbeille) → `learn_ham` et affinité posée (le correspondant devient vert s'il est authentifié). Même
+empreinte BLAKE2 à clé que la règle rspamd (copie de clé `/etc/dovecot/sbx_arc_en_ciel.key`, `root:5000 0640`) ;
+compteurs `sbx:reclass:AAAAMMJJ` par tranche de score, par couleur et par boîte (empreinte). Aucune adresse en clair.
+Débit : au plus 20 gestes appris par boîte et par minute (`sbx:apprendre:*`), le reste est déplacé sans apprentissage.
+Exposition assumée : la copie de clé `/etc/dovecot/sbx_arc_en_ciel.key` est lisible par le groupe 5000 (vmail) du
+conteneur — un processus Dovecot compromis peut calculer des empreintes d'affinité (il a déjà accès au courrier).
+
+**Calibrage automatique** (`secubox-mail-calibrage.timer`, 03:41 ; **désactivé par défaut**, `[couleurs.auto] actif =
+false` jusqu'à validation sur gk2) : histogramme des scores (`sbx:scores:AAAAMMJJ`,
+posé par la règle rspamd) et reclassements des `jours` derniers jours → pour chaque seuil, la valeur entière qui
+minimise les erreurs (un légitime au-dessus du seuil pèse 1 / 2 / 5 pour orange / rouge / violet). Garde-fous
+**durs** de `[couleurs.auto]` : rien sous `min_echantillon` (200) messages ni sous `min_reclassements` (10) gestes ;
+reclassements venus d'au moins `min_boites` (3) boîtes distinctes, la part d'une seule boîte plafonnée à
+`max_par_boite` (20) gestes sur la période (un compte compromis ne relâche pas les seuils globaux) ;
+bornes `*_min`/`*_max` ; au plus `pas_max` (1,0) par jour ; ordre `bleu_score_max ≤ orange < rouge < violet` ;
+**violet ne monte jamais**. Seuils écrits dans `/var/lib/secubox/mail/seuils-auto.json` (fusionnés par
+`couleurs.py` seulement s'ils restent dans les bornes), puis `mailctl couleurs deploy` (configtest, rollback) ; un
+échec remet le fichier précédent. Historique `calibrage-historique.json` (60 entrées), audit
+`couleurs_calibrage_auto`. Gel : bouton de l'onglet Couleurs ou `mailctl couleurs gel on|off` ;
+`[couleurs.auto] actif = false` l'arrête complètement.
+
+**Alertes « paiement »** : le script de la boîte pose le mot-clé IMAP `$SbxPaiement` ; `secubox-mail-arc-alertes.timer`
+(15 min) le relève boîte par boîte (seules celles qui ont la règle, `doveadm fetch -u`, au plus 500 messages par
+passage ; ligne corrompue ignorée), le remplace par `$SbxPaiementVu` (une alerte par message), note l'alerte dans
+la file locale, plafonnée par boîte et par jour (`[couleurs.alertes] max_par_jour`, 1 à 10, défaut 3 ; au-delà :
+« plafonnée »). Audit en comptes seuls. **Pas d'envoi SMS par boîte** : `secubox-alertes-sms` n'envoie qu'un résumé
+quotidien au numéro du compte Free de l'administrateur (API Free Mobile), sans destinataire par utilisateur ; les
+alertes sont donc affichées sur « Mon courrier » (et l'aperçu administrateur). Brancher un canal par utilisateur
+reste à faire.
+
+API (`/api/v1/mail`) :
+
+| Route | Garde | Rôle |
+|---|---|---|
+| `GET /couleurs/politique`, `POST /couleurs/politique` `{rouge, orange}` | `require_jwt` | politique (violet forcé en quarantaine) |
+| `GET /couleurs/calibrage`, `POST /couleurs/calibrage/gel` `{gel}` | `require_jwt` | bornes, historique, gel |
+| `GET /couleurs/regles` | `require_jwt` | boîtes (adresses **en clair**, administrateur seulement) et règles actives, alertes du jour ; jamais la cible du renvoi |
+| `GET /mon-courrier`, `POST /mon-courrier/regles` | `require_personne` | règles de **sa** boîte : celle liée à la personne (`capacites.compte_lie(…, "email")`, le lien du webmail #1562), jamais un paramètre ; sans boîte liée : 403 |
+
+Pages : onglet « Couleurs » de `/mail/` (politique, calibrage, règles des boîtes) et `/mail/mon-courrier.html`
+(carte claire, `?embed=1` pour le webmail).
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

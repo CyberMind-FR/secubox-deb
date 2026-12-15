@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  « Mon courrier » (#4722, lot 2) : règles toutes faites de la boîte liée à la session (jamais de Sieve libre).
+  Carte claire dans le fond Aurora (maquette validée). Données réelles de /api/v1/mail/mon-courrier ; la boîte vient
+  de la session, jamais de la page. ?embed=1 : sans marge (webmail).
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecuBox — Mon courrier</title>
+    <style>
+        :root{--fond:#060d1b;--texte:#0b1b33;--doux:#4a5f82;--trait:#dbe4f2;--bleu:#3b82f6;--cyan:#29b6f6;
+          --c-vert:#2ecc71;--c-bleu:#3b82f6;--c-jaune:#ffd23f;--c-orange:#ff9f1c;--c-rouge:#ff4d5e;--c-violet:#a78bfa}
+        *{box-sizing:border-box;min-width:0}
+        html,body{margin:0;min-height:100%}
+        body{background:radial-gradient(1000px 500px at 80% -10%,rgba(167,139,250,.16),transparent),var(--fond);
+             font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45;
+             display:flex;justify-content:center;padding:24px 12px}
+        body.emb{padding:0;background:transparent}
+        .carte{background:#f4f7fc;color:var(--texte);border-radius:22px;padding:20px;width:100%;max-width:460px;border:8px solid #1b2a44}
+        body.emb .carte{border:0;border-radius:0;max-width:none}
+        h1{margin:0 0 2px;font-size:21px} .sous{color:var(--doux);margin:0 0 12px;font-size:14px}
+        .spectre{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:0 0 14px}
+        .spectre i{flex:1} h2{font-size:14px;margin:14px 0 4px}
+        .regle{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--trait);font-size:14px}
+        .regle small{display:block;color:var(--doux);font-size:12px}
+        .sw{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#c5d3ea;position:relative;flex:none;cursor:pointer;margin:0;border:0}
+        .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+        .sw:checked{background:var(--bleu)} .sw:checked::after{left:21px}
+        .sw:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+        input[type=email]{width:100%;font:inherit;padding:8px 10px;border:1px solid #b9c8e2;border-radius:9px;margin-top:6px;background:#fff;color:var(--texte)}
+        .bout{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        button{font:inherit;font-size:14px;min-height:36px;padding:6px 14px;border-radius:9px;border:1px solid var(--bleu);background:var(--bleu);color:#fff;cursor:pointer}
+        button:disabled{opacity:.5;cursor:default}
+        .retour{font-size:13px} .retour.ok{color:#1d7a46} .retour.ko{color:#b3261e}
+        .note{font-size:12px;color:var(--doux);margin-top:12px}
+        .vio{display:flex;gap:8px;align-items:flex-start;background:#efeafe;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px}
+        .vio i{width:10px;height:10px;border-radius:50%;background:var(--c-violet);flex:none;margin-top:5px}
+        a{color:#1f5fc7}
+    </style>
+</head>
+<body>
+    <script src="/shared/i18n.js"></script>
+    <main class="carte" aria-labelledby="titre">
+        <h1 id="titre" data-i18n="mc.titre">Mon courrier</h1>
+        <p class="sous" id="sous" aria-live="polite" data-i18n="chargement">Chargement…</p>
+        <div class="spectre" aria-hidden="true"><i style="background:var(--c-vert)"></i><i style="background:var(--c-bleu)"></i><i style="background:var(--c-jaune)"></i><i style="background:var(--c-orange)"></i><i style="background:var(--c-rouge)"></i><i style="background:var(--c-violet)"></i></div>
+        <p id="session" hidden><span data-i18n="mc.session">Connectez-vous pour régler votre courrier.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></p>
+        <form id="f" hidden>
+            <h2 data-i18n="mc.regles">Mes règles</h2>
+            <label class="regle"><span><span data-i18n="mc.verif">Ranger les messages orange dans « À vérifier »</span><small data-i18n="mc.verif.s">expéditeurs douteux</small></span><input class="sw" type="checkbox" role="switch" name="a_verifier"></label>
+            <label class="regle"><span><span data-i18n="mc.fact">Archiver les factures automatiquement</span><small data-i18n="mc.fact.s">« facture » ou « invoice » d’un expéditeur connu ou de bonne réputation → « Factures »</small></span><input class="sw" type="checkbox" role="switch" name="factures"></label>
+            <label class="regle"><span><span data-i18n="mc.alerte">M’alerter si un inconnu parle de paiement</span><small data-i18n="mc.alerte.s">paiement, virement, IBAN, RIB ; alertes plafonnées par jour</small></span><input class="sw" type="checkbox" role="switch" name="alerte_paiement"></label>
+            <label class="regle"><span><span data-i18n="mc.renvoi">Renvoyer mes messages vert vers une autre adresse</span><small data-i18n="mc.renvoi.s">une copie ; l’original reste ici</small></span><input class="sw" type="checkbox" role="switch" name="renvoi_vert"></label>
+            <input type="email" name="renvoi_adresse" maxlength="254" autocomplete="email" placeholder="adresse@exemple.fr" aria-label="Adresse de renvoi" data-i18n-attr="aria-label:mc.renvoi.adr" hidden>
+            <div class="bout"><button type="submit" id="bEnr" data-i18n="mc.enr">Enregistrer</button><span class="retour" id="retour" role="status"></span></div>
+            <div class="vio"><i></i><span data-i18n="mc.violet">Les messages violets (malveillants ou usurpés) restent en « Quarantaine » : aucune règle ne les en sort.</span></div>
+            <h2 data-i18n="mc.alertes">Mes alertes (7 jours)</h2>
+            <p class="note" id="alertes" style="margin-top:0">—</p>
+            <p class="note" data-i18n="mc.perso">Vos filtres personnels du webmail restent actifs : ils s’appliquent après ces règles.</p>
+        </form>
+    </main>
+    <script>
+        const Q = new URLSearchParams(location.search);
+        if (Q.get('embed') === '1') document.body.classList.add('emb');
+        const API = '/api/v1/mail/mon-courrier';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const $ = id => document.getElementById(id);
+        const f = $('f');
+        function jeton() { try { return localStorage.getItem('sbx_token') || localStorage.getItem('secubox_token') || ''; } catch (e) { return ''; } }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        function adresseVisible() { f.renvoi_adresse.hidden = !f.renvoi_vert.checked; }
+        f.renvoi_vert.addEventListener('change', adresseVisible);
+        async function charger() {
+            let r;
+            try { r = await fetch(API, { credentials: 'same-origin', cache: 'no-store', headers: entetes() }); }
+            catch (e) { $('sous').textContent = T("injoignable", "serveur injoignable"); return; }
+            if (r.status === 401) { $('session').hidden = false; $('sous').textContent = ''; return; }
+            if (r.status === 403) { $('sous').textContent = T("mc.sansboite", "Aucune boîte mail n’est liée à votre compte."); return; }
+            if (!r.ok) { $('sous').textContent = T("mc.err", "Règles illisibles (HTTP {s}).", { s: r.status }); return; }
+            const d = await r.json(), g = d.regles || {};
+            $('sous').textContent = d.boite || '';
+            ['a_verifier', 'factures', 'alerte_paiement', 'renvoi_vert'].forEach(k => { f[k].checked = !!g[k]; });
+            f.renvoi_adresse.value = g.renvoi_adresse || '';
+            adresseVisible();
+            const al = d.alertes || [], vues = al.filter(a => !a.plafonnee).length;
+            $('alertes').textContent = al.length ? T("mc.alertes.n", "{n} alerte(s), dont {p} au-delà du plafond du jour.", { n: vues, p: al.length - vues }) : T("mc.alertes.0", "Aucune alerte.");
+            f.hidden = false;
+        }
+        f.addEventListener('submit', async ev => {
+            ev.preventDefault();
+            const corps = { a_verifier: f.a_verifier.checked, factures: f.factures.checked, alerte_paiement: f.alerte_paiement.checked,
+                renvoi_vert: f.renvoi_vert.checked, renvoi_adresse: f.renvoi_vert.checked ? f.renvoi_adresse.value.trim() : '' };
+            if (corps.renvoi_vert && !f.renvoi_adresse.checkValidity()) { $('retour').className = 'retour ko'; $('retour').textContent = T("mc.adr", "Adresse de renvoi invalide."); return; }
+            $('bEnr').disabled = true;
+            try {
+                const r = await fetch(API + '/regles', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps) });
+                let d = null; try { d = await r.json(); } catch (e) { /* vide */ }
+                $('retour').className = 'retour ' + (r.ok ? 'ok' : 'ko');
+                $('retour').textContent = r.ok ? T("mc.ok", "Enregistré.") : (d && typeof d.detail === 'string' ? d.detail : 'HTTP ' + r.status);
+            } catch (e) { $('retour').className = 'retour ko'; $('retour').textContent = T("injoignable", "serveur injoignable"); }
+            $('bEnr').disabled = false;
+        });
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(charger);
+    </script>
+</body>
+</html>
