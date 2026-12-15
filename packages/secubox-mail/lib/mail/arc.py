@@ -475,7 +475,7 @@ def deployer(ct: str, executer=attach, cle_hote: str = "/etc/secubox/secrets/mai
     if executer(ct, "doveconf", "-n").returncode != 0:
         retour("doveconf")
     for s in ("default", "sbx-apprendre-spam", "sbx-apprendre-ham"):
-        if executer(ct, "sh", "-c", 'sievec "$1" && chown 5000:5000 "${1%.sieve}.svbin"', "sbx",
+        if executer(ct, "sh", "-c", 'sievec -c /etc/dovecot/dovecot.conf "$1" && chown 5000:5000 "${1%.sieve}.svbin"', "sbx",
                     f"/var/vmail/sieve/{s}.sieve").returncode != 0:
             retour("sievec_" + s)
     if executer(ct, "doveadm", "reload").returncode != 0:
