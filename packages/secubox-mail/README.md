@@ -143,7 +143,15 @@ La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lu
 - **Règle d'utilisateur** « Ranger la pub dans Promotions » (lot 2, `promotions`, **décochée par défaut**) :
   `header :contains "X-SBX-Couleur" "raison=publicitaire"` → `Promotions` ; avec « À vérifier » cochée, un message
   publicitaire n'est pas copié aussi dans « À vérifier ». La politique de l'administrateur (orange → À vérifier,
-  suivie de `stop`) passe avant.
+  suivie de `stop`) passe avant : si elle range déjà la couleur publicitaire (`pub_couleur`, orange par défaut),
+  la règle « Promotions » ne voit jamais ces messages. Choisir l'un ou l'autre (ou `pub_couleur = "jaune"`).
+- Cartes et minuterie : lectures sans lien (`O_NOFOLLOW`), sources de plus de 32 Mo ignorées, sortie dans un dossier
+  root non inscriptible par d'autres, fichiers temporaires `mkstemp`. Retour arrière qui échoue : audit
+  `mail_pub_retour_arriere_echec`. Unité `secubox-mail-pub.service` en root (lxc-attach) mais `ProtectSystem=full`,
+  `ProtectControlGroups`, etc. (vérifié sur gk2 le 15/12 : lxc-attach fonctionne sous ces protections).
+- Résolveur du conteneur : `mailctl couleurs deploy` et `mailctl redis` ramènent `/etc/resolv.conf` à la seule
+  passerelle de la box (`lxc_gateway`) quand il ne contient que la passerelle ou des résolveurs publics posés par
+  SecuBox (9.9.9.9, 8.8.8.8, 1.1.1.1) ; un fichier réglé autrement (ou un lien valide) n'est pas touché.
 
 ## Sieve à deux niveaux, apprentissage, calibrage : lot 2 (#4722)
 

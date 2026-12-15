@@ -582,6 +582,7 @@ cmd_couleurs() {
             if [ "$hc" != "autre" ]; then
                 lxc_attach "$ct" postfix reload >/dev/null 2>&1 || { _couleurs_retour_arriere "$ct" reload_postfix; return 1; }
             fi
+            _resolveur_box "$ct"
             _couleurs_nettoyer "$ct"
             _antispam_audit "couleurs_observation_posees"
             log "couleurs arc-en-ciel posées en observation (aucun tri, aucun refus)"
@@ -657,6 +658,20 @@ cmd_webmail() {
 }
 
 # Remet redis en marche dans le conteneur (surcharge du bac à sable, démarrage, puis rspamd qui le retrouve).
+# Résolveur du conteneur = la box seule (passerelle du pont), jamais un résolveur public (#4722 lot 3c) : Spamhaus/SURBL
+# refusent les requêtes venues d'un résolveur public, et un secondaire public contourne les listes DNS de la box.
+# Ne réécrit que /etc/resolv.conf absent, pendant, ou STATIQUE dont tous les serveurs sont la passerelle ou un public que
+# nous avons posé (9.9.9.9, 8.8.8.8, 1.1.1.1 : install.sh, ancien cmd_redis) ; un fichier réglé autrement n'est pas touché.
+_resolveur_box() {
+    local ct="$1"
+    case "$LXC_GATEWAY" in *[!0-9.]*|"") warn "passerelle '$LXC_GATEWAY' invalide : resolv.conf non touché"; return 0 ;; esac
+    lxc_attach "$ct" sh -c 'f=/etc/resolv.conf; gw="$1"
+        if [ -e "$f" ] && { [ -L "$f" ] || grep -vqE "^(nameserver ($gw|9\.9\.9\.9|8\.8\.8\.8|1\.1\.1\.1))?[[:space:]]*$" "$f"; }; then exit 0; fi
+        [ -f "$f" ] && [ "$(cat "$f")" = "nameserver $gw" ] && exit 0
+        rm -f "$f.new"; printf "nameserver %s\n" "$gw" > "$f.new" && chmod 0644 "$f.new" && mv -f "$f.new" "$f"' sh "$LXC_GATEWAY" \
+        || warn "resolv.conf non retabli dans '$ct'"
+}
+
 cmd_redis() {
     lxc_running "$CONTAINER" || { error "conteneur mail '$CONTAINER' a l'arret"; return 1; }
     # Les retardataires du décalage (redis écrit en « nobody » sinon), puis la surcharge du bac à sable.
@@ -669,8 +684,7 @@ cmd_redis() {
     # le montage dont son bac à sable a besoin ; même surchargé il réclame un espace de montage). Sans resolv.conf, rspamd attend ses
     # délais DNS sur chaque message (les envois du rapport WAF expiraient à 20 s). Un fichier STATIQUE, posé seulement s'il manque ou
     # si le lien est pendant, comme sur gk3 ; jamais par-dessus un fichier valide.
-    lxc_attach "$CONTAINER" sh -c '[ ! -e /etc/resolv.conf ] && { rm -f /etc/resolv.conf; printf "nameserver 10.100.0.1\nnameserver 9.9.9.9\n" > /etc/resolv.conf; }; true' \
-        || warn "resolv.conf non retabli dans '$CONTAINER'"
+    _resolveur_box "$CONTAINER"
     lxc_attach "$CONTAINER" systemctl restart rspamd >/dev/null 2>&1 || warn "rspamd non relance"
     log "redis-server demarre ; rspamd relance"
 }

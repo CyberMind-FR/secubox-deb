@@ -63,6 +63,10 @@ local function charge(contenu)
   for k, v in pairs(t) do
     if seuils[k] ~= nil and type(v) == type(seuils[k]) then seuils[k] = v end
   end
+  -- Lot 3c : la raison publicitaire ne pose jamais vert, bleu ni violet, même si le JSON est altéré.
+  if seuils.pub_couleur ~= 'jaune' and seuils.pub_couleur ~= 'orange' and seuils.pub_couleur ~= 'rouge' then
+    seuils.pub_couleur = 'orange'
+  end
 end
 
 rspamd_config:add_map({

@@ -9,11 +9,18 @@ After=secubox-mail.service
 
 [Service]
 Type=oneshot
-# Root : lit les caches de /var/lib/secubox/filterlists et pousse par lxc-attach (écriture atomique, retour arrière).
-# Ne pousse que si les cartes ont changé ; aucun téléchargement, aucune action rspamd changée.
+# Root : lxc-attach entre dans le conteneur mail (espaces de noms, cgroup) pour y poser les cartes ; aucun utilisateur
+# dédié ne peut le faire. Lecture des caches de /var/lib/secubox/filterlists ; écriture limitée à l'état et à l'audit.
+# Pas de téléchargement, aucune action rspamd changée ; ne pousse que si les cartes ont changé.
 ExecStart=/usr/sbin/mailctl pub rafraichir
-UMask=0022
+UMask=0027
+ProtectSystem=full
+ReadWritePaths=-/var/lib/secubox/mail/pub -/var/log/secubox
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
 Nice=10

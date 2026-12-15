@@ -13,6 +13,11 @@ secubox-mail (2.22.0-1~trixie1) trixie; urgency=medium
     seulement.
   * Règle de boîte « Ranger la pub dans Promotions », décochée par défaut ;
     carte « Liens publicitaires » de l'onglet Couleurs, GET couleurs/pub.
+  * Revue de sécurité : unité secubox-mail-pub durcie (ProtectSystem=full,
+    ProtectControlGroups, etc.), lectures O_NOFOLLOW bornées, mkstemp,
+    dossier de sortie vérifié, échec de retour arrière audité, pub_couleur
+    bornée côté Lua, IDN xn-- acceptés ; résolveur du conteneur ramené à la
+    passerelle de la box (plus de 9.9.9.9 posé par SecuBox).
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 11:00:00 +0100
 

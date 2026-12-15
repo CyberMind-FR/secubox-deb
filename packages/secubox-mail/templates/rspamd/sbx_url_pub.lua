@@ -35,6 +35,18 @@ local carte_traq = rspamd_config:add_map({
 
 local redis_params = lua_redis.parse_redis_server(N)
 
+-- Durée de vie des compteurs = stats_jours des couleurs (même JSON que sbx_arc_en_ciel.lua), 40 j par défaut, bornée.
+local stats_jours = 40
+rspamd_config:add_map({
+  url = '/etc/rspamd/sbx_arc_en_ciel.json',
+  type = 'callback',
+  description = 'SecuBox : durée des compteurs des liens publicitaires (#4722)',
+  callback = function(contenu)
+    local v = tonumber(tostring(contenu):match('"stats_jours"%s*:%s*(%d+)'))
+    if v and v >= 1 and v <= 3650 then stats_jours = v end
+  end,
+})
+
 local function listee(carte, hote)
   if not carte or not hote or hote == '' then return false end
   local h = hote:lower()
@@ -54,7 +66,8 @@ local function compter(task, champs)
   for _, c in ipairs(champs) do
     lua_redis.redis_make_request(task, redis_params, cle, true, function(err, n)
       if not err and tonumber(n) == 1 then
-        lua_redis.redis_make_request(task, redis_params, cle, true, function() end, 'EXPIRE', { cle, '3456000' })
+        lua_redis.redis_make_request(task, redis_params, cle, true, function() end, 'EXPIRE',
+          { cle, tostring(math.floor(stats_jours * 86400)) })
       end
     end, 'HINCRBY', { cle, c, '1' })
   end

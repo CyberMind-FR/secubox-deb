@@ -109,6 +109,7 @@ if [ "$1" = "configure" ]; then
         # Sieve à deux niveaux (#4722 lot 2) : alertes « paiement » (15 min) et calibrage des seuils (quotidien, bornes dures).
         systemctl enable --now secubox-mail-arc-alertes.timer secubox-mail-calibrage.timer >/dev/null 2>&1 || true
         # Liens publicitaires et traqueurs (#4722 lot 3c) : cartes rspamd quotidiennes, en observation.
+        install -d -o root -g root -m 0755 /var/lib/secubox/mail/pub
         systemctl enable --now secubox-mail-pub.timer >/dev/null 2>&1 || true
     fi
     # Couleurs arc-en-ciel en observation (#4722) : règle rspamd + seuils, configtest avant rechargement, retour arrière sinon.

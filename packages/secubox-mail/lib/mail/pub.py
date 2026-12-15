@@ -24,13 +24,16 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
+import tempfile
 
 CACHE = os.environ.get("SECUBOX_FILTERLISTS_CACHE", "/var/lib/secubox/filterlists/cache")
 LISTE_BLANCHE = os.environ.get("SECUBOX_FILTERLISTS_BLANCHE", "/var/lib/secubox/filterlists/whitelist-domains.txt")
 ETAT_DIR = os.environ.get("SECUBOX_MAIL_PUB_DIR", "/var/lib/secubox/mail/pub")
 AUDIT = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+LECTURE_MAX = 32 * 1024 * 1024    # une source plus grosse est ignorée (cache corrompu ou piégé)
 PLAFOND_OCTETS = int(os.environ.get("SECUBOX_MAIL_PUB_PLAFOND", str(5 * 1024 * 1024 // 2)))
 
 # source -> (format, catégorie)
@@ -43,8 +46,44 @@ SOURCES = {
 CARTES = {"pub": "sbx_pub.map", "traqueur": "sbx_traqueurs.map"}
 DANS_CONTENEUR = "/etc/rspamd/"
 
-_DOM = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+_DOM = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,63}|xn--[a-z0-9-]{1,59})$")
 _EL = re.compile(r"^\|\|([a-z0-9.-]+)\^(\$(third-party|3p|all|document|popup)(,(third-party|3p|all|document|popup))*)?$")
+
+
+def lire_sur(chemin: str, maxi: int = LECTURE_MAX) -> str:
+    """Fichier ordinaire seulement, jamais par un lien (O_NOFOLLOW), taille bornée."""
+    fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0))
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            raise OSError(f"{chemin} : pas un fichier ordinaire")
+        if st.st_size > maxi:
+            raise OSError(f"{chemin} : plus de {maxi} octets")
+        return f.read(maxi + 1)[:maxi].decode("utf-8", errors="replace")
+
+
+def dossier_sur(chemin: str) -> None:
+    """Crée le dossier de sortie au besoin ; refuse un lien, un autre propriétaire, ou un dossier ouvert en écriture."""
+    os.makedirs(chemin, mode=0o755, exist_ok=True)
+    st = os.lstat(chemin)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.geteuid() or st.st_mode & 0o022:
+        raise RuntimeError(f"{chemin} : dossier refusé (lien, autre propriétaire ou inscriptible par d'autres)")
+
+
+def ecrire_atomique(chemin: str, texte: str, mode: int = 0o644) -> None:
+    """Fichier temporaire unique (mkstemp : O_EXCL, jamais un nom prévisible), puis rename."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(chemin), prefix="." + os.path.basename(chemin) + ".")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texte)
+        os.chmod(tmp, mode)
+        os.replace(tmp, chemin)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def domaine_valide(d: str) -> bool:
@@ -104,9 +143,10 @@ def exporter(cache: str = CACHE, sortie: str = ETAT_DIR, plafond: int = PLAFOND_
     for nom, (fmt, cat) in SOURCES.items():
         chemin = os.path.join(cache, nom + ".txt")
         try:
-            with open(chemin, encoding="utf-8", errors="replace") as f:
-                b, e = analyser(f.read(), fmt)
-        except OSError:
+            b, e = analyser(lire_sur(chemin), fmt)
+        except OSError as err:
+            if os.path.lexists(chemin):
+                print(f"source ignorée : {err}", file=sys.stderr)
             continue
         par_cat[cat] |= b
         exceptions |= e
@@ -114,24 +154,20 @@ def exporter(cache: str = CACHE, sortie: str = ETAT_DIR, plafond: int = PLAFOND_
     if not lues:
         raise RuntimeError(f"aucune liste en cache dans {cache} (secubox-ad-guard n'a pas encore compilé)")
     try:
-        with open(LISTE_BLANCHE, encoding="utf-8") as f:
-            exceptions |= {x.strip().lower() for x in f if domaine_valide(x.strip().lower())}
+        exceptions |= {x.strip().lower() for x in lire_sur(LISTE_BLANCHE, 4 * 1024 * 1024).splitlines()
+                       if domaine_valide(x.strip().lower())}
     except OSError:
         pass
     traq = compacter(par_cat["traqueur"], exceptions)
     # Un domaine des deux catégories reste traqueur (plus précis) ; la publicité ne le reprend pas.
     pub = compacter(par_cat["pub"], exceptions | set(traq))
-    os.makedirs(sortie, mode=0o755, exist_ok=True)
+    dossier_sur(sortie)
     etat = {"ts": int(dt.datetime.now(dt.timezone.utc).timestamp()), "sources": lues, "cartes": {}}
     for cat, liste in (("pub", pub), ("traqueur", traq)):
         liste, coupes = plafonner(liste, plafond)
         texte = "".join(d + "\n" for d in liste)
         chemin = os.path.join(sortie, CARTES[cat])
-        tmp = chemin + ".new"
-        with open(tmp, "w", encoding="ascii") as f:
-            f.write(texte)
-        os.chmod(tmp, 0o644)
-        os.replace(tmp, chemin)
+        ecrire_atomique(chemin, texte)
         etat["cartes"][cat] = {"fichier": CARTES[cat], "domaines": len(liste), "coupes": coupes,
                                "octets": len(texte), "sha256": hashlib.sha256(texte.encode()).hexdigest()}
     _ecrire_json(os.path.join(sortie, "etat.json"), {**lire_etat(sortie), **etat})
@@ -139,11 +175,7 @@ def exporter(cache: str = CACHE, sortie: str = ETAT_DIR, plafond: int = PLAFOND_
 
 
 def _ecrire_json(chemin: str, d: dict) -> None:
-    tmp = chemin + ".new"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, sort_keys=True)
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, chemin)
+    ecrire_atomique(chemin, json.dumps(d, sort_keys=True))
 
 
 def lire_etat(sortie: str = ETAT_DIR) -> dict:
@@ -188,23 +220,26 @@ def pousser(ct: str, sortie: str = ETAT_DIR, executer=attach, force: bool = Fals
              'if [ -f "$f.absent" ]; then : > "$f"; rm -f "$f.absent"; ' \
              'elif [ -f "$f.avant-pub" ]; then mv -f "$f.avant-pub" "$f"; fi; done'
     nettoie = "for f in " + " ".join(noms) + '; do rm -f "$f.avant-pub" "$f.absent" "$f.new"; done'
+    def remettre(motif: str) -> None:
+        if executer(ct, "sh", "-c", retour).returncode != 0:
+            audit("mail_pub_retour_arriere_echec", carte=motif)
+            raise RuntimeError(f"retour arrière ÉCHOUÉ ({motif}) : vérifier /etc/rspamd/sbx_*.map dans le conteneur")
+        audit("mail_pub_retour_arriere", carte=motif)
+
     if executer(ct, "sh", "-c", sauve).returncode != 0:
         raise RuntimeError("sauvegarde des cartes impossible dans le conteneur")
     for cat, nom in CARTES.items():
-        with open(os.path.join(sortie, nom), encoding="ascii") as f:
-            texte = f.read()
+        texte = lire_sur(os.path.join(sortie, nom))
         cible = DANS_CONTENEUR + nom
         r = executer(ct, "sh", "-c", f'cat > "{cible}.new" && chmod 0644 "{cible}.new" && wc -l < "{cible}.new"',
                      entree=texte, timeout=120)
         attendu = texte.count("\n")
         if r.returncode != 0 or r.stdout.strip() != str(attendu):
-            executer(ct, "sh", "-c", retour)
-            audit("mail_pub_retour_arriere", carte=cat)
+            remettre(cat)
             raise RuntimeError(f"carte {cat} mal reçue dans le conteneur : précédente remise")
     bascule = " && ".join(f'mv -f "{n}.new" "{n}"' for n in noms)
     if executer(ct, "sh", "-c", bascule).returncode != 0:
-        executer(ct, "sh", "-c", retour)
-        audit("mail_pub_retour_arriere", carte="bascule")
+        remettre("bascule")
         raise RuntimeError("bascule des cartes impossible : précédentes remises")
     executer(ct, "sh", "-c", nettoie)
     etat["pousse"] = {"sha256": empreinte, "ts": int(dt.datetime.now(dt.timezone.utc).timestamp())}

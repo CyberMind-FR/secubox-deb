@@ -268,3 +268,101 @@ def test_i18n_complet(langue):
     for k in ("mc.promo", "mc.promo.s", "rb.promo", "r.pub", "pub.titre", "pub.carte", "pub.part", "pub.obs",
               "pub.aucune"):
         assert d.get(k), k
+
+
+# ── Revue de sécurité de la PR #4730 ─────────────────────────────────────────
+def test_lire_sur_refuse_lien_et_trop_gros(tmp_path):
+    vrai = tmp_path / "vrai.txt"
+    vrai.write_text("||regie.example^\n")
+    lien = tmp_path / "lien.txt"
+    lien.symlink_to(vrai)
+    with pytest.raises(OSError):
+        P.lire_sur(str(lien))
+    with pytest.raises(OSError):
+        P.lire_sur(str(vrai), maxi=3)
+    assert P.lire_sur(str(vrai)) == "||regie.example^\n"
+
+
+def test_exporter_ignore_source_liee(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "LISTE_BLANCHE", str(tmp_path / "absent"))
+    c = _cache(tmp_path)
+    (c / "easyprivacy.txt").unlink()
+    (c / "easyprivacy.txt").symlink_to(c / "easylist.txt")
+    etat = P.exporter(str(c), str(tmp_path / "out"))
+    assert "easyprivacy" not in etat["sources"]
+
+
+def test_dossier_sortie_refuse_inscriptible_et_lien(tmp_path):
+    d = tmp_path / "ouvert"
+    d.mkdir()
+    d.chmod(0o777)
+    with pytest.raises(RuntimeError):
+        P.dossier_sur(str(d))
+    lien = tmp_path / "lien"
+    lien.symlink_to(tmp_path)
+    with pytest.raises(RuntimeError):
+        P.dossier_sur(str(lien))
+
+
+def test_ecriture_sans_nom_previsible(exporte):
+    assert not list(exporte.glob("*.new")) and not list(exporte.glob(".*"))
+    assert "mkstemp" in (PKG / "lib" / "mail" / "pub.py").read_text()
+
+
+def test_retour_arriere_echoue_audite(exporte, tmp_path):
+    class Pire(Faux):
+        def __call__(self, ct, *cmd, entree=None, timeout=60):
+            r = super().__call__(ct, *cmd, entree=entree, timeout=timeout)
+            if "avant-pub\" \"$f\"" in cmd[-1]:
+                r.returncode = 1
+            return r
+    with pytest.raises(RuntimeError, match="ÉCHOUÉ"):
+        P.pousser("mail", str(exporte), executer=Pire(faux_wc=0))
+    assert "mail_pub_retour_arriere_echec" in (tmp_path / "audit.log").read_text()
+
+
+def test_idn_accepte():
+    assert P.domaine_valide("regie.xn--p1ai") and P.domaine_valide("xn--80ak6aa92e.com")
+    assert not P.domaine_valide("regie.xn--")
+
+
+def test_lua_pub_couleur_bornee_et_expire():
+    assert "seuils.pub_couleur = 'orange'" in LUA_ARC
+    assert "stats_jours * 86400" in LUA_PUB and "'3456000'" not in LUA_PUB
+
+
+def test_unite_durcie():
+    u = (PKG / "debian" / "secubox-mail-pub.service").read_text()
+    for opt in ("UMask=0027", "ProtectSystem=full", "ReadWritePaths=-/var/lib/secubox/mail/pub -/var/log/secubox",
+                "ProtectKernelTunables=true", "ProtectControlGroups=true", "RestrictSUIDSGID=true",
+                "LockPersonality=true", "NoNewPrivileges=true"):
+        assert opt in u, opt
+    assert "lxc-attach" in u        # pourquoi root
+
+
+def _resolveur(tmp_path, contenu, lien=False):
+    corps = MAILCTL.split("_resolveur_box() {", 1)[1].split("\n}\n", 1)[0]
+    script = corps.split("sh -c '", 1)[1].split("' sh \"$LXC_GATEWAY\"", 1)[0]
+    f = tmp_path / "resolv.conf"
+    if lien:
+        f.symlink_to(tmp_path / "absent")
+    elif contenu is not None:
+        f.write_text(contenu)
+    subprocess.run(["sh", "-c", script.replace("f=/etc/resolv.conf", f"f={f}"), "sh", "10.100.0.1"], check=True)
+    return f.read_text() if f.exists() else None
+
+
+@pytest.mark.parametrize("avant,apres", [
+    ("nameserver 10.100.0.1\nnameserver 9.9.9.9\n", "nameserver 10.100.0.1\n"),
+    ("nameserver 8.8.8.8\nnameserver 1.1.1.1\n", "nameserver 10.100.0.1\n"),
+    (None, "nameserver 10.100.0.1\n"),
+    ("nameserver 192.0.2.53\nnameserver 9.9.9.9\n", "nameserver 192.0.2.53\nnameserver 9.9.9.9\n"),
+    ("search lan\nnameserver 9.9.9.9\n", "search lan\nnameserver 9.9.9.9\n"),
+])
+def test_resolveur_box(tmp_path, avant, apres):
+    assert _resolveur(tmp_path, avant) == apres
+
+
+def test_resolveur_lien_pendant_remplace(tmp_path):
+    assert _resolveur(tmp_path, None, lien=True) == "nameserver 10.100.0.1\n"
+    assert "9.9.9.9\\n\" > /etc/resolv.conf" not in MAILCTL
