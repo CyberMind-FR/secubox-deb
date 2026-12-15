@@ -590,3 +590,14 @@ def test_sievec_lit_le_fichier_et_pas_la_config_en_cours():
     # gk2 15/12 : sans -c, sievec lit la config du Dovecot en cours (pas encore rechargé) → pipe/imapsieve inconnus.
     import inspect
     assert "sievec -c /etc/dovecot/dovecot.conf" in inspect.getsource(A.deployer)
+
+
+def test_attach_fixe_home(monkeypatch):
+    # gk2 15/12 : sans HOME (postinst sous systemd-run), sievec échoue et le déploiement se refuse.
+    vu = {}
+    def faux_run(argv, **k):
+        vu["argv"] = argv
+        return subprocess.CompletedProcess(argv, 0, "", "")
+    monkeypatch.setattr(A.subprocess, "run", faux_run)
+    A.attach("mail", "sievec", "x")
+    assert vu["argv"][:6] == ["lxc-attach", "-n", "mail", "--", "env", "HOME=/root"]

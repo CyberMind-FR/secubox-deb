@@ -307,7 +307,8 @@ def audit(action: str, **champs) -> None:
 
 # ─── Conteneur ────────────────────────────────────────────────────────────────
 def attach(ct: str, *cmd: str, entree: str | None = None, timeout: int = 60) -> subprocess.CompletedProcess:
-    return subprocess.run(["lxc-attach", "-n", ct, "--", *cmd], input=entree, capture_output=True, text=True,
+    # HOME fixé : sans lui (postinst sous systemd-run, service), sievec échoue — constaté sur gk2 le 15/12.
+    return subprocess.run(["lxc-attach", "-n", ct, "--", "env", "HOME=/root", *cmd], input=entree, capture_output=True, text=True,
                           timeout=timeout)
 
 
