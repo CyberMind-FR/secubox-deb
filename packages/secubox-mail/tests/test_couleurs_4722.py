@@ -62,7 +62,8 @@ def test_lua_miroir_de_python():
     assert "e.score < s.bleu_score_max" in corps
     assert "if e.affinite and e.auth_expediteur then" in corps
     for k, v in C.DEFAUTS.items():
-        lua_v = "true" if v is True else (f"{v:.1f}" if isinstance(v, float) else str(v))
+        lua_v = ("true" if v is True else f"'{v}'" if isinstance(v, str)
+                 else (f"{v:.1f}" if isinstance(v, float) else str(v)))
         assert re.search(rf"\b{k} = {re.escape(lua_v)},", LUA), k
 
 

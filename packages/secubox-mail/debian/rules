@@ -120,6 +120,9 @@ override_dh_auto_install:
 	install -m 644 debian/secubox-mail-arc-alertes.timer debian/secubox-mail/usr/lib/systemd/system/
 	install -m 644 debian/secubox-mail-calibrage.service debian/secubox-mail/usr/lib/systemd/system/
 	install -m 644 debian/secubox-mail-calibrage.timer debian/secubox-mail/usr/lib/systemd/system/
+	# Liens publicitaires et traqueurs (#4722 lot 3c) : cartes rspamd quotidiennes.
+	install -m 644 debian/secubox-mail-pub.service debian/secubox-mail/usr/lib/systemd/system/
+	install -m 644 debian/secubox-mail-pub.timer debian/secubox-mail/usr/lib/systemd/system/
 	# Composant absorbé : smtp-relay (#2050)
 	install -d debian/secubox-mail/usr/lib/secubox/smtp-relay/
 	cp -r composants/smtp-relay/api debian/secubox-mail/usr/lib/secubox/smtp-relay/

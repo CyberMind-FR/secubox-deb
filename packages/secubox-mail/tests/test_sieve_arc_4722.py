@@ -578,7 +578,9 @@ def test_paquet():
     assert "mailctl arc deploy" in (PKG / "debian" / "postinst").read_text()
     mailctl = (PKG / "sbin" / "mailctl").read_text()
     assert "arc)         shift; cmd_arc" in mailctl and "calibrage.py" in mailctl
-    assert "(2.20." in (PKG / "debian" / "changelog").read_text().splitlines()[0]
+    import re as _re
+    v = _re.search(r"\((\d+)\.(\d+)\.", (PKG / "debian" / "changelog").read_text().splitlines()[0])
+    assert v and (int(v[1]), int(v[2])) >= (2, 20)
 
 
 def test_sauvegarde_cree_le_parent_d_un_fichier_absent():

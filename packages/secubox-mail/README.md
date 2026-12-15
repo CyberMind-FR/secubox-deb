@@ -94,6 +94,7 @@ La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lu
 | rouge | score ≥ `seuil_rouge` |
 | orange | score ≥ `seuil_orange`, ou DMARC en échec, DKIM rejeté, SPF en échec sans DKIM valide |
 | vert | la boîte destinataire a écrit à l'expéditeur (affinité) ET l'expéditeur est authentifié (DMARC aligné, DKIM de son domaine, ou SPF de l'enveloppe) |
+| orange (réglable) | raison `publicitaire` : ≥ `pub_liens_min` liens vers régies/traqueurs, part ≥ `pub_part_min` (lot 3c) |
 | bleu | DMARC aligné et score < `bleu_score_max` |
 | jaune | le reste |
 
@@ -113,6 +114,36 @@ La règle rspamd `sbx_arc_en_ciel` (gabarit `templates/rspamd/sbx_arc_en_ciel.lu
   précédents remis, état remis rechargé, restes nettoyés ; audit dans `/var/log/secubox/audit.log`. Le postinst
   journalise la sortie (`journalctl -t secubox-mail`).
 - Table de décision de référence : `lib/mail/couleurs.py::decider` (testée), reproduite dans la règle Lua.
+
+## Liens publicitaires et traqueurs : lot 3c (#4722), en observation
+
+- **Cartes** : `lib/mail/pub.py exporter` lit les caches de listes déjà téléchargés par `secubox-ad-guard`
+  (`/var/lib/secubox/filterlists/cache/` : easylist, adguard-base, oisd-small → publicité ; easyprivacy → traqueurs).
+  Seules les règles de domaine entier (`||d^`) sont reprises ; exceptions `@@||` et liste blanche d'ad-guard retirées ;
+  sous-domaine d'un domaine déjà listé retiré ; un domaine des deux catégories reste traqueur ; plafond 2,5 Mo par
+  carte (sur gk2 le 15/12 : 75 652 + 47 294 domaines, 2,4 Mo). Listes malveillantes et adultes non reprises.
+  Aucun téléchargement : sans cache, rien n'est exporté.
+- **Pose** : `mailctl pub rafraichir` (minuterie `secubox-mail-pub.timer`, 05:17, et fin de `mailctl couleurs deploy`)
+  ne pousse que si l'empreinte des cartes a changé : `/etc/rspamd/sbx_pub.map` et `sbx_traqueurs.map` écrits en `.new`,
+  lignes recomptées dans le conteneur, bascule par `mv` ; tout écart = cartes précédentes remises, audit
+  `mail_pub_retour_arriere`. rspamd relit seul une carte modifiée (ni reload ni restart). Audit `mail_pub_cartes_posees`.
+- **Règle** `templates/rspamd/sbx_url_pub.lua` (posée par `mailctl couleurs deploy`, mêmes sauvegarde, `configtest` et
+  retour arrière) : `SBX_URL_PUB` (options `part=`, `liens=`), `SBX_URL_TRAQUEUR`, `SBX_PIXEL_SUIVI` (image distante
+  ≤ 2×2), `SBX_DESABONNEMENT` (`List-Unsubscribe`) ; **tous de poids 0**. Correspondance par suffixe d'hôte.
+  Mesure `sbx:pub:AAAAMMJJ` (messages, avec_pub, avec_traqueur, pixel, desabonnement, publicitaire) ;
+  `mailctl pub stats [jours] [--json]`, `GET /api/v1/mail/couleurs/pub?jours=7` (`require_lecture`), carte
+  « Liens publicitaires » de l'onglet Couleurs.
+- **Couleur** : raison `publicitaire` (voir tableau), couleur `pub_couleur` (jaune | orange | rouge), seulement dans
+  l'en-tête `X-SBX-Couleur`.
+- **Vérifications d'URL standard de rspamd** : déjà actives par défaut dans rspamd 3.4 du conteneur, sans `local.d` :
+  module `rbl` (DBL, SURBL, URIBL, `RSPAMD_URIBL`), `phishing`, `url_redirector` (redis). DNS du conteneur vérifié le
+  15/12 : `test.dbl.spamhaus.org` → `127.0.1.2` par le résolveur de la box (10.100.0.1). Le second résolveur
+  (9.9.9.9) est public : s'il répond, Spamhaus renvoie un code de blocage, vu par rspamd comme `DBL_BLOCKED_OPENRESOLVER`
+  (poids 0), sans faux positif. Rien n'est ajouté ici : volumes de gk2 très en dessous des quotas gratuits.
+- **Règle d'utilisateur** « Ranger la pub dans Promotions » (lot 2, `promotions`, **décochée par défaut**) :
+  `header :contains "X-SBX-Couleur" "raison=publicitaire"` → `Promotions` ; avec « À vérifier » cochée, un message
+  publicitaire n'est pas copié aussi dans « À vérifier ». La politique de l'administrateur (orange → À vérifier,
+  suivie de `stop`) passe avant.
 
 ## Sieve à deux niveaux, apprentissage, calibrage : lot 2 (#4722)
 

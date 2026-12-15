@@ -411,5 +411,14 @@
   "mc.alertes.n": "{n} alerta(s), {p} por encima del límite diario.",
   "mc.alertes.0": "Ninguna alerta.",
   "mc.adr": "Dirección de reenvío no válida.",
-  "mc.ok": "Guardado."
+  "mc.ok": "Guardado.",
+  "mc.promo": "Guardar la publicidad en «Promotions»",
+  "mc.promo.s": "mensajes sobre todo con enlaces publicitarios o rastreadores",
+  "rb.promo": "publicidad → Promotions",
+  "pub.titre": "Enlaces publicitarios",
+  "pub.carte": "Mapa: {p} dominios publicitarios y {t} rastreadores, actualizado {d}",
+  "pub.part": "Mensajes con enlaces publicitarios (7 días): {n} de {m} ({pc})",
+  "pub.obs": "Observación: solo cambia la cabecera X-SBX-Couleur.",
+  "pub.aucune": "Ningún mapa enviado todavía.",
+  "r.pub": "enlaces publicitarios"
 }

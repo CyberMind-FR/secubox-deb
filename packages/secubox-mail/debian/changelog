@@ -1,3 +1,21 @@
+secubox-mail (2.22.0-1~trixie1) trixie; urgency=medium
+
+  * Liens publicitaires et traqueurs, lot 3c (ref #4722), EN OBSERVATION :
+    cartes rspamd compactes (domaines uniques, plafond 2,5 Mo par carte) tirées
+    des caches de listes d'ad-guard (easylist, adguard-base, oisd-small ;
+    easyprivacy pour les traqueurs), posées dans le conteneur par écriture
+    atomique, lignes recomptées, retour arrière et audit (`mailctl pub`,
+    minuterie quotidienne secubox-mail-pub.timer).
+  * Règle rspamd sbx_url_pub.lua : SBX_URL_PUB, SBX_URL_TRAQUEUR,
+    SBX_PIXEL_SUIVI, SBX_DESABONNEMENT, tous de poids 0.
+  * Couleurs : raison « publicitaire » (part des liens publicitaires
+    réglable), orange par défaut, mail.toml [couleurs] pub_* ; en-tête
+    seulement.
+  * Règle de boîte « Ranger la pub dans Promotions », décochée par défaut ;
+    carte « Liens publicitaires » de l'onglet Couleurs, GET couleurs/pub.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 11:00:00 +0100
+
 secubox-mail (2.20.3-1~trixie1) trixie; urgency=medium
 
   * Couleurs lot 2 (#4722) : HOME=/root fixé pour les commandes du conteneur ;

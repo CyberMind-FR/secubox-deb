@@ -411,5 +411,14 @@
   "mc.alertes.n": "{n} Warnung(en), davon {p} über dem Tageslimit.",
   "mc.alertes.0": "Keine Warnung.",
   "mc.adr": "Ungültige Weiterleitungsadresse.",
-  "mc.ok": "Gespeichert."
+  "mc.ok": "Gespeichert.",
+  "mc.promo": "Werbung in „Promotions“ ablegen",
+  "mc.promo.s": "Nachrichten überwiegend mit Werbe- oder Tracker-Links",
+  "rb.promo": "Werbung → Promotions",
+  "pub.titre": "Werbelinks",
+  "pub.carte": "Karte: {p} Werbe- und {t} Tracker-Domains, aktualisiert {d}",
+  "pub.part": "Nachrichten mit Werbelinks (7 Tage): {n} von {m} ({pc})",
+  "pub.obs": "Beobachtung: nur der Header X-SBX-Couleur ändert sich.",
+  "pub.aucune": "Noch keine Karte übertragen.",
+  "r.pub": "Werbelinks"
 }
