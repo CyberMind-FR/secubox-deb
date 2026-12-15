@@ -18,14 +18,15 @@ UMask=0027
 AppArmorProfile=-secubox-sites-miroir-poser
 NoNewPrivileges=yes
 ProtectSystem=strict
-# Chemins réellement écrits, un par un : nos deux fichiers (et leurs temporaires) ; nginx -t ouvre son error.log et
-# vérifie ses dossiers temporaires ; audit.log.
+# Chemins réellement écrits, un par un : nos deux fichiers (et leurs temporaires) ; nginx -t ouvre TOUS ses journaux
+# (/var/log/nginx, lien vers /data/log/nginx sur gk2), ses dossiers temporaires et son fichier pid ; audit.log.
 ReadWritePaths=/etc/nginx/conf.d /etc/nginx/secubox-mesh.d /var/lib/nginx
-ReadWritePaths=-/var/log/nginx/error.log -/var/log/secubox/audit.log
+ReadWritePaths=-/var/log/nginx -/run/nginx.pid -/var/log/secubox/audit.log
 # Lecture des fichiers nginx d'autres comptes (DAC_READ_SEARCH, DAC_OVERRIDE), dossiers temporaires de nginx -t (CHOWN).
 CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN
-# D-Bus (systemctl) seulement : aucun réseau IP.
-RestrictAddressFamilies=AF_UNIX
+# D-Bus (systemctl) ; nginx -t crée un socket par `listen` (sans lier, constaté sur gk2 : socket() 97 sous AF_UNIX
+# seul). Aucun trafic IP : IPAddressDeny=any.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 IPAddressDeny=any
 ProtectHome=yes
 PrivateTmp=yes

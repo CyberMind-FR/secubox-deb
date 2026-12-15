@@ -19,8 +19,10 @@ Group=www-data
 SupplementaryGroups=secubox adm
 ExecStart=/usr/sbin/secubox-sites-miroir cycle
 TimeoutStartSec=15min
-# Clé de signature (maître seulement) : root 0600, remise par systemd ; absente sur un nœud (« - »).
-LoadCredential=-signature:/etc/secubox/secrets/sites-miroir-signature.key
+# Clé de signature (maître seulement) : root 0600, remise par systemd. LoadCredential n'a PAS de préfixe « - »
+# (0.1.0 sur gk2 : credential nommé « -signature ») ; absente sur un nœud, SetCredential vide sert de défaut.
+LoadCredential=signature:/etc/secubox/secrets/sites-miroir-signature.key
+SetCredential=signature:
 AppArmorProfile=-secubox-sites-miroir
 StateDirectory=secubox-sites-miroir
 StateDirectoryMode=0750
