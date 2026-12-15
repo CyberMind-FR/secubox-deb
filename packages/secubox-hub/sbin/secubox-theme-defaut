@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-theme-defaut [aurora|borealis] — lit ou pose le thème par défaut de la webui de cette box (#4743).
+
+Sans argument : affiche le thème courant. Avec un thème : écrit /etc/secubox/webui.toml (tampon, validation, swap
+atomique) et l'audit. Le choix de chaque navigateur (sélecteur du pied de la barre latérale) prime toujours.
+"""
+import os
+import pwd
+import sys
+
+sys.path.insert(0, os.environ.get("SECUBOX_HUB_API", "/usr/lib/secubox/hub/api"))
+import theme_box  # noqa: E402
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(theme_box.lire_defaut())
+        return 0
+    if argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    try:
+        auteur = "cli:" + pwd.getpwuid(os.getuid()).pw_name
+        r = theme_box.ecrire_defaut(argv[1], auteur=auteur)
+    except ValueError as e:
+        print(f"secubox-theme-defaut : {e}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"secubox-theme-defaut : écriture impossible : {e}", file=sys.stderr)
+        return 1
+    print(f"thème par défaut : {r['avant']} -> {r['theme_defaut']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

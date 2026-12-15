@@ -168,5 +168,7 @@
   "inconnu.retour": "← Volver al panel",
   "inconnu.astuce": "Consejo: compruebe la dirección; puede que este módulo no esté instalado en esta SecuBox.",
   "erreur.404.avant": "La página",
-  "erreur.404.apres": "no existe. ¿Quizá se ha escapado?"
+  "erreur.404.apres": "no existe. ¿Quizá se ha escapado?",
+  "theme.box": "Tema de la caja",
+  "theme.choisir": "Tema"
 }

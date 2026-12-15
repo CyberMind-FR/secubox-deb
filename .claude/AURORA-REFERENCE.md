@@ -37,7 +37,16 @@ conservée pour les pages non encore refondues) et ne le remplace pas.
   démonstration, périmé ; rouge = menace, critique, paquets écartés, hors ligne ; jaune = sortant ; violet et bleu = séries secondaires.
   Une même couleur garde le même sens dans toutes les pages.
 - Texte : `--texte` pour la valeur, `--doux` pour l'étiquette, `--faible` pour la note et l'unité.
-- Thème unique (sombre) : le profil ne propose pas de thème clair.
+- **Aurora (sombre) est le thème par défaut.** Thème clair alternatif **Borealis** (#4743), sans rien changer aux pages :
+  `/shared/borealis.css`, chargé par `sidebar.js`, agit sous `html[data-theme="borealis"].sbx-aurora` et remplace ces jetons par
+  `--fond #f4f7fb`, surface `#ffffff`, `--trait #d9e3f2`, `--trait2 #cfdcef` (accent `#9cc3e6`), `--texte #0f1b33`, `--doux #3c4c68`,
+  `--faible #5b6b86`, `--cyan #0b6aa6`, `--bleu #1d5fd1`, `--vert #1b7f45`, `--rouge #c0263a`, `--orange #a8470a`, `--violet #5b3fc4`,
+  `--jaune #8a6a00` (tous ≥ 4,5:1 sur blanc et sur le fond) ; fond à deux teintes `rgba(59,130,246,.10)` / `rgba(20,184,166,.08)`,
+  ombre `0 8px 30px rgba(11,106,166,.08)`. Même sens des couleurs. Choix : pied de la barre latérale (`sbx_theme`), défaut par box
+  `[webui] theme_defaut` (`/etc/secubox/webui.toml`, `secubox-theme-defaut`).
+- **Pour qu'une page suive Borealis** : couleurs par `var(--…)` (jamais une couleur claire en dur pour un texte), fonds de §3 ; un fond
+  sombre propre à la page est éclairci à l'exécution (passage marqué `data-sbx-clair`), mais un dégradé ou un SVG à teintes en dur reste
+  sombre. Ne pas tester la couleur du fond en JS pour décider d'un contraste.
 
 ## 3. Squelette et composants
 

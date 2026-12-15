@@ -185,6 +185,137 @@
     W.__sbxDernier = { cle: cle, version: 1 };
 })(window);
 
+/* ── Thème Aurora / Borealis (#4743) ───────────────────────────────────────────────────────────────────────────────────
+ * Aurora (sombre) est le défaut du produit ; Borealis est le thème clair alternatif (borealis.css, pages `.cadre .app`).
+ * Ordre : choix de l'usager (`sbx_theme`, ce navigateur) > défaut de la box (`[webui] theme_defaut`, servi sans session par
+ * /api/v1/hub/public/theme, gardé en `sbx_theme_box`) > aurora. Posé ICI, au chargement du script, sans attendre le DOM :
+ * une page dont le script est en fin de corps peut montrer un éclair sombre avant (ses styles en ligne sont sombres).
+ * Pages encadrées (Hall, SOC) : même origine, même localStorage ; l'événement `storage` les fait suivre à chaud.
+ */
+(function (W) {
+    var THEMES = ['aurora', 'borealis'];
+    var CLE = 'sbx_theme', CLE_BOX = 'sbx_theme_box';
+    function lire(k) { try { var v = localStorage.getItem(k); return THEMES.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+    function effectif() { return lire(CLE) || lire(CLE_BOX) || 'aurora'; }
+    function poserFeuille() {
+        if (document.querySelector('link[href="/shared/borealis.css"]')) return;
+        var li = document.createElement('link');
+        li.rel = 'stylesheet';
+        li.href = '/shared/borealis.css';
+        (document.head || document.documentElement).appendChild(li);
+    }
+    function appliquer() {
+        var t = effectif();
+        var h = document.documentElement;
+        if (t === 'borealis') {
+            poserFeuille();
+            h.setAttribute('data-theme', 'borealis');
+            // Ce que le forçage sombre de la peau hybride a posé en ligne avant la bascule est rendu à la feuille.
+            document.querySelectorAll('[data-sbx-force]').forEach(function (el) {
+                ['background', 'background-color', 'color'].forEach(function (p) { el.style.removeProperty(p); });
+                el.removeAttribute('data-sbx-force');
+            });
+        }
+        else { h.removeAttribute('data-theme'); if (typeof rendreSombre === 'function') rendreSombre(); }
+        var sel = document.getElementById('sbx-theme');
+        if (sel) sel.value = lire(CLE) || '';
+        document.querySelectorAll('iframe').forEach(cadre);
+        if (t === 'borealis' && document.body && typeof eclaircir === 'function') setTimeout(function () { eclaircir(); }, 0);
+        return t;
+    }
+    // Fragments encadrés même origine SANS sidebar.js (onglets du WAF, vues du SOC…) : l'hôte leur pose le thème. Ceux qui
+    // chargent sidebar.js le font eux-mêmes ; cross-origin : ignoré (lève, rattrapé).
+    function cadre(f) {
+        try {
+            var d = f.contentDocument;
+            if (!d || !d.documentElement || (d.defaultView && d.defaultView.SbxTheme)) return;
+            var h = d.documentElement;
+            if (d.querySelector('.cadre .app, .cadre > .app')) h.classList.add('sbx-aurora');
+            if (effectif() === 'borealis') {
+                if (!d.querySelector('link[href="/shared/borealis.css"]')) {
+                    var li = d.createElement('link'); li.rel = 'stylesheet'; li.href = '/shared/borealis.css';
+                    (d.head || h).appendChild(li);
+                }
+                h.setAttribute('data-theme', 'borealis');
+            } else h.removeAttribute('data-theme');
+        } catch (e) { /* autre origine */ }
+    }
+    document.addEventListener('load', function (ev) { if (ev.target && ev.target.tagName === 'IFRAME') cadre(ev.target); }, true);
+
+    // Fonds sombres PROPRES à une page (lignes, cases, champs : rgba(10,22,46,.6)…) que borealis.css ne peut pas nommer :
+    // en Borealis, tout fond sombre translucide sous `.cadre` passe au clair, tout texte presque blanc sur fond clair passe à
+    // --texte. Inline et marqué (data-sbx-clair), rendu tel quel au retour vers Aurora. Les bandeaux opaques colorés (.demo)
+    // gardent leur texte blanc. Chaque élément n'est examiné qu'une fois ; les rendus suivants sont repris par un observateur.
+    var vus = typeof WeakSet === 'function' ? new WeakSet() : null;
+    function rgba(v) {
+        var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(v || '');
+        return m ? { l: (+m[1] + +m[2] + +m[3]) / 3, max: Math.max(+m[1], +m[2], +m[3]), a: m[4] === undefined ? 1 : +m[4] } : null;
+    }
+    // Sombre = bleu nuit / gris foncé d'Aurora (aucune composante > 110) ; un orange ou un rouge foncé plein reste tel quel.
+    function sombre(c) { return c && c.l < 90 && c.max <= 110 && c.a >= 0.2; }
+    function eclaircir(racine) {
+        if (effectif() !== 'borealis' || !vus) return;
+        var els = (racine || document).querySelectorAll('.cadre, .cadre *');
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            if (vus.has(el)) continue;
+            vus.add(el);
+            if (el.closest && el.closest('svg')) continue;
+            var cs = getComputedStyle(el), fait = false;
+            var bg = rgba(cs.backgroundColor);
+            var img = cs.backgroundImage || '';
+            var degradeSombre = img.indexOf('gradient') >= 0 && (img.match(/rgba?\([^)]*\)/g) || []).some(function (x) { return sombre(rgba(x)); });
+            if (sombre(bg)) { el.style.setProperty('background-color', '#f7faff', 'important'); fait = true; }
+            if (degradeSombre) { el.style.setProperty('background-image', 'none', 'important'); el.style.setProperty('background-color', '#ffffff', 'important'); fait = true; }
+            var fg = rgba(cs.color), fond = rgba(getComputedStyle(el).backgroundColor);
+            var aImage = !degradeSombre && img && img !== 'none';   // fond plein posé en dégradé (.demo de borealis.css)
+            if (fg && fg.l > 215 && !aImage && !(fond && fond.a >= 0.6 && fond.l < 170)) { el.style.setProperty('color', 'var(--texte)', 'important'); fait = true; }
+            if (fait) el.setAttribute('data-sbx-clair', '1');
+        }
+    }
+    function rendreSombre() {
+        document.querySelectorAll('[data-sbx-clair]').forEach(function (el) {
+            ['background-color', 'background-image', 'color'].forEach(function (p) { el.style.removeProperty(p); });
+            el.removeAttribute('data-sbx-clair');
+        });
+        if (vus) vus = new WeakSet();
+    }
+    var attente = null;
+    function planifier() { if (attente) return; attente = setTimeout(function () { attente = null; eclaircir(); }, 250); }
+    function surveiller() {
+        if (!window.MutationObserver || !document.body) return;
+        new MutationObserver(function () { if (effectif() === 'borealis') planifier(); })
+            .observe(document.body, { childList: true, subtree: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { eclaircir(); surveiller(); });
+    else { setTimeout(eclaircir, 0); surveiller(); }
+    W.addEventListener('load', function () { eclaircir(); });
+    appliquer();
+    // Défaut de la box : relu à chaque page (léger, public), appliqué si l'usager n'a rien choisi.
+    if (typeof fetch === 'function') {
+        fetch('/api/v1/hub/public/theme', { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                var t = d && THEMES.indexOf(d.theme_defaut) >= 0 ? d.theme_defaut : null;
+                if (!t) return;
+                try { if (localStorage.getItem(CLE_BOX) === t) return; localStorage.setItem(CLE_BOX, t); } catch (e) { /* cache non gardé */ }
+                appliquer();
+            })
+            .catch(function () { /* hors connexion : le dernier défaut connu reste */ });
+    }
+    W.addEventListener('storage', function (ev) { if (ev.key === CLE || ev.key === CLE_BOX) appliquer(); });
+    W.SbxTheme = {
+        THEMES: THEMES,
+        effectif: effectif,
+        appliquer: appliquer,
+        // '' = suivre le défaut de la box
+        choisir: function (t) {
+            try { if (THEMES.indexOf(t) >= 0) localStorage.setItem(CLE, t); else localStorage.removeItem(CLE); } catch (e) { /* non gardé */ }
+            return appliquer();
+        }
+    };
+})(window);
+
 
 (function() {
     // ═══ EMBARQUEMENT HALL (#1187) ═══════════════════════════════════════
@@ -307,12 +438,26 @@
             'style="flex:1;padding:.2rem .3rem;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:.72rem">' +
             LANGUES_CHOIX.map(function (l) {
                 return '<option value="' + l[0] + '"' + (l[0] === LANGUE_BARRE ? ' selected' : '') + ' style="color:#0f172a">' + l[1] + '</option>';
+            }).join('') + '</select></label>' + selecteurTheme();
+    }
+
+    // Thème (#4743) : « défaut de la box » (vide), Aurora, Borealis. Le choix reste dans ce navigateur (sbx_theme).
+    function selecteurTheme() {
+        var choix = '';
+        try { choix = localStorage.getItem('sbx_theme') || ''; } catch (e) { /* stockage indisponible */ }
+        var opts = [['', T("theme.box", "Thème de la box")], ['aurora', 'Aurora'], ['borealis', 'Borealis']];
+        return '<label class="sbx-theme" style="display:flex;align-items:center;gap:.35rem;margin:.35rem .5rem;font-size:.72rem;opacity:.85">' +
+            '<span aria-hidden="true">◐</span>' +
+            '<select id="sbx-theme" aria-label="' + esc(T("theme.choisir", "Thème")) + '" onchange="SecuBoxSidebar.choisirTheme(this.value)" ' +
+            'style="flex:1;padding:.2rem .3rem;border-radius:6px;border:1px solid rgba(127,140,160,.35);background:transparent;color:inherit;font-size:.72rem">' +
+            opts.map(function (o) {
+                return '<option value="' + o[0] + '"' + (o[0] === choix ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
             }).join('') + '</select></label>';
     }
 
     const MENU_API = '/api/v1/hub/public/menu';
     const BATCH_HEALTH_API = '/api/v1/hub/public/health-batch';
-    const VERSION = 'v2.48.0';
+    const VERSION = 'v2.49.0';
     // Le dé du Hall seul, version en infobulle (#3540). Le moteur et ses faces sont livrés avec le menu : le Hall n'est pas requis (#3556).
     const LOGO_DE = '<sbx-dice size="84" speed="4" fov="40"><span class="logo">SECUBOX</span></sbx-dice><span class="logo-sbx">SBX</span>';
     (function chargerDe() {
@@ -1082,6 +1227,8 @@
 
         // 6. Force dark on ALL light backgrounds in main content
         function forceDarkTheme() {
+            // Borealis (#4743) : le fond clair est voulu, rien à forcer. Chaque élément forcé est marqué pour être rendu au thème clair.
+            if (document.documentElement.getAttribute('data-theme') === 'borealis') return;
             document.querySelectorAll('.main, .main *, .content, .content *, main, main *, .main-content, .main-content *').forEach(function(el) {
                 var style = window.getComputedStyle(el);
                 var bg = style.backgroundColor;
@@ -1094,6 +1241,7 @@
                         if ((r + g + b) / 3 > 150) {
                             el.style.setProperty('background', 'rgba(17, 23, 32, 0.5)', 'important');
                             el.style.setProperty('background-color', 'rgba(17, 23, 32, 0.5)', 'important');
+                            el.setAttribute('data-sbx-force', '1');
                         }
                     }
                 }
@@ -1106,6 +1254,7 @@
                         // Dark text on dark bg = bad, lighten it
                         if ((cr + cg + cb) / 3 < 100) {
                             el.style.setProperty('color', 'rgba(232, 230, 217, 0.85)', 'important');
+                            el.setAttribute('data-sbx-force', '1');
                         }
                     }
                 }
@@ -3076,6 +3225,9 @@
     window.SecuBoxSidebar = {
         build: buildSidebar,
         // Sélecteur de langue (#4335) : écrit sbx_lang (par sbxI18n.choisir si présent) puis recharge la page entière.
+        choisirTheme: function (t) {
+            return window.SbxTheme ? window.SbxTheme.choisir(t) : 'aurora';
+        },
         choisirLangue: function (l) {
             var n = normLangue(l) || 'fr-FR';
             var fait = function () { window.location.reload(); };

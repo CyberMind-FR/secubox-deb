@@ -168,5 +168,7 @@
   "inconnu.retour": "← Back to dashboard",
   "inconnu.astuce": "Tip: check the address; this module may not be installed on this SecuBox.",
   "erreur.404.avant": "The page",
-  "erreur.404.apres": "doesn't exist. Maybe it ran away?"
+  "erreur.404.apres": "doesn't exist. Maybe it ran away?",
+  "theme.box": "Box theme",
+  "theme.choisir": "Theme"
 }
