@@ -9,7 +9,7 @@
     'use strict';
     const g = id => document.getElementById(id);
     const COUL = ['vert', 'bleu', 'jaune', 'orange', 'rouge', 'violet'];
-    let PROFILS = {}, LISTE = null, PROFIL = 'imap';
+    let PROFILS = {}, LISTE = null, PROFIL = 'imap', DEP = null;
     const depuis = iso => { if (!iso) return 'jamais'; const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 60 ? 'il y a ' + m + ' min' : m < 2880 ? 'il y a ' + Math.round(m / 60) + ' h' : 'il y a ' + Math.round(m / 1440) + ' j'; };
     function cellule(tr, txt, cls) { const td = document.createElement('td'); if (cls) td.className = cls; if (txt instanceof Node) td.appendChild(txt); else td.textContent = txt; tr.appendChild(td); return td; }
     function spectre(c) {
@@ -40,7 +40,8 @@
     }
     async function charger() {
         if (typeof DEMO !== 'undefined' && DEMO) { PROFILS = { ovh: { nom: 'OVH' }, gmail: { nom: 'Gmail' } }; LISTE = [{ local_user: 'marie@exemple.test', adresse: 'marie@ancien-domaine.fr', profil: 'ovh', mode: 'filtre', ok: true, dernier: new Date().toISOString(), couleurs_30j: { vert: 12, bleu: 30, jaune: 9, orange: 3, rouge: 2, violet: 1 } }]; rendre(); return; }
-        try { const r = await lire('/externes'); LISTE = Array.isArray(r.externes) ? r.externes : null; PROFILS = r.profils || {}; } catch (e) { LISTE = null; }
+        try { const r = await lire('/externes'); LISTE = Array.isArray(r.externes) ? r.externes : null; PROFILS = r.profils || {}; DEP = r.deploiement || null; } catch (e) { LISTE = null; DEP = null; }
+        const m = g('mExtDep'); if (m) { m.hidden = !(DEP && DEP.ok === false); m.textContent = DEP && DEP.ok === false ? 'Envoi non posé : la dernière pose a été défaite (' + (DEP.erreurs || []).join(' · ') + ').' : ''; }
         rendre();
     }
     function ouvrir(profil) {
@@ -64,8 +65,10 @@
         const num = id => parseInt(g(id).value, 10) || undefined;
         const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked, envoyes: g('eEnvoyes').checked };
         if (!corps.local_user || !corps.user || !corps.password) { g('mExt').textContent = 'Boîte SecuBox, identifiant et mot de passe sont requis.'; return; }
-        const bt = g('bExtAjout'); bt.disabled = true; const res = await ecrire('POST', '/externes', corps); bt.disabled = false; g('ePass').value = '';
-        g('mExt').textContent = reussi(res) ? 'Boîte déclarée : premier relevé à la prochaine minuterie (ou « Maintenant »).' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        const bt = g('bExtAjout'); bt.disabled = true; let res = await ecrire('POST', '/externes', corps);
+        if (res.statut === 409 && window.confirm('Une boîte externe est déjà déclarée pour ' + corps.local_user + '. La remplacer ?')) { corps.remplacer = true; res = await ecrire('POST', '/externes', corps); }
+        bt.disabled = false; g('ePass').value = '';
+        g('mExt').textContent = reussi(res) && res.data && res.data.avertissement ? res.data.avertissement : reussi(res) ? 'Boîte déclarée : premier relevé à la prochaine minuterie (ou « Maintenant »).' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
         if (reussi(res)) g('fExt').hidden = true;
         charger();
     });

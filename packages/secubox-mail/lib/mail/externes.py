@@ -108,7 +108,8 @@ def valider_ajout(brut: dict) -> dict:
     pr = PROFILS[profil]
     local = adresse(brut.get("local_user"), "boîte locale")
     user = str(brut.get("user") or "").strip()
-    if not user or len(user) > 255 or any(ord(c) < 33 for c in user):
+    # « : » refusé : la carte SASL de Postfix sépare identifiant et mot de passe au premier deux-points.
+    if not user or len(user) > 255 or ":" in user or any(ord(c) < 33 or ord(c) == 127 for c in user):
         raise ValueError("identifiant distant invalide")
     ext = adresse(brut.get("adresse") or user, "adresse externe")
     e = {
@@ -211,11 +212,18 @@ def public(e: dict) -> dict:
 
 def lister() -> dict:
     out = [public(e) for e in entrees()]
-    return {"externes": out, "count": len(out), "profils": PROFILS}
+    return {"externes": out, "count": len(out), "profils": PROFILS,
+            "deploiement": lire_json(os.path.join(ETAT, "deploiement.json")) or None}
+
+
+class Conflit(ValueError):
+    """Entrée déjà déclarée pour cette boîte : remplacer seulement sur demande explicite (« remplacer »)."""
 
 
 def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
     e = valider_ajout(brut)
+    if os.path.exists(chemin_secret(e["local_user"])) and brut.get("remplacer") is not True:
+        raise Conflit("une boîte externe est déjà déclarée pour cette boîte locale (remplacer : true pour la remplacer)")
     for autre in entrees():
         if autre.get("mode") == "filtre" and autre.get("adresse") == e["adresse"] and autre["local_user"] != e["local_user"]:
             raise ValueError("adresse externe déjà rattachée à une autre boîte")
@@ -287,7 +295,7 @@ def generer_postfix(liste: list) -> dict:
     for e in sorted((x for x in liste if x.get("mode") == "filtre" and x.get("envoi")), key=lambda x: x["adresse"]):
         a = adresse(e["adresse"])
         h, p = hote(e["smtp_host"]), port(e["smtp_port"])
-        transport.append(f"{a} sbxext:[{h}]:{p}")
+        transport.append(f"{a} FILTER sbxext:[{h}]:{p}")
         sasl.append(f"{a} {e['user']}:{secret_valide(e['password'])}")
         login.append(f"{a} {adresse(e['local_user'])}")
     return {PF_TRANSPORT: "\n".join(transport) + "\n", PF_SASL: "\n".join(sasl) + "\n", PF_LOGIN: "\n".join(login) + "\n"}
@@ -299,8 +307,15 @@ SBXEXT_OPTIONS = {
     "smtp_sasl_password_maps": "hash:" + PF_SASL, "smtp_sender_dependent_authentication": "yes",
     "smtp_sasl_security_options": "noanonymous", "smtp_sasl_tls_security_options": "noanonymous",
 }
+# Le transport du fournisseur n'est choisi QUE sur submission/submissions, après le contrôle du propriétaire :
+# `check_sender_access` rend « FILTER sbxext:[hôte]:port » pour ce seul message. Jamais de carte de transport globale
+# (sender_dependent_default_transport_maps) : un message renvoyé, un alias, une redirection Sieve ou une liste mlmmj
+# dont l'enveloppe porte l'adresse externe partirait sinon par le SMTP du fournisseur avec les identifiants de la
+# personne (relais ouvert).
 SUBMISSION_OPTIONS = {"smtpd_sender_login_maps": "hash:" + PF_LOGIN,
-                      "smtpd_sender_restrictions": "reject_known_sender_login_mismatch"}
+                      "smtpd_sender_restrictions": "reject_known_sender_login_mismatch,check_sender_access,hash:" + PF_TRANSPORT}
+# Version précédente de cette PR (jamais publiée) : retirée si elle pointe sur notre carte.
+SCRIPT_SANS_GLOBAL = r'''set -euf; [ "$(postconf -h sender_dependent_default_transport_maps)" = "hash:$1" ] && postconf -X sender_dependent_default_transport_maps; true'''
 
 
 CLASSE = "sbx_externe_proprio"
@@ -308,16 +323,25 @@ CLASSE = "sbx_externe_proprio"
 # externe déclarée sans être la boîte propriétaire. Seuls les clients de mynetworks entrent dans la classe : le courrier
 # entrant d'Internet (MAIL FROM = l'adresse externe, cas légitime) n'est jamais concerné. La valeur existante de
 # smtpd_sender_restrictions est gardée, notre contrôle est mis en tête (idempotent).
-SCRIPT_RELAIS = r'''set -eu; umask 077
-postconf -h mynetworks | tr ', ' '\n\n' | sed 's/^\[\([^]]*\)\]/\1/' | grep -v '^$' \
-  | sed "s|\$|\t$2|" > "$1.new"; mv -f "$1.new" "$1"
-cur=$(postconf -h smtpd_sender_restrictions | tr ',' ' ' | sed "s|check_client_access cidr:$1||g")
-postconf -e "smtpd_sender_restrictions=check_client_access cidr:$1 $(echo $cur)"'''
+SCRIPT_RELAIS = r'''set -euf; umask 077
+f="$1"; classe="$2"
+case "$classe" in *[!a-z_]*|'') exit 5;; esac
+# Lignes CIDR valides seulement (IPv4 nue -> /32, [IPv6]/n -> IPv6/n) ; nom d'hôte, fichier, table : ignorés.
+postconf -h mynetworks | tr ', \t' '\n\n\n' | sed 's/^\[\([^]]*\)\]/\1/' | awk -v c="$classe" '
+  /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ { print $0 "/32\t" c; next }
+  /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\/([0-9]|[12][0-9]|3[0-2])$/ { print $0 "\t" c; next }
+  /^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*\/([0-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$/ { print $0 "\t" c; next }' > "$f.new"
+# Validation avant bascule : chaque ligne relue, et la table doit être acceptée par Postfix.
+awk -F '\t' 'NF != 2 { exit 1 }' "$f.new"
+postmap -q 127.0.0.1 "cidr:$f.new" >/dev/null 2>&1 || [ "$?" -eq 1 ]
+mv -f -- "$f.new" "$f"
+cur=$(postconf -h smtpd_sender_restrictions | tr ',' ' ' | sed "s|check_client_access cidr:$f||g")
+postconf -e "smtpd_sender_restrictions=check_client_access cidr:$f $(printf '%s' "$cur" | tr -s ' ' | sed 's/^ //')"'''
 
 
 def commandes_postconf() -> list:
     """Réglages posés par `postconf` (jamais d'édition de main.cf/master.cf à la main)."""
-    cmds = [["postconf", "-e", "sender_dependent_default_transport_maps=hash:" + PF_TRANSPORT],
+    cmds = [["sh", "-c", SCRIPT_SANS_GLOBAL, "sbx", PF_TRANSPORT],
             ["postconf", "-e", "smtpd_sender_login_maps=hash:" + PF_LOGIN],
             ["postconf", "-e", "smtpd_restriction_classes=" + CLASSE],
             ["postconf", "-e", CLASSE + "=reject_known_sender_login_mismatch"],
@@ -409,6 +433,9 @@ def deployer_rspamd(ct: str, liste: list, executer=attach) -> None:
 
 
 # ─── Webmail : identités Roundcube ───────────────────────────────────────────
+MARQUE_RC = "SecuBox boîte externe"     # seules les identités portant cette marque sont retirées par la box
+
+
 def sql_identites(liste: list, avant: set) -> tuple[str, set]:
     """SQL (sqlite) qui ajoute l'identité de chaque adresse externe à SA boîte et retire celles que la box avait
     posées et qui ne sont plus déclarées. Les adresses sont validées par RE_ADRESSE (aucune apostrophe possible)."""
@@ -416,11 +443,11 @@ def sql_identites(liste: list, avant: set) -> tuple[str, set]:
     sql = ["BEGIN;"]
     for lu, ext in sorted(voulues):
         sql.append(
-            "INSERT INTO identities (user_id, changed, del, standard, name, email) "
-            f"SELECT u.user_id, datetime('now'), 0, 0, '{ext}', '{ext}' FROM users u WHERE u.username = '{lu}' "
+            "INSERT INTO identities (user_id, changed, del, standard, name, organization, email) "
+            f"SELECT u.user_id, datetime('now'), 0, 0, '{ext}', '{MARQUE_RC}', '{ext}' FROM users u WHERE u.username = '{lu}' "
             f"AND NOT EXISTS (SELECT 1 FROM identities i WHERE i.user_id = u.user_id AND i.email = '{ext}' AND i.del = 0);")
     for lu, ext in sorted(avant - voulues):
-        sql.append(f"UPDATE identities SET del = 1, changed = datetime('now') WHERE email = '{ext}' AND standard = 0 "
+        sql.append(f"UPDATE identities SET del = 1, changed = datetime('now') WHERE email = '{ext}' AND standard = 0 AND organization = '{MARQUE_RC}' "
                    f"AND user_id IN (SELECT user_id FROM users WHERE username = '{lu}');")
     sql.append("COMMIT;")
     return "\n".join(sql) + "\n", voulues
@@ -475,6 +502,9 @@ def appliquer_tout(ct: str, wc: str, executer=None) -> list:
             erreurs.append(str(exc))
     if executer is attach:
         minuterie(liste)
+    if utile:
+        # Lu par le panneau : « envoi non posé » tant que la dernière pose a été défaite (retour arrière).
+        ecrire_json(os.path.join(ETAT, "deploiement.json"), {"ok": not erreurs, "erreurs": erreurs[:5], "ts": horodatage()}, 0o600)
     for e in erreurs:
         print("externes: " + e, file=sys.stderr)
     return erreurs
@@ -584,23 +614,28 @@ def main(argv: list) -> int:
             print(json.dumps({"profils": PROFILS}))
         elif cmd in ("list", "status"):
             print(json.dumps(lister()))
-        elif cmd == "add":
-            print(json.dumps(ajouter(json.load(sys.stdin), ct, wc)))
-        elif cmd == "del" and len(reste) == 1:
-            print(json.dumps(retirer(reste[0], ct, wc)))
-        elif cmd == "convertir" and len(reste) == 1:
-            print(json.dumps(convertir(reste[0], ct, wc)))
+        elif cmd in ("add", "del", "convertir") and (cmd == "add" or len(reste) == 1):
+            r = (ajouter(json.load(sys.stdin), ct, wc) if cmd == "add" else
+                 retirer(reste[0], ct, wc) if cmd == "del" else convertir(reste[0], ct, wc))
+            dep = lire_json(os.path.join(ETAT, "deploiement.json"))
+            print(json.dumps(r | {"deploiement": dep or None}))
+            return 3 if dep and not dep.get("ok") else 0     # 3 : enregistré, mais la pose a été défaite
         elif cmd == "run":
             cible = adresse(reste[0], "boîte locale") if reste and reste[0] != "--forcer" else None
             print(json.dumps({"resultats": relever(ct, cible, forcer="--forcer" in reste)}))
         elif cmd == "deploy":
-            print(json.dumps({"erreurs": appliquer_tout(ct, wc)}))
+            erreurs = appliquer_tout(ct, wc)
+            print(json.dumps({"erreurs": erreurs}))
+            return 3 if erreurs else 0
         elif cmd == "minuterie":
             print(json.dumps({"minuterie": minuterie()}))
         else:
             print("Usage: mailctl externes {profils|list|add|del BOITE|convertir BOITE|run [BOITE] [--forcer]|deploy|minuterie}",
                   file=sys.stderr)
             return 1
+    except Conflit as exc:
+        print(json.dumps({"error": str(exc), "conflit": True}))
+        return 4
     except ValueError as exc:
         print(json.dumps({"error": str(exc)}))
         return 2

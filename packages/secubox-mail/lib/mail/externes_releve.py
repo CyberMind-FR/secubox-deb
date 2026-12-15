@@ -38,7 +38,7 @@ import sys
 import time
 
 PLAFONDS_DEFAUT = {"taille_max": 25 * 1024 * 1024, "max_passe": 200, "delai_s": 60, "budget_s": 600,
-                   "historique_jours": 7, "vus_max": 5000}
+                   "historique_jours": 7, "vus_max": 5000, "essais_max": 3}
 RSPAMD = ("127.0.0.1", 11333)
 LMTP = "/run/dovecot/lmtp"
 
@@ -46,6 +46,9 @@ DRAPEAUX_EXCLUS = {"\\all", "\\junk", "\\trash", "\\drafts", "\\flagged", "\\imp
 RE_LIST = re.compile(rb'^\((?P<drapeaux>[^)]*)\) (?P<sep>"[^"]*"|NIL) (?P<nom>.+)$')
 RE_UID = re.compile(rb"UID (\d+)")
 RE_TAILLE = re.compile(rb"RFC822\.SIZE (\d+)")
+RE_EXP = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9.-]{1,253}$")
+# Pannes du chemin (pas du message) : on s'arrête sans avancer, le message sera repris tel quel au passage suivant.
+CODES_SYSTEME = {"rspamd_indisponible", "livraison_lmtp", "connexion"}
 RE_RECU_IP = re.compile(r"\[(?:IPv6:)?([0-9A-Fa-f:.]+)\]")
 
 
@@ -148,8 +151,9 @@ def ip_origine(brut: bytes) -> str | None:
 
 def expediteur_enveloppe(brut: bytes) -> str:
     rp = valeur_entete(brut, "Return-Path") or ""
-    m = re.search(r"<([^<>\s]*)>", rp)
-    return (m.group(1) if m else rp.strip()) or ""
+    m = re.fullmatch(r"\s*<([^<>\s]*)>\s*", rp)
+    a = (m.group(1) if m else rp.strip()) or ""
+    return a if RE_EXP.match(a) else ""                  # forme douteuse : expéditeur nul <>
 
 
 def appliquer_milter(brut: bytes, reponse: dict) -> bytes:
@@ -182,9 +186,13 @@ def couleur(brut: bytes) -> str | None:
 
 
 def empreinte(brut: bytes) -> str:
-    """Déduplication : Message-ID s'il existe, sinon contenu ; jamais l'adresse en clair dans l'état."""
+    """Déduplication : Message-ID + Date + From + taille (un Message-ID seul se forge ou se réutilise) ; sans
+    Message-ID, le contenu. Empreinte seulement : jamais l'adresse en clair dans l'état."""
     mid = valeur_entete(brut, "Message-ID")
-    return hashlib.sha256((mid or "").encode() if mid else brut).hexdigest()[:24]
+    if not mid:
+        return hashlib.sha256(brut).hexdigest()[:24]
+    cle = "\x00".join((mid, valeur_entete(brut, "Date") or "", valeur_entete(brut, "From") or "", str(len(brut))))
+    return hashlib.sha256(cle.encode("utf-8", "replace")).hexdigest()[:24]
 
 
 def plafonds(brut: dict | None) -> dict:
@@ -224,6 +232,8 @@ def livrer(brut: bytes, boite: str, exp: str, delai: int) -> None:
     try:
         with smtplib.LMTP(LMTP, timeout=delai) as s:
             refus = s.sendmail(exp or "<>", [boite], brut)
+    except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError) as exc:
+        raise ErreurReleve("livraison_refusee") from exc          # refus du MESSAGE : mis de côté, la boîte continue
     except (OSError, smtplib.SMTPException) as exc:
         raise ErreurReleve("livraison_lmtp") from exc
     if refus:
@@ -250,9 +260,10 @@ class Releve:
         self.imap_fabrique = imap_fabrique or self._imap
         self.analyser, self.livrer, self.deposer, self.horloge = analyser_fn, livrer_fn, deposer_fn, horloge
         etat = req.get("etat") or {}
-        self.etat = {"dossiers": dict(etat.get("dossiers") or {}), "vus": list(etat.get("vus") or [])[-self.p["vus_max"]:]}
+        self.etat = {"dossiers": dict(etat.get("dossiers") or {}), "vus": list(etat.get("vus") or [])[-self.p["vus_max"]:],
+                     "a_reprendre": {k: dict(v) for k, v in (etat.get("a_reprendre") or {}).items() if isinstance(v, dict)}}
         self.vus = set(self.etat["vus"])
-        self.res = {"importes": 0, "envoyes": 0, "ignores_taille": 0, "doublons": 0, "couleurs": {}, "reste": False}
+        self.res = {"importes": 0, "envoyes": 0, "ignores_taille": 0, "doublons": 0, "echecs_message": 0, "abandonnes": 0, "couleurs": {}, "reste": False}
 
     def _imap(self, host: str, port: int, delai: int):
         ctx = ssl.create_default_context()          # vérification du certificat et du nom : jamais désactivée
@@ -312,25 +323,53 @@ class Releve:
         a_lire, rebase = uids_a_lire(e, uidvalidity, uids)
         if rebase:
             self.etat["dossiers"][nom] = e = {"uidvalidity": uidvalidity, "dernier_uid": 0}
-        for uid in a_lire:
+            self.etat["a_reprendre"].pop(nom, None)
+        reprise = self.etat["a_reprendre"].setdefault(nom, {})
+        # Messages mis de côté d'abord (essais comptés), puis les nouveaux.
+        for uid in sorted(int(u) for u in reprise) + a_lire:
             if reste <= 0 or self.horloge() - debut > self.p["budget_s"]:
                 self.res["reste"] = True
                 break
-            typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE)")
-            _ok(typ, "taille")
-            t = RE_TAILLE.search(b" ".join(x if isinstance(x, bytes) else b"" for x in (d or [])))
-            if t and int(t.group(1)) > self.p["taille_max"]:
-                self.res["ignores_taille"] += 1
-            else:
-                typ, d = m.uid("FETCH", str(uid), "(BODY.PEEK[])")
-                _ok(typ, "lecture")
-                brut = next((x[1] for x in d or [] if isinstance(x, tuple) and len(x) > 1), None)
-                if brut is None:
-                    raise ErreurReleve("lecture")
-                self._traiter(brut, role)
-                reste -= 1
-            e["dernier_uid"] = max(int(e.get("dernier_uid", 0)), uid)     # avancé seulement après livraison réussie
+            try:
+                reste -= self._message(m, uid, role)
+                reprise.pop(str(uid), None)
+            except ErreurReleve as exc:
+                if exc.code in CODES_SYSTEME or exc.auth:
+                    raise
+                self.res["echecs_message"] += 1
+                n = int(reprise.get(str(uid), 0)) + 1
+                if n >= self.p["essais_max"]:
+                    reprise.pop(str(uid), None)
+                    self.res["abandonnes"] += 1
+                else:
+                    reprise[str(uid)] = n
+            if uid in a_lire:
+                e["dernier_uid"] = max(int(e.get("dernier_uid", 0)), uid)   # avancé après livraison ou mise de côté
+        if not reprise:
+            self.etat["a_reprendre"].pop(nom, None)
         return reste
+
+    def _message(self, m, uid: int, role: str) -> int:
+        """1 si le message a compté dans le plafond (lu), 0 s'il a été écarté pour sa taille."""
+        typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE)")
+        _ok(typ, "taille")
+        t = RE_TAILLE.search(b" ".join(x if isinstance(x, bytes) else (x[0] if isinstance(x, tuple) else b"") for x in (d or [])))
+        if not t:
+            raise ErreurReleve("taille_inconnue")                # le serveur ne dit pas la taille : refusé
+        if int(t.group(1)) > self.p["taille_max"]:
+            self.res["ignores_taille"] += 1
+            return 0
+        # Lecture BORNÉE : un serveur qui ment sur la taille ne fait pas lire plus que le plafond (+1 pour le voir).
+        typ, d = m.uid("FETCH", str(uid), "(BODY.PEEK[]<0.%d>)" % (self.p["taille_max"] + 1))
+        _ok(typ, "lecture")
+        brut = next((x[1] for x in d or [] if isinstance(x, tuple) and len(x) > 1), None)
+        if brut is None:
+            raise ErreurReleve("lecture")
+        if len(brut) > self.p["taille_max"]:
+            self.res["ignores_taille"] += 1
+            return 0
+        self._traiter(brut, role)
+        return 1
 
     def _traiter(self, brut: bytes, role: str) -> None:
         h = empreinte(brut)
@@ -364,7 +403,7 @@ def main() -> int:
         sortie = r.executer()
     except ErreurReleve as exc:
         sortie = {"ok": False, "erreur": exc.code, "auth_echec": exc.auth, "etat": r.etat, **r.res}
-    except (OSError, socket.timeout, imaplib.IMAP4.abort) as exc:
+    except (OSError, socket.timeout, imaplib.IMAP4.error, KeyError, ValueError) as exc:   # progrès partiel gardé
         sortie = {"ok": False, "erreur": "reseau_" + type(exc).__name__, "etat": r.etat, **r.res}
     print(json.dumps(sortie))
     return 0 if sortie.get("ok") else 1

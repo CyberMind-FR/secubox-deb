@@ -220,19 +220,20 @@ def test_cartes_postfix_et_reglages(X):
     ex = Exec()
     ajout(X, ex)
     cartes = X.generer_postfix(X.entrees())
-    assert cartes[X.PF_TRANSPORT] == "moi@perso.fr sbxext:[ssl0.ovh.net]:465\n"
+    assert cartes[X.PF_TRANSPORT] == "moi@perso.fr FILTER sbxext:[ssl0.ovh.net]:465\n"
     assert cartes[X.PF_SASL] == f"moi@perso.fr moi@perso.fr:{SECRET}\n"
     assert cartes[X.PF_LOGIN] == "moi@perso.fr moi@secubox.in\n"
     ecrits = [(c[3], c[4], e) for _ct, c, e in ex.appels if c[:2] == ("sh", "-c") and len(c) > 4 and c[3].startswith("/etc/postfix")]
     assert all(mode == "0600" for _ch, mode, _e in ecrits)
     cmds = [" ".join(c) for c in X.commandes_postconf()]
     assert "postconf -P sbxext/unix/smtp_tls_wrappermode=yes" in cmds
-    assert "postconf -P submission/inet/smtpd_sender_restrictions=reject_known_sender_login_mismatch" in cmds
+    assert ("postconf -P submission/inet/smtpd_sender_restrictions=reject_known_sender_login_mismatch,"
+            "check_sender_access,hash:/etc/postfix/sbx-externes/transport") in cmds
     # Port 25 : seuls les clients de mynetworks entrent dans la classe ; jamais un refus global de l'entrant.
     assert "postconf -e smtpd_restriction_classes=sbx_externe_proprio" in cmds
     assert "postconf -e sbx_externe_proprio=reject_known_sender_login_mismatch" in cmds
     assert not any(c.startswith("postconf -e smtpd_sender_restrictions=reject") for c in cmds)
-    assert "check_client_access cidr:$1" in X.SCRIPT_RELAIS and "postconf -h mynetworks" in X.SCRIPT_RELAIS
+    assert "check_client_access cidr:$f" in X.SCRIPT_RELAIS and "postconf -h mynetworks" in X.SCRIPT_RELAIS
     assert ("mail", ("postfix", "check"), None) in ex.appels
 
 
@@ -338,3 +339,181 @@ def test_api_et_panneau():
     ctl = (PKG / "sbin" / "mailctl").read_text()
     assert "externes)    shift; cmd_externes" in ctl and '.get("mode","sync")=="sync"' in ctl
     assert "ExecStart=/usr/sbin/mailctl externes run" in (PKG / "debian" / "secubox-mail-imap-sync.service").read_text()
+
+
+# ─── Revue de sécurité (#4729) ───────────────────────────────────────────────
+class ServeurMenteur(FauxImap):
+    """Annonce une petite taille, renvoie plus ; ou n'annonce aucune taille."""
+
+    def __init__(self, dossiers, sans_taille=()):
+        super().__init__(dossiers)
+        self.sans_taille, self.demandes = set(sans_taille), []
+
+    def uid(self, cmd, *a):
+        if cmd == "FETCH":
+            self.demandes.append(a[1])
+            uid = int(a[0])
+            if a[1] == "(RFC822.SIZE)":
+                return ("OK", [b"1 (UID %d)" % uid]) if uid in self.sans_taille else ("OK", [b"1 (UID %d RFC822.SIZE 10)" % uid])
+        return super().uid(cmd, *a)
+
+
+def test_lecture_bornee_et_taille_inconnue_refusee():
+    gros = msg(1, corps="x" * 5000)
+    s = ServeurMenteur({"INBOX": (1, {1: gros, 2: msg(2)})}, sans_taille={2})
+    r, livres, _ = releve(s, plafonds={"taille_max": 1000})
+    o = r.executer()
+    assert "(BODY.PEEK[]<0.1001>)" in s.demandes             # jamais plus que le plafond + 1
+    assert o["ignores_taille"] == 1 and not livres
+    assert o["echecs_message"] == 1 and o["etat"]["a_reprendre"]["INBOX"] == {"2": 1}
+
+
+def test_echec_d_un_message_ne_bloque_pas_la_boite_et_reprise_bornee():
+    s = FauxImap({"INBOX": (1, {1: msg(1), 2: msg(2), 3: msg(3)})})
+    refus = {2}
+
+    def livrer(b, bo, e, d):
+        if b"<2@t>" in b and 2 in refus:
+            raise R.ErreurReleve("livraison_refusee")
+        livres.append(b)
+    livres = []
+    r, _, _ = releve(s, livrer=livrer)
+    o = r.executer()
+    assert o["importes"] == 2 and o["echecs_message"] == 1 and o["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
+    assert o["etat"]["a_reprendre"]["INBOX"] == {"2": 1}
+    for _ in range(2):                                      # essais_max = 3 : abandonné au troisième échec
+        o = releve(s, etat=o["etat"], livrer=livrer)[0].executer()
+    assert o["abandonnes"] == 1 and "INBOX" not in o["etat"]["a_reprendre"]
+    o = releve(s, etat={**o["etat"], "a_reprendre": {"INBOX": {"2": 1}}}, livrer=livrer)
+    refus.clear()
+    out = o[0].executer()
+    assert out["importes"] == 1 and "INBOX" not in out["etat"]["a_reprendre"]
+
+
+def test_panne_systeme_arrete_sans_avancer():
+    s = FauxImap({"INBOX": (1, {1: msg(1)})})
+
+    def analyser(b, bo, d):
+        raise R.ErreurReleve("rspamd_indisponible")
+    r, _, _ = releve(s, analyser=analyser)
+    with pytest.raises(R.ErreurReleve):
+        r.executer()
+    assert r.etat["dossiers"]["INBOX"]["dernier_uid"] == 0
+
+
+def test_expediteur_enveloppe_valide_sinon_nul():
+    assert R.expediteur_enveloppe(b"Return-Path: <a b@x>\r\n\r\nc") == ""
+    assert R.expediteur_enveloppe(b"Return-Path: <x\r\n RCPT TO:<y@z>>\r\n\r\nc") == ""
+    assert R.expediteur_enveloppe(b"Return-Path: <ok@ext.test>\r\n\r\nc") == "ok@ext.test"
+
+
+def test_empreinte_message_id_date_from_taille():
+    a = msg(1)
+    assert R.empreinte(a) == R.empreinte(a)
+    assert R.empreinte(a) != R.empreinte(msg(1, corps="autre contenu, même Message-ID"))
+    assert R.empreinte(a) != R.empreinte(msg(1, extra="Date: Mon, 14 Dec 2026 10:00:00 +0000\r\n"))
+
+
+def test_erreur_imap_garde_le_progres(capsys, monkeypatch):
+    class Coupe(FauxImap):
+        def uid(self, cmd, *a):
+            if cmd == "FETCH" and int(a[0]) == 2:
+                raise R.imaplib.IMAP4.abort("coupé")
+            return super().uid(cmd, *a)
+    s = Coupe({"INBOX": (1, {1: msg(1), 2: msg(2)})})
+    monkeypatch.setattr(R.sys, "stdin", __import__("io").StringIO(json.dumps({"boite": "moi@secubox.in", "imap": {}})))
+    monkeypatch.setattr(R.Releve, "_imap", lambda self, *a: s)
+    monkeypatch.setattr(R.Releve.__init__, "__defaults__", (None, lambda *a: {}, lambda *a: None, lambda *a: None, R.time.monotonic))
+    R.main()
+    d = json.loads(capsys.readouterr().out)
+    assert d["ok"] is False and d["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 1
+
+
+def test_pas_de_transport_global_relais_ouvert_alias(X):
+    """Un alias local@ -> dehors dont l'enveloppe porte l'adresse externe ne doit JAMAIS partir par le fournisseur :
+    aucune carte de transport globale, le FILTER n'existe que sur submission/submissions, après le contrôle."""
+    ajout(X, Exec())
+    cmds = X.commandes_postconf()
+    plats = [" ".join(c) for c in cmds]
+    assert not any("sender_dependent_default_transport_maps=" in c for c in plats)
+    assert not any(c.startswith("postconf -e") and "transport" in c for c in plats)
+    assert ["sh", "-c", X.SCRIPT_SANS_GLOBAL, "sbx", X.PF_TRANSPORT] in cmds          # ancienne carte globale retirée
+    sub = [c for c in plats if "submission" in c and "smtpd_sender_restrictions" in c]
+    assert len(sub) == 2 and all(c.index("reject_known_sender_login_mismatch") < c.index("check_sender_access") for c in sub)
+    for c in plats:                                         # port 25 (smtpd/inet) : jamais de FILTER
+        assert "smtp/inet" not in c
+
+
+def test_deploiement_defait_signale_et_code_3(X, capsys, monkeypatch):
+    ex = Exec(echoue=lambda cmd: cmd == ("postfix", "check"))
+    ajout(X, ex)
+    dep = X.lister()["deploiement"]
+    assert dep["ok"] is False and any("check" in e for e in dep["erreurs"])
+    monkeypatch.setattr(X, "attach", ex)
+    monkeypatch.setattr(X, "appliquer_tout", lambda ct, wc, executer=None: ["postfix : échec (check)"])
+    assert X.main(["deploy"]) == 3
+    monkeypatch.setattr(X.sys, "stdin", __import__("io").StringIO(json.dumps(
+        {"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": SECRET, "remplacer": True})))
+    assert X.main(["add"]) == 3
+    assert SECRET not in capsys.readouterr().out
+
+
+def test_ajout_sans_ecrasement_silencieux(X, capsys, monkeypatch):
+    ajout(X, Exec())
+    with pytest.raises(X.Conflit):
+        ajout(X, Exec(), password="autre")
+    assert json.loads((X._tmp / "secrets" / "moi@secubox.in.json").read_text())["password"] == SECRET
+    ajout(X, Exec(), password="autre", remplacer=True)
+    assert json.loads((X._tmp / "secrets" / "moi@secubox.in.json").read_text())["password"] == "autre"
+    monkeypatch.setattr(X.sys, "stdin", __import__("io").StringIO(json.dumps(
+        {"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi@perso.fr", "password": "x"})))
+    assert X.main(["add"]) == 4
+
+
+def test_identifiant_sasl_sans_deux_points(X):
+    with pytest.raises(ValueError):
+        X.valider_ajout({"local_user": "moi@secubox.in", "profil": "ovh", "user": "moi:x@perso.fr", "password": "p"})
+
+
+def test_identites_marquees_seules_retirees(X):
+    ajout(X, Exec())
+    sql, _ = X.sql_identites(X.entrees(), {("moi@secubox.in", "vieux@perso.fr")})
+    assert f"'{X.MARQUE_RC}'" in sql.split("INSERT", 1)[1].split(";", 1)[0]
+    assert f"organization = '{X.MARQUE_RC}'" in sql.split("UPDATE", 1)[1]
+
+
+def test_script_relais_cidr_valides_seulement(tmp_path):
+    import shutil
+    X_ = charger("externes_r", PKG / "lib" / "mail" / "externes.py")
+    if not shutil.which("awk"):
+        pytest.skip("awk absent")
+    b = tmp_path / "bin"
+    b.mkdir()
+    (b / "postconf").write_text("#!/bin/sh\n"
+        'case "$1 $2" in "-h mynetworks") echo "127.0.0.0/8, [::ffff:127.0.0.0]/104 [::1]/128 10.100.0.1 hash:/etc/x mx.ex.fr 1.2.3.4/99 $(id)";;\n'
+        '"-h smtpd_sender_restrictions") cat "$(dirname "$0")/cur" 2>/dev/null || echo "permit_sasl_authenticated, permit_mynetworks";;\n'
+        '"-e "*) printf "%s" "$2" | sed "s/^smtpd_sender_restrictions=//" > "$(dirname "$0")/cur";; esac\n')
+    (b / "postmap").write_text("#!/bin/sh\nexit 1\n")
+    for f in b.iterdir():
+        f.chmod(0o755)
+    env = {"PATH": f"{b}:/usr/bin:/bin"}
+    cidr = tmp_path / "relais.cidr"
+    for _ in range(2):
+        subprocess.run(["sh", "-c", X_.SCRIPT_RELAIS, "sbx", str(cidr), "sbx_externe_proprio"], env=env, check=True, timeout=20)
+    lignes = cidr.read_text().splitlines()
+    assert lignes == ["127.0.0.0/8\tsbx_externe_proprio", "::ffff:127.0.0.0/104\tsbx_externe_proprio",
+                      "::1/128\tsbx_externe_proprio", "10.100.0.1/32\tsbx_externe_proprio"]
+    cur = (b / "cur").read_text()
+    assert cur.count("check_client_access") == 1 and cur.endswith("permit_sasl_authenticated permit_mynetworks")
+    assert subprocess.run(["sh", "-c", X_.SCRIPT_RELAIS, "sbx", str(cidr), "x;rm"], env=env, timeout=20).returncode != 0
+
+
+def test_api_acteur_et_conflit():
+    api = (PKG / "api" / "routers" / "externes.py").read_text()
+    assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409}" in api and "remplacer: bool = False" in api
+    for fn in ("externes_ajout", "externes_retrait", "externes_convertir", "externes_lancer"):
+        assert "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(")", 1)[0] + ")" or \
+            "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(":\n", 1)[0]
+    unite = (PKG / "debian" / "secubox-mail-imap-sync.service").read_text()
+    assert "ExecStart=-/usr/sbin/mailctl imap-sync run" in unite
+    assert 'id="mExtDep"' in (PKG / "www" / "mail" / "index.html").read_text()

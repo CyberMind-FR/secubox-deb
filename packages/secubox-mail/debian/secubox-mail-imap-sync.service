@@ -10,7 +10,8 @@ After=secubox-mail.service
 [Service]
 Type=oneshot
 # Root : lit les identifiants (/etc/secubox/secrets/mail/imap-sync, 0600) et entre dans le conteneur mail.
-ExecStart=/usr/sbin/mailctl imap-sync run
+# « - » : un rapatriement #3033 en échec n'empêche pas la relève filtrée qui suit.
+ExecStart=-/usr/sbin/mailctl imap-sync run
 # Boîtes externes filtrées (#4729) : nouveaux messages seulement, rspamd puis LMTP (Sieve).
 ExecStart=/usr/sbin/mailctl externes run
 ProtectHome=true

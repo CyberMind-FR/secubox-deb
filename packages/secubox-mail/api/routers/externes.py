@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import subprocess
 from typing import Optional
@@ -40,20 +41,29 @@ class ExterneCreate(BaseModel):
     smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     envoi: bool = True
     envoyes: bool = False
+    remplacer: bool = False
 
 
-def _mailctl(args: list, entree: Optional[dict] = None, timeout: int = 180) -> dict:
+def _acteur(qui) -> str:
+    return str((qui or {}).get("sub") or (qui or {}).get("username") or "")[:64] if isinstance(qui, dict) else ""
+
+
+def _mailctl(args: list, entree: Optional[dict] = None, timeout: int = 180, acteur: str = "") -> dict:
+    # SBX_ACTEUR : identité du jeton vérifié, pour l'audit (jamais tirée du corps de la requête).
+    env = {**os.environ, "SBX_ACTEUR": acteur} if acteur else None
     try:
         r = subprocess.run([MAILCTL, "externes", *args], input=json.dumps(entree) if entree is not None else None,
-                           capture_output=True, text=True, timeout=timeout, check=False)
+                           capture_output=True, text=True, timeout=timeout, check=False, env=env)
     except (OSError, subprocess.SubprocessError) as exc:
         raise HTTPException(502, f"mailctl externes indisponible ({exc.__class__.__name__})") from exc
     try:
         d = json.loads((r.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
         d = {}
+    if r.returncode == 3 and isinstance(d, dict) and not d.get("error"):
+        return d | {"avertissement": "enregistré, mais la pose Postfix/rspamd/webmail a été défaite : envoi non posé"}
     if r.returncode != 0 or not isinstance(d, dict) or d.get("error"):
-        code = 400 if r.returncode == 2 else 502
+        code = {2: 400, 4: 409}.get(r.returncode, 502)
         raise HTTPException(code, str(d.get("error") if isinstance(d, dict) else "")[:300] or "mailctl externes en échec")
     return d
 
@@ -77,30 +87,32 @@ async def externes_liste():
 
 
 @router.post("/externes", dependencies=[Depends(require_jwt)])
-async def externes_ajout(req: ExterneCreate):
+async def externes_ajout(req: ExterneCreate, qui: dict = Depends(require_jwt)):
     if req.profil not in PROFILS:
         raise HTTPException(400, "profil inconnu")
     corps = req.model_dump() if hasattr(req, "model_dump") else req.dict()
     corps["local_user"] = _boite(corps["local_user"])
-    return await asyncio.to_thread(_mailctl, ["add"], corps)
+    return await asyncio.to_thread(_mailctl, ["add"], corps, 180, _acteur(qui))
 
 
 @router.delete("/externes/{local_user}", dependencies=[Depends(require_jwt)])
-async def externes_retrait(local_user: str):
-    return await asyncio.to_thread(_mailctl, ["del", _boite(local_user)])
+async def externes_retrait(local_user: str, qui: dict = Depends(require_jwt)):
+    return await asyncio.to_thread(_mailctl, ["del", _boite(local_user)], None, 180, _acteur(qui))
 
 
 @router.post("/externes/{local_user}/convertir", dependencies=[Depends(require_jwt)])
-async def externes_convertir(local_user: str):
+async def externes_convertir(local_user: str, qui: dict = Depends(require_jwt)):
     """Rapatriement #3033 -> mode filtré (rspamd + Sieve). La réception seule change ; l'envoi reste à déclarer."""
-    return await asyncio.to_thread(_mailctl, ["convertir", _boite(local_user)])
+    return await asyncio.to_thread(_mailctl, ["convertir", _boite(local_user)], None, 180, _acteur(qui))
 
 
 @router.post("/externes/{local_user}/run", dependencies=[Depends(require_jwt)])
-async def externes_lancer(local_user: str, background_tasks: BackgroundTasks):
+async def externes_lancer(local_user: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
     lu = _boite(local_user)
+    env = {**os.environ, "SBX_ACTEUR": _acteur(qui)}
 
     def do():
-        subprocess.run([MAILCTL, "externes", "run", lu, "--forcer"], capture_output=True, text=True, timeout=1900, check=False)
+        subprocess.run([MAILCTL, "externes", "run", lu, "--forcer"], capture_output=True, text=True, timeout=1900, check=False,
+                       env=env)
     background_tasks.add_task(do)
     return {"success": True, "message": "Relève lancée ; l'état se lit dans la liste"}
