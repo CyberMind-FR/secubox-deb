@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# SecuBox-Deb :: sites-miroir — miroir signé des sites publics du maître (#4757).
+P = $(CURDIR)/debian/secubox-sites-miroir
+
+%:
+	dh $@
+
+override_dh_auto_build:
+
+override_dh_auto_test:
+
+override_dh_installsystemd:
+
+override_dh_auto_install:
+	install -D -m 755 sbin/secubox-sites-miroir $(P)/usr/sbin/secubox-sites-miroir
+	install -D -m 644 conf/sites-miroir.toml $(P)/usr/share/secubox/sites-miroir/sites-miroir.toml.example
+	install -D -m 644 nginx/sites-miroir-maillage.conf $(P)/usr/share/secubox/sites-miroir/sites-miroir-maillage.conf
+	install -D -m 644 -t $(P)/usr/lib/systemd/system debian/secubox-sites-miroir.service \
+	  debian/secubox-sites-miroir.timer debian/secubox-sites-miroir-poser.service
+	install -D -m 644 apparmor/secubox-sites-miroir $(P)/etc/apparmor.d/secubox-sites-miroir
+	install -D -m 644 apparmor/secubox-sites-miroir-poser $(P)/etc/apparmor.d/secubox-sites-miroir-poser

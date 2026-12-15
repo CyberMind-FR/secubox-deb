@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+Source: secubox-sites-miroir
+Section: admin
+Priority: optional
+Maintainer: Gerald KERMA <devel@cybermind.fr>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://secubox.in
+Rules-Requires-Root: no
+
+Package: secubox-sites-miroir
+Architecture: all
+Depends: ${misc:Depends},
+ python3 (>= 3.11),
+ python3-cryptography,
+ secubox-core (>= 1.8.66~),
+ nginx,
+ adduser,
+ systemd
+Description: SecuBox — miroir signé des sites publics du maître sur les nœuds
+ Le maître (gk2) publie un instantané de ses sites publics (accueil 3D du nœud,
+ secubox.in, live.secubox.in) : objets nommés par sha256 et manifeste signé
+ Ed25519, servis sur l'écouteur du maillage. Chaque nœud le tire par le
+ maillage, vérifie signature, empreintes et chemins, bascule atomiquement
+ (deux versions précédentes gardées) et le sert sous son nom <nœud>.secubox.in
+ derrière son WAF. Requêtes comptées par jour, localement.

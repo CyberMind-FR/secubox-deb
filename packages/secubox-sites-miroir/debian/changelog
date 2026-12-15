@@ -1,0 +1,31 @@
+secubox-sites-miroir (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Nouveau paquet (ref #4757) : miroir des sites publics du maître gk2 sur les
+    nœuds du maillage, étape 1 (avant le round robin DNS).
+  * Maître : instantané de l'accueil 3D du nœud, du site wall (secubox.in) et de
+    live.secubox.in (page + etat.json figé) ; objets nommés par sha256, manifeste
+    signé Ed25519 (clé root dans /etc/secubox/secrets, remise par LoadCredential),
+    servi sur l'écouteur du maillage :8799 seulement.
+  * Nœud : tirage par le maillage seulement, signature vérifiée avec la clé
+    publique épinglée, série plus ancienne refusée, chemins absolus, « .. » et
+    noms hors liste refusés, sha256 et taille de chaque objet vérifiés, version
+    construite dans un dossier neuf sans jamais suivre de lien, bascule atomique
+    du lien « courant », deux versions précédentes gardées (revenir/reprendre).
+  * Vhost <nœud>.secubox.in sur :9080 (derrière sbxwaf) ; noms partagés en
+    option (noms_partages, défaut false). Requêtes comptées par jour et par nom,
+    journal sans adresse. Chaque bascule et chaque refus écrits dans audit.log.
+  * Relecture de sécurité (PR #4758) : unité poser durcie (capacités bornées,
+    ReadWritePaths nommés, AF_UNIX seul, profil AppArmor propre en complain
+    d'abord, exception écrite dans RULES-CODE) ; secubox-noeud relancé dans sa
+    propre unité ; nginx ne suit aucun lien d'un autre propriétaire
+    (disable_symlinks if_not_owner, vérifié avec un vrai nginx) ; garde disque
+    et plafond total côté maître, refus audités ; UMask 0027, groupe www-data ;
+    serie_max persistée à part, jamais baissée par revenir, série inférieure
+    refusée sauf `tirer --accepter-serie N` ; nom de version sur le sha256
+    complet, temporaires par mkstemp, état écrit juste après la bascule, objets
+    utiles déduits des manifestes, échec du reload nginx audité, reseau_maillage
+    contenu dans l'IPAddressAllow de l'unité.
+  * Rôle vide par défaut : rien n'est fait tant que l'administrateur ne l'a pas
+    choisi.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 17:00:00 +0100
