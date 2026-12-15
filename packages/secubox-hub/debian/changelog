@@ -1,3 +1,10 @@
+secubox-hub (1.14.2-1~trixie1) trixie; urgency=medium
+
+  * Menu latéral absent en Aurora (« poser is not defined ») : la peau sombre appelait poser(), propre à la passe
+    Borealis et hors de portée ; retour à setProperty (régression de 1.14.1, ref #4743).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 19:00:00 +0100
+
 secubox-hub (1.14.1-1~trixie1) trixie; urgency=medium
 
   * #4743 : Borealis dans les pages en cadre et les cartes sombres. Cause : les fragments encadrés sans sidebar.js

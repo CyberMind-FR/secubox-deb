@@ -307,3 +307,34 @@ def test_cadre_eclairci_navigateur(tmp_path):
             b.close()
     finally:
         srv.shutdown()
+
+
+# ── Régression 1.14.1 (gk2, 15/12) : en Aurora, la peau sombre appelait poser() hors de portée → menu jamais construit. ──
+def test_aurora_aucune_erreur_js_menu_construit(tmp_path):
+    pw = pytest.importorskip("playwright.sync_api")
+    import functools
+    import http.server
+    import shutil
+    import threading
+    shutil.copytree(SHARED, tmp_path / "shared")
+    (tmp_path / "page.html").write_text(
+        '<html><body><nav class="sidebar" id="sidebar"></nav><main class="main"><div style="background:#fff;color:#000">x</div>'
+        '</main><script src="/shared/sidebar.js"></script></body></html>', encoding="utf-8")
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(
+        type("H", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(tmp_path)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:  # navigateur non installé
+                pytest.skip(str(e))
+            pg = b.new_page()
+            erreurs = []
+            pg.on("pageerror", lambda e: erreurs.append(str(e)))
+            pg.goto("http://127.0.0.1:%d/page.html" % srv.server_address[1])
+            pg.wait_for_timeout(2500)
+            assert erreurs == []
+            b.close()
+    finally:
+        srv.shutdown()

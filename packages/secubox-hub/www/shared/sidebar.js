@@ -526,7 +526,7 @@
 
     const MENU_API = '/api/v1/hub/public/menu';
     const BATCH_HEALTH_API = '/api/v1/hub/public/health-batch';
-    const VERSION = 'v2.49.1';
+    const VERSION = 'v2.49.2';
     // Le dé du Hall seul, version en infobulle (#3540). Le moteur et ses faces sont livrés avec le menu : le Hall n'est pas requis (#3556).
     const LOGO_DE = '<sbx-dice size="84" speed="4" fov="40"><span class="logo">SECUBOX</span></sbx-dice><span class="logo-sbx">SBX</span>';
     (function chargerDe() {
@@ -1309,7 +1309,7 @@
                         // Light background detection (average > 150)
                         if ((r + g + b) / 3 > 150) {
                             el.style.setProperty('background', 'rgba(17, 23, 32, 0.5)', 'important');
-                            poser(el, 'background-color', 'rgba(17, 23, 32, 0.5)');
+                            el.style.setProperty('background-color', 'rgba(17, 23, 32, 0.5)', 'important');
                             el.setAttribute('data-sbx-force', '1');
                         }
                     }
@@ -1322,7 +1322,7 @@
                         var cr = parseInt(colorMatch[1]), cg = parseInt(colorMatch[2]), cb = parseInt(colorMatch[3]);
                         // Dark text on dark bg = bad, lighten it
                         if ((cr + cg + cb) / 3 < 100) {
-                            poser(el, 'color', 'rgba(232, 230, 217, 0.85)');
+                            el.style.setProperty('color', 'rgba(232, 230, 217, 0.85)', 'important');
                             el.setAttribute('data-sbx-force', '1');
                         }
                     }
