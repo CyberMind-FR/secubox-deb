@@ -138,6 +138,22 @@ if [ "$1" = "configure" ]; then
         fi
     fi
 
+    # LISTES DE DIFFUSION (#4719) : vhost public listes.* (page d'abonnement), activé seulement si nginx -t
+    # l'accepte, puis route sbxwaf déclarée par le paquet. L'exposition HAProxy reste un geste de l'administrateur.
+    # mlmmj lui-même n'est PAS installé ici (apt dans le conteneur) : `mailctl listes init` ou le bouton de la page.
+    if command -v nginx >/dev/null 2>&1 && [ -f /etc/nginx/sites-available/mail-listes.conf ] \
+       && [ -d /etc/nginx/sites-enabled ] && [ ! -e /etc/nginx/sites-enabled/mail-listes.conf ]; then
+        ln -s ../sites-available/mail-listes.conf /etc/nginx/sites-enabled/mail-listes.conf
+        if ! nginx -t >/dev/null 2>&1; then
+            rm -f /etc/nginx/sites-enabled/mail-listes.conf
+            echo "secubox-mail: vhost des listes refusé par nginx -t, non activé" >&2
+        fi
+    fi
+    if [ -e /etc/nginx/sites-enabled/mail-listes.conf ] && command -v secubox-waf-route >/dev/null 2>&1 \
+       && command -v secubox-domaine >/dev/null 2>&1; then
+        secubox-waf-route "$(secubox-domaine listes)" 9080 || true
+    fi
+
     # Reload nginx (hôte) so the new autoconfig.conf snippet is served
     # immediately, without waiting for the next unrelated reload. Guarded:
     # never fail the install if nginx isn't installed/active (chroot/image

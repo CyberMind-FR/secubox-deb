@@ -1,3 +1,13 @@
+secubox-mail (2.18.0-1~trixie1) trixie; urgency=medium
+
+  * Listes de diffusion mlmmj dans le conteneur mail (ref #4719) : `mailctl listes`
+    (init, create, delete, abonnés, modérateurs, file de modération, archives, annonce,
+    réglages ; JSON, audit), API /listes/* (require_jwt ; inventaire en require_lecture),
+    page Aurora www/mail/listes.html (i18n en-US, de-DE, es-ES, it-IT), page publique
+    d'abonnement listes.* (double confirmation mlmmj, débit limité) et sa route sbxwaf.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 12:00:00 +0100
+
 secubox-mail (2.17.5-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E4 : pages des composants traduites en en-US, de-DE,

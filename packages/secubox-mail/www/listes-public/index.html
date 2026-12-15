@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  Page PUBLIQUE d'abonnement aux listes de diffusion (#4719). Fonctionne sans script (formulaire POST /abonnement) ;
+  le script ne fait que remplir la liste des listes publiques (/listes.json) et présélectionner ?liste=.
+  Double confirmation par e-mail (mlmmj) ; aucune liste d'abonnés n'est jamais lue ni affichée ici.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listes de diffusion</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="carte">
+  <h1>Listes de diffusion</h1>
+  <p>Abonnez-vous ou désabonnez-vous. Un e-mail de confirmation vous est envoyé : rien ne change sans votre clic.</p>
+  <form method="post" action="/abonnement">
+    <label for="liste">Liste</label>
+    <select id="liste" name="liste" required><option value="">—</option></select>
+    <label for="adresse">Votre adresse e-mail</label>
+    <input id="adresse" name="adresse" type="email" required autocomplete="email" placeholder="vous@exemple.fr" maxlength="254">
+    <input class="piege" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="boutons">
+      <button type="submit" name="sens" value="abonnement">S'abonner</button>
+      <button type="submit" name="sens" value="desabonnement" class="second">Se désabonner</button>
+    </div>
+  </form>
+  <small id="mail">Par e-mail : écrivez à <i>liste</i>+subscribe@… pour vous abonner, <i>liste</i>+unsubscribe@… pour partir.</small>
+</main>
+<script>
+(function () {
+  var voulue = new URLSearchParams(location.search).get('liste') || '';
+  fetch('/listes.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { listes: [] }; }).then(function (d) {
+    var sel = document.getElementById('liste');
+    (d.listes || []).forEach(function (l) {
+      var o = document.createElement('option'); o.value = l.nom; o.textContent = l.adresse;
+      if (l.nom === voulue) o.selected = true;
+      sel.appendChild(o);
+    });
+    var choisie = (d.listes || []).filter(function (l) { return l.nom === (sel.value || voulue); })[0];
+    if (choisie) {
+      var p = choisie.adresse.split('@'), m = document.getElementById('mail');
+      m.textContent = 'Par e-mail : ' + p[0] + '+subscribe@' + p[1] + ' · ' + p[0] + '+unsubscribe@' + p[1];
+    }
+  }).catch(function () { /* le formulaire reste utilisable */ });
+})();
+</script>
+</body>
+</html>

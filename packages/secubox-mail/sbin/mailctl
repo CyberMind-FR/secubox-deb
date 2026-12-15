@@ -2619,6 +2619,8 @@ case "${1:-}" in
     user)        shift; cmd_user "$@" ;;
     user-repair) shift; cmd_user_repair "$@" ;;
     alias)       shift; cmd_alias "$@" ;;
+    # Listes de diffusion mlmmj (#4719) : JSON sur stdout, codes 0/1/2.
+    listes)      shift; python3 "$LIB_DIR/listes.py" "$@" ;;
     # Backup
     backup)      shift; cmd_backup "$@" ;;
     restore)     shift; cmd_restore "$@" ;;
