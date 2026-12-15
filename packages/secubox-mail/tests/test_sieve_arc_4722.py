@@ -603,3 +603,44 @@ def test_attach_fixe_home(monkeypatch):
     monkeypatch.setattr(A.subprocess, "run", faux_run)
     A.attach("mail", "sievec", "x")
     assert vu["argv"][:6] == ["lxc-attach", "-n", "mail", "--", "env", "HOME=/root"]
+
+
+class _Ex:
+    def __init__(self, rc_verif=0, rc_bascule=0, actuel="virtual"):
+        self.appels, self.rc_verif, self.rc_bascule, self.actuel = [], rc_verif, rc_bascule, actuel
+
+    def __call__(self, ct, *cmd, entree=None, timeout=60):
+        self.appels.append(cmd)
+        if cmd[:2] == ("postconf", "-h"):
+            return subprocess.CompletedProcess(cmd, 0, self.actuel + "\n", "")
+        if cmd[0] == "sh" and cmd[2] is A.SCRIPT_VERIFIER_BOITES:
+            return subprocess.CompletedProcess(cmd, self.rc_verif, "", "")
+        if cmd[0] == "sh" and cmd[2] is A.SCRIPT_BASCULER_LMTP:
+            return subprocess.CompletedProcess(cmd, self.rc_bascule, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+
+def test_lmtp_bascule_quand_boites_coherentes():
+    # gk2 15/12 : virtual_transport=virtual → aucun Sieve sur le courrier reçu.
+    ex = _Ex()
+    A.brancher_lmtp("mail", ex)
+    assert any(c[0] == "sh" and c[2] is A.SCRIPT_BASCULER_LMTP and c[4] == A.TRANSPORT_LMTP for c in ex.appels)
+
+
+def test_lmtp_deja_branche_ne_touche_a_rien():
+    ex = _Ex(actuel=A.TRANSPORT_LMTP)
+    A.brancher_lmtp("mail", ex)
+    assert len(ex.appels) == 1
+
+
+def test_lmtp_refuse_si_boites_incoherentes():
+    ex = _Ex(rc_verif=4)
+    with pytest.raises(RuntimeError):
+        A.brancher_lmtp("mail", ex)
+    assert not any(c[0] == "sh" and c[2] is A.SCRIPT_BASCULER_LMTP for c in ex.appels)
+
+
+def test_lmtp_retour_arriere_si_postfix_refuse():
+    with pytest.raises(RuntimeError):
+        A.brancher_lmtp("mail", _Ex(rc_bascule=5))
+    assert "main.cf.avant-lmtp /etc/postfix/main.cf" in A.SCRIPT_BASCULER_LMTP
