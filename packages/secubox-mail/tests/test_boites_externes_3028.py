@@ -65,7 +65,7 @@ def test_routes_imap_sync_jwt_et_mot_de_passe_par_l_environnement():
 
 
 def test_unite_et_minuterie_du_rapatriement():
-    assert "ExecStart=-/usr/sbin/mailctl imap-sync run" in (PKG / "debian" / "secubox-mail-imap-sync.service").read_text(encoding="utf-8")
+    assert "ExecStart=/usr/sbin/mailctl imap-sync run" in (PKG / "debian" / "secubox-mail-imap-sync.service").read_text(encoding="utf-8")
     minuterie = (PKG / "debian" / "secubox-mail-imap-sync.timer").read_text(encoding="utf-8")
     assert "OnCalendar=*:0/15" in minuterie and "OnUnitActiveSec" not in minuterie   # #3693 : sur l'horloge
     rules = (PKG / "debian" / "rules").read_text(encoding="utf-8")

@@ -2,54 +2,60 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""Boîtes externes filtrées (#4729) : relève d'UNE boîte distante, exécutée DANS le conteneur mail.
+"""Boîtes externes filtrées (#4729) : filtrage SUR PLACE d'une boîte distante, exécuté DANS le conteneur mail.
 
-Lancé par `mailctl externes run` (lib/mail/externes.py) : `lxc-attach -n mail -- env HOME=/root python3 -I <ce fichier>`,
-avec sur l'ENTRÉE STANDARD un JSON {boite, id, imap{host,port,user,password}, dossiers, gmail, etat, plafonds}. Le mot de
-passe n'apparaît donc jamais dans un argument (visible par `ps` sur l'hôte) ni dans un journal ; il ne touche aucun disque.
-Sortie : un JSON sur la sortie standard (état mis à jour, compteurs, code d'erreur sans détail sensible).
+Décision du propriétaire (15/12) : « ne faire que le filtrage sieve et forcer manuellement plutôt que de dédoubler les
+contenus en les rapatriant ». Rien n'est donc copié sur la box : le message est lu en mémoire, noté par rspamd, puis
+les règles de la boîte sont appliquées CHEZ LE FOURNISSEUR par IMAP (MOVE vers un dossier, mot-clé $SBX-<couleur>).
 
-Pourquoi imaplib plutôt que `doveadm fetch`/`sync` en imapc : dsync écrit directement dans la boîte (ni rspamd, ni Sieve)
-et imapc veut ses identifiants dans un fichier de configuration Dovecot. Ici chaque message nouveau suit le chemin d'un
-courriel reçu : en-têtes X-SBX-* venus de dehors retirés -> rspamd (/checkv2, en-têtes du lot 1 appliqués : couleur,
-score, X-Spam-*) -> X-SBX-Externe -> livraison LMTP (Sieve global, règles de la boîte, script personnel).
+Lancé par `mailctl externes run BOITE` (lib/mail/externes.py) : `lxc-attach -n mail -- env HOME=/root python3 -I
+<ce fichier>`, avec sur l'ENTRÉE STANDARD un JSON {boite, imap{host,port,user,password}, plan, etat, plafonds}. Le mot
+de passe n'apparaît jamais dans un argument ni dans un journal ; il ne touche aucun disque. Sortie : un JSON (état =
+UIDVALIDITY + dernier UID, compteurs, liste des actions SANS contenu : uid, couleur, dossier, mots-clés).
 
-Copie gardée chez le fournisseur : la boîte distante est ouverte en EXAMINE (lecture seule) et lue en BODY.PEEK[] ;
-rien n'est marqué lu, déplacé ni supprimé à distance. Seuls INBOX et (option) le dossier \\Sent sont lus ; chez Gmail
-jamais « Tous les messages » (\\All) ni les libellés (doublons). Envoyés : déposés tels quels dans Sent (doveadm save),
-sans filtrage — ce sont les messages de la personne.
+- Seule INBOX est lue, seulement au-delà du dernier UID vu (premier passage : `historique_jours`). Lecture en
+  BODY.PEEK[] bornée : rien n'est marqué lu. Un message qui porte déjà un mot-clé $SBX-* n'est pas refiltré.
+- rspamd /checkv2 (couleur du lot 1, liens publicitaires du lot 3c, usurpation) ; les X-SBX-* venus de dehors sont
+  retirés avant. Le plan (règles traduites du Sieve de la box, lib/mail/externes.py::plan_regles) choisit au plus UN
+  dossier et des mots-clés.
+- Mot-clé posé AVANT le déplacement (il voyage avec le message). Déplacement : MOVE (RFC 6851) si annoncé, sinon
+  COPY + \\Deleted + UID EXPUNGE (UIDPLUS seulement : jamais un EXPUNGE nu qui effacerait d'autres messages marqués).
+  Sans l'un ni l'autre, le message reste en place avec son mot-clé. Dossier créé s'il manque ; « Junk » = le dossier
+  \\Junk annoncé par le serveur (Gmail : [Gmail]/Spam).
 
-Bibliothèque standard seulement (python3 -I dans un conteneur bookworm).
+Bibliothèque standard seulement (python3 -I dans le conteneur).
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
-import hashlib
 import http.client
 import imaplib
 import ipaddress
 import json
 import re
-import smtplib
 import socket
 import ssl
-import subprocess
 import sys
 import time
 
-PLAFONDS_DEFAUT = {"taille_max": 25 * 1024 * 1024, "max_passe": 200, "delai_s": 60, "budget_s": 600,
-                   "historique_jours": 7, "vus_max": 5000, "essais_max": 3}
-RSPAMD = ("127.0.0.1", 11333)
-LMTP = "/run/dovecot/lmtp"
+# imaplib ne connaît pas encore UID MOVE (RFC 6851) : déclaré pour l'état SELECTED.
+imaplib.Commands.setdefault("MOVE", ("SELECTED",))
 
-DRAPEAUX_EXCLUS = {"\\all", "\\junk", "\\trash", "\\drafts", "\\flagged", "\\important", "\\noselect"}
+PLAFONDS_DEFAUT = {"taille_max": 25 * 1024 * 1024, "max_passe": 200, "delai_s": 60, "budget_s": 600,
+                   "historique_jours": 7}
+RSPAMD = ("127.0.0.1", 11333)
+COULEURS = ("vert", "bleu", "jaune", "orange", "rouge", "violet")
+JUNK = "Junk"
+
 RE_LIST = re.compile(rb'^\((?P<drapeaux>[^)]*)\) (?P<sep>"[^"]*"|NIL) (?P<nom>.+)$')
-RE_UID = re.compile(rb"UID (\d+)")
 RE_TAILLE = re.compile(rb"RFC822\.SIZE (\d+)")
+RE_DRAPEAUX = re.compile(rb"FLAGS \(([^)]*)\)")
 RE_EXP = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9.-]{1,253}$")
-# Pannes du chemin (pas du message) : on s'arrête sans avancer, le message sera repris tel quel au passage suivant.
-CODES_SYSTEME = {"rspamd_indisponible", "livraison_lmtp", "connexion"}
 RE_RECU_IP = re.compile(r"\[(?:IPv6:)?([0-9A-Fa-f:.]+)\]")
+RE_MOT = re.compile(r"^\$[A-Za-z0-9-]{1,40}$")
+# Pannes du chemin (pas du message) : arrêt sans avancer l'UID, le message sera repris au passage suivant.
+CODES_SYSTEME = {"rspamd_indisponible", "connexion", "deplacement", "mot_cle"}
 
 
 class ErreurReleve(Exception):
@@ -61,33 +67,50 @@ class ErreurReleve(Exception):
 
 
 # ─── Fonctions pures (testées) ───────────────────────────────────────────────
+def mutf7(nom: str) -> str:
+    """Nom de dossier en UTF-7 modifié (RFC 3501 § 5.1.3) : « À vérifier » -> « &AMA- v&AOk-rifier »."""
+    out, tampon = [], []
+
+    def vider():
+        if tampon:
+            b = base64.b64encode("".join(tampon).encode("utf-16-be")).decode("ascii").rstrip("=").replace("/", ",")
+            out.append("&" + b + "-")
+            tampon.clear()
+    for c in nom:
+        if 0x20 <= ord(c) <= 0x7E:
+            vider()
+            out.append("&-" if c == "&" else c)
+        else:
+            tampon.append(c)
+    vider()
+    return "".join(out)
+
+
+def citer(nom: str) -> str:
+    return '"' + mutf7(nom).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _nom_imap(brut: bytes) -> str:
     n = brut.strip()
     if n.startswith(b'"') and n.endswith(b'"'):
         n = n[1:-1].replace(b'\\"', b'"').replace(b"\\\\", b"\\")
-    return n.decode("utf-8", "replace")
+    return n.decode("ascii", "replace")
 
 
-def choisir_dossiers(lignes_list: list, envoyes: bool) -> list:
-    """INBOX toujours ; le dossier \\Sent si demandé. Jamais \\All (Gmail « Tous les messages »), jamais un libellé."""
-    choix = [("INBOX", "reception")]
-    if not envoyes:
-        return choix
+def dossier_junk(lignes_list: list) -> str | None:
+    """Nom cité (UTF-7 modifié tel que renvoyé) du dossier \\Junk annoncé par LIST (SPECIAL-USE), ou None."""
     for ligne in lignes_list or []:
         if not isinstance(ligne, bytes):
             continue
         m = RE_LIST.match(ligne)
-        if not m:
-            continue
-        drapeaux = {d.lower() for d in m.group("drapeaux").decode("ascii", "replace").split()}
-        if "\\sent" in drapeaux and not (drapeaux & DRAPEAUX_EXCLUS):
-            choix.append((_nom_imap(m.group("nom")), "envoyes"))
-            break
-    return choix
+        if m and "\\junk" in {d.lower() for d in m.group("drapeaux").decode("ascii", "replace").split()}:
+            n = _nom_imap(m.group("nom"))
+            return '"' + n.replace("\\", "\\\\").replace('"', '\\"') + '"'    # déjà en UTF-7 modifié : recité tel quel
+    return None
 
 
 def uids_a_lire(etat_dossier: dict | None, uidvalidity: int, uids_serveur: list) -> tuple[list, bool]:
-    """UID strictement au-delà du dernier lu, si UIDVALIDITY n'a pas bougé. Sinon (premier passage, boîte recréée) :
+    """UID strictement au-delà du dernier vu, si UIDVALIDITY n'a pas bougé. Sinon (premier passage, boîte recréée) :
     (uids fournis par la recherche SINCE, True = rebase). `*` renvoie toujours le dernier UID : on filtre."""
     e = etat_dossier or {}
     if e.get("uidvalidity") == uidvalidity and isinstance(e.get("dernier_uid"), int):
@@ -153,59 +176,68 @@ def expediteur_enveloppe(brut: bytes) -> str:
     rp = valeur_entete(brut, "Return-Path") or ""
     m = re.fullmatch(r"\s*<([^<>\s]*)>\s*", rp)
     a = (m.group(1) if m else rp.strip()) or ""
-    return a if RE_EXP.match(a) else ""                  # forme douteuse : expéditeur nul <>
+    return a if RE_EXP.match(a) else ""
 
 
-def appliquer_milter(brut: bytes, reponse: dict) -> bytes:
-    """En-têtes ajoutés/retirés par rspamd (lua_mime.modify_headers, milter_headers) appliqués au message."""
-    milter = (reponse or {}).get("milter") or {}
-    entete, sep, corps = _decouper(brut)
-    champs = _champs(entete)
-    for nom, n in (milter.get("remove_headers") or {}).items():
-        cle = nom.lower().encode() + b":"
-        idx = [i for i, c in enumerate(champs) if c.lower().startswith(cle)]
-        cibles = idx if not isinstance(n, int) or n == 0 else ([idx[n - 1]] if 0 < n <= len(idx) else ([idx[n]] if -len(idx) <= n < 0 else []))
-        for i in sorted(cibles, reverse=True):
-            del champs[i]
-    ajouts = []
-    for nom, v in (milter.get("add_headers") or {}).items():
-        valeurs = v if isinstance(v, list) else [v]
-        for x in valeurs:
+def entetes_rspamd(reponse: dict) -> dict:
+    """En-têtes que rspamd AJOUTE (milter add_headers) : {nom en minuscules: valeur}. Rien n'est réécrit chez le
+    fournisseur ; seules ces valeurs servent à la décision."""
+    out = {}
+    for nom, v in (((reponse or {}).get("milter") or {}).get("add_headers") or {}).items():
+        for x in (v if isinstance(v, list) else [v]):
             val = x.get("value") if isinstance(x, dict) else x
-            if val is None or not re.fullmatch(r"[A-Za-z0-9-]{1,76}", str(nom)):
-                continue
-            val = re.sub(r"[\r\n]+", " ", str(val))
-            ajouts.append(f"{nom}: {val}\r\n".encode("utf-8"))
-    return b"".join(ajouts) + b"".join(champs).rstrip(b"\r\n") + (sep or b"\r\n\r\n") + corps
+            if val is not None:
+                out.setdefault(str(nom).lower(), re.sub(r"\s+", " ", str(val)).strip())
+    return out
 
 
-def couleur(brut: bytes) -> str | None:
-    v = valeur_entete(brut, "X-SBX-Couleur") or ""
-    m = re.match(r"(vert|bleu|jaune|orange|rouge|violet)\b", v)
-    return m.group(1) if m else None
+def faits(brut: bytes, reponse: dict) -> dict:
+    """Ce que voient les règles : couleur, raison publicitaire, spam (X-Spam-Status ou action rspamd), sujet."""
+    h = entetes_rspamd(reponse)
+    cc = h.get("x-sbx-couleur", "")
+    m = re.match(r"(vert|bleu|jaune|orange|rouge|violet)\b", cc)
+    action = str((reponse or {}).get("action") or "")
+    spam = h.get("x-spam-status", "").lower().startswith("yes") or action in ("add header", "rewrite subject", "reject")
+    return {"couleur": m.group(1) if m else None, "publicitaire": "raison=publicitaire" in cc, "spam": spam,
+            "sujet": (valeur_entete(brut, "Subject") or "").lower()}
 
 
-def empreinte(brut: bytes) -> str:
-    """Déduplication : Message-ID + Date + From + taille (un Message-ID seul se forge ou se réutilise) ; sans
-    Message-ID, le contenu. Empreinte seulement : jamais l'adresse en clair dans l'état."""
-    mid = valeur_entete(brut, "Message-ID")
-    if not mid:
-        return hashlib.sha256(brut).hexdigest()[:24]
-    cle = "\x00".join((mid, valeur_entete(brut, "Date") or "", valeur_entete(brut, "From") or "", str(len(brut))))
-    return hashlib.sha256(cle.encode("utf-8", "replace")).hexdigest()[:24]
+def evaluer(plan: list, f: dict) -> dict:
+    """Premier dossier retenu (un message n'est qu'à un endroit chez le fournisseur), mots-clés cumulés ; `stop`
+    arrête l'évaluation comme dans le Sieve global. Mot-clé $SBX-<couleur> toujours posé quand la couleur est connue."""
+    dossier, mots = None, []
+    if f.get("couleur") in COULEURS:
+        mots.append("$SBX-" + f["couleur"])
+    for r in plan or []:
+        si = r.get("si") or {}
+        if "couleurs" in si and f.get("couleur") not in si["couleurs"]:
+            continue
+        if "spam" in si and bool(f.get("spam")) != bool(si["spam"]):
+            continue
+        if "publicitaire" in si and bool(f.get("publicitaire")) != bool(si["publicitaire"]):
+            continue
+        if "sujet" in si and not any(m in f.get("sujet", "") for m in si["sujet"]):
+            continue
+        if r.get("mot") and RE_MOT.match(r["mot"]) and r["mot"] not in mots:
+            mots.append(r["mot"])
+        if r.get("dossier") and dossier is None:
+            dossier = r["dossier"]
+        if r.get("stop"):
+            break
+    return {"dossier": dossier, "mots": mots}
 
 
 def plafonds(brut: dict | None) -> dict:
     p = dict(PLAFONDS_DEFAUT)
     for k, v in (brut or {}).items():
-        if k in p and isinstance(v, int) and v > 0:
+        if k in p and isinstance(v, int) and v >= 0:
             p[k] = v
-    p["max_passe"] = min(p["max_passe"], 2000)
-    p["taille_max"] = min(p["taille_max"], 100 * 1024 * 1024)
+    p["max_passe"] = max(1, min(p["max_passe"], 2000))
+    p["taille_max"] = min(max(p["taille_max"], 1024), 100 * 1024 * 1024)
     return p
 
 
-# ─── Effets (rspamd, LMTP, doveadm, IMAP) ───────────────────────────────────
+# ─── Effets (rspamd, IMAP) ───────────────────────────────────────────────────
 def analyser(brut: bytes, boite: str, delai: int) -> dict:
     entetes = {"Rcpt": boite, "Deliver-To": boite, "Hostname": "externe.secubox.invalid", "Pass": "all"}
     ip = ip_origine(brut)
@@ -220,7 +252,7 @@ def analyser(brut: bytes, boite: str, delai: int) -> dict:
         r = c.getresponse()
         corps = r.read()
         if r.status != 200:
-            raise ErreurReleve("rspamd_http_%d" % r.status)
+            raise ErreurReleve("rspamd_indisponible")
         return json.loads(corps)
     except (OSError, ValueError, http.client.HTTPException) as exc:
         raise ErreurReleve("rspamd_indisponible") from exc
@@ -228,52 +260,25 @@ def analyser(brut: bytes, boite: str, delai: int) -> dict:
         c.close()
 
 
-def livrer(brut: bytes, boite: str, exp: str, delai: int) -> None:
-    try:
-        with smtplib.LMTP(LMTP, timeout=delai) as s:
-            refus = s.sendmail(exp or "<>", [boite], brut)
-    except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError) as exc:
-        raise ErreurReleve("livraison_refusee") from exc          # refus du MESSAGE : mis de côté, la boîte continue
-    except (OSError, smtplib.SMTPException) as exc:
-        raise ErreurReleve("livraison_lmtp") from exc
-    if refus:
-        raise ErreurReleve("livraison_refusee")
-
-
-def deposer_envoye(brut: bytes, boite: str, delai: int) -> None:
-    try:
-        subprocess.run(["doveadm", "save", "-u", boite, "-m", "Sent"], input=brut, capture_output=True,
-                       timeout=delai, check=True)
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise ErreurReleve("depot_envoyes") from exc
-
-
 def _ok(typ, code: str):
     if typ != "OK":
         raise ErreurReleve(code)
 
 
-class Releve:
-    def __init__(self, req: dict, imap_fabrique=None, analyser_fn=analyser, livrer_fn=livrer, deposer_fn=deposer_envoye,
-                 horloge=time.monotonic):
+class Filtrage:
+    def __init__(self, req: dict, imap_fabrique=None, analyser_fn=analyser, horloge=time.monotonic):
         self.req, self.p = req, plafonds(req.get("plafonds"))
         self.imap_fabrique = imap_fabrique or self._imap
-        self.analyser, self.livrer, self.deposer, self.horloge = analyser_fn, livrer_fn, deposer_fn, horloge
+        self.analyser, self.horloge = analyser_fn, horloge
         etat = req.get("etat") or {}
-        self.etat = {"dossiers": dict(etat.get("dossiers") or {}), "vus": list(etat.get("vus") or [])[-self.p["vus_max"]:],
-                     "a_reprendre": {k: dict(v) for k, v in (etat.get("a_reprendre") or {}).items() if isinstance(v, dict)}}
-        self.vus = set(self.etat["vus"])
-        self.res = {"importes": 0, "envoyes": 0, "ignores_taille": 0, "doublons": 0, "echecs_message": 0, "abandonnes": 0, "couleurs": {}, "reste": False}
+        self.etat = {"dossiers": dict(etat.get("dossiers") or {})}
+        self.res = {"filtres": 0, "deplaces": 0, "deja": 0, "ignores_taille": 0, "echecs_message": 0, "couleurs": {},
+                    "actions": [], "reste": False}
+        self.junk, self.caps, self.mots_permis, self.crees = JUNK, set(), True, set()
 
     def _imap(self, host: str, port: int, delai: int):
         ctx = ssl.create_default_context()          # vérification du certificat et du nom : jamais désactivée
         return imaplib.IMAP4_SSL(host, port, ssl_context=ctx, timeout=delai)
-
-    def _vu(self, h: str) -> None:
-        self.vus.add(h)
-        self.etat["vus"].append(h)
-        if len(self.etat["vus"]) > self.p["vus_max"]:
-            self.vus.discard(self.etat["vus"].pop(0))
 
     def executer(self) -> dict:
         imap = self.req.get("imap") or {}
@@ -287,16 +292,10 @@ class Releve:
                 m.login(imap.get("user", ""), imap.get("password", ""))
             except imaplib.IMAP4.error as exc:
                 raise ErreurReleve("authentification", auth=True) from exc
-            lignes = []
-            if self.req.get("dossiers", {}).get("envoyes"):
-                typ, lignes = m.list()
-                lignes = lignes if typ == "OK" else []
-            reste = self.p["max_passe"]
-            for nom, role in choisir_dossiers(lignes, bool(self.req.get("dossiers", {}).get("envoyes"))):
-                reste = self._dossier(m, nom, role, reste, debut)
-                if reste <= 0 or self.horloge() - debut > self.p["budget_s"]:
-                    self.res["reste"] = True
-                    break
+            self.caps = {str(c).upper() for c in (getattr(m, "capabilities", ()) or ())}
+            typ, lignes = m.list()
+            self.junk = (dossier_junk(lignes) if typ == "OK" else None) or citer(JUNK)
+            self._inbox(m, debut)
         finally:
             try:
                 m.logout()
@@ -304,16 +303,18 @@ class Releve:
                 pass
         return {"ok": True, "etat": self.etat, **self.res}
 
-    def _dossier(self, m, nom: str, role: str, reste: int, debut: float) -> int:
-        quote = '"' + nom.replace("\\", "\\\\").replace('"', '\\"') + '"'
-        typ, _ = m.select(quote, readonly=True)                     # EXAMINE : rien ne change chez le fournisseur
-        _ok(typ, "dossier_" + role)
+    def _inbox(self, m, debut: float) -> None:
+        typ, _ = m.select("INBOX")                        # lecture-écriture : MOVE et mots-clés ; BODY.PEEK ne marque rien
+        _ok(typ, "dossier_inbox")
         typ, v = m.response("UIDVALIDITY")
         try:
             uidvalidity = int(v[0])
         except (TypeError, ValueError, IndexError):
             raise ErreurReleve("uidvalidity") from None
-        e = self.etat["dossiers"].get(nom)
+        typ, pf = m.response("PERMANENTFLAGS")
+        pfs = b" ".join(x for x in (pf or []) if isinstance(x, bytes))
+        self.mots_permis = not pf or pf == [None] or b"\\*" in pfs
+        e = self.etat["dossiers"].get("INBOX")
         if e and e.get("uidvalidity") == uidvalidity:
             typ, d = m.uid("SEARCH", None, "UID %d:*" % (int(e.get("dernier_uid", 0)) + 1))
         else:
@@ -322,44 +323,35 @@ class Releve:
         uids = [int(x) for x in (d[0] or b"").split() if x.isdigit()] if d else []
         a_lire, rebase = uids_a_lire(e, uidvalidity, uids)
         if rebase:
-            self.etat["dossiers"][nom] = e = {"uidvalidity": uidvalidity, "dernier_uid": 0}
-            self.etat["a_reprendre"].pop(nom, None)
-        reprise = self.etat["a_reprendre"].setdefault(nom, {})
-        # Messages mis de côté d'abord (essais comptés), puis les nouveaux.
-        for uid in sorted(int(u) for u in reprise) + a_lire:
+            self.etat["dossiers"]["INBOX"] = e = {"uidvalidity": uidvalidity, "dernier_uid": 0}
+        reste = self.p["max_passe"]
+        for uid in a_lire:
             if reste <= 0 or self.horloge() - debut > self.p["budget_s"]:
                 self.res["reste"] = True
                 break
             try:
-                reste -= self._message(m, uid, role)
-                reprise.pop(str(uid), None)
+                reste -= self._message(m, uid)
             except ErreurReleve as exc:
                 if exc.code in CODES_SYSTEME or exc.auth:
                     raise
-                self.res["echecs_message"] += 1
-                n = int(reprise.get(str(uid), 0)) + 1
-                if n >= self.p["essais_max"]:
-                    reprise.pop(str(uid), None)
-                    self.res["abandonnes"] += 1
-                else:
-                    reprise[str(uid)] = n
-            if uid in a_lire:
-                e["dernier_uid"] = max(int(e.get("dernier_uid", 0)), uid)   # avancé après livraison ou mise de côté
-        if not reprise:
-            self.etat["a_reprendre"].pop(nom, None)
-        return reste
+                self.res["echecs_message"] += 1           # message illisible : laissé en place, on passe au suivant
+            e["dernier_uid"] = max(int(e.get("dernier_uid", 0)), uid)
 
-    def _message(self, m, uid: int, role: str) -> int:
-        """1 si le message a compté dans le plafond (lu), 0 s'il a été écarté pour sa taille."""
-        typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE)")
+    def _message(self, m, uid: int) -> int:
+        """1 si le message a compté dans le plafond, 0 s'il a été écarté (taille, déjà filtré)."""
+        typ, d = m.uid("FETCH", str(uid), "(RFC822.SIZE FLAGS)")
         _ok(typ, "taille")
-        t = RE_TAILLE.search(b" ".join(x if isinstance(x, bytes) else (x[0] if isinstance(x, tuple) else b"") for x in (d or [])))
+        meta = b" ".join(x if isinstance(x, bytes) else (x[0] if isinstance(x, tuple) else b"") for x in (d or []))
+        dr = RE_DRAPEAUX.search(meta)
+        if dr and b"$sbx-" in dr.group(1).lower():
+            self.res["deja"] += 1
+            return 0
+        t = RE_TAILLE.search(meta)
         if not t:
-            raise ErreurReleve("taille_inconnue")                # le serveur ne dit pas la taille : refusé
+            raise ErreurReleve("taille_inconnue")
         if int(t.group(1)) > self.p["taille_max"]:
             self.res["ignores_taille"] += 1
             return 0
-        # Lecture BORNÉE : un serveur qui ment sur la taille ne fait pas lire plus que le plafond (+1 pour le voir).
         typ, d = m.uid("FETCH", str(uid), "(BODY.PEEK[]<0.%d>)" % (self.p["taille_max"] + 1))
         _ok(typ, "lecture")
         brut = next((x[1] for x in d or [] if isinstance(x, tuple) and len(x) > 1), None)
@@ -368,28 +360,67 @@ class Releve:
         if len(brut) > self.p["taille_max"]:
             self.res["ignores_taille"] += 1
             return 0
-        self._traiter(brut, role)
+        propre = retirer_entetes_sbx(brut)
+        f = faits(propre, self.analyser(propre, self.req.get("boite", ""), self.p["delai_s"]))
+        del brut, propre                                  # rien du contenu n'est gardé ni renvoyé
+        dec = evaluer(self.req.get("plan") or [], f)
+        self._appliquer(m, uid, dec)
+        c = f["couleur"] or "inconnue"
+        self.res["couleurs"][c] = self.res["couleurs"].get(c, 0) + 1
+        self.res["filtres"] += 1
         return 1
 
-    def _traiter(self, brut: bytes, role: str) -> None:
-        h = empreinte(brut)
-        if h in self.vus:
-            self.res["doublons"] += 1
+    def _dossier_cible(self, nom: str) -> str:
+        return self.junk if nom == JUNK else citer(nom)
+
+    def _creer(self, m, cible: str) -> None:
+        if cible in self.crees:
             return
-        boite, delai = self.req["boite"], self.p["delai_s"]
-        if role == "envoyes":
-            self.deposer(brut, boite, delai)
-            self.res["envoyes"] += 1
+        typ, _ = m.create(cible)                          # NO « existe déjà » : sans effet
+        if typ == "OK":
+            m.subscribe(cible)
+        self.crees.add(cible)
+
+    def _appliquer(self, m, uid: int, dec: dict) -> None:
+        action = {"uid": uid, "dossier": None, "mots": []}
+        mots = [x for x in dec.get("mots") or [] if RE_MOT.match(x)]
+        if mots and self.mots_permis:
+            typ, _ = m.uid("STORE", str(uid), "+FLAGS.SILENT", "(" + " ".join(mots) + ")")
+            _ok(typ, "mot_cle")
+            action["mots"] = mots
+        if dec.get("dossier"):
+            cible = self._dossier_cible(dec["dossier"])
+            try:
+                cible = self._deplacer(m, uid, cible)
+            except ErreurReleve:
+                # Déplacement manqué : mot-clé retiré, sinon le message passerait pour « déjà filtré » au prochain passage.
+                if action["mots"]:
+                    m.uid("STORE", str(uid), "-FLAGS.SILENT", "(" + " ".join(action["mots"]) + ")")
+                raise
+            if cible is None:
+                action["refus"] = "deplacement_non_supporte"
+            else:
+                action["dossier"] = dec["dossier"]
+                self.res["deplaces"] += 1
+        if action["mots"] or action["dossier"] or action.get("refus"):
+            self.res["actions"].append(action)
+
+    def _deplacer(self, m, uid: int, cible: str) -> str | None:
+        """MOVE, sinon COPY + \\Deleted + UID EXPUNGE (UIDPLUS) ; None si le serveur n'offre ni l'un ni l'autre."""
+        if "MOVE" not in self.caps and "UIDPLUS" not in self.caps:
+            return None
+        self._creer(m, cible)
+        if "MOVE" in self.caps:
+            typ, _ = m.uid("MOVE", str(uid), cible)
+            _ok(typ, "deplacement")
         else:
-            propre = retirer_entetes_sbx(brut)
-            rep = self.analyser(propre, boite, delai)
-            msg = appliquer_milter(propre, rep)
-            msg = ("X-SBX-Externe: %s\r\n" % re.sub(r"[^0-9a-f]", "", str(self.req.get("id", "")))[:32]).encode() + msg
-            self.livrer(msg, boite, expediteur_enveloppe(brut), delai)
-            c = couleur(msg) or "inconnue"
-            self.res["couleurs"][c] = self.res["couleurs"].get(c, 0) + 1
-            self.res["importes"] += 1
-        self._vu(h)
+            typ, _ = m.uid("COPY", str(uid), cible)
+            _ok(typ, "deplacement")
+            typ, _ = m.uid("STORE", str(uid), "+FLAGS.SILENT", "(\\Deleted)")
+            _ok(typ, "deplacement")
+            typ, _ = m.uid("EXPUNGE", str(uid))
+            _ok(typ, "deplacement")
+        return cible
 
 
 def main() -> int:
@@ -398,7 +429,7 @@ def main() -> int:
     except ValueError:
         print(json.dumps({"ok": False, "erreur": "entree_illisible"}))
         return 2
-    r = Releve(req)
+    r = Filtrage(req)
     try:
         sortie = r.executer()
     except ErreurReleve as exc:

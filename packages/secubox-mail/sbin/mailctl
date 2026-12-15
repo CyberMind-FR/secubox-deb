@@ -1542,8 +1542,6 @@ PY
                 [ -f "$f" ] || continue
                 local lu; lu=$(basename "$f" .json)
                 [ -z "$cible" ] || [ "$cible" = "$lu" ] || continue
-                # #4729 : une boîte convertie en mode filtré est relevée par `mailctl externes run` (rspamd + Sieve), plus par dsync.
-                python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1])).get("mode","sync")=="sync" else 1)' "$f" 2>/dev/null || continue
                 local host user debut fin sortie ok conf
                 eval "$(python3 -c 'import json,shlex,sys; c=json.load(open(sys.argv[1])); print("host=%s user=%s" % tuple(shlex.quote(str(c.get(k,""))) for k in ("host","user")))' "$f")"
                 debut=$(date +%s)
@@ -1609,9 +1607,10 @@ PY
 
 # ── Boîtes externes filtrées (#4729) ──────────────────────────────────────
 #
-# Relève des NOUVEAUX messages (UID) d'une boîte OVH/Gmail/IMAP -> rspamd -> LMTP (Sieve) ; envoi par le SMTP du
-# fournisseur (transport par expéditeur) ; identité Roundcube ; usurpation repérée. Tout est dans lib/mail/externes.py.
-# Mot de passe : JSON sur stdin seulement. Copie gardée chez le fournisseur (lecture seule à distance).
+# Filtrage SUR PLACE, à la demande (aucune minuterie) : nouveaux messages (UID) de l'INBOX distante -> rspamd -> règles
+# de la boîte appliquées chez le fournisseur (MOVE, mot-clé $SBX-<couleur>) ; rien n'est rapatrié. Envoi par le SMTP
+# du fournisseur (submission seulement) ; identité Roundcube ; usurpation repérée. Tout est dans lib/mail/externes.py.
+# Mot de passe : JSON sur stdin seulement.
 cmd_externes() {
     case "${1:-}" in
         run)

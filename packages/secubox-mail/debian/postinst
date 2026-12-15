@@ -144,7 +144,7 @@ if [ "$1" = "configure" ]; then
             fi
         fi
         # Boîtes externes filtrées (#4729) : cartes Postfix, règle d'usurpation rspamd, identités Roundcube (postfix check,
-        # configtest, retour arrière sinon), puis minuterie activée seulement si une boîte est déclarée.
+        # configtest, retour arrière sinon). Aucune minuterie : le filtrage se lance à la main (« Filtrer maintenant »).
         install -d -m 0700 /var/lib/secubox/mail/externes
         _ext=$(/usr/sbin/mailctl externes deploy 2>&1) \
             || echo "secubox-mail: boîtes externes non posées — journalctl -t secubox-mail"

@@ -3,8 +3,8 @@
 // Source-Disclosed License — All rights reserved except as expressly granted.
 // See LICENCE-CMSD-1.0.md for terms.
 //
-// Boîtes externes filtrées (#4729) : liste, ajout par profil (OVH, Gmail, IMAP), conversion d'un rapatriement #3033,
-// relève immédiate, retrait. S'appuie sur lire/ecrire/reussi/pastille/USERS/DEMO de la page (index.html).
+// Boîtes externes filtrées (#4729) : liste, ajout par profil (OVH, Gmail, IMAP), « Filtrer maintenant » (filtrage
+// sur place chez le fournisseur, geste manuel, aucune minuterie), retrait. S'appuie sur lire/ecrire/reussi/pastille/USERS/DEMO de la page (index.html).
 (function () {
     'use strict';
     const g = id => document.getElementById(id);
@@ -27,13 +27,13 @@
         LISTE.forEach(e => {
             const tr = document.createElement('tr');
             cellule(tr, e.adresse || (e.user + ' @ ' + e.host), 'mono'); cellule(tr, e.local_user, 'mono');
-            cellule(tr, e.mode === 'sync' ? 'rapatriement (non filtré)' : ((PROFILS[e.profil] || {}).nom || e.profil || '—'));
-            const etat = e.mode === 'sync' ? pastille('neutre', 'doveadm sync') : e.ok === true ? pastille('ok', depuis(e.dernier)) : e.ok === false ? pastille('hors', e.erreur || 'échec', e.prochain_essai ? 'nouvel essai ' + new Date(e.prochain_essai).toLocaleString() : '') : pastille('neutre', 'en attente');
+            cellule(tr, (PROFILS[e.profil] || {}).nom || e.profil || '—');
+            const etat = e.ok === true ? pastille('ok', depuis(e.dernier)) : e.ok === false ? pastille('hors', e.erreur || 'échec', e.prochain_essai ? 'nouvel essai ' + new Date(e.prochain_essai).toLocaleString() : '') : pastille('neutre', 'jamais filtrée');
             const td = cellule(tr, etat); if (e.ok === false && e.prochain_essai) { const s = document.createElement('small'); s.textContent = ' nouvel essai ' + depuis(e.prochain_essai).replace('il y a ', 'dans '); td.appendChild(s); }
-            cellule(tr, e.mode === 'sync' ? '—' : spectre(e.couleurs_30j));
+            const sp = cellule(tr, spectre(e.couleurs_30j)); sp.title = (e.filtres_total || 0) + ' message(s) filtré(s), ' + (e.deplaces_total || 0) + ' déplacé(s) chez le fournisseur';
             const a = cellule(tr, '');
             const bouton = (txt, cle, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = txt; b.dataset[cle] = e.local_user; a.append(b, ' '); };
-            if (e.mode === 'sync') bouton('Passer en filtré', 'extConv'); else bouton('Maintenant', 'extRun');
+            bouton('Filtrer maintenant', 'extRun');
             bouton('Retirer', 'extDel', 'danger');
             tb.appendChild(tr);
         });
@@ -53,22 +53,22 @@
     document.addEventListener('click', async ev => {
         const pr = ev.target.closest('button[data-ext-profil]'); if (pr) { ouvrir(pr.dataset.extProfil); return; }
         const b = ev.target.closest('#bExt button'); if (!b) return;
-        const lu = b.dataset.extRun || b.dataset.extDel || b.dataset.extConv;
-        if (b.dataset.extDel && !window.confirm('Retirer ' + lu + ' ? Les messages déjà relevés restent ; identifiants, envoi et identité du webmail sont retirés.')) return;
+        const lu = b.dataset.extRun || b.dataset.extDel;
+        if (b.dataset.extDel && !window.confirm('Retirer ' + lu + ' ? Les messages restent chez le fournisseur, là où le filtrage les a rangés ; identifiants, envoi et identité du webmail sont retirés.')) return;
         b.disabled = true;
-        const res = b.dataset.extRun ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/run') : b.dataset.extConv ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/convertir') : await ecrire('DELETE', '/externes/' + encodeURIComponent(lu));
-        b.disabled = false; g('mExt').textContent = reussi(res) ? 'Fait.' : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        const res = b.dataset.extRun ? await ecrire('POST', '/externes/' + encodeURIComponent(lu) + '/filtrer') : await ecrire('DELETE', '/externes/' + encodeURIComponent(lu));
+        b.disabled = false; g('mExt').textContent = reussi(res) ? (b.dataset.extRun ? 'Filtrage lancé : nouveaux messages seulement, le résultat s’affiche dans la liste.' : 'Fait.') : 'Échec : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
         charger();
     });
     document.addEventListener('submit', async ev => {
         if (ev.target.id !== 'fExt') return; ev.preventDefault();
         const num = id => parseInt(g(id).value, 10) || undefined;
-        const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked, envoyes: g('eEnvoyes').checked };
+        const corps = { profil: PROFIL, local_user: g('eLocal').value, adresse: g('eAdresse').value.trim().toLowerCase() || undefined, user: g('eUser').value.trim() || g('eAdresse').value.trim(), password: g('ePass').value, host: g('eHote').value.trim().toLowerCase() || undefined, port: num('ePort'), smtp_host: g('eSmtp').value.trim().toLowerCase() || undefined, smtp_port: num('eSmtpPort'), envoi: g('eEnvoi').checked };
         if (!corps.local_user || !corps.user || !corps.password) { g('mExt').textContent = 'Boîte SecuBox, identifiant et mot de passe sont requis.'; return; }
         const bt = g('bExtAjout'); bt.disabled = true; let res = await ecrire('POST', '/externes', corps);
         if (res.statut === 409 && window.confirm('Une boîte externe est déjà déclarée pour ' + corps.local_user + '. La remplacer ?')) { corps.remplacer = true; res = await ecrire('POST', '/externes', corps); }
         bt.disabled = false; g('ePass').value = '';
-        g('mExt').textContent = reussi(res) && res.data && res.data.avertissement ? res.data.avertissement : reussi(res) ? 'Boîte déclarée : premier relevé à la prochaine minuterie (ou « Maintenant »).' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+        g('mExt').textContent = reussi(res) && res.data && res.data.avertissement ? res.data.avertissement : reussi(res) ? 'Boîte déclarée : rien n’est filtré tant que vous ne cliquez pas « Filtrer maintenant ».' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
         if (reussi(res)) g('fExt').hidden = true;
         charger();
     });

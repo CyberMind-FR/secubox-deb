@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 
-"""Boîtes externes filtrées OVH / Gmail / IMAP (#4729).
+"""Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage sur place chez le fournisseur, à la demande.
 
 L'API valide puis délègue à `mailctl externes …` (validation refaite, postfix check, configtest, retour arrière, audit).
 Le mot de passe distant part sur l'ENTRÉE STANDARD de mailctl, jamais en argument ni dans l'environnement.
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import subprocess
@@ -23,6 +24,7 @@ from pydantic import BaseModel, Field
 from secubox_core.auth import require_jwt, require_lecture
 
 router = APIRouter(tags=["externes"])
+logger = logging.getLogger("secubox.mail.externes")
 
 MAILCTL = "/usr/sbin/mailctl"
 _ADRESSE = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?)+$")
@@ -40,7 +42,6 @@ class ExterneCreate(BaseModel):
     smtp_host: Optional[str] = Field(None, max_length=253)
     smtp_port: Optional[int] = Field(None, ge=1, le=65535)
     envoi: bool = True
-    envoyes: bool = False
     remplacer: bool = False
 
 
@@ -82,7 +83,7 @@ async def externes_profils():
 
 @router.get("/externes", dependencies=[Depends(require_jwt)])
 async def externes_liste():
-    """Boîtes externes : dernier relevé, couleurs sur 30 jours, erreurs, attente après échec — jamais un mot de passe."""
+    """Boîtes externes : dernier filtrage, couleurs sur 30 jours, erreurs, attente après échec — jamais un mot de passe."""
     return await asyncio.to_thread(_mailctl, ["list"], None, 30)
 
 
@@ -100,19 +101,18 @@ async def externes_retrait(local_user: str, qui: dict = Depends(require_jwt)):
     return await asyncio.to_thread(_mailctl, ["del", _boite(local_user)], None, 180, _acteur(qui))
 
 
-@router.post("/externes/{local_user}/convertir", dependencies=[Depends(require_jwt)])
-async def externes_convertir(local_user: str, qui: dict = Depends(require_jwt)):
-    """Rapatriement #3033 -> mode filtré (rspamd + Sieve). La réception seule change ; l'envoi reste à déclarer."""
-    return await asyncio.to_thread(_mailctl, ["convertir", _boite(local_user)], None, 180, _acteur(qui))
-
-
-@router.post("/externes/{local_user}/run", dependencies=[Depends(require_jwt)])
-async def externes_lancer(local_user: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
+@router.post("/externes/{local_user}/filtrer", dependencies=[Depends(require_jwt)])
+async def externes_filtrer(local_user: str, background_tasks: BackgroundTasks, qui: dict = Depends(require_jwt)):
     lu = _boite(local_user)
     env = {**os.environ, "SBX_ACTEUR": _acteur(qui)}
 
+    # Geste MANUEL (aucune minuterie) : filtrage des seuls nouveaux messages de la boîte distante, appliqué chez le
+    # fournisseur. Tâche de fond : le passage peut durer (plafond 600 s) ; le résultat se lit dans la liste.
     def do():
-        subprocess.run([MAILCTL, "externes", "run", lu, "--forcer"], capture_output=True, text=True, timeout=1900, check=False,
-                       env=env)
+        try:
+            subprocess.run([MAILCTL, "externes", "run", lu, "--forcer"], capture_output=True, text=True, timeout=1000,
+                           check=False, env=env)
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.warning("externes : filtrage de %s non lancé (%s)", lu, exc.__class__.__name__)
     background_tasks.add_task(do)
-    return {"success": True, "message": "Relève lancée ; l'état se lit dans la liste"}
+    return {"success": True, "message": "Filtrage lancé ; le résultat se lit dans la liste"}

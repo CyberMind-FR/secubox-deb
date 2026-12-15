@@ -275,31 +275,39 @@ mémoire de clamd sur gk6, détections, messages sans verdict) et table « Colle
 puis `[clamav] actif = true`, `serveur = "10.10.0.11"` dans `/etc/secubox/mail.toml`, puis `mailctl clamav cycle`.
 ## Boîtes externes filtrées OVH / Gmail / IMAP (#4729)
 
-Copie gardée chez le fournisseur : la boîte distante est lue en lecture seule (EXAMINE, BODY.PEEK), rien n'est marqué,
-déplacé ni supprimé à distance.
+Décision du propriétaire (15/12) : filtrage seulement, déclenché à la main, **sans rapatriement** (aucun contenu dédoublé
+sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, à part.
 
-- **Réception** : `mailctl externes run` relève les seuls messages NOUVEAUX (UIDVALIDITY + dernier UID par dossier, empreinte
-  Message-ID contre les doublons), INBOX et, en option, le dossier `\Sent` (déposé tel quel dans Sent). Gmail : jamais
-  « Tous les messages » (`\All`) ni les libellés. Chaque message : `X-SBX-*` venus de dehors retirés → rspamd `/checkv2`
-  (IP du client lue dans le premier `Received` public, couleur et en-têtes du lot 1) → `X-SBX-Externe: <empreinte>` →
-  LMTP Dovecot (Sieve global, règles de la boîte, script personnel). Plafonds : taille (25 Mo), 200 messages par passage,
-  délai réseau 60 s, budget 600 s ; premier passage : 7 jours d'historique. Échec d'authentification : attente 15 min,
-  doublée à chaque échec (24 h au plus), audit sans mot de passe.
-- **Relevé** : `lib/mail/externes_releve.py` (imaplib, bibliothèque standard) exécuté DANS le conteneur `mail` ; ses
-  identifiants arrivent sur l'entrée standard, jamais en argument ni sur disque dans le conteneur.
-- **Envoi** : transport Postfix `sbxext` (TLS implicite 465, certificat vérifié) choisi par expéditeur
-  (`sender_dependent_default_transport_maps`), SASL par expéditeur ; sur submission/submissions seulement,
-  `reject_known_sender_login_mismatch` : seule la boîte propriétaire utilise l'adresse. Cartes 0600 root dans
-  `/etc/postfix/sbx-externes/`, `postfix check` puis rechargement, retour arrière sinon.
-- **Webmail** : identité de l'adresse externe ajoutée à la boîte dans Roundcube (sqlite), retirée avec elle.
+- **Filtrer maintenant** (`POST /externes/{boîte}/filtrer`, aucune minuterie) : `mailctl externes run BOITE` lit les seuls
+  messages NOUVEAUX de l'INBOX distante (UIDVALIDITY + dernier UID ; premier passage : 7 jours), en `BODY.PEEK[]` borné
+  (rien n'est marqué lu), les fait noter par rspamd `/checkv2` (X-SBX-* venus de dehors retirés, IP du premier `Received`
+  public : couleur, liens publicitaires, usurpation), puis applique **chez le fournisseur** les règles de la boîte :
+  mot-clé `$SBX-<couleur>` (si le serveur accepte les mots-clés), puis `UID MOVE` vers le dossier (créé s'il manque),
+  sinon `COPY` + `\Deleted` + `UID EXPUNGE` (UIDPLUS seulement) ; sans l'un ni l'autre, le message reste en place.
+  Un message qui porte déjà `$SBX-*` n'est pas refiltré. Plafonds : 25 Mo, 200 messages, 60 s réseau, 600 s par passage.
+- **Règles** : traduction (`lib/mail/externes.py::plan_regles`) du Sieve de la box (`lib/mail/arc.py`) : violet →
+  `Quarantaine` ; politique rouge/orange ; spam (`X-Spam-Status`/action rspamd) → `Junk` (le dossier `\Junk` annoncé,
+  `[Gmail]/Spam` chez Gmail) ; règles de la boîte `promotions`, `a_verifier`, `factures` (dossiers), `alerte_paiement`
+  (mot-clé `$SbxPaiement`, sujet seulement). Hors du sous-ensemble : renvoi `renvoi_vert`, mots du corps, script
+  personnel. Un message n'est qu'à un endroit chez le fournisseur : le premier dossier retenu l'emporte.
+- **Ce que garde la box** : `/var/lib/secubox/mail/externes/<boîte>.json` (UID atteint, compteurs de couleurs, dernier
+  état) et une ligne d'audit `mail_externe_action` par action (UID, dossier, mots-clés ; jamais sujet, expéditeur ni
+  contenu). Identifiants : `/etc/secubox/secrets/mail/externes/<boîte>.json` (root 0600), transmis au filtrage
+  (`lib/mail/externes_releve.py`, imaplib, DANS le conteneur `mail`) par l'entrée standard seulement. Échec
+  d'authentification : attente 15 min doublée (24 h au plus), audit sans mot de passe.
+- **Webmail** : Roundcube lit la boîte distante directement (greffon `ident_switch`, #3028) ; la box ajoute l'identité de
+  l'adresse externe à la boîte locale (sqlite), retirée avec elle.
+- **Envoi** : transport Postfix `sbxext` (TLS implicite 465, certificat vérifié), choisi sur submission/submissions
+  seulement (`check_sender_access` après `reject_known_sender_login_mismatch`), SASL par expéditeur ; jamais de carte
+  de transport globale (pas de relais ouvert par alias, renvoi ou liste) ; port 25 : les clients de `mynetworks`
+  soumis au même contrôle du propriétaire. Cartes 0600 root dans `/etc/postfix/sbx-externes/`, `postfix check` puis
+  rechargement, retour arrière sinon.
 - **Usurpation** : `templates/rspamd/sbx_externes.lua` + `/etc/rspamd/sbx_externes.map` : From = adresse externe déclarée,
   hors session de la box, non authentifié (DMARC en échec, ou ni DKIM ni SPF) → violet, raison `usurpation`.
   Désactivable : `mail.toml` `[externes] usurpation = false`.
-- **Migration** : une entrée `imap-sync` (#3033) garde son rapatriement doveadm ; `convertir` la passe en mode filtré.
-  La minuterie `secubox-mail-imap-sync.timer` n'est active que si une boîte est déclarée.
 
-API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`,
-`POST /externes/{boîte}/convertir`, `POST /externes/{boîte}/run` (administrateur).
+API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`, `POST /externes/{boîte}/filtrer`
+(administrateur, `require_jwt`).
 
 ## License
 

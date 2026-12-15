@@ -2,7 +2,8 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""#4729 — boîtes externes filtrées : relève par UID, déduplication, Gmail, plafonds, attente, secrets, Postfix."""
+"""#4729 — boîtes externes filtrées SUR PLACE (décision du 15/12 : filtrage seulement, à la main, sans rapatriement) :
+UID, règles traduites du Sieve, MOVE/mot-clé chez le fournisseur, rien de stocké, secrets, Postfix, panneau."""
 import importlib.util
 import json
 import subprocess
@@ -24,17 +25,21 @@ R = charger("externes_releve", PKG / "lib" / "mail" / "externes_releve.py")
 SECRET = "S3cr3t-Mot!de:passe"
 
 
-def msg(mid, corps="bonjour", extra=""):
+def msg(mid, corps="bonjour", extra="", sujet="s"):
     return (f"Return-Path: <a@ext.test>\r\nReceived: from mx (mx [10.0.0.1]) by x\r\nReceived: from h (h [80.67.169.12])\r\n"
             f"\tby mx.fournisseur\r\nX-SBX-Couleur: vert; raison=forge\r\n X-suite\r\nMessage-ID: <{mid}@t>\r\nFrom: a@ext.test\r\n"
-            f"{extra}Subject: s\r\n\r\n{corps}\r\n").encode()
+            f"{extra}Subject: {sujet}\r\n\r\n{corps}\r\n").encode()
 
 
 class FauxImap:
-    """Serveur IMAP simulé : dossiers {nom: (uidvalidity, {uid: message})}, rien n'est jamais modifié."""
+    """Serveur IMAP simulé : INBOX {uid: message}, dossiers créés, déplacements et mots-clés enregistrés."""
 
-    def __init__(self, dossiers, lignes=None, auth_ok=True):
-        self.d, self.lignes, self.auth_ok, self.cur, self.lu, self.ordres = dossiers, lignes or [], auth_ok, None, [], []
+    def __init__(self, inbox, uidvalidity=7, lignes=None, auth_ok=True, caps=("IMAP4REV1", "MOVE", "UIDPLUS"),
+                 permanentflags=b"(\\Seen \\Deleted \\*)", existants=("INBOX",)):
+        self.inbox, self.uv, self.lignes, self.auth_ok = inbox, uidvalidity, lignes or [], auth_ok
+        self.capabilities, self.pf = tuple(caps), permanentflags
+        self.dossiers, self.ailleurs, self.mots = set(existants), {}, {}
+        self.lu, self.ordres, self.selects = [], [], []
 
     def login(self, u, p):
         if not self.auth_ok:
@@ -44,76 +49,175 @@ class FauxImap:
     def list(self):
         return "OK", self.lignes
 
-    def select(self, nom, readonly=False):
-        assert readonly, "EXAMINE obligatoire"
-        self.cur = nom.strip('"')
-        return ("OK", [b"1"]) if self.cur in self.d else ("NO", [b""])
+    def select(self, nom="INBOX", readonly=False):
+        self.selects.append((nom, readonly))
+        return "OK", [str(len(self.inbox)).encode()]
 
     def response(self, code):
-        return code, [str(self.d[self.cur][0]).encode()]
+        if code == "UIDVALIDITY":
+            return code, [str(self.uv).encode()]
+        return code, [self.pf]
+
+    def create(self, nom):
+        self.ordres.append(("CREATE", (nom,)))
+        if nom in self.dossiers:
+            return "NO", [b"[ALREADYEXISTS]"]
+        self.dossiers.add(nom)
+        return "OK", [b""]
+
+    def subscribe(self, nom):
+        return "OK", [b""]
 
     def uid(self, cmd, *a):
         self.ordres.append((cmd, a))
-        uv, msgs = self.d[self.cur]
         if cmd == "SEARCH":
             if a[1].startswith("UID "):
                 bas = int(a[1].split()[1].split(":")[0])
-                u = [x for x in msgs if x >= bas] or [max(msgs)] if msgs else []
+                u = [x for x in self.inbox if x >= bas] or ([max(self.inbox)] if self.inbox else [])
             else:
-                u = list(msgs)
+                u = list(self.inbox)
             return "OK", [" ".join(map(str, sorted(u))).encode()]
         uid = int(a[0])
-        if a[1] == "(RFC822.SIZE)":
-            return "OK", [f"1 (UID {uid} RFC822.SIZE {len(msgs[uid])})".encode()]
-        assert "PEEK" in a[1], "BODY.PEEK obligatoire"
-        self.lu.append((self.cur, uid))
-        return "OK", [(f"1 (UID {uid} BODY[]".encode(), msgs[uid]), b")"]
+        if cmd == "FETCH" and a[1] == "(RFC822.SIZE FLAGS)":
+            fl = " ".join(self.mots.get(uid, []))
+            return "OK", [f"1 (UID {uid} RFC822.SIZE {len(self.inbox[uid])} FLAGS ({fl}))".encode()]
+        if cmd == "FETCH":
+            assert "PEEK" in a[1], "BODY.PEEK obligatoire : rien n'est marqué lu"
+            self.lu.append(uid)
+            return "OK", [(f"1 (UID {uid} BODY[]".encode(), self.inbox[uid]), b")"]
+        if cmd == "STORE":
+            self.mots.setdefault(uid, []).extend(a[2].strip("()").split())
+            return "OK", [b""]
+        if cmd in ("MOVE", "COPY"):
+            assert "MOVE" in self.capabilities or cmd == "COPY"
+            self.ailleurs[uid] = a[1]
+            if cmd == "MOVE":
+                del self.inbox[uid]
+            return "OK", [b""]
+        if cmd == "EXPUNGE":
+            assert "\\Deleted" in self.mots.get(uid, [])
+            del self.inbox[uid]
+            return "OK", [b""]
+        raise AssertionError(cmd)
 
     def logout(self):
         pass
 
 
-def releve(serveur, etat=None, plafonds=None, envoyes=False, livrer=None, analyser=None):
-    livres, deposes = [], []
-    req = {"boite": "moi@secubox.in", "id": "abcdef0123456789", "imap": {"host": "h", "port": 993, "user": "u", "password": SECRET},
-           "dossiers": {"envoyes": envoyes}, "etat": etat or {}, "plafonds": plafonds or {}}
-    rep = {"milter": {"add_headers": {"X-SBX-Couleur": {"value": "bleu; raison=dmarc_aligne", "order": 1}, "X-SBX-Score": "0.10"}}}
-    r = R.Releve(req, imap_fabrique=lambda *a: serveur, analyser_fn=analyser or (lambda b, bo, d: rep),
-                 livrer_fn=livrer or (lambda b, bo, e, d: livres.append(b)), deposer_fn=lambda b, bo, d: deposes.append(b))
-    return r, livres, deposes
+def rep(couleur="bleu", raison="dmarc_aligne", spam=False, action="no action"):
+    h = {"X-SBX-Couleur": {"value": f"{couleur}; raison={raison}", "order": 1}}
+    if spam:
+        h["X-Spam-Status"] = "Yes, score=12"
+    return {"action": action, "milter": {"add_headers": h}}
+
+
+PLAN = [{"si": {"couleurs": ["violet"]}, "dossier": "Quarantaine", "stop": True},
+        {"si": {"spam": True}, "dossier": "Junk", "stop": True},
+        {"si": {"publicitaire": True}, "dossier": "Promotions"},
+        {"si": {"couleurs": ["vert", "bleu"], "sujet": ["facture"]}, "dossier": "Factures"}]
+
+
+def filtrage(serveur, etat=None, plafonds=None, analyser=None, plan=None):
+    req = {"boite": "moi@secubox.in", "imap": {"host": "h", "port": 993, "user": "u", "password": SECRET},
+           "plan": PLAN if plan is None else plan, "etat": etat or {}, "plafonds": plafonds or {}}
+    return R.Filtrage(req, imap_fabrique=lambda *a: serveur, analyser_fn=analyser or (lambda b, bo, d: rep()))
 
 
 def test_premier_passage_puis_seulement_les_nouveaux():
-    s = FauxImap({"INBOX": (7, {1: msg(1), 2: msg(2)})})
-    r, livres, _ = releve(s)
-    out = r.executer()
-    assert out["importes"] == 2 and out["etat"]["dossiers"]["INBOX"] == {"uidvalidity": 7, "dernier_uid": 2}
-    s.d["INBOX"][1][3] = msg(3)
-    r2, livres2, _ = releve(s, etat=out["etat"])
-    out2 = r2.executer()
-    assert out2["importes"] == 1 and out2["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
-    # `UID n:*` renvoie toujours le dernier : jamais relivré
-    r3, livres3, _ = releve(s, etat=out2["etat"])
-    assert r3.executer()["importes"] == 0 and not livres3
+    s = FauxImap({1: msg(1), 2: msg(2)})
+    out = filtrage(s).executer()
+    assert out["filtres"] == 2 and out["etat"]["dossiers"]["INBOX"] == {"uidvalidity": 7, "dernier_uid": 2}
+    s.inbox[3] = msg(3)
+    out2 = filtrage(s, etat=out["etat"]).executer()
+    assert out2["filtres"] == 1 and out2["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
+    out3 = filtrage(s, etat=out2["etat"]).executer()     # `UID n:*` renvoie toujours le dernier : jamais refiltré
+    assert out3["filtres"] == 0 and s.lu == [1, 2, 3]
+    assert ("INBOX", False) in s.selects                 # lecture-écriture (MOVE) ; BODY.PEEK ne marque rien
 
 
-def test_uidvalidity_change_rebase_sans_doublon():
-    s = FauxImap({"INBOX": (7, {1: msg(1), 2: msg(2)})})
-    out = releve(s)[0].executer()
-    s.d["INBOX"] = (8, {10: msg(1), 11: msg(2), 12: msg(9)})
-    r, livres, _ = releve(s, etat=out["etat"])
-    o = r.executer()
-    assert o["importes"] == 1 and o["doublons"] == 2 and o["etat"]["dossiers"]["INBOX"] == {"uidvalidity": 8, "dernier_uid": 12}
+def test_rien_n_est_rapatrie_ni_garde():
+    src = (PKG / "lib" / "mail" / "externes_releve.py").read_text()
+    for interdit in ("smtplib", "LMTP", "doveadm", "open(", "/var/vmail"):
+        assert interdit not in src, interdit
+    s = FauxImap({1: msg(1, corps="contenu-secret-du-message", sujet="Facture XYZ-77")})
+    out = filtrage(s).executer()
+    assert "contenu-secret" not in json.dumps(out) and "XYZ-77" not in json.dumps(out) and "a@ext.test" not in json.dumps(out)
+    assert out["actions"] == [{"uid": 1, "dossier": "Factures", "mots": ["$SBX-bleu"]}]
 
 
-def test_entetes_sbx_retires_couleur_ajoutee_et_marque_externe():
-    s = FauxImap({"INBOX": (1, {1: msg(1)})})
-    r, livres, _ = releve(s)
-    o = r.executer()
-    m = livres[0]
-    assert b"raison=forge" not in m and b"X-suite" not in m
-    assert m.startswith(b"X-SBX-Externe: abcdef0123456789\r\n") and b"X-SBX-Couleur: bleu; raison=dmarc_aligne" in m
-    assert o["couleurs"] == {"bleu": 1}
+def test_violet_quarantaine_cree_puis_move_et_mot_cle_avant():
+    s = FauxImap({1: msg(1)})
+    out = filtrage(s, analyser=lambda b, bo, d: rep("violet", "usurpation")).executer()
+    assert s.ailleurs == {1: '"Quarantaine"'} and 1 not in s.inbox and '"Quarantaine"' in s.dossiers
+    cmds = [c for c, _a in s.ordres]
+    assert cmds.index("STORE") < cmds.index("MOVE") and "CREATE" in cmds
+    assert s.mots[1] == ["$SBX-violet"] and out["deplaces"] == 1 and out["couleurs"] == {"violet": 1}
+
+
+def test_spam_vers_le_junk_annonce_par_le_serveur():
+    s = FauxImap({1: msg(1)}, lignes=[b'(\\HasNoChildren) "/" "INBOX"', b'(\\HasNoChildren \\Junk) "/" "[Gmail]/Spam"'])
+    filtrage(s, analyser=lambda b, bo, d: rep("orange", "score", spam=True)).executer()
+    assert s.ailleurs == {1: '"[Gmail]/Spam"'}
+    s2 = FauxImap({1: msg(1)})
+    filtrage(s2, analyser=lambda b, bo, d: rep("rouge", "score", action="add header")).executer()
+    assert s2.ailleurs == {1: '"Junk"'}
+
+
+def test_regle_de_boite_promotions_et_dossier_accentue_en_utf7():
+    assert R.mutf7("À vérifier") == "&AMA- v&AOk-rifier" and R.mutf7("a&b") == "a&-b" and R.mutf7("Junk") == "Junk"
+    s = FauxImap({1: msg(1)})
+    filtrage(s, analyser=lambda b, bo, d: rep("orange", "publicitaire"),
+             plan=[{"si": {"couleurs": ["orange"]}, "dossier": "À vérifier"}]).executer()
+    assert s.ailleurs == {1: '"&AMA- v&AOk-rifier"'}
+
+
+def test_sans_move_copy_deleted_uid_expunge_sinon_reste_en_place():
+    s = FauxImap({1: msg(1)}, caps=("IMAP4REV1", "UIDPLUS"))
+    filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus")).executer()
+    assert [c for c, _a in s.ordres if c in ("COPY", "STORE", "EXPUNGE")] == ["STORE", "COPY", "STORE", "EXPUNGE"]
+    assert 1 not in s.inbox
+    s2 = FauxImap({1: msg(1)}, caps=("IMAP4REV1",))
+    out = filtrage(s2, analyser=lambda b, bo, d: rep("violet", "virus")).executer()
+    assert 1 in s2.inbox and not s2.ailleurs and out["actions"][0]["refus"] == "deplacement_non_supporte"
+    assert not any(c == "EXPUNGE" for c, _a in s2.ordres)          # jamais un EXPUNGE nu
+
+
+def test_deplacement_manque_retire_le_mot_cle_et_n_avance_pas():
+    class Refuse(FauxImap):
+        def uid(self, cmd, *a):
+            if cmd == "MOVE":
+                self.ordres.append((cmd, a))
+                return "NO", [b"quota"]
+            if cmd == "STORE" and a[1].startswith("-"):
+                self.ordres.append((cmd, a))
+                self.mots[int(a[0])] = [m for m in self.mots.get(int(a[0]), []) if m not in a[2].strip("()").split()]
+                return "OK", [b""]
+            return super().uid(cmd, *a)
+    s = Refuse({1: msg(1)})
+    r = filtrage(s, analyser=lambda b, bo, d: rep("violet", "virus"))
+    with pytest.raises(R.ErreurReleve):
+        r.executer()
+    assert s.mots[1] == [] and 1 in s.inbox and r.etat["dossiers"]["INBOX"]["dernier_uid"] == 0
+
+
+def test_mots_cles_seulement_si_permis_et_pas_de_refiltrage():
+    s = FauxImap({1: msg(1)}, permanentflags=b"(\\Seen \\Deleted)")
+    out = filtrage(s, plan=[]).executer()
+    assert not s.mots and out["actions"] == []
+    s2 = FauxImap({1: msg(1), 2: msg(2)})
+    s2.mots[1] = ["$SBX-vert"]
+    out = filtrage(s2, plan=[]).executer()
+    assert out["deja"] == 1 and s2.lu == [2]
+
+
+def test_evaluer_premier_dossier_stop_et_sujet():
+    f = {"couleur": "bleu", "spam": False, "publicitaire": True, "sujet": "votre facture"}
+    assert R.evaluer(PLAN, f) == {"dossier": "Promotions", "mots": ["$SBX-bleu"]}
+    assert R.evaluer(PLAN, f | {"couleur": "violet"})["dossier"] == "Quarantaine"
+    assert R.evaluer(PLAN, f | {"publicitaire": False})["dossier"] == "Factures"
+    assert R.evaluer([{"si": {"couleurs": ["jaune"], "sujet": ["iban"]}, "mot": "$SbxPaiement"}],
+                     {"couleur": "jaune", "sujet": "votre iban"}) == {"dossier": None, "mots": ["$SBX-jaune", "$SbxPaiement"]}
+    assert R.evaluer([{"si": {}, "mot": "$a b"}], {"couleur": None}) == {"dossier": None, "mots": []}
 
 
 def test_ip_origine_premiere_publique_et_enveloppe():
@@ -121,56 +225,46 @@ def test_ip_origine_premiere_publique_et_enveloppe():
     assert R.expediteur_enveloppe(msg(1)) == "a@ext.test"
 
 
-def test_gmail_jamais_tous_les_messages_ni_libelles():
-    lignes = [b'(\\HasNoChildren) "/" "INBOX"', b'(\\All \\HasNoChildren) "/" "[Gmail]/Tous les messages"',
-              b'(\\HasNoChildren) "/" "Perso"', b'(\\HasNoChildren \\Sent) "/" "[Gmail]/Messages envoy&AOk-s"',
-              b'(\\Important) "/" "[Gmail]/Important"']
-    assert R.choisir_dossiers(lignes, True) == [("INBOX", "reception"), ("[Gmail]/Messages envoy&AOk-s", "envoyes")]
-    assert R.choisir_dossiers(lignes, False) == [("INBOX", "reception")]
-    assert R.choisir_dossiers([b'(\\All \\Sent) "/" "x"'], True) == [("INBOX", "reception")]
-
-
-def test_envoyes_deposes_sans_filtrage():
-    s = FauxImap({"INBOX": (1, {}), "Sent": (2, {5: msg(5)})}, lignes=[b'(\\Sent) "/" "Sent"'])
-    r, livres, deposes = releve(s, envoyes=True)
-    o = r.executer()
-    assert o["envoyes"] == 1 and not livres and deposes and b"raison=forge" in deposes[0]
+def test_entetes_sbx_venus_de_dehors_retires_avant_rspamd():
+    vus = []
+    s = FauxImap({1: msg(1)})
+    filtrage(s, analyser=lambda b, bo, d: vus.append(b) or rep()).executer()
+    assert b"raison=forge" not in vus[0] and b"X-suite" not in vus[0]
 
 
 def test_plafonds_taille_et_nombre():
     gros = msg(1, corps="x" * 5000)
-    s = FauxImap({"INBOX": (1, {1: gros, 2: msg(2), 3: msg(3), 4: msg(4)})})
-    r, livres, _ = releve(s, plafonds={"taille_max": 1000, "max_passe": 2})
-    o = r.executer()
-    assert o["ignores_taille"] == 1 and o["importes"] == 2 and o["reste"] is True
-    assert o["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
-    assert (s.cur, 1) not in s.lu                         # le gros message n'est jamais téléchargé
+    s = FauxImap({1: gros, 2: msg(2), 3: msg(3), 4: msg(4)})
+    o = filtrage(s, plafonds={"taille_max": 1024, "max_passe": 2}).executer()
+    assert o["ignores_taille"] == 1 and o["filtres"] == 2 and o["reste"] is True
+    assert o["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3 and 1 not in s.lu
 
 
-def test_echec_livraison_ne_fait_pas_avancer_uid():
-    s = FauxImap({"INBOX": (1, {1: msg(1), 2: msg(2)})})
-    n = []
+def test_panne_systeme_arrete_sans_avancer():
+    s = FauxImap({1: msg(1)})
 
-    def livrer(b, bo, e, d):
-        n.append(1)
-        if len(n) == 2:
-            raise R.ErreurReleve("livraison_lmtp")
-    r, _, _ = releve(s, livrer=livrer)
+    def analyser(b, bo, d):
+        raise R.ErreurReleve("rspamd_indisponible")
+    r = filtrage(s, analyser=analyser)
     with pytest.raises(R.ErreurReleve):
         r.executer()
-    assert r.etat["dossiers"]["INBOX"]["dernier_uid"] == 1
+    assert r.etat["dossiers"]["INBOX"]["dernier_uid"] == 0 and 1 in s.inbox
 
 
 def test_echec_authentification_signale_sans_secret(capsys, monkeypatch):
-    s = FauxImap({"INBOX": (1, {})}, auth_ok=False)
+    s = FauxImap({}, auth_ok=False)
     monkeypatch.setattr(R.sys, "stdin", __import__("io").StringIO(json.dumps(
         {"boite": "moi@secubox.in", "imap": {"host": "h", "password": SECRET}})))
-    monkeypatch.setattr(R.Releve, "_imap", lambda self, *a: s)
+    monkeypatch.setattr(R.Filtrage, "_imap", lambda self, *a: s)
     assert R.main() == 1
     out = capsys.readouterr()
     d = json.loads(out.out)
     assert d["auth_echec"] is True and d["erreur"] == "authentification"
     assert SECRET not in out.out and SECRET not in out.err
+
+
+def test_imaplib_connait_uid_move():
+    assert R.imaplib.Commands["MOVE"] == ("SELECTED",)
 
 
 # ─── Côté hôte ───────────────────────────────────────────────────────────────
@@ -181,6 +275,7 @@ def X(tmp_path, monkeypatch):
     monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
     monkeypatch.setenv("CONFIG_FILE", str(tmp_path / "absent.toml"))
     monkeypatch.setenv("TEMPLATES_DIR", str(PKG / "templates"))
+    monkeypatch.setenv("SECUBOX_MAIL_ETAT", str(tmp_path / "arc"))
     m = charger("externes", PKG / "lib" / "mail" / "externes.py")
     m._tmp = tmp_path
     return m
@@ -255,16 +350,6 @@ def test_rien_pose_sans_boite_filtree(X):
     assert X.appliquer_tout("mail", "roundcube", ex) == [] and not ex.appels
 
 
-def test_migration_rapatriement_conserve_puis_conversion(X):
-    d = X._tmp / "secrets"
-    d.mkdir(mode=0o700)
-    (d / "old@secubox.in.json").write_text(json.dumps({"local_user": "old@secubox.in", "host": "imap.gmail.com", "port": 993,
-                                                       "user": "old@gmail.com", "password": SECRET, "ssl": "imaps"}))
-    assert X.entrees()[0]["mode"] == "sync"
-    p = X.convertir("old@secubox.in", "mail", "roundcube", Exec())
-    assert p["mode"] == "filtre" and p["profil"] == "gmail" and p["adresse"] == "old@gmail.com" and p["envoi"] is False
-
-
 def test_attente_apres_echecs_auth(X):
     import datetime as dt
     t = dt.datetime(2026, 12, 15, 10, 0, tzinfo=dt.timezone.utc)
@@ -274,8 +359,9 @@ def test_attente_apres_echecs_auth(X):
     assert e["prochain_essai"] == "2026-12-15T10:30:00Z"
     assert X.en_attente(e, t) and not X.en_attente(e, t + dt.timedelta(hours=1))
     assert X.attente_auth(20) == X.BACKOFF_MAX_S
-    ok = X.fusionner(e, {"ok": True, "couleurs": {"rouge": 2}, "importes": 2}, t)
+    ok = X.fusionner(e, {"ok": True, "couleurs": {"rouge": 2}, "filtres": 2, "deplaces": 1}, t)
     assert ok["echecs_auth"] == 0 and ok["prochain_essai"] is None and ok["compteurs"]["20261215"] == {"rouge": 2}
+    assert ok["filtres_total"] == 2 and ok["deplaces_total"] == 1
 
 
 def test_relever_saute_si_en_attente_et_ne_recopie_pas_stderr(X):
@@ -321,112 +407,85 @@ def test_validation_refuse(X):
                              "host": "imap.x.fr", "smtp_host": "smtp.x.fr"} | k)
 
 
-def test_minuterie_selon_boites(X):
-    appels = []
-    assert X.minuterie([], lambda *c: appels.append(c)) == "inactive" and appels[-1][1] == "disable"
-    assert X.minuterie([{"local_user": "a@b.fr"}], lambda *c: appels.append(c)) == "active" and appels[-1][1] == "enable"
-
-
-def test_api_et_panneau():
+def test_api_et_panneau_geste_manuel_sans_minuterie():
     api = (PKG / "api" / "routers" / "externes.py").read_text()
     assert '@router.get("/externes/profils", dependencies=[Depends(require_lecture)])' in api
     for route in ('@router.get("/externes"', '@router.post("/externes"', '@router.delete("/externes/{local_user}"',
-                  '@router.post("/externes/{local_user}/convertir"', '@router.post("/externes/{local_user}/run"'):
+                  '@router.post("/externes/{local_user}/filtrer"'):
         assert route + ", dependencies=[Depends(require_jwt)])" in api
+    assert "/convertir" not in api and "/run\"" not in api and "envoyes" not in api
     assert "input=json.dumps(entree)" in api and "MAILCTL_PASSWORD" not in api
     html = (PKG / "www" / "mail" / "index.html").read_text()
-    assert 'id="pExt"' in html and 'src="externes.js"' in html and "Une copie reste chez le fournisseur" in html
+    js = (PKG / "www" / "mail" / "externes.js").read_text()
+    assert 'id="pExt"' in html and 'src="externes.js"' in html and "Rien n’est rapatrié" in html and "eEnvoyes" not in html
+    assert "Filtrer maintenant" in js and "/filtrer'" in js and "/convertir" not in js
     ctl = (PKG / "sbin" / "mailctl").read_text()
-    assert "externes)    shift; cmd_externes" in ctl and '.get("mode","sync")=="sync"' in ctl
-    assert "ExecStart=/usr/sbin/mailctl externes run" in (PKG / "debian" / "secubox-mail-imap-sync.service").read_text()
+    assert "externes)    shift; cmd_externes" in ctl and '.get("mode","sync")' not in ctl
+    # Aucune minuterie : ni dans l'unité #3033 (inchangée), ni dans le module, ni au postinst.
+    assert "externes" not in (PKG / "debian" / "secubox-mail-imap-sync.service").read_text()
+    mod = (PKG / "lib" / "mail" / "externes.py").read_text()
+    assert "\"enable\"" not in mod and ".timer" not in mod and "lmtp" not in mod.lower()
+    assert "minuterie activée" not in (PKG / "debian" / "postinst").read_text()
 
 
-# ─── Revue de sécurité (#4729) ───────────────────────────────────────────────
-class ServeurMenteur(FauxImap):
-    """Annonce une petite taille, renvoie plus ; ou n'annonce aucune taille."""
-
-    def __init__(self, dossiers, sans_taille=()):
-        super().__init__(dossiers)
-        self.sans_taille, self.demandes = set(sans_taille), []
-
-    def uid(self, cmd, *a):
-        if cmd == "FETCH":
-            self.demandes.append(a[1])
-            uid = int(a[0])
-            if a[1] == "(RFC822.SIZE)":
-                return ("OK", [b"1 (UID %d)" % uid]) if uid in self.sans_taille else ("OK", [b"1 (UID %d RFC822.SIZE 10)" % uid])
-        return super().uid(cmd, *a)
-
-
-def test_lecture_bornee_et_taille_inconnue_refusee():
-    gros = msg(1, corps="x" * 5000)
-    s = ServeurMenteur({"INBOX": (1, {1: gros, 2: msg(2)})}, sans_taille={2})
-    r, livres, _ = releve(s, plafonds={"taille_max": 1000})
-    o = r.executer()
-    assert "(BODY.PEEK[]<0.1001>)" in s.demandes             # jamais plus que le plafond + 1
-    assert o["ignores_taille"] == 1 and not livres
-    assert o["echecs_message"] == 1 and o["etat"]["a_reprendre"]["INBOX"] == {"2": 1}
+def test_plan_traduit_le_sieve_de_la_box(X):
+    a = X._arc()
+    p = X.plan_regles(a.POLITIQUE_DEFAUT, a.REGLES_DEFAUT)
+    assert p == [{"si": {"couleurs": ["violet"]}, "dossier": "Quarantaine", "stop": True},
+                 {"si": {"spam": True}, "dossier": "Junk", "stop": True}]
+    p = X.plan_regles({"rouge": "indesirables", "orange": "a_verifier"},
+                      {"promotions": True, "a_verifier": True, "factures": True, "alerte_paiement": True, "renvoi_vert": True,
+                       "renvoi_adresse": "x@y.fr"})
+    assert [r.get("dossier") or r.get("mot") for r in p] == ["Quarantaine", "Junk", "À vérifier", "Junk", "$SbxPaiement",
+                                                            "Promotions", "À vérifier", "Factures"]
+    assert {"couleurs": ["orange"], "publicitaire": False} in [r["si"] for r in p]
+    assert not any("redirect" in json.dumps(r) or "x@y.fr" in json.dumps(r) for r in p)   # renvoi hors sous-ensemble
+    with pytest.raises(ValueError):
+        X.plan_regles({"violet": "aucun"}, {})                                       # violet jamais assoupli
+    # Bout à bout : le plan traduit range un violet en Quarantaine chez le fournisseur.
+    s = FauxImap({1: msg(1)})
+    filtrage(s, analyser=lambda b, bo, d: rep("violet", "usurpation"), plan=p).executer()
+    assert s.ailleurs == {1: '"Quarantaine"'}
 
 
-def test_echec_d_un_message_ne_bloque_pas_la_boite_et_reprise_bornee():
-    s = FauxImap({"INBOX": (1, {1: msg(1), 2: msg(2), 3: msg(3)})})
-    refus = {2}
-
-    def livrer(b, bo, e, d):
-        if b"<2@t>" in b and 2 in refus:
-            raise R.ErreurReleve("livraison_refusee")
-        livres.append(b)
-    livres = []
-    r, _, _ = releve(s, livrer=livrer)
-    o = r.executer()
-    assert o["importes"] == 2 and o["echecs_message"] == 1 and o["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 3
-    assert o["etat"]["a_reprendre"]["INBOX"] == {"2": 1}
-    for _ in range(2):                                      # essais_max = 3 : abandonné au troisième échec
-        o = releve(s, etat=o["etat"], livrer=livrer)[0].executer()
-    assert o["abandonnes"] == 1 and "INBOX" not in o["etat"]["a_reprendre"]
-    o = releve(s, etat={**o["etat"], "a_reprendre": {"INBOX": {"2": 1}}}, livrer=livrer)
-    refus.clear()
-    out = o[0].executer()
-    assert out["importes"] == 1 and "INBOX" not in out["etat"]["a_reprendre"]
+def test_regles_de_la_boite_lues_dans_arc_db(X):
+    a = X._arc()
+    c = a.base(str(X._tmp / "arc" / "arc.db"))
+    c.execute("INSERT INTO regles VALUES (?, ?, ?)", ("moi@secubox.in", json.dumps({"promotions": True}), "t"))
+    c.commit()
+    c.close()
+    politique, regles = X.regles_de("moi@secubox.in")
+    assert politique == a.POLITIQUE_DEFAUT and regles["promotions"] is True
+    assert X.regles_de("autre@secubox.in")[1] == a.REGLES_DEFAUT
 
 
-def test_panne_systeme_arrete_sans_avancer():
-    s = FauxImap({"INBOX": (1, {1: msg(1)})})
+def test_relever_plan_sur_stdin_et_audit_par_action_sans_contenu(X):
+    ajout(X, Exec())
+    sortie = {"ok": True, "filtres": 2, "deplaces": 1, "couleurs": {"violet": 1, "bleu": 1},
+              "etat": {"dossiers": {"INBOX": {"uidvalidity": 7, "dernier_uid": 9}}},
+              "actions": [{"uid": 8, "dossier": "Quarantaine", "mots": ["$SBX-violet", "$x y"]},
+                          {"uid": "9; rm", "dossier": "x"}]}
+    vus = []
 
-    def analyser(b, bo, d):
-        raise R.ErreurReleve("rspamd_indisponible")
-    r, _, _ = releve(s, analyser=analyser)
-    with pytest.raises(R.ErreurReleve):
-        r.executer()
-    assert r.etat["dossiers"]["INBOX"]["dernier_uid"] == 0
+    def ex(ct, *cmd, entree=None, timeout=120):
+        vus.append((cmd, entree))
+        return subprocess.CompletedProcess(cmd, 0, json.dumps(sortie) + "\n" if cmd[0] == "python3" else "", "")
+    r = X.relever("mail", "moi@secubox.in", executer=ex)
+    assert r["moi@secubox.in"]["filtres"] == 2
+    cmd, entree = [v for v in vus if v[0][0] == "python3"][0]
+    assert SECRET not in " ".join(cmd) and json.loads(entree)["plan"][0]["dossier"] == "Quarantaine"
+    audit = [json.loads(x) for x in (X._tmp / "audit.log").read_text().splitlines()]
+    actions = [x for x in audit if x["action"] == "mail_externe_action"]
+    assert len(actions) == 1 and actions[0]["uid"] == 8 and actions[0]["mots"] == ["$SBX-violet"]
+    etat = json.loads((X._tmp / "etat" / "moi@secubox.in.json").read_text())
+    assert etat["dossiers"]["INBOX"]["dernier_uid"] == 9 and etat["deplaces_total"] == 1
+    assert set(etat) <= {"dernier", "ok", "erreur", "reste", "dossiers", "dernier_ok", "echecs_auth", "prochain_essai",
+                         "compteurs", "filtres_total", "deplaces_total"}
 
 
-def test_expediteur_enveloppe_valide_sinon_nul():
-    assert R.expediteur_enveloppe(b"Return-Path: <a b@x>\r\n\r\nc") == ""
-    assert R.expediteur_enveloppe(b"Return-Path: <x\r\n RCPT TO:<y@z>>\r\n\r\nc") == ""
-    assert R.expediteur_enveloppe(b"Return-Path: <ok@ext.test>\r\n\r\nc") == "ok@ext.test"
-
-
-def test_empreinte_message_id_date_from_taille():
-    a = msg(1)
-    assert R.empreinte(a) == R.empreinte(a)
-    assert R.empreinte(a) != R.empreinte(msg(1, corps="autre contenu, même Message-ID"))
-    assert R.empreinte(a) != R.empreinte(msg(1, extra="Date: Mon, 14 Dec 2026 10:00:00 +0000\r\n"))
-
-
-def test_erreur_imap_garde_le_progres(capsys, monkeypatch):
-    class Coupe(FauxImap):
-        def uid(self, cmd, *a):
-            if cmd == "FETCH" and int(a[0]) == 2:
-                raise R.imaplib.IMAP4.abort("coupé")
-            return super().uid(cmd, *a)
-    s = Coupe({"INBOX": (1, {1: msg(1), 2: msg(2)})})
-    monkeypatch.setattr(R.sys, "stdin", __import__("io").StringIO(json.dumps({"boite": "moi@secubox.in", "imap": {}})))
-    monkeypatch.setattr(R.Releve, "_imap", lambda self, *a: s)
-    monkeypatch.setattr(R.Releve.__init__, "__defaults__", (None, lambda *a: {}, lambda *a: None, lambda *a: None, R.time.monotonic))
-    R.main()
-    d = json.loads(capsys.readouterr().out)
-    assert d["ok"] is False and d["etat"]["dossiers"]["INBOX"]["dernier_uid"] == 1
+def test_secrets_a_part_des_rapatriements_3033(X):
+    mod = (PKG / "lib" / "mail" / "externes.py").read_text()
+    assert '"/etc/secubox/secrets/mail/externes"' in mod and "secrets/mail/imap-sync" not in mod
 
 
 def test_pas_de_transport_global_relais_ouvert_alias(X):
@@ -511,9 +570,7 @@ def test_script_relais_cidr_valides_seulement(tmp_path):
 def test_api_acteur_et_conflit():
     api = (PKG / "api" / "routers" / "externes.py").read_text()
     assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409}" in api and "remplacer: bool = False" in api
-    for fn in ("externes_ajout", "externes_retrait", "externes_convertir", "externes_lancer"):
+    for fn in ("externes_ajout", "externes_retrait", "externes_filtrer"):
         assert "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(")", 1)[0] + ")" or \
             "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(":\n", 1)[0]
-    unite = (PKG / "debian" / "secubox-mail-imap-sync.service").read_text()
-    assert "ExecStart=-/usr/sbin/mailctl imap-sync run" in unite
     assert 'id="mExtDep"' in (PKG / "www" / "mail" / "index.html").read_text()

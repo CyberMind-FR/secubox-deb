@@ -1,11 +1,15 @@
 secubox-mail (2.24.0-1~trixie1) trixie; urgency=medium
 
-  * Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : relève des seuls
-    nouveaux messages (UID), rspamd puis LMTP (Sieve) ; envoi par le SMTP du
-    fournisseur (transport et SASL par expéditeur, login maps) ; identité
-    Roundcube ; usurpation d'une adresse externe repérée ; profils préremplis ;
-    conversion des rapatriements #3033 ; adresse externe gardée aussi
-    pour les relais mynetworks du port 25 ; copie gardée chez le fournisseur.
+  * Boîtes externes filtrées OVH / Gmail / IMAP (#4729) : filtrage SUR PLACE
+    chez le fournisseur, déclenché à la main (« Filtrer maintenant », aucune
+    minuterie), sans rapatriement : nouveaux messages (UID) notés par rspamd,
+    règles de la boîte (Quarantaine, Junk, dossiers) appliquées par IMAP
+    (MOVE, mot-clé $SBX-couleur) ; la box ne garde que l'UID atteint et une
+    ligne d'audit par action. Webmail : boîte distante lue directement,
+    identité Roundcube ; envoi par le SMTP du fournisseur (submission seule,
+    jamais de relais ouvert) ; usurpation d'une adresse externe repérée ;
+    profils préremplis. smtp-relay : une saisie n'est plus écrasée par le
+    rechargement de la configuration.
 
  -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 15:00:00 +0100
 
