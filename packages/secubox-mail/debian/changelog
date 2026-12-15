@@ -1,3 +1,37 @@
+secubox-mail (2.27.0-1~trixie1) trixie; urgency=medium
+
+  * Boîtes externes Gmail par OAuth2 (ref #4750) : « Connecter avec Google »
+    (administration et « Mon courrier »), flux « code » + PKCE S256, state à
+    usage unique de 10 min lié à la boîte, à son propriétaire et au porteur
+    (gardé sous son empreinte, consommé avant tout contrôle). Rappel
+    GET /externes/oauth/callback sans JWT (redirection du navigateur, preuve =
+    state ; exception RULES-CODE § 3). refresh_token dans le fichier secret de
+    la boîte (0600), jeton d'accès en mémoire seulement ; compte Google
+    autorisé = adresse déclarée, sinon accès révoqué.
+  * Relecture #4751 : flux lié au navigateur (cookie sbx_oauth_lien HttpOnly,
+    Secure, SameSite=Lax, empreinte gardée avec le state, exigé au retour) ;
+    libre-service : session du propriétaire exigée au retour ; remplacement
+    d'une boîte (autre adresse ou retour au mot de passe) : jeton révoqué puis
+    vidé ; compte non vérifié : jeton révoqué ; places de flux réservées à
+    l'administrateur, 3 par propriétaire ; client posé par O_EXCL + fsync ;
+    session invérifiable : retour refusé.
+  * Relevé IMAP par XOAUTH2 ; mot de passe d'application toujours accepté.
+    invalid_grant ou jeton refusé : « reconnexion Google requise », sans
+    attente exponentielle.
+  * Envoi SMTP : Postfix ne fait pas XOAUTH2 sans greffon hors Debian ; une
+    boîte OAuth sans mot de passe d'application n'est pas posée pour l'envoi
+    (motif affiché) ; avec un mot de passe d'application, l'envoi reste.
+  * Client OAuth : `mailctl externes oauth-client` (secret saisi sans écho ou
+    sur l'entrée standard, jamais affiché) dans
+    /etc/secubox/secrets/mail/google-oauth.toml ; absent : bouton masqué,
+    l'API répond « client OAuth Google non configuré » (503).
+  * Connexion, refus, reconnexion, révocation (geste ou retrait de la boîte)
+    audités, jamais un jeton.
+  * Catalogues i18n : clés ext.webmail_absent / ext.webmail_inconnu manquantes
+    depuis #4740 ajoutées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 20:00:00 +0100
+
 secubox-mail (2.26.2-1~trixie1) trixie; urgency=medium
 
   * Messagerie : « Ouvrir le webmail » posé avant les autres affichages, chaque bloc

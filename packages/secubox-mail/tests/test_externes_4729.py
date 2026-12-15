@@ -726,7 +726,7 @@ def test_script_relais_cidr_valides_seulement(tmp_path):
 
 def test_api_acteur_et_conflit():
     api = (PKG / "api" / "routers" / "externes.py").read_text()
-    assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409, 5: 404, 6: 429}" in api and "remplacer: bool = False" in api
+    assert '"SBX_ACTEUR": acteur' in api and "{2: 400, 4: 409, 5: 404, 6: 429, 8: 503}" in api and "remplacer: bool = False" in api
     for fn in ("externes_ajout", "externes_retrait", "externes_filtrer"):
         assert "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(")", 1)[0] + ")" or \
             "qui: dict = Depends(require_jwt)" in api.split("def " + fn, 1)[1].split(":\n", 1)[0]

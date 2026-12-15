@@ -327,6 +327,32 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   rechargement, retour arrière sinon. **Exception assumée** : la carte SASL (`/etc/postfix/sbx-externes/sasl`, 0600 root,
   `.db` 0600) recopie le mot de passe du fournisseur DANS le conteneur `mail` ; Postfix ne sait pas lire un secret
   ailleurs. Elle n'existe que pour les boîtes dont l'envoi est activé, et disparaît avec la boîte.
+- **Gmail par OAuth2** (#4750) : « Connecter avec Google » dans l'ajout Gmail (onglet Externes et « Mon courrier ») et
+  sur chaque boîte Gmail. `POST /externes/{id}/oauth` (`require_jwt`) ou `POST /mon-courrier/externes/{id}/oauth`
+  (`require_personne`, boîte de la personne) rend l'URL d'autorisation (portée `https://mail.google.com/`,
+  `access_type=offline`, `prompt=consent`, `login_hint` = adresse, PKCE S256) ; `mailctl externes oauth-debut` garde le
+  state (32 octets) sous son empreinte dans `/var/lib/secubox/mail/externes/oauth/` (0600, 10 min, 5 flux par porteur).
+  Google ramène le navigateur sur `GET /api/v1/mail/externes/oauth/callback` (**sans JWT** : un navigateur redirigé ne
+  joint pas l'en-tête ; preuve = state à usage unique lié à la boîte, au propriétaire et au porteur, cookie de session
+  du même porteur s'il est joint, EXIGÉE en libre-service ; cookie `sbx_oauth_lien` HttpOnly/Secure/SameSite=Lax posé au début et EXIGÉ au retour : une URL transmise à un tiers ne termine rien ; exception inscrite dans `.claude/RULES-CODE.md` § 3). Remplacement d'une boîte vers une autre adresse ou vers le mot de passe : jeton révoqué puis vidé. Le code est échangé (urllib,
+  TLS vérifié), le compte autorisé doit être l'adresse déclarée (profil Gmail, sinon accès révoqué), le `refresh_token`
+  va dans le fichier secret de la boîte (0600, atomique), puis redirection 303 vers `/mail/` ou
+  `/mail/mon-courrier.html` avec `?oauth=ok` ou `?oauth=echec&motif=<code court>`. Couper : `POST …/{id}/oauth/revoquer`
+  (révocation chez Google, aussi au retrait de la boîte). Relevé : `AUTHENTICATE XOAUTH2` avec un jeton d'accès
+  rafraîchi par l'hôte et gardé en mémoire jusqu'à son échéance ; `invalid_grant` ou jeton refusé par Gmail :
+  `reconnexion_google` (« reconnexion Google requise »), **sans** attente exponentielle. Le mot de passe d'application
+  reste accepté. **Envoi** : Postfix ne sait pas faire XOAUTH2 sans greffon SASL absent de Debian ; une boîte OAuth sans
+  mot de passe d'application n'est pas posée pour l'envoi (`envoi_motif` dans la liste) ; avec un mot de passe
+  d'application, l'envoi passe comme avant. Vues : `auth`, `oauth_connecte`, `oauth_reconnexion`, `oauth_depuis` ;
+  liste : `oauth.configure`. Jamais un jeton dans l'API ni l'audit (`mail_externe_oauth_debut|connexion|refus|
+  reconnexion|revocation|client`).
+  **Client OAuth** (administrateur, une fois) : `mailctl externes oauth-client` (questions au terminal, secret sans écho ;
+  ou JSON `{client_id, client_secret, redirect_uri}` sur l'entrée standard) écrit
+  `/etc/secubox/secrets/mail/google-oauth.toml` (0600) ; `--statut`, `--retirer`. Absent : aucun bouton, l'API répond
+  503 « client OAuth Google non configuré ». Côté Google Cloud : projet, API Gmail activée, écran de consentement
+  (portée `https://mail.google.com/`, utilisateurs de test tant que l'application n'est pas validée : jetons valables
+  7 jours en mode « test »), identifiant OAuth « Application Web », URI de redirection autorisée
+  `https://admin.<domaine>/api/v1/mail/externes/oauth/callback`.
 - **Usurpation** : `templates/rspamd/sbx_externes.lua` + `/etc/rspamd/sbx_externes.map` : From = adresse externe déclarée,
   hors session de la box, non authentifié (DMARC en échec, ou ni DKIM ni SPF) → violet, raison `usurpation`.
   Désactivable : `mail.toml` `[externes] usurpation = false`.

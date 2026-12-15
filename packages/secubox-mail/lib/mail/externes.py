@@ -34,7 +34,8 @@ audité ; anciens fichiers gardés dans <secrets>/.avant-4744/, jamais affichés
 
 Observation par défaut : mots-clés seulement ; `deplacer BOITE on` active les déplacements (MOVE).
 Sous-commandes : profils | list | add (JSON sur stdin) | del ID | deplacer ID on|off | suspendre ID on|off |
-lier ID BOITE|- | etat ID | run [ID] | deploy | migrer. Options : `--proprietaire ID` (libre-service #4740 : la boîte doit appartenir à cette
+lier ID BOITE|- | etat ID | run [ID] | deploy | migrer | oauth-client [--statut|--retirer] | oauth-debut ID |
+oauth-fin | oauth-revoquer ID (#4750, Gmail par OAuth2 : voir lib/mail/oauth_google.py). Options : `--proprietaire ID` (libre-service #4740 : la boîte doit appartenir à cette
 personne, sinon « boîte inconnue », code 5) ; `--usager` (run : délai minimal entre deux filtrages de la boîte).
 
 Libre-service (#4740) : chaque personne déclare SES boîtes depuis « Mon courrier » ; le propriétaire (identifiant de
@@ -81,7 +82,8 @@ PROFILS = {
             "note": "identifiant = adresse complète, mot de passe du compte e-mail OVH"},
     "gmail": {"nom": "Gmail", "imap_host": "imap.gmail.com", "imap_port": 993,
               "smtp_host": "smtp.gmail.com", "smtp_port": 465, "gmail": True, "authserv": "mx.google.com",
-              "note": "mot de passe d'APPLICATION (validation en deux étapes requise) ; OAuth plus tard si Google le refuse"},
+              "note": "« Connecter avec Google » (OAuth2, #4750) si l'administrateur a posé le client OAuth ; sinon mot de "
+                      "passe d'APPLICATION (validation en deux étapes requise)"},
     "imap": {"nom": "IMAP générique", "imap_host": "", "imap_port": 993, "smtp_host": "", "smtp_port": 465, "gmail": False, "authserv": None,
              "note": "IMAPS 993 et SMTP en TLS implicite 465 seulement"},
 }
@@ -97,6 +99,7 @@ DELAI_USAGER_S = 60             # entre deux filtrages demandés par une personn
 FREIN_GESTE_S, FREIN_JOUR = 60, 10   # ajout/retrait en libre-service : 1 par minute, 10 par 24 h et par personne
 RE_PROPRIO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@+-]{0,63}$")
 COMPTEURS_JOURS = 30
+AUTHS = ("mot_de_passe", "oauth")    # #4750 : OAuth2 Google pour le seul profil gmail
 
 
 # ─── Validation ──────────────────────────────────────────────────────────────
@@ -222,6 +225,11 @@ def valider_ajout(brut: dict) -> dict:
     if not user or len(user) > 255 or ":" in user or any(ord(c) < 33 or ord(c) == 127 for c in user):
         raise ValueError("identifiant distant invalide")
     ext = adresse(brut.get("adresse") or user, "adresse externe")
+    auth = str(brut.get("auth") or "mot_de_passe")
+    if auth not in AUTHS or (auth == "oauth" and profil != "gmail"):
+        raise ValueError("authentification inconnue (OAuth : Gmail seulement)")
+    if auth == "oauth":
+        _oauth().exiger_client()
     # Profils connus (ovh, gmail) : hôtes et ports du profil IMPOSÉS, ceux du corps ignorés (relecture #4746).
     libre = profil == "imap"
     e = {
@@ -232,9 +240,15 @@ def valider_ajout(brut: dict) -> dict:
         "smtp_port": port((brut.get("smtp_port") if libre else None) or pr["smtp_port"]),
         "envoi": bool(brut.get("envoi", True)), "deplacer": brut.get("deplacer") is True,
         "depuis": horodatage(),
-        "password": secret_valide(brut.get("password")), "ssl": "imaps",
+        "ssl": "imaps", "auth": auth,
         "proprietaire": proprietaire(brut.get("proprietaire")), "suspendu": False,
     }
+    # OAuth : le mot de passe d'application reste FACULTATIF (seul l'envoi SMTP s'en sert : Postfix ne sait pas faire
+    # XOAUTH2 sans greffon SASL hors Debian). Sans lui, envoi coupé, dit clairement par `envoi_motif`.
+    if auth == "oauth" and not brut.get("password"):
+        e["envoi"] = False
+    else:
+        e["password"] = secret_valide(brut.get("password"))
     if local and ext == local:
         raise ValueError("l'adresse externe ne peut pas être la boîte locale")
     hote_public(e["host"])          # tout profil : jamais une adresse privée ou locale
@@ -329,12 +343,20 @@ def public(e: dict) -> dict:
         "erreur": etat.get("erreur"), "filtres_total": etat.get("filtres_total", 0),
         "deplaces_total": etat.get("deplaces_total", 0),
         "echecs_auth": etat.get("echecs_auth", 0),
-        "prochain_essai": etat.get("prochain_essai"), "couleurs_30j": total, "reste": etat.get("reste", False)}
+        "prochain_essai": etat.get("prochain_essai"), "couleurs_30j": total, "reste": etat.get("reste", False),
+        # #4750 : jamais un jeton, seulement l'état de la connexion Google.
+        "auth": "oauth" if e.get("auth") == "oauth" else "mot_de_passe",
+        "oauth_connecte": bool((e.get("oauth") or {}).get("refresh_token")) if e.get("auth") == "oauth" else None,
+        "oauth_depuis": (e.get("oauth") or {}).get("depuis") if e.get("auth") == "oauth" else None,
+        "oauth_reconnexion": e.get("auth") == "oauth" and etat.get("oauth_reconnexion") is True,
+        "envoi_motif": ("envoi par le webmail impossible : Postfix ne sait pas s'authentifier chez Gmail par OAuth ; "
+                        "ajoutez un mot de passe d'application pour envoyer") if e.get("auth") == "oauth" and not e.get("password") else None}
 
 
 def lister(proprio: str | None = None) -> dict:
     out = [public(e) for e in entrees() if proprio is None or e.get("proprietaire") == proprio]
     return {"externes": out, "count": len(out), "profils": PROFILS, "max_par_personne": max_par_personne(),
+            "oauth": {"configure": _oauth().statut()["configure"]},
             "deploiement": lire_json(os.path.join(ETAT, "deploiement.json")) or None,
             "preconfig": lire_json(os.path.join(ETAT, "preconfig.json")) or None}
 
@@ -440,6 +462,15 @@ def _ajouter_sous_verrou(brut: dict) -> dict:
             raise Inconnue("boîte inconnue")
         e["id"], e["proprietaire"], e["suspendu"] = avant["id"], avant.get("proprietaire"), avant.get("suspendu") is True
         e["depuis"], e["deplacer"] = avant.get("depuis") or e["depuis"], avant.get("deplacer") is True
+        refresh = (avant.get("oauth") or {}).get("refresh_token")
+        if refresh and e["auth"] == "oauth" and avant.get("adresse") == e["adresse"] and avant.get("id") == e["id"]:
+            e["oauth"] = avant["oauth"]             # même boîte, même adresse : connexion Google gardée
+        elif refresh:
+            # Autre adresse ou retour au mot de passe : l'accès accordé à la box est rendu à Google, puis oublié.
+            google = _oauth().revoquer(refresh)
+            _oauth().oublier(refresh)
+            audit("mail_externe_oauth_revocation", id=e["id"], proprietaire=e.get("proprietaire"), motif="remplacement",
+                  google=google)
     else:
         e["id"] = nouvel_id()
         while trouver(e["id"]):
@@ -460,7 +491,7 @@ def _ajouter_sous_verrou(brut: dict) -> dict:
     if e["proprietaire"] and not avant:
         freiner(e["proprietaire"])
     enregistrer(e)
-    audit("mail_externe_ajout", id=e["id"], boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"],
+    audit("mail_externe_ajout", id=e["id"], boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"], auth=e["auth"],
           proprietaire=e["proprietaire"], remplacement=bool(avant))
     return e
 
@@ -526,6 +557,10 @@ def retirer(i: str, ct: str, wc: str, executer=None, proprio: str | None = None)
                 pass
     finally:
         lacher(fd)
+    refresh = (e.get("oauth") or {}).get("refresh_token")
+    if refresh:                         # #4750 : l'accès accordé à la box est rendu à Google (au mieux)
+        audit("mail_externe_oauth_revocation", id=i, proprietaire=e.get("proprietaire"), motif="retrait",
+              google=_oauth().revoquer(refresh))
     audit("mail_externe_retrait", id=i, boite=e.get("local_user"), proprietaire=e.get("proprietaire"), acteur_personne=proprio)
     appliquer_tout(ct, wc, executer)
     return {"ok": True, "id": i}
@@ -557,7 +592,8 @@ def generer_postfix(liste: list) -> dict:
     """Trois cartes (texte) depuis les entrées filtrées avec envoi ET liées à une boîte locale (#4744 : sans boîte
     locale, aucun compte ne peut s'authentifier en submission pour cette adresse : rien n'est posé)."""
     transport, sasl, login = [], [], []
-    for e in sorted((x for x in liste if x.get("mode") == "filtre" and x.get("envoi") and x.get("local_user")),
+    for e in sorted((x for x in liste if x.get("mode") == "filtre" and x.get("envoi") and x.get("local_user")
+                     and x.get("password")),      # #4750 : boîte OAuth sans mot de passe d'application : pas d'envoi
                     key=lambda x: x["adresse"]):
         a = adresse(e["adresse"])
         h, p = hote(e["smtp_host"]), port(e["smtp_port"])
@@ -655,7 +691,7 @@ def deployer_postfix(ct: str, liste: list, executer=attach) -> None:
         retour("reload")
     executer(ct, "sh", "-c", SCRIPT_NETTOYER, "sbx", *PF_FICHIERS)
     audit("mail_externe_postfix_pose", expediteurs=sum(1 for e in liste if e.get("mode") == "filtre" and e.get("envoi")
-                                                        and e.get("local_user")))
+                                                        and e.get("local_user") and e.get("password")))
 
 
 # ─── Usurpation : règle rspamd ───────────────────────────────────────────────
@@ -719,7 +755,7 @@ def sql_identites(liste: list, avant: set) -> tuple[str, set]:
     """SQL (sqlite) qui ajoute l'identité de chaque adresse externe à SA boîte et retire celles que la box avait
     posées et qui ne sont plus déclarées. Les adresses sont validées par RE_ADRESSE (aucune apostrophe possible)."""
     voulues = {(adresse(e["local_user"]), adresse(e["adresse"])) for e in liste
-               if e.get("mode") == "filtre" and e.get("envoi") and e.get("local_user")}
+               if e.get("mode") == "filtre" and e.get("envoi") and e.get("local_user") and e.get("password")}
     avant = {(adresse(lu), adresse(ext)) for lu, ext in avant}
     sql = ["BEGIN;"]
     for lu, ext in sorted(voulues):
@@ -840,6 +876,22 @@ def _arc():
     return arc
 
 
+_OAUTH = None
+
+
+def _oauth():
+    """lib/mail/oauth_google.py (#4750), chargé une fois : son cache de jetons d'accès vit le temps du processus."""
+    global _OAUTH
+    if _OAUTH is None:
+        sys.path.insert(0, ICI)
+        try:
+            import oauth_google  # noqa: PLC0415
+        finally:
+            sys.path.remove(ICI)
+        _OAUTH = oauth_google
+    return _OAUTH
+
+
 def plan_regles(politique: dict, regles: dict) -> list:
     """Sous-ensemble du Sieve de la box, rejoué chez le fournisseur, dans l'ordre de generer_global puis
     generer_boite. Un message n'étant qu'à UN endroit chez le fournisseur, le premier dossier retenu l'emporte.
@@ -890,10 +942,12 @@ def regles_de(boite: str | None) -> tuple[dict, dict]:
 
 
 # ─── Filtrage ────────────────────────────────────────────────────────────────
-def requete(e: dict, etat: dict, plan: list | None = None) -> dict:
-    """Entrée standard du filtrage (porte le mot de passe : jamais en argument, jamais journalisée)."""
-    return {"boite": e.get("local_user") or e["adresse"],
-            "imap": {"host": e["host"], "port": int(e.get("port", 993)), "user": e["user"], "password": e["password"]},
+def requete(e: dict, etat: dict, plan: list | None = None, jeton: str | None = None) -> dict:
+    """Entrée standard du filtrage (porte le mot de passe ou le jeton d'accès OAuth : jamais en argument, jamais
+    journalisée). Avec `jeton` (#4750), XOAUTH2 et aucun mot de passe transmis."""
+    imap = {"host": e["host"], "port": int(e.get("port", 993)), "user": e["user"]}
+    imap |= {"oauth": jeton} if jeton else {"password": e.get("password") or ""}
+    return {"boite": e.get("local_user") or e["adresse"], "imap": imap,
             "plan": plan or [], "plafonds": e.get("plafonds") or {},
             "deplacer": e.get("deplacer") is True, "depuis": e.get("depuis"),
             "authserv": (PROFILS.get(e.get("profil")) or {}).get("authserv"),
@@ -1002,6 +1056,116 @@ def relever(ct: str, cible: str | None = None, executer=attach, forcer: bool = F
     return resultats
 
 
+def _jeton_oauth(e: dict, f: str, etat: dict):
+    """Jeton d'accès pour XOAUTH2, ou le résultat d'échec à rendre tel quel (dict). Jamais d'attente exponentielle :
+    invalid_grant pose « reconnexion Google requise » ; Google injoignable : simple échec, réessayable."""
+    o = _oauth()
+    refresh = (e.get("oauth") or {}).get("refresh_token")
+    if not refresh:
+        return {"ok": False, "erreur": "oauth_a_connecter"}
+    try:
+        return o.jeton_acces(refresh)
+    except o.ReconnexionRequise:
+        if etat.get("oauth_reconnexion") is not True:
+            audit("mail_externe_oauth_reconnexion", id=e["id"], motif="invalid_grant", proprietaire=e.get("proprietaire"))
+        erreur = "reconnexion_google"
+    except (o.Indisponible, o.NonConfigure) as exc:
+        erreur = "oauth_non_configure" if isinstance(exc, o.NonConfigure) else "oauth_indisponible"
+    n = dict(etat) | {"dernier": horodatage(), "ok": False, "erreur": erreur}
+    if erreur == "reconnexion_google":
+        n["oauth_reconnexion"] = True
+    ecrire_json(f, n, 0o600)
+    return {"ok": False, "erreur": erreur}
+
+
+# ─── OAuth2 Google (#4750) ───────────────────────────────────────────────────
+def oauth_debut(i: str, porteur: str, retour: str, proprio: str | None = None) -> dict:
+    """URL d'autorisation Google pour la boîte Gmail `i` (de `proprio` en libre-service). Audité, sans le state."""
+    e = exiger(i, proprio)
+    if e.get("profil") != "gmail":
+        raise ValueError("connexion Google : boîtes Gmail seulement")
+    if e.get("suspendu") is True and proprio is not None:
+        raise ValueError("boîte suspendue par l'administrateur")
+    r = _oauth().ouvrir(ETAT, e["id"], e.get("proprietaire"), str(porteur or "")[:64], e["adresse"], retour)
+    audit("mail_externe_oauth_debut", id=e["id"], proprietaire=e.get("proprietaire"), porteur=str(porteur or "")[:64])
+    return r
+
+
+def oauth_fin(brut: dict) -> dict:
+    """Retour de Google : {state, code | error, porteur?}. Rend {ok, retour, id?, motif?} ; jamais un jeton.
+    Le state est consommé avant tout contrôle ; la boîte et son propriétaire sont relus et doivent être inchangés."""
+    o = _oauth()
+    brut = brut if isinstance(brut, dict) else {}
+    try:
+        rec = o.consommer(ETAT, str(brut.get("state") or ""), str(brut.get("porteur") or "") or None,
+                          lien=str(brut.get("lien") or "") or None)
+    except o.StateRefuse as exc:
+        audit("mail_externe_oauth_refus", motif=exc.motif)
+        return {"ok": False, "motif": exc.motif, "retour": "admin"}
+    retour, i = rec.get("retour") if rec.get("retour") in o.RETOURS else "admin", str(rec.get("id") or "")
+
+    def refus(motif: str) -> dict:
+        audit("mail_externe_oauth_refus", id=i, proprietaire=rec.get("proprietaire"), porteur=rec.get("porteur"), motif=motif)
+        return {"ok": False, "motif": motif, "retour": retour, "id": i}
+
+    if brut.get("error"):
+        return refus("refus_google" if str(brut.get("error")) == "access_denied" else "erreur_google")
+    fd = verrou_declarations()
+    try:
+        try:
+            e = trouver(i)
+        except ValueError:
+            e = {}
+        if not e or e.get("proprietaire") != rec.get("proprietaire") or e.get("profil") != "gmail":
+            return refus("boite_changee")
+        try:
+            d = o.echanger(str(brut.get("code") or ""), str(rec.get("verificateur") or ""))
+        except o.StateRefuse as exc:
+            return refus(exc.motif)
+        except (o.Indisponible, o.NonConfigure):
+            return refus("google_injoignable")
+        try:
+            compte = o.adresse_du_compte(d["access_token"])
+        except (o.StateRefuse, o.Indisponible) as exc:
+            o.revoquer(d["refresh_token"])          # accès accordé mais compte non vérifié : rendu à Google
+            return refus(exc.motif if isinstance(exc, o.StateRefuse) else "google_injoignable")
+        if compte != e["adresse"]:
+            o.revoquer(d["refresh_token"])
+            return refus("autre_compte_google")
+        ancien = (e.get("oauth") or {}).get("refresh_token")
+        e["auth"], e["oauth"] = "oauth", {"refresh_token": d["refresh_token"], "depuis": horodatage()}
+        enregistrer(e)
+    finally:
+        lacher(fd)
+    if ancien and ancien != d["refresh_token"]:
+        o.oublier(ancien)
+    f = chemin_etat(i)
+    etat = lire_json(f)
+    etat |= {"oauth_reconnexion": False, "echecs_auth": 0, "prochain_essai": None}
+    if etat.get("erreur") in ("reconnexion_google", "oauth_a_connecter"):
+        etat["erreur"] = None
+    ecrire_json(f, etat, 0o600)
+    audit("mail_externe_oauth_connexion", id=i, proprietaire=e.get("proprietaire"), porteur=rec.get("porteur"))
+    return {"ok": True, "retour": retour, "id": i}
+
+
+def oauth_revoquer(i: str, proprio: str | None = None) -> dict:
+    """Coupe la connexion Google de la boîte (jeton révoqué chez Google, au mieux, puis oublié). Audité."""
+    fd = verrou_declarations()
+    try:
+        e = exiger(i, proprio)
+        refresh = (e.get("oauth") or {}).get("refresh_token")
+        google = _oauth().revoquer(refresh) if refresh else None
+        if refresh:
+            _oauth().oublier(refresh)
+        e["oauth"] = None
+        enregistrer(e)
+    finally:
+        lacher(fd)
+    audit("mail_externe_oauth_revocation", id=e["id"], proprietaire=e.get("proprietaire"), motif="demande", google=google)
+    return public(e)
+
+
 def _relever_une(ct: str, e: dict, executer, forcer: bool, usager: bool = False) -> dict:
     lu = e["id"]
     f = chemin_etat(lu)
@@ -1012,15 +1176,29 @@ def _relever_une(ct: str, e: dict, executer, forcer: bool, usager: bool = False)
         return {"ok": False, "erreur": "attente_authentification", "prochain_essai": etat.get("prochain_essai")}
     if usager and trop_tot(etat):       # vérifié SOUS le verrou : deux clics rapprochés ne font qu'un filtrage
         return {"ok": False, "erreur": "trop_tot"}
+    jeton = None
+    if e.get("auth") == "oauth":
+        pret = _jeton_oauth(e, f, etat)
+        if isinstance(pret, dict):
+            return pret
+        jeton = pret
     etat["lancement"] = horodatage()
     ecrire_json(f, etat, 0o600)
     politique, regles = regles_de(e.get("local_user"))
-    r = executer(ct, "python3", "-I", RELEVE_CT, entree=json.dumps(requete(e, etat, plan_regles(politique, regles))),
+    r = executer(ct, "python3", "-I", RELEVE_CT, entree=json.dumps(requete(e, etat, plan_regles(politique, regles), jeton)),
                  timeout=900)
     try:
         sortie = json.loads((r.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
         sortie = {"ok": False, "erreur": "sortie_illisible"}   # jamais stderr recopié : il pourrait citer la requête
+    if jeton and sortie.get("auth_echec"):
+        # Jeton frais refusé par Gmail : accès retiré ou autre compte. Reconnexion, pas d'attente exponentielle aveugle.
+        _oauth().oublier(e["oauth"]["refresh_token"])
+        sortie = sortie | {"auth_echec": False, "erreur": "reconnexion_google"}
+        etat["oauth_reconnexion"] = True
+        audit("mail_externe_oauth_reconnexion", id=lu, motif="imap_refuse", proprietaire=e.get("proprietaire"))
+    elif jeton and sortie.get("ok"):
+        etat["oauth_reconnexion"] = False
     n = fusionner(etat, sortie)
     ecrire_json(f, n, 0o600)
     if sortie.get("auth_echec"):
@@ -1133,6 +1311,15 @@ def annuler_migration() -> dict:
 
 
 # ─── Entrée ──────────────────────────────────────────────────────────────────
+def lire_client() -> dict:
+    """`oauth-client` : JSON sur l'entrée standard ; au terminal, questions (secret saisi sans écho, jamais affiché)."""
+    if sys.stdin.isatty():
+        import getpass  # noqa: PLC0415
+        return {"client_id": input("client_id : "), "client_secret": getpass.getpass("client_secret (masqué) : "),
+                "redirect_uri": input("redirect_uri (https://admin.<domaine>/api/v1/mail/externes/oauth/callback) : ")}
+    return json.load(sys.stdin)
+
+
 def main(argv: list) -> int:
     ct = wc = ""
     proprio, usager = None, False
@@ -1182,6 +1369,27 @@ def main(argv: list) -> int:
                 r = migrer()
                 print(json.dumps(r))
                 return 7 if r["bloquee"] else 0     # 7 : ancien fichier non converti, ne pas poser (postinst)
+        elif cmd == "oauth-debut" and len(reste) == 1:
+            brut = json.load(sys.stdin)
+            brut = brut if isinstance(brut, dict) else {}
+            print(json.dumps(oauth_debut(ident(reste[0]), str(brut.get("porteur") or ""), str(brut.get("retour") or ""),
+                                         proprio)))
+        elif cmd == "oauth-fin" and not reste and proprio is None:
+            r = oauth_fin(json.load(sys.stdin))
+            print(json.dumps(r))
+            return 0 if r["ok"] else 2
+        elif cmd == "oauth-revoquer" and len(reste) == 1:
+            print(json.dumps(oauth_revoquer(ident(reste[0]), proprio)))
+        elif cmd == "oauth-client" and proprio is None and reste in ([], ["--retirer"], ["--statut"]):
+            o = _oauth()
+            if reste == ["--statut"]:
+                print(json.dumps(o.statut()))
+            elif reste == ["--retirer"]:
+                print(json.dumps(o.retirer_client()))
+                audit("mail_externe_oauth_client", geste="retrait")
+            else:
+                print(json.dumps(o.poser_client(lire_client())))
+                audit("mail_externe_oauth_client", geste="pose")    # jamais le secret
         elif cmd == "etat" and len(reste) == 1:
             print(json.dumps(etat_boite(ident(reste[0]), proprio)))
         elif cmd == "run":
@@ -1195,11 +1403,15 @@ def main(argv: list) -> int:
             return 3 if erreurs else 0
         else:
             print("Usage: mailctl externes {profils|list|add|del ID|deplacer ID on|off|suspendre ID on|off|lier ID BOITE|-|"
-                  "etat ID|run [ID] [--forcer]|deploy|migrer [--annuler]} [--proprietaire ID] [--usager]", file=sys.stderr)
+                  "etat ID|run [ID] [--forcer]|deploy|migrer [--annuler]|oauth-client [--statut|--retirer]|"
+                  "oauth-debut ID|oauth-fin|oauth-revoquer ID} [--proprietaire ID] [--usager]", file=sys.stderr)
             return 1
     except Inconnue as exc:
         print(json.dumps({"error": str(exc)}))
         return 5
+    except _oauth().NonConfigure as exc:
+        print(json.dumps({"error": str(exc), "oauth_non_configure": True}))
+        return 8
     except Frein as exc:
         print(json.dumps({"error": str(exc)}))
         return 6
