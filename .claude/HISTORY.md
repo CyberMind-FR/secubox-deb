@@ -5586,3 +5586,6 @@ Essai sur gk2 : zéro écart, 5 fichiers réécrits, Unbound ni rechargé ni red
 
 ### 2026-12-15 (suite 6) — Greffon ident_switch actif sur gk2 (#4738)
 - secubox-mail 2.24.1 (PR #4739 : Gecka-Apps ident_switch 5.0.4 embarqué, sha256 notée, préconfig anti-SSRF preconfig_only) puis 2.24.2 (PR #4741 : `sh -- "$g"` donnait $1=« -- », copie refusée). `mailctl webmail-greffons` sur gk2 : ident_switch + zipjointes actifs, table créée, connexion HTTP 200. Statut page : greffon true, 0 compte. VALIDATION : NON TESTÉE avec une vraie boîte distante. Libre-service par personne : #4740 en cours.
+
+### 2026-12-15 (suite 7) — Boîtes externes en libre-service (#4740)
+- secubox-mail 2.25.0 (PR #4742) installé sur gk2 : Mon courrier → Mes boîtes externes, réservé aux personnes SBX OS (comptes sans personne, appareils, pilotage refusés) ; propriété côté serveur, 404 sur autrui ; plafond 3 ; 1 ajout/retrait par minute, 10/jour ; filtrage 1/min ; ports 993/465 imposés ; suspension admin ; préconfig ident_switch régénérée seulement si changée (flock, écriture atomique). Vérifié : postfix/dovecot/rspamd actifs, postfix check, routes 401 sans jeton, webmail-preconfig rc 0, webmail 200. VALIDATION : NON TESTÉE par une personne SBX réelle. Maquette Borealis (Aurora fond clair) : https://claude.ai/artifact/2rdGR4KpvLAw8H12Xo8WRg
