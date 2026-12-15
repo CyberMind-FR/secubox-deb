@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-15 (suite) — Messagerie arc-en-ciel, lot 1 : couleurs en observation (PR #4723, ref #4722)
+
+- Conception `docs/superpowers/specs/2026-12-15-mail-arc-en-ciel-design.md`, issue parente #4722 (5 lots), maquette.
+- `secubox-mail` 2.19.0 : règle rspamd `sbx_arc_en_ciel` (symboles de poids 0, action jamais changée), en-têtes
+  `X-SBX-Couleur`/`X-SBX-Score`, affinités dans le Redis du LXC (empreintes à clé, 180 j), compteurs par jour,
+  `mailctl couleurs stats|deploy`, API `/api/v1/mail/couleurs/*`, onglet « Couleurs ». Relecture : 3 à corriger
+  appliqués (en-têtes entrants retirés + `header_checks` Postfix, retour arrière complet, vert exige un expéditeur
+  authentifié).
+- VALIDÉ gk2 08:27 UTC : installé, rspamd et Postfix actifs, `header_checks` posé ; message de test avec
+  `X-SBX-Couleur: vert` forgé → livré `jaune; raison=inconnu`, le faux en-tête retiré ; `couleurs stats` compte 1.
+- Reste : une semaine de mesure avant de caler les seuils (lot 2) ; ClamAV arrêté dans le LXC (pas de violet virus) ;
+  vérifier le tableau « derniers messages » sur du vrai courrier.
+
 ## 2026-12-15 — Listes de diffusion mlmmj dans le serveur mail de gk2 (PR #4720, #4721, ref #4719)
 
 - `secubox-mail` 2.18.0 puis 2.18.1 : `mailctl listes …`, API `/api/v1/mail/listes/*`, page Aurora `mail/listes.html`
