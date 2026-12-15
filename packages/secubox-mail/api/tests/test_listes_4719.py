@@ -200,7 +200,7 @@ def test_demande_publique_double_confirmation(monkeypatch, tmp_path):
     monkeypatch.setattr(L.subprocess, "run", faux)
     monkeypatch.setattr(L, "AUDIT_LOG", str(tmp_path / "audit.log"))
     L.demande_publique(CONF, "info", "a@b.fr", "desabonnement")
-    cmd = [c for c, _ in faux.appels if "mlmmj-unsub" in c][0]
+    cmd = [c for c, _ in faux.appels if "/usr/bin/mlmmj-unsub" in c][0]
     assert cmd[-5:] == ["-L", "/var/spool/mlmmj/info", "-a", "a@b.fr", "-C"]
     assert "a@b.fr" not in (tmp_path / "audit.log").read_text()     # aucune adresse publique dans l'audit
 
