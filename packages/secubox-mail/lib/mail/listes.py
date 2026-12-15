@@ -25,7 +25,8 @@ import email.policy
 import json
 import os
 import re
-import socket
+import ipaddress
+import secrets
 import subprocess
 import sys
 import time
@@ -373,7 +374,12 @@ def confirmations(conf, nom) -> dict:
 
 # ---------------------------------------------------------------- alerte de domaine (#4755)
 def _resoudre(nom: str, rdtype: str) -> list:
-    """Réponses DNS (texte) ; [] si absent. dnspython si présent, sinon dig ; délai court. None = résolution impossible."""
+    """Réponses DNS (texte) ; [] si absent. dnspython si présent, sinon dig ; délai court. None = résolution impossible.
+
+    Le nom est revalidé ici (commence par [a-z0-9]) : jamais pris pour une option de dig.
+    """
+    if not isinstance(nom, str) or not RE_DOMAINE.fullmatch(nom) or rdtype not in ("MX", "A", "AAAA"):
+        return None
     try:
         import dns.resolver  # type: ignore
         res = dns.resolver.Resolver()
@@ -387,7 +393,7 @@ def _resoudre(nom: str, rdtype: str) -> list:
     except ImportError:
         pass
     try:
-        r = subprocess.run(["dig", "+short", "+time=2", "+tries=1", "-t", rdtype, "--", nom],
+        r = subprocess.run(["dig", "+short", "+time=2", "+tries=1", "-t", rdtype, nom],
                            capture_output=True, text=True, timeout=DELAI_DNS + 2)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -412,10 +418,15 @@ def cibles_mx(domaine: str):
 
 
 def adresses_de(hote: str) -> set:
-    try:
-        return {i[4][0] for i in socket.getaddrinfo(hote, None, proto=socket.IPPROTO_TCP)}
-    except (OSError, UnicodeError):
-        return set()
+    """Adresses A et AAAA du serveur, par _resoudre (délai DELAI_DNS) ; les noms (CNAME de dig) sont écartés."""
+    ips = set()
+    for rdtype in ("A", "AAAA"):
+        for v in _resoudre(hote, rdtype) or []:
+            try:
+                ips.add(str(ipaddress.ip_address(v.strip())))
+            except ValueError:
+                continue
+    return ips
 
 
 def evaluer_domaine(domaine: str, servis: list, mx_par_domaine: dict, ip_par_hote: dict) -> dict:
@@ -462,14 +473,33 @@ def _cache_lire() -> dict:
 
 
 def _cache_ecrire(v: dict) -> None:
+    """Écriture sûre (mailctl = root) : répertoire 0750 qui n'est pas un lien, fichier temporaire au nom aléatoire
+    ouvert O_CREAT|O_EXCL|O_NOFOLLOW en 0640, fsync, os.replace. Échec non bloquant mais journalisé (stderr)."""
+    rep_ = os.path.dirname(CACHE_MX)
+    tmp = None
     try:
-        os.makedirs(os.path.dirname(CACHE_MX), exist_ok=True)
-        tmp = CACHE_MX + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
+        if not os.path.lexists(rep_):
+            os.makedirs(rep_, mode=0o750, exist_ok=True)
+            os.chmod(rep_, 0o750)
+        if os.path.islink(rep_) or not os.path.isdir(rep_):
+            raise OSError(f"répertoire du cache refusé (lien ou non-répertoire) : {rep_}")
+        tmp = os.path.join(rep_, f".{os.path.basename(CACHE_MX)}.{secrets.token_hex(8)}")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o640)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(v, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o640)   # umask ne doit pas changer le mode
         os.replace(tmp, CACHE_MX)
-    except OSError:
-        pass
+        tmp = None
+    except OSError as e:
+        print(f"listes : cache MX non écrit ({e})", file=sys.stderr)
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def releve_dns(domaines: list, maintenant=None) -> tuple:

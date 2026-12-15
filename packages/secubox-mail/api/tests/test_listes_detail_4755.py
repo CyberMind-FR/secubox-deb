@@ -146,7 +146,7 @@ def test_resolution_dig_liste_d_arguments(monkeypatch):
     monkeypatch.setattr(L.subprocess, "run", lambda cmd, **k: vus.append(cmd) or
                         subprocess.CompletedProcess(cmd, 0, "10 mail.secubox.in.\n", ""))
     assert L.cibles_mx("secubox.in") == ["mail.secubox.in"]
-    assert vus[0][-2:] == ["--", "secubox.in"] and isinstance(vus[0], list)
+    assert vus[0][-1] == "secubox.in" and "--" not in vus[0] and isinstance(vus[0], list)
 
 
 def test_creation_non_bloquee_par_l_alerte(monkeypatch, tmp_path):
@@ -272,3 +272,44 @@ def test_cles_i18n_presentes_dans_les_5_langues():
             cat = {**lire("en-US"), **cat}
         manque = sorted(c for c in cles if c not in cat)
         assert not manque, (lg, manque)
+
+
+# ─── Cache MX : écriture sûre (mailctl tourne en root) ───────────────────────
+def test_cache_ne_suit_pas_un_lien_tmp(tmp_path, monkeypatch):
+    victime = tmp_path / "victime"
+    victime.write_text("intact")
+    monkeypatch.setattr(L, "CACHE_MX", str(tmp_path / "mx.json"))
+    (tmp_path / "mx.json.tmp").symlink_to(victime)
+    L._cache_ecrire({"t": 1, "mx": {}, "ip": {}})
+    assert victime.read_text() == "intact"
+    assert json.loads((tmp_path / "mx.json").read_text())["t"] == 1
+    assert (tmp_path / "mx.json").stat().st_mode & 0o777 == 0o640
+
+
+def test_cache_refuse_un_repertoire_lien(tmp_path, monkeypatch, capsys):
+    vrai = tmp_path / "vrai"
+    vrai.mkdir()
+    (tmp_path / "lien").symlink_to(vrai)
+    monkeypatch.setattr(L, "CACHE_MX", str(tmp_path / "lien" / "mx.json"))
+    L._cache_ecrire({"t": 1})            # non bloquant…
+    assert not (vrai / "mx.json").exists()
+    assert "cache" in capsys.readouterr().err   # …mais journalisé
+
+
+def test_cache_repertoire_cree_en_0750(tmp_path, monkeypatch):
+    monkeypatch.setattr(L, "CACHE_MX", str(tmp_path / "neuf" / "mx.json"))
+    L._cache_ecrire({"t": 1})
+    assert (tmp_path / "neuf").stat().st_mode & 0o777 == 0o750
+
+
+def test_adresses_par_resoudre_avec_delai(monkeypatch):
+    assert not hasattr(L, "socket")   # plus de getaddrinfo sans délai
+    vus = []
+    monkeypatch.setattr(L, "_resoudre", lambda nom, t: vus.append((nom, t)) or (["192.0.2.1"] if t == "A" else ["2001:db8::1"]))
+    assert L.adresses_de("mail.secubox.in") == {"192.0.2.1", "2001:db8::1"}
+    assert vus == [("mail.secubox.in", "A"), ("mail.secubox.in", "AAAA")]
+
+
+def test_resoudre_refuse_un_nom_invalide(monkeypatch):
+    monkeypatch.setattr(L.subprocess, "run", lambda *a, **k: pytest.fail("dig appelé"))
+    assert L._resoudre("-x.fr", "MX") is None
