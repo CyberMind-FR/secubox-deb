@@ -87,6 +87,27 @@ def test_sidebar_bascule():
     assert "addEventListener('storage'" in JS
 
 
+@pytest.mark.parametrize("nom", ["corail", "coral", "ambre", "amber", "pink", "rose", "purple", "sky", "text", "ink", "dim", "muted", "soft"])
+def test_contraste_accents_propres_aux_pages(nom):
+    c = _jeton(nom)
+    assert _contraste(c, "#ffffff") >= 4.5, nom
+    assert _contraste(c, _jeton("fond")) >= 4.5, nom
+
+
+def test_cadres_sans_sidebar_eclaircis():
+    # #4743 : un cadre même origine sans sidebar.js (sas telnet dans l'onglet Captures du WAF) reçoit la feuille ET la passe,
+    # suivie par un observateur propre au document (cartes rendues après fetch).
+    corps = JS[JS.index("function cadre(f)"):JS.index("document.addEventListener('load'")]
+    assert "suivre(d)" in corps and "rendreSombre(d)" in corps and "querySelectorAll('iframe').forEach(cadre)" in corps
+    assert "new MO(planifier).observe(d.body, { childList: true, subtree: true })" in JS
+    # teinte claire de même teinte, dégradés réécrits couleur par couleur, formes SVG
+    assert "function clair(c)" in JS and "img.replace(RGBA" in JS and "'stop-color'" in JS
+
+
+def test_pas_de_barre_laterale_dans_un_cadre():
+    assert ":root.sbx-embed #sidebar,:root.sbx-embed .sidebar" in JS
+
+
 def test_sidebar_syntaxe():
     node = subprocess.run(["node", "--check", str(SHARED / "sidebar.js")], capture_output=True)
     assert node.returncode == 0, node.stderr
@@ -221,3 +242,66 @@ def test_route_post_admin(tmp_path, monkeypatch):
         assert json.loads((tmp_path / "audit.log").read_text().splitlines()[-1])["auteur"] == "admin"
     finally:
         hub.app.dependency_overrides.clear()
+
+
+# ── De bout en bout (#4743) : hôte + cadre sans sidebar.js, carte sombre rendue après coup. Sauté sans Playwright. ──
+def test_cadre_eclairci_navigateur(tmp_path):
+    pw = pytest.importorskip("playwright.sync_api")
+    import functools
+    import http.server
+    import shutil
+    import threading
+    shutil.copytree(SHARED, tmp_path / "shared")
+    (tmp_path / "hote.html").write_text(
+        '<html><body><nav class="sidebar" id="sidebar"></nav><div class="cadre"><div class="app">'
+        '<iframe id="f" src="cadre.html" style="height:400px"></iframe></div></div>'
+        '<script src="/shared/sidebar.js"></script></body></html>', encoding="utf-8")
+    (tmp_path / "cadre.html").write_text(
+        '<html><head><style>:root{--texte:#eaf1ff} body{color:var(--texte)}'
+        '.carte{background:linear-gradient(160deg,rgba(18,40,78,.55),rgba(8,18,38,.55))}'
+        '.tuile{background:rgba(12,40,24,.5)} .ch{background:#0b1730;color:#eaf1ff}</style></head>'
+        '<body><div class="cadre" id="c"><svg><rect id="r" width="9" height="9" style="fill:#0b1426"/></svg></div>'
+        '<script>setTimeout(function(){document.getElementById("c").insertAdjacentHTML("beforeend",'
+        '\'<div class="carte" id="k">x</div><div class="tuile" id="t">y</div><input class="ch" id="i">\');},600);</script>'
+        '</body></html>', encoding="utf-8")
+    (tmp_path / "embarque.html").write_text(
+        '<html><body><nav class="sidebar" id="sidebar">menu</nav><script src="/shared/sidebar.js"></script></body></html>',
+        encoding="utf-8")
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(
+        type("H", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(tmp_path)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % srv.server_address[1]
+    try:
+        with pw.sync_playwright() as p:
+            try:
+                b = p.chromium.launch()
+            except Exception as e:  # navigateur non installé
+                pytest.skip(str(e))
+            ctx = b.new_context()
+            ctx.add_init_script("localStorage.setItem('sbx_theme','borealis')")
+            pg = ctx.new_page()
+            pg.goto(base + "/hote.html")
+            pg.wait_for_timeout(1500)
+            fr = pg.frame_locator("#f")
+            lum = "e => { const m = getComputedStyle(e).backgroundColor.match(/\\d+/g).map(Number); return (m[0]+m[1]+m[2])/3; }"
+            assert fr.locator("html").get_attribute("data-theme") == "borealis"
+            assert fr.locator("#t").evaluate(lum) > 200                       # rendue après coup : reprise par l'observateur
+            t = fr.locator("#t").evaluate("e => getComputedStyle(e).backgroundColor")
+            r, g = [int(x) for x in re.findall(r"\d+", t)[:2]]
+            assert g > r                           # teinte verte gardée
+            assert "rgb(2" in fr.locator("#k").evaluate("e => getComputedStyle(e).backgroundImage")
+            assert fr.locator("#i").evaluate(lum) > 200
+            assert fr.locator("#i").evaluate("e => getComputedStyle(e).color") != "rgb(234, 241, 255)"
+            assert fr.locator("#r").get_attribute("data-sbx-clair") == "1"
+            # retour à Aurora : tout est rendu
+            pg.evaluate("SbxTheme.choisir('aurora')")
+            pg.wait_for_timeout(200)
+            assert fr.locator("[data-sbx-clair]").count() == 0
+            # une page à sidebar.js encadrée ne montre jamais sa barre latérale
+            pg.goto(base + "/embarque.html")
+            pg.evaluate("document.body.innerHTML += '<iframe id=e src=\"/embarque.html\"></iframe>'")
+            pg.wait_for_timeout(800)
+            assert pg.frame_locator("#e").locator("#sidebar").evaluate("e => getComputedStyle(e).display") == "none"
+            b.close()
+    finally:
+        srv.shutdown()

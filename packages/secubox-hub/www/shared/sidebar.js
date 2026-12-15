@@ -223,8 +223,9 @@
         if (t === 'borealis' && document.body && typeof eclaircir === 'function') setTimeout(function () { eclaircir(); }, 0);
         return t;
     }
-    // Fragments encadrés même origine SANS sidebar.js (onglets du WAF, vues du SOC…) : l'hôte leur pose le thème. Ceux qui
-    // chargent sidebar.js le font eux-mêmes ; cross-origin : ignoré (lève, rattrapé).
+    // Fragments encadrés même origine SANS sidebar.js (onglets du WAF, vues du SOC, sas telnet…) : l'hôte leur pose le thème
+    // ET la passe d'éclaircissement (cartes rendues après fetch : observateur propre au cadre). Ceux qui chargent sidebar.js
+    // le font eux-mêmes ; cross-origin : ignoré (lève, rattrapé).
     function cadre(f) {
         try {
             var d = f.contentDocument;
@@ -237,58 +238,99 @@
                     (d.head || h).appendChild(li);
                 }
                 h.setAttribute('data-theme', 'borealis');
-            } else h.removeAttribute('data-theme');
+                if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', function () { suivre(d); });
+                else suivre(d);
+            } else { h.removeAttribute('data-theme'); rendreSombre(d); }
+            d.querySelectorAll('iframe').forEach(cadre);   // cadres imbriqués
         } catch (e) { /* autre origine */ }
     }
     document.addEventListener('load', function (ev) { if (ev.target && ev.target.tagName === 'IFRAME') cadre(ev.target); }, true);
 
-    // Fonds sombres PROPRES à une page (lignes, cases, champs : rgba(10,22,46,.6)…) que borealis.css ne peut pas nommer :
-    // en Borealis, tout fond sombre translucide sous `.cadre` passe au clair, tout texte presque blanc sur fond clair passe à
-    // --texte. Inline et marqué (data-sbx-clair), rendu tel quel au retour vers Aurora. Les bandeaux opaques colorés (.demo)
-    // gardent leur texte blanc. Chaque élément n'est examiné qu'une fois ; les rendus suivants sont repris par un observateur.
+    // Fonds sombres PROPRES à une page (lignes, cases, cartes : rgba(10,22,46,.6), dégradés bleu nuit…) que borealis.css ne
+    // peut pas nommer : en Borealis, tout fond sombre sous `.cadre` (tout le corps d'un cadre encadré) passe à une teinte
+    // claire DE MÊME TEINTE (une carte verte reste verdâtre, une rouge rosée : le sens est gardé), les dégradés sont réécrits
+    // couleur par couleur ; tout texte presque blanc sur fond clair passe à --texte. Inline et marqué (data-sbx-clair), rendu
+    // tel quel au retour vers Aurora. Les bandeaux opaques colorés (.demo) gardent leur texte blanc. Chaque élément n'est
+    // examiné qu'une fois par document ; les rendus suivants sont repris par un observateur (différé, un par document).
     var vus = typeof WeakSet === 'function' ? new WeakSet() : null;
+    var RGBA = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/g;
     function rgba(v) {
-        var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(v || '');
-        return m ? { l: (+m[1] + +m[2] + +m[3]) / 3, max: Math.max(+m[1], +m[2], +m[3]), a: m[4] === undefined ? 1 : +m[4] } : null;
+        var m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:\s*[,/]\s*([\d.]+)(%?))?/.exec(v || '');
+        if (!m) return null;
+        var a = m[4] === undefined ? 1 : (m[5] ? +m[4] / 100 : +m[4]);
+        return { r: +m[1], g: +m[2], b: +m[3], l: (+m[1] + +m[2] + +m[3]) / 3, max: Math.max(+m[1], +m[2], +m[3]), a: a };
     }
-    // Sombre = bleu nuit / gris foncé d'Aurora (aucune composante > 110) ; un orange ou un rouge foncé plein reste tel quel.
-    function sombre(c) { return c && c.l < 90 && c.max <= 110 && c.a >= 0.2; }
-    function eclaircir(racine) {
-        if (effectif() !== 'borealis' || !vus) return;
-        var els = (racine || document).querySelectorAll('.cadre, .cadre *');
+    // Sombre = bleu nuit / gris foncé / teinte sourde d'Aurora (aucune composante > 110) ; un orange ou un rouge vif reste tel quel.
+    function sombre(c) { return !!c && c.l < 90 && c.max <= 110 && c.a >= 0.2; }
+    // Teinte claire de même teinte : couleur portée à sa pleine luminosité puis mêlée à 92 % de blanc (bleu nuit → bleu glace).
+    function clair(c) {
+        var k = c.max ? 255 / c.max : 0;
+        function v(x) { return Math.round(255 * 0.92 + x * k * 0.08); }
+        return 'rgb(' + v(c.r) + ', ' + v(c.g) + ', ' + v(c.b) + ')';
+    }
+    function eclaircir(d) {
+        d = d || document;
+        if (effectif() !== 'borealis' || !vus || !d.body) return;
+        var vue = d.defaultView || W;
+        var els = d === document || d.querySelector('.cadre') ? d.querySelectorAll('.cadre, .cadre *') : d.querySelectorAll('body, body *');
         for (var i = 0; i < els.length; i++) {
             var el = els[i];
             if (vus.has(el)) continue;
             vus.add(el);
-            if (el.closest && el.closest('svg')) continue;
-            var cs = getComputedStyle(el), fait = false;
+            var cs = vue.getComputedStyle(el), fait = false;
+            // Schémas SVG (carte réseau…) : formes à remplissage sombre et arrêts de dégradé éclaircis de même teinte ;
+            // textes presque blancs codés en dur passés à --texte ; le reste suit déjà les jetons.
+            if (el.closest && el.closest('svg')) {
+                var nom = (el.tagName || '').toLowerCase(), c;
+                if (/^(rect|circle|ellipse|polygon|path)$/.test(nom) && sombre(c = rgba(cs.fill))) { el.style.setProperty('fill', clair(c), 'important'); fait = true; }
+                else if (nom === 'stop' && sombre(c = rgba(cs.stopColor))) { el.style.setProperty('stop-color', clair(c), 'important'); fait = true; }
+                else if ((nom === 'text' || nom === 'tspan') && (c = rgba(cs.fill)) && c.l > 215) { el.style.setProperty('fill', 'var(--texte, #0f1b33)', 'important'); fait = true; }
+                if (fait) el.setAttribute('data-sbx-clair', '1');
+                continue;
+            }
             var bg = rgba(cs.backgroundColor);
             var img = cs.backgroundImage || '';
-            var degradeSombre = img.indexOf('gradient') >= 0 && (img.match(/rgba?\([^)]*\)/g) || []).some(function (x) { return sombre(rgba(x)); });
-            if (sombre(bg)) { el.style.setProperty('background-color', '#f7faff', 'important'); fait = true; }
-            if (degradeSombre) { el.style.setProperty('background-image', 'none', 'important'); el.style.setProperty('background-color', '#ffffff', 'important'); fait = true; }
-            var fg = rgba(cs.color), fond = rgba(getComputedStyle(el).backgroundColor);
-            var aImage = !degradeSombre && img && img !== 'none';   // fond plein posé en dégradé (.demo de borealis.css)
-            if (fg && fg.l > 215 && !aImage && !(fond && fond.a >= 0.6 && fond.l < 170)) { el.style.setProperty('color', 'var(--texte)', 'important'); fait = true; }
+            var degradeSombre = img.indexOf('gradient') >= 0 && (img.match(RGBA) || []).some(function (x) { return sombre(rgba(x)); });
+            if (sombre(bg)) { el.style.setProperty('background-color', clair(bg), 'important'); fait = true; }
+            if (degradeSombre) {
+                el.style.setProperty('background-image', img.replace(RGBA, function (x) { var c = rgba(x); return sombre(c) ? clair(c) : x; }), 'important');
+                fait = true;
+            }
+            var fg = rgba(cs.color), fond = rgba(vue.getComputedStyle(el).backgroundColor);
+            var aImage = !degradeSombre && img && img !== 'none' && img.indexOf('url(') < 0;   // fond plein posé en dégradé (.demo de borealis.css)
+            if (fg && fg.l > 215 && !aImage && !(fond && fond.a >= 0.6 && fond.l < 170)) { el.style.setProperty('color', 'var(--texte, #0f1b33)', 'important'); fait = true; }
             if (fait) el.setAttribute('data-sbx-clair', '1');
         }
     }
-    function rendreSombre() {
-        document.querySelectorAll('[data-sbx-clair]').forEach(function (el) {
-            ['background-color', 'background-image', 'color'].forEach(function (p) { el.style.removeProperty(p); });
+    function rendreSombre(d) {
+        (d || document).querySelectorAll('[data-sbx-clair]').forEach(function (el) {
+            ['background-color', 'background-image', 'color', 'fill', 'stop-color'].forEach(function (p) { el.style.removeProperty(p); });
             el.removeAttribute('data-sbx-clair');
         });
+        (d || document).documentElement.classList.remove('sbx-clair-passe');
         if (vus) vus = new WeakSet();
     }
-    var attente = null;
-    function planifier() { if (attente) return; attente = setTimeout(function () { attente = null; eclaircir(); }, 250); }
-    function surveiller() {
-        if (!window.MutationObserver || !document.body) return;
-        new MutationObserver(function () { if (effectif() === 'borealis') planifier(); })
-            .observe(document.body, { childList: true, subtree: true });
+    // Un observateur par document (page et cadres sans sidebar.js), différé de 250 ms : une page qui rend 200 cartes
+    // après un fetch ne déclenche qu'une passe. Les attributs ne sont pas suivis (nos propres marques boucleraient).
+    var suivis = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function suivre(d) {
+        if (!d.body) return;
+        // Page traitée par la passe : borealis.css y remplace aussi les accents propres aux pages (--corail, --ambre…).
+        if (d !== document || d.querySelector('.cadre')) d.documentElement.classList.add('sbx-clair-passe');
+        if (!suivis || suivis.has(d)) { eclaircir(d); return; }
+        var etat = { attente: null };
+        suivis.set(d, etat);
+        function planifier() {
+            if (etat.attente || effectif() !== 'borealis') return;
+            etat.attente = setTimeout(function () { etat.attente = null; eclaircir(d); }, 250);
+        }
+        var MO = (d.defaultView && d.defaultView.MutationObserver) || W.MutationObserver;
+        if (MO) new MO(planifier).observe(d.body, { childList: true, subtree: true });
+        if (d !== document && d.defaultView) d.defaultView.addEventListener('load', function () { eclaircir(d); });
+        eclaircir(d);
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { eclaircir(); surveiller(); });
-    else { setTimeout(eclaircir, 0); surveiller(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { suivre(document); });
+    else setTimeout(function () { suivre(document); }, 0);
     W.addEventListener('load', function () { eclaircir(); });
     appliquer();
     // Défaut de la box : relu à chaque page (léger, public), appliqué si l'usager n'a rien choisi.
@@ -330,7 +372,14 @@
     const EMBARQUE = (function () {
         try { return window.top !== window.self; } catch (e) { return true; }
     })();
-    if (EMBARQUE) document.documentElement.classList.add('sbx-embed');
+    if (EMBARQUE) {
+        document.documentElement.classList.add('sbx-embed');
+        // #4743 : sidebar.css arrive après coup (injectée plus bas) ; sans elle, la barre d'une page encadrée flottait au
+        // milieu de la page hôte. Règle posée tout de suite, en ligne : jamais de barre latérale dans un cadre.
+        var sansBarre = document.createElement('style');
+        sansBarre.textContent = ':root.sbx-embed #sidebar,:root.sbx-embed .sidebar,:root.sbx-embed .sidebar-toggle{display:none!important}';
+        (document.head || document.documentElement).appendChild(sansBarre);
+    }
     // LA COLONNE VIDE DE GAUCHE (#2996). Quatre-vingts pages reservent 220 px a leur barre
     // laterale par `body:not(.emb) .principal{margin-left:220px}` et ne posent `body.emb`
     // que sur `?embed=1`. Encadrees par le Hall SANS ce parametre (console admin), la barre
@@ -457,7 +506,7 @@
 
     const MENU_API = '/api/v1/hub/public/menu';
     const BATCH_HEALTH_API = '/api/v1/hub/public/health-batch';
-    const VERSION = 'v2.49.0';
+    const VERSION = 'v2.49.1';
     // Le dé du Hall seul, version en infobulle (#3540). Le moteur et ses faces sont livrés avec le menu : le Hall n'est pas requis (#3556).
     const LOGO_DE = '<sbx-dice size="84" speed="4" fov="40"><span class="logo">SECUBOX</span></sbx-dice><span class="logo-sbx">SBX</span>';
     (function chargerDe() {

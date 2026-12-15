@@ -92,6 +92,17 @@ html[data-theme="borealis"].sbx-aurora .app tbody tr:hover { background: linear-
 html[data-theme="borealis"].sbx-aurora .demo { background: linear-gradient(#a8470a, #a8470a) !important; color: #ffffff; }
 html[data-theme="borealis"].sbx-aurora .info { background: linear-gradient(rgba(11,106,166,.07), rgba(11,106,166,.07)) !important; border-color: #0b6aa6; color: #0f1b33; }
 
+/* Accents et textes PROPRES aux pages (pas dans les jetons communs), clairs en Aurora : repris sur les pages Aurora et sur
+ * celles que la passe de sidebar.js éclaircit (cadres sans sidebar.js : sas telnet, vues du WAF…). Même sens, 4,5:1 sur blanc. */
+html[data-theme="borealis"]:is(.sbx-aurora, .sbx-clair-passe) {
+  --corail: #b2401f; --coral: #b2401f; --ambre: #8f5a00; --amber: #8f5a00; --sky: #0b6aa6;
+  --pink: #a3206b; --purple: #5b3fc4; --rose: #a3206b;
+  --text: #0f1b33; --ink: #0f1b33; --dim: #3c4c68; --muted: #5b6b86; --soft: #3c4c68;
+}
+
+/* Pseudo-éléments sombres codés en dur (hors de portée de la passe en ligne) : trou des anneaux. */
+html[data-theme="borealis"].sbx-aurora .donut::after { background: #ffffff !important; }
+
 /* listes et barres */
 html[data-theme="borealis"].sbx-aurora .barre { background: linear-gradient(#e3ebf6, #e3ebf6) !important; }
 

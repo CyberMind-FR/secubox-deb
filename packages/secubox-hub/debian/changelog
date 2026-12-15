@@ -1,3 +1,18 @@
+secubox-hub (1.14.1-1~trixie1) trixie; urgency=medium
+
+  * #4743 : Borealis dans les pages en cadre et les cartes sombres. Cause : les fragments encadrés sans sidebar.js
+    (sas telnet dans WAF > Défense > Captures, vues du WAF, du SOC…) recevaient borealis.css et data-theme, donc un
+    texte sombre, mais la passe d'éclaircissement ne tournait que sur la page hôte : cartes, tuiles et filtres restaient
+    sombres, texte illisible. sidebar.js (v2.49.1) : passe et observateur différé (250 ms) par document, posés par l'hôte
+    dans chaque cadre même origine (et cadres imbriqués), relancés au chargement du cadre ; fonds sombres éclaircis DE
+    MÊME TEINTE (sens des cartes vertes/rouges gardé), dégradés réécrits couleur par couleur, formes SVG et arrêts de
+    dégradé sombres éclaircis, textes SVG presque blancs passés à --texte ; retour à Aurora rendu à l'identique.
+  * Jamais de barre latérale dans une page encadrée : règle en ligne posée dès le chargement (sidebar.css arrive après).
+  * borealis.css : accents propres aux pages (--corail, --ambre, --pink, --sky, --text, --dim…) repris sur les pages
+    Aurora et les cadres éclaircis (4,5:1 sur blanc, testé) ; trou des anneaux (.donut::after).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 15 Dec 2026 13:30:00 +0100
+
 secubox-hub (1.14.0-1~trixie1) trixie; urgency=medium
 
   * #4743 : thème alternatif « Borealis » (clair) pour les pages Aurora ; Aurora (sombre) reste le défaut.
