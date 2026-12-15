@@ -227,6 +227,9 @@ Pages : onglet « Couleurs » de `/mail/` (politique, calibrage, règles des bo�
 
 ## Antivirus déporté sur gk6, base SBX signée, collecte labo : lot 3a (#4722)
 
+Couleurs inactives : `action = "reject"` gardé sur `CLAM_VIRUS`. Sur gk2, la table nft `secubox_mail_clamav` ne laisse
+que le conteneur mail joindre `10.10.0.11:3310`.
+
 Arbitrage du 15/12 : **clamd ne tourne plus sur la box courrier** (gk2, mémoire juste). Il vit dans le LXC `clamav` de
 gk6 (paquet `secubox-clamav` en mode maillage : base officielle freshclam + base SBX). `mailctl clamav cycle`
 (minuterie `secubox-mail-clamav.timer`, horaire, et postinst), code dans `lib/mail/clamav.py` :
@@ -268,7 +271,7 @@ Unité `secubox-mail-clamav.service` : root (lxc-attach, labo), `ProtectSystem=f
 `/var/lib/secubox/mail/clamav-etat.json` ; carte « Antivirus ClamAV » (où, joignable, versions officielle et SBX,
 mémoire de clamd sur gk6, détections, messages sans verdict) et table « Collecte vers le labo » dans l'onglet Couleurs.
 
-**Déploiement** (ordre) : voir `packages/secubox-clamav/README.md` § Mode maillage. Sur gk2 : `secubox-mail` 2.21.0,
+**Déploiement** (ordre) : voir `packages/secubox-clamav/README.md` § Mode maillage. Sur gk2 : `secubox-mail` 2.23.0,
 puis `[clamav] actif = true`, `serveur = "10.10.0.11"` dans `/etc/secubox/mail.toml`, puis `mailctl clamav cycle`.
 
 ## License

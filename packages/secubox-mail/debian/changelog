@@ -1,5 +1,11 @@
 secubox-mail (2.23.0-1~trixie1) trixie; urgency=medium
 
+  * Re-revue : refus (reject) gardé sur CLAM_VIRUS quand les couleurs sont
+    inactives ; en-tête X-SBX-Antivirus posé avant le retour anticipé ;
+    antivirus.conf absent distingué d'un échec lxc-attach (rien écrit) ;
+    table nft secubox_mail_clamav : seul le conteneur mail joint
+    10.10.0.11:3310 ; pièces deja_connue gardées signables ; enfant MIME
+    sans processus ni réseau ; unité durcie (ProtectSystem=strict...).
   * Messagerie arc-en-ciel, lot 3a (#4722), antivirus DÉPORTÉ sur gk6 :
     clamd local du conteneur mail arrêté (mémoire rendue) ; module rspamd
     vers [clamav] serveur:port, délai court, panne = message passé avec

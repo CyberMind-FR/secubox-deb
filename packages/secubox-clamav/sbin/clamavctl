@@ -46,7 +46,7 @@ PORT = int(os.environ.get("SECUBOX_CLAMAV_PORT", "3310"))
 if "SECUBOX_CLAMAV_IP" not in os.environ:
     try:  # mode maillage : le LXC est sur son pont dédié
         import maillage as _m  # noqa: E402
-        _c = _m.lire_conf()
+        _c = _m.mode_effectif()
         if _c["mode"] == "maillage":
             IP = _c["ip_lxc"]
     except Exception:  # noqa: BLE001 — conf absente ou illisible : adresse locale (#1912)
@@ -254,7 +254,7 @@ def _lire_etat() -> dict:
 def maillage_cmd(cmd: str) -> int:
     import maillage  # noqa: PLC0415 — /usr/lib/secubox/clamav
     try:
-        c = maillage.lire_conf()
+        c = maillage.mode_effectif()
         if c["mode"] != "maillage":
             print("clamavctl : mode local (/etc/secubox/clamav.toml) — rien à faire", file=sys.stderr)
             return 0
@@ -271,6 +271,8 @@ def maillage_cmd(cmd: str) -> int:
                 print(f"clamavctl sbx : {e}", file=sys.stderr)
                 rc = 1
         if cmd in ("garde", "cycle"):
+            maillage.verifier_pont(c)
+            _ecrit("wg_avertissement", maillage.avertissement_wg(c))
             g = maillage.garde(c, _attacher)
             _ecrit("garde", g)
             rc = rc or (1 if g["garde"] == "depasse" else 0)
@@ -286,10 +288,20 @@ def main() -> int:
     cmd = a[0] if a else "status"
     if cmd in ("reseau", "sbx", "garde", "cycle"):
         return maillage_cmd(cmd)
+    if cmd == "mode":
+        # Pour le postinst : « maillage » ou « local » ; sortie 1 (rien à activer) si la conf est invalide ou si le mode
+        # local est demandé sur une box de banc.
+        import maillage  # noqa: PLC0415
+        try:
+            print(maillage.mode_effectif()["mode"])
+            return 0
+        except ValueError as e:
+            print(f"clamavctl mode : {e}", file=sys.stderr)
+            return 1
     if cmd == "status":
         e = etat_complet()
         cache = _lire_etat()
-        e.update({k: cache.get(k) for k in ("sbx", "sbx_erreur", "garde")})
+        e.update({k: cache.get(k) for k in ("sbx", "sbx_erreur", "garde", "wg_avertissement")})
         if "--json" in a:
             print(json.dumps(e))
         else:
@@ -306,15 +318,17 @@ def main() -> int:
         return mettre_a_jour()
     if cmd == "install":
         env = dict(os.environ)
+        import maillage  # noqa: PLC0415
         try:
-            import maillage  # noqa: PLC0415
-            c = maillage.lire_conf()
+            c = maillage.mode_effectif()
             if c["mode"] == "maillage":
-                maillage.reseau(c)
+                maillage.reseau(c)          # filtre posé AVANT le pont et le conteneur
                 env.update(SECUBOX_CLAMAV_IP=c["ip_lxc"], SECUBOX_LXC_BRIDGE=c["pont"], SECUBOX_LXC_GW=c["ip_pont"],
                            SECUBOX_LXC_PREFIXE=str(c["prefixe"]), SECUBOX_CLAMAV_MAILLAGE="1")
-        except (ImportError, ValueError, RuntimeError, OSError) as e:
-            print(f"clamavctl install : mode maillage illisible ({e}) — installation locale", file=sys.stderr)
+        except (ValueError, RuntimeError, OSError) as e:
+            # Jamais de repli silencieux en local : rien n'est créé.
+            print(f"clamavctl install : {e} — rien n'est créé", file=sys.stderr)
+            return 1
         os.execve("/bin/bash", ["bash", INSTALL], env)
     sys.exit(__doc__)
 

@@ -116,6 +116,20 @@ CFG
   touch "$SENTINEL"
 else
   log "déjà provisionné ; configuration et base remises à jour"
+  if [ -n "$MAILLAGE" ]; then
+    # Conteneur créé avant le mode maillage (br-lxc, éveillé à la demande) : son bloc lxc.net.0 est REMPLACÉ par celui
+    # du pont dédié, démarrage automatique, puis arrêt/démarrage pour que l'interface change vraiment.
+    sed -i '/^lxc\.net\.0\./d; s/^lxc\.start\.auto = 0$/lxc.start.auto = 1/' "$LXC_PATH/$LXC_NAME/config"
+    cat >> "$LXC_PATH/$LXC_NAME/config" <<CFG
+lxc.net.0.type = veth
+lxc.net.0.link = $LXC_BRIDGE
+lxc.net.0.flags = up
+lxc.net.0.veth.pair = $LXC_VETH
+lxc.net.0.ipv4.address = $LXC_IP/$LXC_PREFIXE
+lxc.net.0.ipv4.gateway = $LXC_GW
+CFG
+    lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 2>/dev/null || true
+  fi
   lxc-info -P "$LXC_PATH" -n "$LXC_NAME" -sH | grep -q RUNNING || lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d && sleep 6
 fi
 

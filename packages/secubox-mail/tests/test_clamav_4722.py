@@ -163,13 +163,15 @@ def test_paquet_falsifie_refuse_par_les_deux_cotes(env):
 
 # ─── rspamd ───────────────────────────────────────────────────────────────────
 class Conteneur:
-    def __init__(self, av="", configtest_ok=True, actifs=()):
-        self.av, self.ok, self.actifs, self.appels = av, configtest_ok, set(actifs), []
+    def __init__(self, av="", configtest_ok=True, actifs=(), lecture_ko=False):
+        self.av, self.ok, self.actifs, self.appels, self.lecture_ko = av, configtest_ok, set(actifs), [], lecture_ko
 
     def __call__(self, ct, *cmd, entree=None, timeout=60):
         self.appels.append(cmd)
-        if cmd[:2] == ("cat", C.ANTIVIRUS_CONF):
-            return R(0 if self.av else 1, self.av.encode())
+        if cmd[0] == "sh" and cmd[2] == C.S_AV_LIRE:
+            if self.lecture_ko:
+                return R(1)
+            return R(0, self.av.encode()) if self.av else R(10)
         if cmd[0] == "sh" and cmd[2] == C.S_AV_ECRIRE:
             self.av = entree.decode()
             return R()
@@ -223,7 +225,9 @@ def test_clamd_local_arrete_une_fois(env):
 
 def test_lua_entete_injoignable():
     lua = (PKG / "templates" / "rspamd" / "sbx_arc_en_ciel.lua").read_text()
-    assert "has('CLAM_VIRUS_FAIL') and 'injoignable'" in lua
+    assert "task:has_symbol('CLAM_VIRUS_FAIL') and 'injoignable'" in lua
+    # l'en-tête est posé AVANT le retour anticipé « couleurs désactivées »
+    assert lua.index("['X-SBX-Antivirus'] = { value = av") < lua.index("if not seuils.actif then return end\n    if boite_authentifiee")
     assert "['X-SBX-Antivirus'] = 0" in lua                 # un en-tête venu de l'extérieur est retiré
     assert "'sbx:antivirus:'" in lua
 
@@ -373,8 +377,53 @@ def test_etat(env):
 
 def test_unite_durcie_et_prerm():
     u = (PKG / "debian" / "secubox-mail-clamav.service").read_text()
-    for k in ("ProtectSystem=full", "ProtectKernelTunables=true", "RestrictSUIDSGID=true", "LockPersonality=true",
-              "MemoryMax=", "TimeoutStartSec=", "ReadWritePaths=/var/lib/secubox/mail"):
+    for k in ("ProtectSystem=strict", "PrivateDevices=true", "CapabilityBoundingSet=", "RestrictAddressFamilies=", "ProtectKernelTunables=true", "RestrictSUIDSGID=true", "LockPersonality=true",
+              "MemoryMax=", "TimeoutStartSec=", "ReadWritePaths=/run /var/lib/secubox/mail"):
         assert k in u
     assert "ProtectControlGroups" not in u.replace("# ProtectControlGroups", "").split("ExecStart")[1]
     assert "disable --now secubox-mail-clamav.timer" in (PKG / "debian" / "prerm").read_text()
+
+
+def test_rspamd_lecture_en_echec_rien_ecrit(env):
+    k = Conteneur(lecture_ko=True)
+    with pytest.raises(RuntimeError):
+        C.deployer_rspamd("mail", conf(serveur="10.10.0.11"), k)
+    with pytest.raises(RuntimeError):
+        C.retirer_rspamd("mail", k)
+    assert not any(c[0] == "rm" or (c[0] == "sh" and c[2] in (C.S_AV_ECRIRE, C.S_AV_SAUVER)) for c in k.appels)
+
+
+def test_rspamd_refus_garde_si_couleurs_inactives(env, tmp_path, monkeypatch):
+    p = tmp_path / "m.toml"
+    p.write_text("[couleurs]\nactif = false\n")
+    monkeypatch.setattr(C, "CONFIG", str(p))
+    k = Conteneur()
+    C.deployer_rspamd("mail", conf(serveur="10.10.0.11"), k)
+    assert 'action = "reject";' in k.av
+    p.write_text("[couleurs]\nactif = true\n")
+    k2 = Conteneur()
+    C.deployer_rspamd("mail", conf(serveur="10.10.0.11"), k2)
+    assert "action" not in k2.av.split("clamav {")[1]
+
+
+def test_piece_deja_connue_reste_signable(env):
+    a = "a" * 64
+    fiche(env / "analyse", a, famille="Mirai")
+    db = C.base(str(env / "c.db"))
+    db.execute("INSERT INTO pieces VALUES (?, 'x', 'x', 1, 'virus', '', 1, 'x', 1)", (a,))
+    assert [x[0] for x in C.sources_signatures(exclus=C.exclus_site_mail(db))] == [a]
+
+
+def test_nft_gk2_seul_conteneur_mail(env, tmp_path):
+    r = C.regles_nft_gk2("10.10.0.11", 3310, "10.100.0.10")
+    assert 'ip daddr 10.10.0.11 tcp dport 3310 ip saddr != 10.100.0.10 counter drop' in r
+    appels = []
+
+    def run(cmd, **k):
+        appels.append(cmd)
+        if cmd[0] == "lxc-info":
+            return types.SimpleNamespace(returncode=0, stdout="10.100.0.10\n")
+        return types.SimpleNamespace(returncode=1 if cmd[:2] == ["nft", "-c"] else 0, stdout="")
+    with pytest.raises(RuntimeError):
+        C.poser_nft_gk2("mail", conf(serveur="10.10.0.11"), run, chemin=str(tmp_path / "g.nft"))
+    assert not any(c[:2] == ["nft", "-f"] for c in appels)

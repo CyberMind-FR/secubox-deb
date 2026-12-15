@@ -44,6 +44,11 @@ except ModuleNotFoundError:  # pragma: no cover
 CONF = os.environ.get("SECUBOX_CLAMAV_CONF", "/etc/secubox/clamav.toml")
 AUDIT_LOG = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
 NFT_FICHIER = os.environ.get("SECUBOX_CLAMAV_NFT", "/var/lib/secubox/clamav/clamav-maillage.nft")
+SERIE_FICHIER = os.environ.get("SECUBOX_CLAMAV_SERIE", "/var/lib/secubox/clamav/sbx-serie-max")
+SYS_NET = os.environ.get("SECUBOX_SYS_NET", "/sys/class/net")
+VETH = "veth-clamav0"
+# Ponts qui signalent une box de BANC (détonation) : le mode local (LXC sur br-lxc + mandataire de l'hôte) y est refusé.
+PONTS_BANC = ("br-banc", "br-devlab")
 DB_DIR = "/var/lib/clamav"
 ESSAI = DB_DIR + "/.sbx-essai"
 AVANT = DB_DIR + "/.sbx-avant"
@@ -57,7 +62,7 @@ RE_IFACE = re.compile(r"[a-z][a-z0-9-]{0,14}")
 DEFAUT = {"mode": "local", "client": "10.10.0.1", "interface": "wg-mesh", "adresse_locale": "10.10.0.11",
           "pont": "br-clamav", "reseau": "10.103.0.0/24", "port": 3310,
           "source_sbx": "http://10.10.0.1:8799/secubox/mail-clamav/sbx.bundle",
-          "cle_publique": "/etc/secubox/clamav/sbx-signature.pub", "rss_max_mo": 1400}
+          "cle_publique": "/etc/secubox/clamav/sbx-signature.pub", "rss_max_mo": 1400, "sbx_age_max_jours": 7}
 PONTS_INTERDITS = ("br-banc", "br-devlab", "br-lxc", "lxcbr0")
 
 
@@ -96,6 +101,8 @@ def lire_conf(chemin: str | None = None) -> dict:
         raise ValueError(f"pont : {c['pont']} est partagé (banc, devlab ou autres LXC) — pont dédié exigé")
     if not isinstance(c["rss_max_mo"], int) or not 200 <= c["rss_max_mo"] <= 4096:
         raise ValueError("rss_max_mo : 200 à 4096")
+    if not isinstance(c["sbx_age_max_jours"], int) or not 1 <= c["sbx_age_max_jours"] <= 90:
+        raise ValueError("sbx_age_max_jours : 1 à 90")
     if not isinstance(c["port"], int) or not 1 <= c["port"] <= 65535:
         raise ValueError("port invalide")
     if not str(c["source_sbx"]).startswith("http://" + c["client"] + ":") and \
@@ -104,6 +111,60 @@ def lire_conf(chemin: str | None = None) -> dict:
     hotes = list(reseau.hosts())
     c["ip_pont"], c["ip_lxc"], c["prefixe"] = str(hotes[0]), str(hotes[1]), reseau.prefixlen
     return c
+
+
+def box_de_banc(sys_net: str | None = None) -> list:
+    return [b for b in PONTS_BANC if os.path.exists(os.path.join(sys_net or SYS_NET, b))]
+
+
+def mode_effectif(chemin: str | None = None, sys_net: str | None = None) -> dict:
+    """Seule source de vérité du mode (postinst, install, status). Fichier présent mais illisible ou invalide ->
+    ValueError : rien n'est créé. Mode local refusé sur une box de banc (br-banc / br-devlab présents)."""
+    chemin = chemin or CONF
+    if os.path.exists(chemin):
+        try:
+            c = lire_conf(chemin)
+        except (OSError, ValueError) as e:      # tomllib.TOMLDecodeError est un ValueError
+            raise ValueError(f"{chemin} illisible ou invalide ({e}) : rien n'est fait")
+    else:
+        c = {**DEFAUT, "mode": "local"}
+    banc = box_de_banc(sys_net)
+    if c["mode"] == "local" and banc:
+        raise ValueError(f"box de banc ({', '.join(banc)}) : mode local refusé — poser {chemin} en mode maillage")
+    return c
+
+
+def ports_du_pont(pont: str, sys_net: str | None = None) -> list:
+    try:
+        return sorted(os.listdir(os.path.join(sys_net or SYS_NET, pont, "brif")))
+    except OSError:
+        return []
+
+
+def verifier_pont(c: dict, sys_net: str | None = None) -> None:
+    """Le pont dédié ne porte QUE le veth du LXC clamav : tout autre port est refusé (audit)."""
+    autres = [x for x in ports_du_pont(c["pont"], sys_net) if x != VETH]
+    if autres:
+        audit("clamav_pont_refuse", ports=autres[:8])
+        raise RuntimeError(f"{c['pont']} porte d'autres interfaces que {VETH} : {', '.join(autres[:8])}")
+
+
+def avertissement_wg(c: dict, run=subprocess.run) -> str | None:
+    """Le pair qui porte l'adresse du client doit l'avoir en /32 : sinon d'autres sources du maillage peuvent arriver
+    par ce pair (gk2, moyeu du maillage, porte 10.10.0.0/24) et seul le filtrage de gk2 empêche l'usurpation."""
+    r = run(["wg", "show", c["interface"], "allowed-ips"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return "wg illisible"
+    client = ipaddress.IPv4Address(c["client"])
+    for ligne in (r.stdout or "").splitlines():
+        for res in ligne.split()[1:]:
+            try:
+                n = ipaddress.ip_network(res, strict=False)
+            except ValueError:
+                continue
+            if client in n and n.prefixlen != 32:
+                return f"le pair du client porte {res} (pas {c['client']}/32) : l'origine repose aussi sur le filtrage de ce pair"
+    return None
 
 
 def regles_nft(c: dict) -> str:
@@ -142,12 +203,9 @@ table inet secubox_clamav {{
 
 
 def reseau(c: dict, run=subprocess.run) -> None:
-    """Pont dédié + table nftables (vérifiée par nft -c avant d'être chargée)."""
+    """Table nftables (nft -c puis nft -f) AVANT que le pont soit levé : sans filtre, pas de pont (fail-closed)."""
     p = c["pont"]
-    if run(["ip", "link", "show", p], capture_output=True).returncode != 0:
-        run(["ip", "link", "add", p, "type", "bridge"], check=True, capture_output=True)
-    run(["ip", "addr", "replace", f"{c['ip_pont']}/{c['prefixe']}", "dev", p], check=True, capture_output=True)
-    run(["ip", "link", "set", p, "up"], check=True, capture_output=True)
+    verifier_pont(c)
     os.makedirs(os.path.dirname(NFT_FICHIER), mode=0o755, exist_ok=True)
     tmp = NFT_FICHIER + ".new"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -158,7 +216,14 @@ def reseau(c: dict, run=subprocess.run) -> None:
         raise RuntimeError("règles nftables refusées par nft -c — rien n'est chargé")
     os.replace(tmp, NFT_FICHIER)
     if run(["nft", "-f", NFT_FICHIER], capture_output=True).returncode != 0:
-        raise RuntimeError("nft -f a échoué")
+        if run(["ip", "link", "show", p], capture_output=True).returncode == 0:
+            run(["ip", "link", "set", p, "down"], capture_output=True)
+        audit("clamav_reseau_refuse", motif="nft_f")
+        raise RuntimeError("nft -f a échoué — pont laissé baissé")
+    if run(["ip", "link", "show", p], capture_output=True).returncode != 0:
+        run(["ip", "link", "add", p, "type", "bridge"], check=True, capture_output=True)
+    run(["ip", "addr", "replace", f"{c['ip_pont']}/{c['prefixe']}", "dev", p], check=True, capture_output=True)
+    run(["ip", "link", "set", p, "up"], check=True, capture_output=True)
     audit("clamav_reseau_pose", client=c["client"], pont=p)
 
 
@@ -244,7 +309,15 @@ def tirer_sbx(c: dict, etat: dict, attacher, client=clamd, charger=telecharger, 
         pub = f.read()
     paquet = verifier_paquet(charger(c["source_sbx"]), pub)
     serie = paquet["serie"]
-    prec = (etat.get("sbx") or {}).get("serie") or 0
+    try:
+        emis = dt.datetime.strptime(str(paquet.get("emis")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        raise ValueError("paquet : date d'émission illisible")
+    age = (dt.datetime.now(dt.timezone.utc) - emis).total_seconds() / 86400
+    if age > c["sbx_age_max_jours"] or age < -1:
+        audit("clamav_sbx_refuse", motif="perime", serie=serie, age_jours=round(age, 1))
+        raise ValueError(f"paquet émis il y a {age:.1f} j (au plus {c['sbx_age_max_jours']}) : refusé")
+    prec = max(lire_serie_max(), (etat.get("sbx") or {}).get("serie") or 0)
     if serie < prec:
         audit("clamav_sbx_refuse", motif="serie_ancienne", serie=serie, courante=prec)
         raise ValueError(f"série {serie} plus ancienne que la série posée {prec} (rejeu refusé)")
@@ -285,6 +358,7 @@ def tirer_sbx(c: dict, etat: dict, attacher, client=clamd, charger=telecharger, 
             audit("clamav_sbx_retour_arriere", serie=serie, clamd_final=final[:16])
             raise RuntimeError("clamd n'a pas chargé la nouvelle base — base précédente remise")
         attacher("sh", "-c", S_NETTOYER, "sh", AVANT)
+        ecrire_serie_max(serie)
     finally:
         attacher("sh", "-c", S_NETTOYER, "sh", ESSAI)
     n = paquet["fichiers"]["sbx.hsb"].count("\n")
@@ -292,6 +366,29 @@ def tirer_sbx(c: dict, etat: dict, attacher, client=clamd, charger=telecharger, 
            "maj": maintenant(), "empreinte": hashlib.sha256(json.dumps(paquet["fichiers"], sort_keys=True).encode()).hexdigest()[:16]}
     audit("clamav_sbx_pose", serie=serie, signatures=n)
     return out
+
+
+def lire_serie_max() -> int:
+    """Plus haute série posée, dans un fichier À PART (l'état peut être réécrit) : anti-rejeu."""
+    try:
+        with open(SERIE_FICHIER, encoding="ascii") as f:
+            v = f.read(32).strip()
+        return int(v) if v.isdigit() else 0
+    except OSError:
+        return 0
+
+
+def ecrire_serie_max(serie: int) -> None:
+    if serie <= lire_serie_max():
+        return
+    os.makedirs(os.path.dirname(SERIE_FICHIER), mode=0o755, exist_ok=True)
+    tmp = SERIE_FICHIER + ".new"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o644)
+    with os.fdopen(fd, "w") as f:
+        f.write(str(int(serie)))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, SERIE_FICHIER)
 
 
 def garde(c: dict, attacher) -> dict:

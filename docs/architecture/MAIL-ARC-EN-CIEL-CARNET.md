@@ -19,7 +19,7 @@ produire une illustration. Issues : #4719 (listes), #4722 (arc-en-ciel). Concept
 | Listes mlmmj (`secubox-mail` 2.18.1) | déployé, validé gk2 | HISTORY 15/12 : discussion, annonces modérées, double opt-in |
 | Lot 1 couleurs (`secubox-mail` 2.19.0) | déployé en observation, validé gk2 | en-tête forgé retiré, `jaune; raison=inconnu` posé |
 | Lot 2 Sieve deux niveaux + auto-apprentissage | en développement | PR à venir — NON DÉPLOYÉ |
-| Lot 3a ClamAV déporté sur gk6 + signatures SBX signées + collecte labo (absorbe 3b) | PR #4728 (mail 2.21.0, clamav 0.2.0), DÉPLOIEMENT : NON FAIT | — |
+| Lot 3a ClamAV déporté sur gk6 + signatures SBX signées + collecte labo (absorbe 3b) | PR #4728 (mail 2.23.0, clamav 0.2.0), DÉPLOIEMENT : NON FAIT | — |
 | Lot 3b ClamAV officiel partagé par le maillage | absorbé par 3a (gk6) | — |
 | Lot 4 réputation partagée entre box | prévu | — |
 | Lot 5 listes branchées sur la couleur | prévu | — |

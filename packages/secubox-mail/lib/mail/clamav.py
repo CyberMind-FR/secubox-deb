@@ -92,11 +92,16 @@ BORNES = {"port": (1, 65535), "timeout_s": (2, 30), "message_max_ko": (64, 51200
 RAISONS_VIOLET = ("virus", "usurpation", "score")
 
 
-def av_conf(serveur: str, port: int, timeout_s: int) -> str:
+def av_conf(serveur: str, port: int, timeout_s: int, rejeter: bool = False) -> str:
+    """rejeter : couleurs arc-en-ciel DÉSACTIVÉES ([couleurs].actif = false) — sans elles, rien ne mettrait un virus en
+    Quarantaine ; le refus SMTP d'un virus avéré (comportement de l'ancien module) est alors gardé. Panne : jamais."""
+    action = '  action = "reject";\n' if rejeter else ""
     return f"""{MARQUE} — NE PAS ÉDITER : réécrit à chaque déploiement.
-# clamd DÉPORTÉ (LXC clamav de gk6, par le maillage). Aucune action rspamd : CLAM_VIRUS colore en violet (Quarantaine).
-# Panne : CLAM_VIRUS_FAIL, le message passe avec X-SBX-Antivirus: injoignable (jamais bloqué parce que gk6 est arrêté).
+# clamd DÉPORTÉ (LXC clamav de gk6, par le maillage). Couleurs actives : aucune action rspamd, CLAM_VIRUS colore en
+# violet (Quarantaine) ; couleurs désactivées : un virus avéré est refusé. Panne (CLAM_VIRUS_FAIL) : le message passe
+# avec X-SBX-Antivirus: injoignable — jamais bloqué parce que gk6 est arrêté.
 clamav {{
+{action}
   type = "clamav";
   servers = "{serveur}:{port}";
   symbol = "CLAM_VIRUS";
@@ -271,7 +276,9 @@ def exclus_site_mail(db=None, site_dir: str | None = None) -> set:
     ix = lire_json(os.path.join(site_dir or os.path.join(SAS_SITES, SITE), "echantillons.json"), {})
     out.update(k for k in ((ix or {}).get("echantillons") or {}) if SHA.fullmatch(str(k)))
     if db is not None:
-        out.update(r[0] for r in db.execute("SELECT sha256 FROM pieces"))
+        # Pièces DÉPOSÉES par le courrier seulement : une pièce déjà connue du labo par ailleurs (deja_connue = 1, venue
+        # du sas telnet) reste signable si le labo l'a confirmée.
+        out.update(r[0] for r in db.execute("SELECT sha256 FROM pieces WHERE deja_connue = 0"))
     return out
 
 
@@ -532,6 +539,31 @@ S_AV_NETTOYER = 'rm -f "$1.absent" "$1.avant-clamav"'
 S_AV_MIGRER = 'set -eu; f="$1"; [ -L "$f" ] && exit 6; cp -p "$f" "$f.avant-lot3a"'
 
 
+S_AV_LIRE = 'f="$1"; if [ -e "$f" ] || [ -L "$f" ]; then cat -- "$f" || exit 11; else exit 10; fi'
+
+
+def lire_av(ct: str, executer=attach) -> str:
+    """Contenu d'antivirus.conf ; "" s'il est ABSENT (sortie 10). Toute autre erreur (lxc-attach en échec, lecture
+    impossible) lève : on n'écrit alors RIEN, faute de savoir ce qui est en place."""
+    r = executer(ct, "sh", "-c", S_AV_LIRE, "sh", ANTIVIRUS_CONF, timeout=20)
+    if r.returncode == 10:
+        return ""
+    if r.returncode != 0:
+        raise RuntimeError("antivirus.conf illisible dans le conteneur (lxc-attach ?) : rien n'est écrit")
+    return _txt(r)
+
+
+def couleurs_actives(chemin: str | None = None) -> bool:
+    try:
+        if tomllib is None or not os.path.exists(chemin or CONFIG):
+            return True
+        with open(chemin or CONFIG, "rb") as f:
+            v = tomllib.load(f).get("couleurs", {}).get("actif", True)
+        return v is not False
+    except (OSError, ValueError):
+        return True
+
+
 def proprietaire_av(texte: str) -> str:
     """« absent », « nous » (écrit ici), « ancien » (mailctl antivirus on, migrable) ou « etranger » (intouchable)."""
     if not texte:
@@ -545,8 +577,8 @@ def proprietaire_av(texte: str) -> str:
 
 def deployer_rspamd(ct: str, conf: dict, executer=attach) -> bool:
     """antivirus.conf -> clamd déporté ; configtest puis rechargement ; copie gardée jusqu'au succès, retour arrière."""
-    voulu = av_conf(conf["serveur"], conf["port"], conf["timeout_s"])
-    actuel = _txt(executer(ct, "cat", ANTIVIRUS_CONF, timeout=20))
+    voulu = av_conf(conf["serveur"], conf["port"], conf["timeout_s"], rejeter=not couleurs_actives())
+    actuel = lire_av(ct, executer)
     proprio = proprietaire_av(actuel)
     if proprio == "etranger":
         audit("clamav_rspamd_etranger", decision="non_modifie")
@@ -574,7 +606,7 @@ def deployer_rspamd(ct: str, conf: dict, executer=attach) -> bool:
 
 def retirer_rspamd(ct: str, executer=attach) -> bool:
     """Retire le module SEULEMENT s'il a été écrit ici."""
-    if proprietaire_av(_txt(executer(ct, "cat", ANTIVIRUS_CONF, timeout=20))) != "nous":
+    if proprietaire_av(lire_av(ct, executer)) != "nous":
         return False
     executer(ct, "rm", "-f", ANTIVIRUS_CONF)
     executer(ct, "systemctl", "reload", "rspamd", timeout=120)
@@ -610,7 +642,10 @@ def _borner() -> None:  # pragma: no cover - exécuté dans l'enfant
     resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 * 1024, 768 * 1024 * 1024))
     resource.setrlimit(resource.RLIMIT_CPU, (20, 20))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))          # aucun processus enfant
     if os.geteuid() == 0:
+        if hasattr(os, "unshare"):
+            os.unshare(os.CLONE_NEWNET)                          # aucun réseau (python >= 3.12)
         import pwd  # noqa: PLC0415
         p = pwd.getpwnam("nobody")
         os.setgroups([])
@@ -882,7 +917,43 @@ def chemin_etat() -> str:
     return os.path.join(ETAT_DIR, "clamav-etat.json")
 
 
-def cycle(ct: str, executer=attach, db=None, sonde_fn=sonder, cle=None) -> dict:
+NFT_TABLE = "secubox_mail_clamav"
+
+
+def regles_nft_gk2(serveur: str, port: int, ip_mail: str) -> str:
+    """Sur la box courrier : seul le conteneur mail atteint clamd de gk6 (l'hôte, par sa sonde, n'est pas transféré)."""
+    return f"""# Généré par mailctl clamav (#4722 lot 3a) — NE PAS ÉDITER.
+table inet {NFT_TABLE}
+delete table inet {NFT_TABLE}
+table inet {NFT_TABLE} {{
+  chain forward {{
+    type filter hook forward priority -5; policy accept;
+    ip daddr {serveur} tcp dport {port} ip saddr != {ip_mail} counter drop comment "seul le conteneur mail joint clamd"
+  }}
+}}
+"""
+
+
+def poser_nft_gk2(ct: str, conf: dict, run=subprocess.run, chemin: str | None = None) -> None:
+    r = run(["lxc-info", "-n", conteneur_valide(ct), "-iH"], capture_output=True, text=True, timeout=20)
+    ips = [x.strip() for x in (r.stdout or "").splitlines() if RE_IPV4.fullmatch(x.strip())]
+    if r.returncode != 0 or not ips:
+        raise RuntimeError("adresse du conteneur mail illisible : filtre vers clamd non posé")
+    chemin = chemin or os.path.join(ETAT_DIR, "clamav-gk2.nft")
+    ecrire_atomique(chemin + ".new", regles_nft_gk2(conf["serveur"], conf["port"], ips[0]).encode(), 0o640)
+    if run(["nft", "-c", "-f", chemin + ".new"], capture_output=True).returncode != 0:
+        os.unlink(chemin + ".new")
+        raise RuntimeError("filtre nftables vers clamd refusé par nft -c")
+    os.replace(chemin + ".new", chemin)
+    if run(["nft", "-f", chemin], capture_output=True).returncode != 0:
+        raise RuntimeError("filtre nftables vers clamd non chargé")
+
+
+def retirer_nft_gk2(run=subprocess.run) -> None:
+    run(["nft", "delete", "table", "inet", NFT_TABLE], capture_output=True)
+
+
+def cycle(ct: str, executer=attach, db=None, sonde_fn=sonder, cle=None, run=subprocess.run) -> dict:
     """Passage de la minuterie : clamd local arrêté, base SBX publiée, module rspamd, sonde de gk6, collecte, état."""
     db = db or base()
     conf = lire_conf()
@@ -894,10 +965,12 @@ def cycle(ct: str, executer=attach, db=None, sonde_fn=sonder, cle=None) -> dict:
             elif etape == "publier":
                 publier_signatures(conf, db, cle=cle)
             elif conf["actif"] and conf["serveur"]:
+                poser_nft_gk2(ct, conf, run)
                 deployer_rspamd(ct, conf, executer)
                 rspamd = True
             else:
                 retirer_rspamd(ct, executer)
+                retirer_nft_gk2(run)
                 rspamd = False
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
             erreurs.append(f"{etape} : {e}"[:200])

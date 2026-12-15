@@ -43,6 +43,12 @@ conteneur mail.** `mailctl antivirus status` montre l'état du LXC et du module.
 
 ## Mode maillage (#4722 lot 3a) — box antivirus du maillage (gk6)
 
+Re-revue : le mode se lit par `clamavctl mode` (sortie maillage/local, code 1 si toml invalide ou mode local refusé
+sur une box de banc) ; nft est chargé avant de lever `br-clamav`, qui est refusé s'il porte un autre port que
+`veth-clamav0`. Fraîcheur : `sbx_age_max_jours = 7`. Le pair de gk2 devrait porter `AllowedIPs = 10.10.0.1/32` ;
+gk2 étant le moyeu du maillage il porte aujourd'hui 10.10.0.0/24, signalé par `wg_avertissement` dans
+`clamavctl status --json` (l'origine repose alors aussi sur la table `secubox_mail_clamav` de gk2).
+
 `/etc/secubox/clamav.toml` avec `mode = "maillage"` (modèle : `/usr/share/secubox/clamav/clamav.toml.exemple`).
 clamd **toujours actif** (base officielle + base SBX), servi à **un seul** pair du maillage (gk2).
 
@@ -78,7 +84,7 @@ base ; un clamd compromis ne doit pas atteindre le reste. Donc :
 | `clamavctl status --json` | + `sbx` (série, nombre), `garde` (RSS) |
 
 **Déploiement (quelle box reçoit quoi)** — aucun n'est fait à ce jour :
-1. **gk2** : `secubox-mail` 2.21.0 (postinst : clé de signature, paquet SBX publié, clamd local arrêté, route
+1. **gk2** : `secubox-mail` 2.23.0 (postinst : clé de signature, paquet SBX publié, clamd local arrêté, route
    maillée). `mailctl clamav cle-publique > sbx-signature.pub`.
 2. **gk6** : poser `/etc/secubox/clamav.toml` (modèle) **et** `/etc/secubox/clamav/sbx-signature.pub` (copie de l'étape 1,
    vérifier l'empreinte) **avant** `apt install secubox-clamav` 0.2.0 ; puis `clamavctl install` (LXC trixie sur

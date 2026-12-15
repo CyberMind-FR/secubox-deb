@@ -28,6 +28,9 @@ def R(rc=0, out=b""):
 def env(tmp_path, monkeypatch):
     monkeypatch.setattr(M, "AUDIT_LOG", str(tmp_path / "audit.log"))
     monkeypatch.setattr(M, "NFT_FICHIER", str(tmp_path / "nft" / "c.nft"))
+    monkeypatch.setattr(M, "SERIE_FICHIER", str(tmp_path / "serie-max"))
+    (tmp_path / "net").mkdir()
+    monkeypatch.setattr(M, "SYS_NET", str(tmp_path / "net"))
     return tmp_path
 
 
@@ -85,10 +88,10 @@ def test_reseau_nft_refuse_rien_charge(env):
 
 
 # ─── Base SBX ─────────────────────────────────────────────────────────────────
-def paquet(cle, serie, lignes=None, fichiers=None):
+def paquet(cle, serie, lignes=None, fichiers=None, emis=None):
     canari = f"{hashlib.sha256(M.CANARI).hexdigest()}:{len(M.CANARI)}:Sbx.Canari-s{serie}"
     f = fichiers or {"sbx.hsb": "\n".join([canari] + (lignes or [])) + "\n"}
-    charge = json.dumps({"version": 1, "serie": serie, "emis": "x", "empreinte": "e", "fichiers": f}).encode()
+    charge = json.dumps({"version": 1, "serie": serie, "emis": emis or M.maintenant(), "empreinte": "e", "fichiers": f}).encode()
     return json.dumps({"charge": base64.b64encode(charge).decode(),
                        "signature": base64.b64encode(cle.sign(charge)).decode()}).encode()
 
@@ -137,11 +140,11 @@ def client_faux(lxc):
     return client
 
 
-def tirer(env, cles, serie, lxc, etat=None):
+def tirer(env, cles, serie, lxc, etat=None, emis=None):
     k, _ = cles
     lxc.attendue = serie
     c = {**conf(env), "cle_publique": str(env / "pub.pem")}
-    return M.tirer_sbx(c, etat or {}, lxc, client=client_faux(lxc), charger=lambda u: paquet(k, serie),
+    return M.tirer_sbx(c, etat or {}, lxc, client=client_faux(lxc), charger=lambda u: paquet(k, serie, emis=emis),
                        attendre=lambda s: None)
 
 
@@ -192,3 +195,87 @@ def test_garde_memoire(env):
     def att_ok(*cmd, entree=None, timeout=60):
         return R(0, str(900 * 1024).encode())
     assert M.garde(c, att_ok)["garde"] == "ok"
+
+
+# ─── Re-revue : mode, pont, ordre réseau, fraîcheur, série, WireGuard, empaquetage ─────
+def test_mode_effectif(env):
+    p = env / "c.toml"
+    p.write_text("mode = 'maillage'\n[maillage]\n")
+    assert M.mode_effectif(str(p))["mode"] == "maillage"
+    p.write_text("mode = [cassé\n")
+    with pytest.raises(ValueError, match="rien"):
+        M.mode_effectif(str(p))
+    assert M.mode_effectif(str(env / "absent.toml"))["mode"] == "local"
+    (env / "net" / "br-banc").mkdir()
+    with pytest.raises(ValueError, match="banc"):
+        M.mode_effectif(str(env / "absent.toml"))
+
+
+def test_pont_autres_ports_refuse(env):
+    c = conf(env)
+    brif = env / "net" / c["pont"] / "brif"
+    brif.mkdir(parents=True)
+    (brif / M.VETH).mkdir()
+    M.verifier_pont(c)
+    (brif / "veth-intrus").mkdir()
+    with pytest.raises(RuntimeError):
+        M.verifier_pont(c)
+    assert "clamav_pont_refuse" in audits(env)
+
+
+def test_reseau_nft_avant_pont_leve(env):
+    appels = []
+
+    def run(cmd, **k):
+        appels.append(cmd)
+        return R(1) if cmd[:2] == ["ip", "link"] and cmd[2] == "show" else R(0)
+    M.reseau(conf(env), run)
+    i_nft = appels.index(["nft", "-f", M.NFT_FICHIER])
+    i_up = next(i for i, x in enumerate(appels) if x[:3] == ["ip", "link", "set"] and x[-1] == "up")
+    assert i_nft < i_up
+
+
+def test_reseau_nft_f_echec_pont_baisse(env):
+    appels = []
+
+    def run(cmd, **k):
+        appels.append(cmd)
+        return R(1) if cmd[:2] == ["nft", "-f"] else R(0)
+    with pytest.raises(RuntimeError):
+        M.reseau(conf(env), run)
+    assert not any(x[-1:] == ["up"] for x in appels)
+    assert any(x[:3] == ["ip", "link", "set"] and x[-1] == "down" for x in appels)
+
+
+def test_paquet_perime_refuse(env, cles):
+    with pytest.raises(ValueError, match="refusé"):
+        tirer(env, cles, 100, Lxc(), emis="2020-01-01T00:00:00Z")
+    assert "clamav_sbx_refuse" in audits(env)
+
+
+def test_serie_max_fichier_anti_rejeu(env, cles):
+    tirer(env, cles, 100, Lxc())
+    assert M.lire_serie_max() == 100
+    with pytest.raises(ValueError, match="ancienne"):
+        tirer(env, cles, 90, Lxc(), etat={})       # état perdu : le fichier de série tient
+
+
+def test_avertissement_wg(env):
+    c = conf(env)
+
+    def wg(sortie):
+        return lambda cmd, **k: types.SimpleNamespace(returncode=0, stdout=sortie)
+    assert M.avertissement_wg(c, wg("clePair\t10.10.0.0/24\n"))
+    assert M.avertissement_wg(c, wg("clePair\t10.10.0.1/32\n")) is None
+
+
+def test_empaquetage_re_revue():
+    post = (PKG / "debian" / "postinst").read_text()
+    assert "clamavctl mode" in post and "grep " not in post.replace("un grep)", "")
+    res = (PKG / "systemd" / "secubox-clamav-reseau.service").read_text()
+    assert "PartOf=nftables.service" in res and "After=network.target nftables.service" in res
+    sbx = (PKG / "systemd" / "secubox-clamav-sbx.service").read_text()
+    for x in ("ProtectSystem=strict", "CapabilityBoundingSet=", "RestrictAddressFamilies=", "MemoryMax="):
+        assert x in sbx
+    lxc = (PKG / "lxc" / "install-lxc.sh").read_text()
+    assert "lxc.net.0" in lxc
