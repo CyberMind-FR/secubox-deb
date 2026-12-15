@@ -9,6 +9,22 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-15 (suite 2) — Messagerie arc-en-ciel, lot 2 : Sieve à deux niveaux + auto-apprentissage (PR #4724-#4727, ref #4722)
+
+- `secubox-mail` 2.20.0 : politique admin en `sieve_before` (violet → Quarantaine + stop ; rouge « aucun » par
+  défaut, ancienne règle X-Spam → Junk gardée), règles de boîte en `sieve_before2` (`%h/sbx-regles.sieve`, écrit
+  en vmail), imapsieve Junk ⇄ ham → rspamd learn + affinités (plafond 20/min/boîte), calibrage quotidien borné
+  (≥ 3 boîtes, pas 1/jour, violet jamais relâché) **éteint par défaut**, « Mon courrier » (`require_personne`,
+  boîte du compte lié). Relecture : 1 bloquant (/tmp nom fixe en root) + 7 corrigés avant fusion.
+- Déploiement gk2 : 3 correctifs successifs, chaque échec rattrapé par le retour arrière (courrier jamais coupé) :
+  2.20.1 répertoire parent de la sauvegarde ; 2.20.2 `sievec -c /etc/dovecot/dovecot.conf` (sinon config du
+  Dovecot en cours) ; 2.20.3 `HOME=/root` dans `lxc-attach` (sievec échoue sans HOME sous systemd-run).
+- VALIDÉ gk2 09:15 UTC : 2.20.3 posé par le postinst (« Sieve à deux niveaux posé »), dovecot/postfix/rspamd
+  actifs, `sieve_before2` et imapsieve dans `doveconf -n` ; `sieve-test` sur un message violet → « store in
+  Quarantaine », implicit keep none.
+- NON TESTÉ : usurpation réelle par SMTP externe (un envoi local sort jaune) ; apprentissage par geste IMAP ;
+  « Mon courrier » avec un compte lié. Calibrage auto à allumer après ces essais.
+
 ## 2026-12-15 (suite) — Messagerie arc-en-ciel, lot 1 : couleurs en observation (PR #4723, ref #4722)
 
 - Conception `docs/superpowers/specs/2026-12-15-mail-arc-en-ciel-design.md`, issue parente #4722 (5 lots), maquette.
