@@ -125,11 +125,10 @@ def test_live_vhost_emplacements_exacts_et_csp_intacte():
 
 
 def test_boutique_vhost_emplacements_exacts():
+    # #4765 : boutique.<domaine> n'est plus qu'une redirection vers l'admin ; la page traduite y est servie par /appstore/.
     conf = (P / "secubox-appstore" / "nginx" / "boutique.vhost.conf").read_text(encoding="utf-8")
-    assert "location = /i18n.js " in conf
-    for langue in ("en-US", "en-GB", "de-DE", "es-ES", "it-IT"):
-        assert f"location = /i18n/{langue}.json " in conf
-    assert len(re.findall(r"location ~", conf)) == 2   # toujours les deux seules routes d'API
+    assert "/i18n" not in conf and "location ~" not in conf
+    assert "return 301 https://admin.$sbx_boutique_dom/appstore/boutique.html;" in conf
 
 
 def test_ytsas_copie_livree_dans_le_lxc():

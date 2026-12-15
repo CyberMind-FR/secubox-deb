@@ -10,7 +10,7 @@ case "$1" in
         systemctl daemon-reload 2>/dev/null || true
         systemctl enable --now secubox-appstore.service 2>/dev/null || true
         systemctl try-restart secubox-appstore.service 2>/dev/null || true
-        # Vhost boutique.<domaine> (#3150). La route sbxwaf et le vhost HAProxy ne valent que si nginx accepte la
+        # Vhost boutique.<domaine> (#3150), réduit à une redirection vers l admin (#4765). La route sbxwaf et le vhost HAProxy ne valent que si nginx accepte la
         # configuration : poser l'un sans l'autre échange un 421 contre un 502.
         if command -v nginx >/dev/null 2>&1 && [ -f /etc/nginx/sites-available/boutique.conf ]; then
             ln -sf ../sites-available/boutique.conf /etc/nginx/sites-enabled/boutique.conf

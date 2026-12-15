@@ -1,0 +1,11 @@
+{
+  "id": "boutique",
+  "name": "Boutique",
+  "icon": "🛒",
+  "path": "/appstore/boutique.html",
+  "category": "root",
+  "order": 11,
+  "description": "Installer des apps sur la box (vitrine de l'App Store)",
+  "requires": ["secubox-appstore"],
+  "theme": "socle"
+}

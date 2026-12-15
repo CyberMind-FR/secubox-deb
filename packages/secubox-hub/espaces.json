@@ -91,6 +91,10 @@
    "espace": "services",
    "objet": "SERVICE"
   },
+  "boutique": {
+   "espace": "services",
+   "objet": "SERVICE"
+  },
   "assist": {
    "espace": "identite",
    "objet": "USER"

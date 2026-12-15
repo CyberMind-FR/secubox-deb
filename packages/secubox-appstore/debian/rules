@@ -23,6 +23,7 @@ override_dh_auto_install:
 	# Hub menu entry
 	install -d $(CURDIR)/debian/secubox-appstore/usr/share/secubox/menu.d
 	install -m 644 $(CURDIR)/menu.d/580-appstore.json $(CURDIR)/debian/secubox-appstore/usr/share/secubox/menu.d/
+	install -m 644 $(CURDIR)/menu.d/581-boutique.json $(CURDIR)/debian/secubox-appstore/usr/share/secubox/menu.d/
 
 	# systemd service
 	install -d $(CURDIR)/debian/secubox-appstore/usr/lib/systemd/system
