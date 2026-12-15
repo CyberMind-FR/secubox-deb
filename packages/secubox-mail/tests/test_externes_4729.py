@@ -338,6 +338,9 @@ def X(tmp_path, monkeypatch):
     monkeypatch.setenv("SECUBOX_MAIL_ETAT", str(tmp_path / "arc"))
     m = charger("externes", PKG / "lib" / "mail" / "externes.py")
     m._tmp = tmp_path
+    m._vrai_comptes_lies = m.comptes_lies
+    m.comptes_lies = lambda u: type("Tout", (), {"__contains__": lambda self, x: True})()   # liaison : test dédié #4746
+    m.RESOLVEUR = lambda n: ["80.67.169.12"]                                                 # pas de DNS en test
     return m
 
 

@@ -28,6 +28,9 @@ def X(tmp_path, monkeypatch):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     m._tmp = tmp_path
+    m._vrai_comptes_lies = m.comptes_lies
+    m.comptes_lies = lambda u: type("Tout", (), {"__contains__": lambda self, x: True})()   # liaison : test dédié #4746
+    m.RESOLVEUR = lambda n: ["80.67.169.12"]                                                 # pas de DNS en test
     m.FREIN_GESTE_S = 0
     m.FREIN_JOUR = 100
     return m
@@ -203,7 +206,7 @@ def test_migration_deplace_secrets_garde_tout_et_idempotente(X):
     assert sum(1 for x in audit if x["action"] == "mail_externe_migration") == 2
     # idempotente : une seconde passe ne change rien
     rc, d, _ = mailctl(X, "migrer")
-    assert rc == 0 and d == {"migrees": [], "ignorees": 0} and len(X.entrees()) == 2
+    assert rc == 0 and d == {"migrees": [], "ignorees": 0, "occupees": 0, "bloquee": False} and len(X.entrees()) == 2
 
 
 def test_migration_reprise_apres_interruption_et_entree_illisible(X):
@@ -232,3 +235,106 @@ def test_api_identifiants_et_boite_locale_facultative():
     assert '"local_user": boite_de_session(qui) if lier else None' in api
     html = (PKG / "www" / "mail" / "mon-courrier.html").read_text()
     assert 'name="lier"' in html and "encodeURIComponent(e.id)" in html
+
+
+# ─── Relecture #4746 ─────────────────────────────────────────────────────────
+def _lies(X, monkeypatch, liens):
+    """Base sbx factice : {user_uuid: [comptes email liés]}."""
+    import sqlite3
+    db = X._tmp / "sbx.db"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE IF NOT EXISTS sbx_app_links (user_uuid TEXT, app TEXT, app_id TEXT)")
+    for u, comptes in liens.items():
+        for a in comptes:
+            c.execute("INSERT INTO sbx_app_links VALUES (?, 'email', ?)", (u, a))
+    c.commit()
+    c.close()
+    monkeypatch.setattr(X, "SBX_DB", str(db))
+    monkeypatch.setattr(X, "comptes_lies", X._vrai_comptes_lies)
+
+
+def test_lier_libre_service_freine(X, monkeypatch):
+    _lies(X, monkeypatch, {"u-alice": ["alice@secubox.in"]})
+    i = ajout(X, "a@exemple.fr")["id"]
+    X.FREIN_GESTE_S = 60
+    with pytest.raises(X.Frein):
+        X.lier(i, "alice@secubox.in", "", "", Exec(), proprio="u-alice")
+    assert X.trouver(i)["local_user"] is None
+
+
+def test_local_user_doit_etre_le_compte_lie_de_la_personne(X, monkeypatch):
+    _lies(X, monkeypatch, {"u-alice": ["alice@secubox.in"], "u-bob": ["bob@secubox.in"]})
+    with pytest.raises(ValueError, match="non liée"):
+        ajout(X, "a@exemple.fr", local="bob@secubox.in")                   # add --proprietaire
+    i = ajout(X, "a@exemple.fr", local="alice@secubox.in")["id"]
+    with pytest.raises(ValueError, match="non liée"):
+        X.lier(i, "bob@secubox.in", "", "", Exec(), proprio="u-alice")     # lier --proprietaire
+    with pytest.raises(ValueError, match="non liée"):
+        X.lier(i, "bob@secubox.in", "", "", Exec())                        # admin : boîte à propriétaire
+    assert X.lier(i, "-", "", "", Exec())["local_user"] is None            # délier : toujours permis
+    j = ajout(X, "adm@exemple.fr", proprio=None)["id"]
+    assert X.lier(j, "bob@secubox.in", "", "", Exec())["local_user"] == "bob@secubox.in"   # boîte d'admin : libre
+
+
+def test_declarations_sous_verrou(X):
+    import fcntl
+    os.makedirs(X.ETAT, exist_ok=True)
+    fd = os.open(os.path.join(X.ETAT, "declarations.lock"), os.O_RDWR | os.O_CREAT)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    X.ATTENTE_DECLARATION_S = 0.2
+    try:
+        with pytest.raises(X.Conflit, match="déclaration en cours"):
+            ajout(X, "a@exemple.fr")
+    finally:
+        os.close(fd)
+    assert X.entrees() == []
+
+
+def test_profils_imposent_leurs_hotes_et_hote_public_pour_tous(X, monkeypatch):
+    vus = []
+    monkeypatch.setattr(X, "hote_public", lambda h, resoudre=None: vus.append(h) or h)
+    p = ajout(X, "a@exemple.fr", host="evil.exemple.fr", smtp_host="evil.exemple.fr", port=143, smtp_port=25)
+    assert (p["host"], p["port"], p["smtp_host"], p["smtp_port"]) == ("ssl0.ovh.net", 993, "ssl0.ovh.net", 465)
+    assert vus == ["ssl0.ovh.net", "ssl0.ovh.net"]
+
+
+def test_migration_bloquee_code_7_audit(X):
+    _ancien(X, "alice@secubox.in", "alice@perso.fr")
+    (X._tmp / "secrets" / "casse.json").write_text("{x")
+    rc, d, _ = mailctl(X, "migrer")
+    assert rc == 7 and d["ignorees"] == 1 and d["bloquee"] is True
+    assert "mail_externe_migration_bloquee" in (X._tmp / "audit.log").read_text()
+
+
+def test_migration_attend_le_verrou_de_l_ancienne_boite(X):
+    import fcntl
+    _ancien(X, "alice@secubox.in", "alice@perso.fr")
+    os.makedirs(X.ETAT, exist_ok=True)
+    fd = os.open(os.path.join(X.ETAT, "alice@secubox.in.lock"), os.O_RDWR | os.O_CREAT)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    try:
+        d = X.migrer()
+    finally:
+        os.close(fd)
+    assert d["occupees"] == 1 and d["migrees"] == [] and (X._tmp / "secrets" / "alice@secubox.in.json").exists()
+
+
+def test_migration_annuler_restaure(X):
+    _ancien(X, "alice@secubox.in", "alice@perso.fr", proprietaire="u-alice")
+    (X._tmp / "etat").mkdir()
+    (X._tmp / "etat" / "alice@secubox.in.json").write_text('{"filtres_total": 4}')
+    X.migrer()
+    rc, d, sortie = mailctl(X, "migrer", "--annuler")
+    assert rc == 0 and len(d["restaurees"]) == 1 and SECRET not in sortie
+    f = X._tmp / "secrets" / "alice@secubox.in.json"
+    assert json.loads(f.read_text())["password"] == SECRET and oct(f.stat().st_mode & 0o777) == "0o600"
+    assert X.entrees() == [] and json.loads((X._tmp / "etat" / "alice@secubox.in.json").read_text())["filtres_total"] == 4
+    assert "mail_externe_migration_annulee" in (X._tmp / "audit.log").read_text()
+    rc, d, _ = mailctl(X, "migrer", "--annuler")
+    assert rc == 0 and d["restaurees"] == []
+
+
+def test_postinst_ne_deploie_pas_si_migration_bloquee():
+    post = (PKG / "debian" / "postinst").read_text()
+    bloc = post[post.index("mailctl externes migrer"):post.index("mailctl externes deploy")]
+    assert "_mig_rc" in bloc and "migration des boîtes externes bloquée" in bloc

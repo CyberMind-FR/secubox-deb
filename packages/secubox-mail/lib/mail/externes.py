@@ -63,6 +63,9 @@ CONFIG = os.environ.get("CONFIG_FILE", "/etc/secubox/mail.toml")
 TEMPLATES = os.environ.get("TEMPLATES_DIR", "/usr/lib/secubox/mail/templates")
 ICI = os.path.dirname(os.path.abspath(__file__))
 CLE_COULEURS = "/etc/secubox/secrets/mail-couleurs.key"
+SBX_DB = os.environ.get("SECUBOX_SBX_DB", "/var/lib/secubox/sbxid/sbx.db")
+RESOLVEUR = None                # tests : résolveur remplacé (aucun DNS)
+ATTENTE_DECLARATION_S = 30      # verrou des déclarations (plafond, doublon, frein, écriture)
 
 RELEVE_CT = "/usr/local/lib/secubox-mail/externes_releve.py"
 PF_DIR = "/etc/postfix/sbx-externes"
@@ -114,7 +117,7 @@ def hote(v) -> str:
 def hote_public(h: str, resoudre=None) -> str:
     """Profil IMAP libre : un nom qui résout en privé, bouclage, lien local… est refusé. Nom introuvable maintenant :
     accepté (revérifié par le filtrage avant chaque connexion, et l'adresse jointe l'est aussi)."""
-    resoudre = resoudre or (lambda n: [i[4][0] for i in __import__("socket").getaddrinfo(n, None)])
+    resoudre = resoudre or RESOLVEUR or (lambda n: [i[4][0] for i in __import__("socket").getaddrinfo(n, None)])
     try:
         adresses = resoudre(h)
     except OSError:
@@ -168,6 +171,28 @@ def boite_locale(v) -> str | None:
     return adresse(v, "boîte locale")
 
 
+def comptes_lies(user_uuid: str) -> set:
+    """Comptes « email » liés à la personne dans la base sbx (lecture seule) ; base absente/illisible : aucun."""
+    import sqlite3  # noqa: PLC0415
+    if not os.path.exists(SBX_DB):
+        return set()
+    try:
+        c = sqlite3.connect(f"file:{SBX_DB}?mode=ro", uri=True, timeout=2)
+        try:
+            return {str(r[0]).strip().lower() for r in c.execute(
+                "SELECT app_id FROM sbx_app_links WHERE user_uuid=? AND app='email'", (user_uuid,))}
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return set()
+
+
+def controler_liaison(lu: str | None, proprio: str | None) -> None:
+    """Défense en profondeur : une boîte à propriétaire ne se lie qu'à un compte lié à CETTE personne (délier : libre)."""
+    if lu and proprio and lu not in comptes_lies(proprio):
+        raise ValueError("boîte locale non liée à cette personne")
+
+
 def _config_externes() -> dict:
     try:
         import tomllib  # noqa: PLC0415
@@ -197,10 +222,14 @@ def valider_ajout(brut: dict) -> dict:
     if not user or len(user) > 255 or ":" in user or any(ord(c) < 33 or ord(c) == 127 for c in user):
         raise ValueError("identifiant distant invalide")
     ext = adresse(brut.get("adresse") or user, "adresse externe")
+    # Profils connus (ovh, gmail) : hôtes et ports du profil IMPOSÉS, ceux du corps ignorés (relecture #4746).
+    libre = profil == "imap"
     e = {
         "local_user": local, "mode": "filtre", "profil": profil, "adresse": ext, "user": user,
-        "host": hote(brut.get("host") or pr["imap_host"]), "port": port(brut.get("port") or pr["imap_port"]),
-        "smtp_host": hote(brut.get("smtp_host") or pr["smtp_host"]), "smtp_port": port(brut.get("smtp_port") or pr["smtp_port"]),
+        "host": hote((brut.get("host") if libre else None) or pr["imap_host"]),
+        "port": port((brut.get("port") if libre else None) or pr["imap_port"]),
+        "smtp_host": hote((brut.get("smtp_host") if libre else None) or pr["smtp_host"]),
+        "smtp_port": port((brut.get("smtp_port") if libre else None) or pr["smtp_port"]),
         "envoi": bool(brut.get("envoi", True)), "deplacer": brut.get("deplacer") is True,
         "depuis": horodatage(),
         "password": secret_valide(brut.get("password")), "ssl": "imaps",
@@ -208,9 +237,8 @@ def valider_ajout(brut: dict) -> dict:
     }
     if local and ext == local:
         raise ValueError("l'adresse externe ne peut pas être la boîte locale")
-    if profil == "imap":
-        hote_public(e["host"])
-        hote_public(e["smtp_host"])
+    hote_public(e["host"])          # tout profil : jamais une adresse privée ou locale
+    hote_public(e["smtp_host"])
     return e
 
 
@@ -371,7 +399,35 @@ class Conflit(ValueError):
     """Entrée déjà déclarée pour cette boîte : remplacer seulement sur demande explicite (« remplacer »)."""
 
 
+def verrou_declarations():
+    """Verrou BLOQUANT (borné) de toutes les déclarations : plafond, doublon d'adresse, frein et écriture d'un même
+    geste ne s'entrelacent jamais avec un autre (deux ajouts simultanés ne passent pas tous deux le plafond)."""
+    import time  # noqa: PLC0415
+    os.makedirs(ETAT, mode=0o700, exist_ok=True)
+    fd = os.open(os.path.join(ETAT, "declarations.lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fin = time.monotonic() + ATTENTE_DECLARATION_S
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            if time.monotonic() >= fin:
+                os.close(fd)
+                raise Conflit("déclaration en cours : réessayez plus tard") from None
+            time.sleep(0.05)
+
+
 def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
+    fd = verrou_declarations()
+    try:
+        e = _ajouter_sous_verrou(brut)
+    finally:
+        lacher(fd)
+    appliquer_tout(ct, wc, executer)
+    return public(e)
+
+
+def _ajouter_sous_verrou(brut: dict) -> dict:
     """Nouvelle boîte (identifiant tiré au hasard). L'administrateur peut REMPLACER une boîte existante en donnant son
     `id` et `remplacer: true` : propriétaire, suspension, état et identifiant sont gardés. En libre-service, jamais."""
     e = valider_ajout(brut)
@@ -400,13 +456,13 @@ def ajouter(brut: dict, ct: str, wc: str, executer=None) -> dict:
             if e["proprietaire"]:
                 raise ValueError("adresse externe refusée")
             raise Conflit("adresse externe déjà déclarée sur la box (remplacer par son identifiant : " + autre["id"] + ")")
-    if e["proprietaire"]:
+    controler_liaison(e["local_user"], e["proprietaire"])
+    if e["proprietaire"] and not avant:
         freiner(e["proprietaire"])
     enregistrer(e)
     audit("mail_externe_ajout", id=e["id"], boite=e["local_user"], profil=e["profil"], hote=e["host"], envoi=e["envoi"],
           proprietaire=e["proprietaire"], remplacement=bool(avant))
-    appliquer_tout(ct, wc, executer)
-    return public(e)
+    return e
 
 
 def regler_deplacer(i: str, actif: bool, proprio: str | None = None) -> dict:
@@ -430,15 +486,22 @@ def suspendre(i: str, actif: bool) -> dict:
 def lier(i: str, local, ct: str, wc: str, executer=None, proprio: str | None = None) -> dict:
     """Lie (ou délie avec None/« - ») la boîte externe à une boîte locale : identité webmail + envoi par le fournisseur.
     En libre-service, l'API ne transmet que la boîte liée à la session de la personne."""
-    e = exiger(i, proprio)
-    lu = boite_locale(local)
-    if lu and lu == e["adresse"]:
-        raise ValueError("l'adresse externe ne peut pas être la boîte locale")
-    if e.get("local_user") == lu:
-        return public(e)
-    e["local_user"] = lu
-    enregistrer(e)
-    audit("mail_externe_liaison", id=e["id"], boite=lu, proprietaire=e.get("proprietaire"))
+    fd = verrou_declarations()
+    try:
+        e = exiger(i, proprio)
+        lu = boite_locale(local)
+        if lu and lu == e["adresse"]:
+            raise ValueError("l'adresse externe ne peut pas être la boîte locale")
+        controler_liaison(lu, e.get("proprietaire"))
+        if e.get("local_user") == lu:
+            return public(e)
+        if proprio is not None:
+            freiner(proprio)
+        e["local_user"] = lu
+        enregistrer(e)
+        audit("mail_externe_liaison", id=e["id"], boite=lu, proprietaire=e.get("proprietaire"))
+    finally:
+        lacher(fd)
     appliquer_tout(ct, wc, executer)
     return public(e)
 
@@ -979,7 +1042,7 @@ def migrer() -> dict:
     filtrage (ETAT/<boîte>.json -> ETAT/<id>.json) sont gardés ; la boîte locale reste liée (identité, envoi). L'ancien
     fichier est gardé dans SECRETS/.avant-4744/ (0700/0600) ; rien n'est affiché qui porte un secret. Une ligne d'audit
     par entrée convertie ; une entrée illisible est laissée en place et comptée."""
-    faits, ignores = [], 0
+    faits, ignores, occupees = [], 0, 0
     sauve = os.path.join(SECRETS, ".avant-4744")
     for f in sorted(glob.glob(os.path.join(SECRETS, "*.json"))):
         if os.path.islink(f) or not os.path.isfile(f):
@@ -996,36 +1059,74 @@ def migrer() -> dict:
         if os.path.basename(f) != lu + ".json":
             ignores += 1
             continue
-        deja = [e for e in entrees() if e.get("adresse") == c.get("adresse")]
-        if deja:                        # reprise après une interruption : l'entrée neuve existe déjà
-            i = deja[0]["id"]
-        else:
+        # Verrou de l'ANCIENNE boîte (ETAT/<boîte>.lock, #4729/#4740) : jamais pendant un filtrage en cours.
+        os.makedirs(ETAT, mode=0o700, exist_ok=True)
+        fdv = os.open(os.path.join(ETAT, lu + ".lock"), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        try:
+            fcntl.flock(fdv, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            os.close(fdv)
+            occupees += 1
+            continue
+        try:
+            faits.append(_migrer_une(f, c, lu, proprio, sauve))
+        finally:
+            lacher(fdv)
+    bloquee = bool(ignores or occupees)
+    if bloquee:
+        audit("mail_externe_migration_bloquee", ignorees=ignores, occupees=occupees, migrees=len(faits))
+    return {"migrees": faits, "ignorees": ignores, "occupees": occupees, "bloquee": bloquee}
+
+
+def _migrer_une(f: str, c: dict, lu: str, proprio: str | None, sauve: str) -> dict:
+    deja = [e for e in entrees() if e.get("adresse") == c.get("adresse")]
+    if deja:                        # reprise après une interruption : l'entrée neuve existe déjà
+        i = deja[0]["id"]
+    else:
+        i = nouvel_id()
+        while trouver(i):
             i = nouvel_id()
-            while trouver(i):
-                i = nouvel_id()
-            n = {k: v for k, v in c.items() if k != "mode"} | {"id": i, "local_user": lu, "proprietaire": proprio,
-                                                                "suspendu": c.get("suspendu") is True,
-                                                                "deplacer": c.get("deplacer") is True, "mode": "filtre"}
-            enregistrer(n)
-        ancien_etat = os.path.join(ETAT, lu + ".json")
-        if os.path.isfile(ancien_etat) and not os.path.islink(ancien_etat):
-            if not os.path.exists(chemin_etat(i)):
-                os.replace(ancien_etat, chemin_etat(i))
-            else:
-                os.unlink(ancien_etat)
-        for verrou_ancien in (os.path.join(ETAT, lu + ".lock"),):
-            try:
-                os.unlink(verrou_ancien)
-            except OSError:
-                pass
-        os.makedirs(sauve, mode=0o700, exist_ok=True)
-        os.chmod(sauve, 0o700)
+        n = {k: v for k, v in c.items() if k != "mode"} | {"id": i, "local_user": lu, "proprietaire": proprio,
+                                                            "suspendu": c.get("suspendu") is True,
+                                                            "deplacer": c.get("deplacer") is True, "mode": "filtre"}
+        enregistrer(n)
+    ancien_etat = os.path.join(ETAT, lu + ".json")
+    if os.path.isfile(ancien_etat) and not os.path.islink(ancien_etat):
+        if not os.path.exists(chemin_etat(i)):
+            os.replace(ancien_etat, chemin_etat(i))
+        else:
+            os.unlink(ancien_etat)
+    os.makedirs(sauve, mode=0o700, exist_ok=True)
+    os.chmod(sauve, 0o700)
+    os.chmod(f, 0o600)
+    os.replace(f, os.path.join(sauve, os.path.basename(f)))
+    audit("mail_externe_migration", id=i, boite=lu, proprietaire=proprio, suspendu=c.get("suspendu") is True,
+          deplacer=c.get("deplacer") is True)
+    return {"id": i, "local_user": lu, "proprietaire": proprio}
+
+
+def annuler_migration() -> dict:
+    """`migrer --annuler` : chaque fichier de .avant-4744/ revient à sa place (0600), l'entrée neuve de même adresse est
+    retirée et son état rendu à l'ancien nom. Audité ; un ancien fichier déjà présent n'est jamais écrasé."""
+    sauve = os.path.join(SECRETS, ".avant-4744")
+    faits, ignores = [], 0
+    for f in sorted(glob.glob(os.path.join(sauve, "*.json"))):
+        nom = os.path.basename(f)
+        cible = os.path.join(SECRETS, nom)
+        c = lire_json(f)
+        if os.path.islink(f) or os.path.exists(cible) or c.get("local_user", "") + ".json" != nom:
+            ignores += 1
+            continue
+        for e in [x for x in entrees() if x.get("adresse") == c.get("adresse")]:
+            os.unlink(chemin_secret(e["id"], e.get("proprietaire")))
+            ancien = os.path.join(ETAT, nom)
+            if os.path.isfile(chemin_etat(e["id"])) and not os.path.exists(ancien):
+                os.replace(chemin_etat(e["id"]), ancien)
+            audit("mail_externe_migration_annulee", id=e["id"], boite=c.get("local_user"), proprietaire=e.get("proprietaire"))
         os.chmod(f, 0o600)
-        os.replace(f, os.path.join(sauve, os.path.basename(f)))
-        audit("mail_externe_migration", id=i, boite=lu, proprietaire=proprio, suspendu=c.get("suspendu") is True,
-              deplacer=c.get("deplacer") is True)
-        faits.append({"id": i, "local_user": lu, "proprietaire": proprio})
-    return {"migrees": faits, "ignorees": ignores}
+        os.replace(f, cible)
+        faits.append({"local_user": c.get("local_user")})
+    return {"restaurees": faits, "ignorees": ignores}
 
 
 # ─── Entrée ──────────────────────────────────────────────────────────────────
@@ -1071,8 +1172,13 @@ def main(argv: list) -> int:
             dep = lire_json(os.path.join(ETAT, "deploiement.json"))
             print(json.dumps(r | {"deploiement": dep or None}))
             return 3 if dep and not dep.get("ok") else 0
-        elif cmd == "migrer" and proprio is None:
-            print(json.dumps(migrer()))
+        elif cmd == "migrer" and proprio is None and reste in ([], ["--annuler"]):
+            if reste:
+                print(json.dumps(annuler_migration()))
+            else:
+                r = migrer()
+                print(json.dumps(r))
+                return 7 if r["bloquee"] else 0     # 7 : ancien fichier non converti, ne pas poser (postinst)
         elif cmd == "etat" and len(reste) == 1:
             print(json.dumps(etat_boite(ident(reste[0]), proprio)))
         elif cmd == "run":
@@ -1086,7 +1192,7 @@ def main(argv: list) -> int:
             return 3 if erreurs else 0
         else:
             print("Usage: mailctl externes {profils|list|add|del ID|deplacer ID on|off|suspendre ID on|off|lier ID BOITE|-|"
-                  "etat ID|run [ID] [--forcer]|deploy|migrer} [--proprietaire ID] [--usager]", file=sys.stderr)
+                  "etat ID|run [ID] [--forcer]|deploy|migrer [--annuler]} [--proprietaire ID] [--usager]", file=sys.stderr)
             return 1
     except Inconnue as exc:
         print(json.dumps({"error": str(exc)}))

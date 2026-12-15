@@ -361,6 +361,19 @@ Une boîte externe appartient à la **personne** SBX (`user_uuid`), plus à une 
   boîte locale liée gardés), l'état `<boîte>.json` devient `<id>.json`, l'ancien fichier part dans `.avant-4744/` ; une
   ligne d'audit `mail_externe_migration` par entrée ; idempotente (reprise après interruption : l'adresse déjà convertie
   est reconnue) ; entrée illisible laissée en place et comptée (`ignorees`). Aucun secret n'est affiché.
+  La migration prend le verrou de l'ancienne boîte (`<boîte>.lock`) : une boîte en cours de filtrage est sautée
+  (`occupees`). Entrée ignorée ou occupée : code 7, audit `mail_externe_migration_bloquee`, et le postinst ne lance
+  **pas** `deploy` (message explicite) ; corriger puis relancer `mailctl externes migrer` et `mailctl externes deploy`.
+- **Retour arrière** : `mailctl externes migrer --annuler` remet chaque fichier de `.avant-4744/` à sa place (0600),
+  retire l'entrée neuve de même adresse, rend l'état à l'ancien nom ; audit `mail_externe_migration_annulee` ; un
+  ancien fichier déjà présent n'est jamais écrasé. À utiliser avec le paquet précédent (2.25.x).
+- **Défense en profondeur (relecture #4746)** : `mailctl` revérifie qu'une boîte locale liée à une boîte à propriétaire
+  est un compte « email » lié à CETTE personne dans `sbx.db` (`sbx_app_links`), pour `add --proprietaire`, `lier
+  --proprietaire` et l'administrateur (qui peut toujours délier ; une boîte d'administrateur se lie librement) ;
+  `lier` en libre-service passe par le frein par personne ; ajout et liaison sous un verrou unique
+  (`externes/declarations.lock`, attente bornée 30 s) autour du plafond, du doublon d'adresse, du frein et de
+  l'écriture ; profils `ovh`/`gmail` : hôtes et ports du profil imposés (ceux de la requête ignorés) ; l'hôte est
+  contrôlé (adresse publique) pour tout profil.
 
 ### Libre-service dans « Mon courrier » (#4740)
 

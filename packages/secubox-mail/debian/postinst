@@ -147,12 +147,19 @@ if [ "$1" = "configure" ]; then
         # configtest, retour arrière sinon). Aucune minuterie : le filtrage se lance à la main (« Filtrer maintenant »).
         install -d -m 0700 /var/lib/secubox/mail/externes
         # #4744 : ancien rangement par boîte locale -> <propriétaire>/<id> (idempotent, audité, aucun secret affiché).
-        _mig=$(/usr/sbin/mailctl externes migrer 2>&1) \
-            || echo "secubox-mail: migration des boîtes externes en échec — journalctl -t secubox-mail"
+        # Migration en échec ou ancien fichier non converti (code 7, audit mail_externe_migration_bloquee) : rien n'est
+        # posé, pour ne jamais générer Postfix/rspamd/webmail depuis une liste incomplète.
+        _mig_rc=0
+        _mig=$(/usr/sbin/mailctl externes migrer 2>&1) || _mig_rc=$?
         printf '%s\n' "$_mig" | logger -t secubox-mail 2>/dev/null || true
-        _ext=$(/usr/sbin/mailctl externes deploy 2>&1) \
-            || echo "secubox-mail: boîtes externes non posées — journalctl -t secubox-mail"
-        printf '%s\n' "$_ext" | logger -t secubox-mail 2>/dev/null || true
+        if [ "$_mig_rc" -ne 0 ]; then
+            echo "secubox-mail: migration des boîtes externes bloquée (code $_mig_rc) : envoi et webmail NON reposés ;" \
+                 "voir journalctl -t secubox-mail, corriger puis lancer « mailctl externes migrer » et « mailctl externes deploy »" >&2
+        else
+            _ext=$(/usr/sbin/mailctl externes deploy 2>&1) \
+                || echo "secubox-mail: boîtes externes non posées — journalctl -t secubox-mail"
+            printf '%s\n' "$_ext" | logger -t secubox-mail 2>/dev/null || true
+        fi
     fi
 
     # Autoconfig XML + SRV Unbound (ref #1169 task 11) — end of board-only

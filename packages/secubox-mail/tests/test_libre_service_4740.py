@@ -28,6 +28,9 @@ def X(tmp_path, monkeypatch):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     m._tmp = tmp_path
+    m._vrai_comptes_lies = m.comptes_lies
+    m.comptes_lies = lambda u: type("Tout", (), {"__contains__": lambda self, x: True})()   # liaison : test dédié #4746
+    m.RESOLVEUR = lambda n: ["80.67.169.12"]                                                 # pas de DNS en test
     m.FREIN_GESTE_S = 0          # le frein par personne a son propre test
     return m
 
