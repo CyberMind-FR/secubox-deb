@@ -5,6 +5,8 @@
 
 """secubox-hub — Dashboard central SecuBox"""
 from fastapi import FastAPI, APIRouter, Depends, HTTPException
+from typing import Literal
+
 from pydantic import BaseModel
 from secubox_core.auth import router as auth_router, require_jwt
 from secubox_core.auth import hote_box  # lien d'un module autonome vers son vhost (#3054)
@@ -1442,7 +1444,7 @@ async def set_theme(req: ThemeRequest, user=Depends(require_jwt)):
 
 
 class ThemeDefautRequest(BaseModel):
-    theme: str
+    theme: Literal["aurora", "borealis"]
 
 
 @router.post("/theme_defaut")
@@ -1450,8 +1452,8 @@ def set_theme_defaut(req: ThemeDefautRequest, user=Depends(require_jwt)):
     """Thème par défaut de la box (#4743) : administrateur seulement, écrit dans /etc/secubox/webui.toml, audité."""
     try:
         return {"success": True, **theme_box.ecrire_defaut(req.theme, auteur=str((user or {}).get("sub", "?")))}
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="thème inconnu")
     except OSError as e:
         log.error("theme_defaut: écriture refusée : %s", e)
         raise HTTPException(status_code=500, detail="écriture du réglage impossible")

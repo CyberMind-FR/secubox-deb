@@ -114,7 +114,7 @@ def test_ecriture_auditee_et_retour_arriere(tmp_path, monkeypatch):
     lignes = [json.loads(x) for x in audit.read_text().splitlines()]
     assert [x["apres"] for x in lignes] == ["borealis", "aurora"]
     assert all(x["evenement"] == "webui_theme_defaut" and x["auteur"] == "admin" for x in lignes)
-    assert not conf.with_name("webui.toml.tampon").exists()
+    assert sorted(x.name for x in tmp_path.iterdir()) == ["audit.log", "webui.toml", "webui.toml.prev"]   # aucun tampon laissé
 
 
 def test_theme_inconnu_refuse(tmp_path):
@@ -143,3 +143,81 @@ def test_routes_declarees():
 
 def test_installe_par_le_paquet():
     assert "sbin/secubox-theme-defaut" in (RACINE / "debian" / "rules").read_text()
+
+
+def test_lien_sur_le_reglage_refuse_cible_intacte(tmp_path, monkeypatch):
+    """Relecture #4745 : la CLI tourne en root dans /etc/secubox, inscriptible par le compte du service."""
+    tb = _theme_box()
+    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
+    cible = tmp_path / "secret"
+    cible.write_text("NE PAS TOUCHER")
+    conf = tmp_path / "webui.toml"
+    conf.symlink_to(cible)
+    assert tb.lire_defaut(conf) == "aurora"            # lecture : lien non suivi
+    with pytest.raises(OSError):
+        tb.ecrire_defaut("borealis", auteur="admin", chemin=conf)
+    assert cible.read_text() == "NE PAS TOUCHER"
+    assert conf.is_symlink()
+    assert not conf.with_name("webui.toml.prev").exists()
+    assert not (tmp_path / "audit.log").exists()       # refus avant toute décision
+
+
+def test_ancien_tampon_et_prev_pieges_ignores(tmp_path, monkeypatch):
+    tb = _theme_box()
+    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
+    cible = tmp_path / "secret"
+    cible.write_text("NE PAS TOUCHER")
+    conf = tmp_path / "webui.toml"
+    conf.write_text('[webui]\ntheme_defaut = "aurora"\n')
+    (tmp_path / "webui.toml.tampon").symlink_to(cible)     # ancien nom de tampon fixe
+    (tmp_path / "webui.toml.prev").symlink_to(cible)       # .prev piégé : remplacé, jamais suivi
+    tb.ecrire_defaut("borealis", auteur="admin", chemin=conf)
+    assert cible.read_text() == "NE PAS TOUCHER"
+    assert tb.lire_defaut(conf) == "borealis"
+    prev = conf.with_name("webui.toml.prev")
+    assert not prev.is_symlink() and tb.lire_defaut(prev) == "aurora"
+    assert oct(conf.stat().st_mode & 0o777) == "0o644"
+
+
+def test_audit_impossible_pas_de_bascule(tmp_path, monkeypatch):
+    tb = _theme_box()
+    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "absent" / "audit.log"))
+    conf = tmp_path / "webui.toml"
+    conf.write_text('[webui]\ntheme_defaut = "aurora"\n')
+    with pytest.raises(OSError):
+        tb.ecrire_defaut("borealis", auteur="admin", chemin=conf)
+    assert tb.lire_defaut(conf) == "aurora"
+
+
+def _client(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from api import main as hub
+    monkeypatch.setenv("SECUBOX_WEBUI_TOML", str(tmp_path / "webui.toml"))
+    monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "audit.log"))
+    return hub, TestClient(hub.app)
+
+
+def test_route_publique_sans_session(tmp_path, monkeypatch):
+    _, c = _client(monkeypatch, tmp_path)
+    r = c.get("/api/v1/hub/public/theme")
+    assert r.status_code == 200 and r.json()["theme_defaut"] == "aurora"
+
+
+def test_route_post_sans_jeton_refusee(tmp_path, monkeypatch):
+    _, c = _client(monkeypatch, tmp_path)
+    assert c.post("/api/v1/hub/theme_defaut", json={"theme": "borealis"}).status_code in (401, 403)
+    assert not (tmp_path / "webui.toml").exists()
+
+
+def test_route_post_admin(tmp_path, monkeypatch):
+    hub, c = _client(monkeypatch, tmp_path)
+    from secubox_core.auth import require_jwt
+    hub.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    try:
+        assert c.post("/api/v1/hub/theme_defaut", json={"theme": "rose"}).status_code == 422
+        r = c.post("/api/v1/hub/theme_defaut", json={"theme": "borealis"})
+        assert r.status_code == 200 and r.json()["theme_defaut"] == "borealis"
+        assert c.get("/api/v1/hub/public/theme").json()["theme_defaut"] == "borealis"
+        assert json.loads((tmp_path / "audit.log").read_text().splitlines()[-1])["auteur"] == "admin"
+    finally:
+        hub.app.dependency_overrides.clear()
