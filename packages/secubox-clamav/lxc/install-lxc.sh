@@ -70,6 +70,17 @@ lxc_sans_credentials() {
     '
 }
 
+# reseau_fixe <rootfs> : le modèle trixie lance systemd-networkd en DHCP sur eth0, ce qui EFFACE l'adresse
+# fixe posée par LXC (lxc.net.0.ipv4.address) — constaté sur gk6 le 15/12 (#4722) : eth0 sans IPv4,
+# apt-get échoue (100). L'adresse appartient à la config LXC : on retire le DHCP du modèle.
+# Root de l'hôte dans un rootfs qu'un conteneur a pu modifier : on refuse tout lien sur le chemin.
+reseau_fixe() {
+    for c in "$1" "$1/etc" "$1/etc/systemd" "$1/etc/systemd/network" "$1/etc/systemd/network/eth0.network"; do
+        if [ -L "$c" ]; then log "lien symbolique refusé : $c"; return 1; fi
+    done
+    rm -f "$1/etc/systemd/network/eth0.network"
+}
+
 mkdir -p "$STATE_DIR"
 if [ ! -f "$SENTINEL" ]; then
   lxc-create -n "$LXC_NAME" -t download -P "$LXC_PATH" -- \
@@ -106,6 +117,7 @@ CFG
     chown "$LXC_ROOT_UID:$LXC_ROOT_UID" "$LXC_PATH/$LXC_NAME"
   fi
   if [ -n "$MAILLAGE" ]; then sed -i 's/^lxc\.start\.auto = 0$/lxc.start.auto = 1/' "$LXC_PATH/$LXC_NAME/config"; fi
+  reseau_fixe "$LXC_PATH/$LXC_NAME/rootfs"
   lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d
   sleep 6
   lxc_sans_credentials "$LXC_NAME" "$LXC_PATH"
@@ -128,6 +140,10 @@ lxc.net.0.veth.pair = $LXC_VETH
 lxc.net.0.ipv4.address = $LXC_IP/$LXC_PREFIXE
 lxc.net.0.ipv4.gateway = $LXC_GW
 CFG
+    lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 2>/dev/null || true
+  fi
+  if [ -f "$LXC_PATH/$LXC_NAME/rootfs/etc/systemd/network/eth0.network" ]; then
+    reseau_fixe "$LXC_PATH/$LXC_NAME/rootfs"
     lxc-stop -n "$LXC_NAME" -P "$LXC_PATH" -t 30 2>/dev/null || true
   fi
   lxc-info -P "$LXC_PATH" -n "$LXC_NAME" -sH | grep -q RUNNING || lxc-start -n "$LXC_NAME" -P "$LXC_PATH" -d && sleep 6
