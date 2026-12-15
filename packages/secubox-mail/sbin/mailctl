@@ -332,16 +332,41 @@ cmd_webmail_greffons() {
             'cd /usr/share/roundcube/plugins && rm -rf "$1" && tar xzf - && chown -R root:root "$1" && chmod -R u=rwX,go=rX "$1"' \
             sh -- "$g" || { error "copie du greffon $g refusee"; return 1; }
     done
-    # Anti-SSRF (#4738) : ident_switch limité aux domaines préconfigurés (Gmail + boîtes externes déclarées, #4729).
-    local pre=/etc/roundcube/secubox-ident-switch-preconfig.php
+    # shellcheck disable=SC2086 # liste de mots voulue
+    poser_preconfig "$wc" "$script" $WEBMAIL_GREFFONS || return 1
+    echo "greffons webmail poses ($wc)"
+}
+
+# Anti-SSRF (#4738) : ident_switch limité aux domaines préconfigurés (Gmail + boîtes externes déclarées, #4729).
+# Même chemin pour `webmail-greffons` (avec les greffons) et `webmail-preconfig` (préconfiguration seule, #4740).
+WEBMAIL_PRECONFIG=/etc/roundcube/secubox-ident-switch-preconfig.php
+poser_preconfig() {
+    local wc="$1" script="$2" pre="$WEBMAIL_PRECONFIG"
+    shift 2
     { python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/externes.py" list 2>/dev/null || echo '{}'; } \
         | python3 "${LIB_DIR:-/usr/lib/secubox/mail/lib}/rc_preconfig.py" \
         | lxc_attach "$wc" sh -c 'umask 077; cat > "$1"' sh -- "$pre" \
         || { error "préconfiguration ident_switch non posée"; return 1; }
-    # shellcheck disable=SC2086 # liste de mots voulue
-    lxc_attach "$wc" sh -s -- --preconfig "$pre" $WEBMAIL_GREFFONS < "$script" \
+    lxc_attach "$wc" sh -s -- --preconfig "$pre" "$@" < "$script" \
         || { error "activation des greffons refusee — configuration du webmail restauree"; return 1; }
-    echo "greffons webmail poses ($wc)"
+}
+
+# Préconfiguration ident_switch SEULE (#4740) : relancée en tâche de fond par l'API après qu'une personne a déclaré ou
+# retiré une boîte externe. Résultat (ok + horodatage, rien d'autre) dans .../externes/preconfig.json, lu par la liste.
+cmd_webmail_preconfig() {
+    local wc="$WEBMAIL_CONTAINER" script="${LIB_DIR:-/usr/lib/secubox/mail/lib}/roundcube-greffons.sh" rc=0
+    local etat="${SECUBOX_MAIL_EXTERNES_ETAT:-/var/lib/secubox/mail/externes}"
+    if [ ! -f "$script" ]; then
+        error "script d'activation absent : $script"; rc=1
+    elif ! lxc_running "$wc"; then
+        echo "conteneur webmail '$wc' arrete — préconfiguration non posée"; rc=1
+    else
+        poser_preconfig "$wc" "$script" || rc=1
+    fi
+    mkdir -p "$etat" && chmod 700 "$etat"
+    ( umask 077; printf '{"ok": %s, "ts": "%s"}\n' "$([ "$rc" -eq 0 ] && echo true || echo false)" \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$etat/preconfig.json.tmp" && mv -f "$etat/preconfig.json.tmp" "$etat/preconfig.json" )
+    return "$rc"
 }
 
 cmd_webmail_config() {
@@ -2760,6 +2785,7 @@ case "${1:-}" in
     fix-ports)   cmd_fix_ports ;;
     webmail-config) cmd_webmail_config ;;
     webmail-greffons) cmd_webmail_greffons ;;
+    webmail-preconfig) cmd_webmail_preconfig ;;
     webmail-sso) cmd_webmail_sso ;;
     webmail-sieve) cmd_webmail_sieve ;;
     webmail-comptes) cmd_webmail_comptes ;;

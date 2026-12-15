@@ -1,0 +1,205 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""#4740 — boîtes externes en libre-service (moteur lib/mail/externes.py) : propriétaire, isolement, plafond,
+suspension, délai entre deux filtrages demandés par une personne, audit avec l'acteur."""
+import datetime as dt
+import importlib.util
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+PKG = Path(__file__).resolve().parents[1]
+SECRET = "S3cr3t-Mot!de:passe"
+
+
+@pytest.fixture
+def X(tmp_path, monkeypatch):
+    for k, v in (("SECUBOX_MAIL_EXTERNES_SECRETS", "secrets"), ("SECUBOX_MAIL_EXTERNES_ETAT", "etat"),
+                 ("SECUBOX_AUDIT_LOG", "audit.log"), ("CONFIG_FILE", "absent.toml"), ("SECUBOX_MAIL_ETAT", "arc")):
+        monkeypatch.setenv(k, str(tmp_path / v))
+    monkeypatch.setenv("TEMPLATES_DIR", str(PKG / "templates"))
+    spec = importlib.util.spec_from_file_location("externes_4740", PKG / "lib" / "mail" / "externes.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    m._tmp = tmp_path
+    return m
+
+
+class Exec:
+    def __init__(self, sortie=None):
+        self.appels, self.sortie = [], sortie
+
+    def __call__(self, ct, *cmd, entree=None, timeout=120):
+        self.appels.append((ct, cmd, entree))
+        out = json.dumps(self.sortie) if (self.sortie and "python3" in cmd) else ""
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+
+def ajout(X, local="alice@secubox.in", ext="alice@perso.fr", proprio="alice", **k):
+    b = {"local_user": local, "profil": "ovh", "user": ext, "password": SECRET, "proprietaire": proprio} | k
+    return X.ajouter(b, "mail", "roundcube", Exec())
+
+
+def mailctl(X, *args, entree=None, monkeypatch=None):
+    out = io.StringIO()
+    old_out, old_in = sys.stdout, sys.stdin
+    sys.stdout, sys.stdin = out, io.StringIO(json.dumps(entree) if entree is not None else "")
+    try:
+        rc = X.main(list(args))
+    finally:
+        sys.stdout, sys.stdin = old_out, old_in
+    lignes = out.getvalue().strip().splitlines()
+    return rc, (json.loads(lignes[-1]) if lignes else {})
+
+
+def test_proprietaire_garde_et_liste_filtree(X):
+    p = ajout(X)
+    assert p["proprietaire"] == "alice" and p["suspendu"] is False and "password" not in p
+    ajout(X, local="bob@secubox.in", ext="bob@perso.fr", proprio="bob")
+    assert [e["adresse"] for e in X.lister("alice")["externes"]] == ["alice@perso.fr"]
+    assert len(X.lister()["externes"]) == 2
+    assert X.lister()["max_par_personne"] == 3
+
+
+def test_proprietaire_invalide_refuse(X):
+    for v in ("../x", "a b", "a;b", "x" * 80):
+        with pytest.raises(ValueError):
+            ajout(X, proprio=v)
+
+
+def test_isolement_autre_personne_inconnue(X):
+    ajout(X)
+    for fn in (lambda: X.regler_deplacer("alice@secubox.in", True, "bob"),
+               lambda: X.retirer("alice@secubox.in", "", "", Exec(), proprio="bob"),
+               lambda: X.etat_boite("alice@secubox.in", "bob"),
+               lambda: X.relever("mail", "alice@secubox.in", Exec(), proprio="bob")):
+        with pytest.raises(X.Inconnue):
+            fn()
+    assert (X._tmp / "secrets" / "alice@secubox.in.json").exists()
+    # même erreur qu'une boîte qui n'existe pas : pas d'énumération
+    with pytest.raises(X.Inconnue):
+        X.etat_boite("personne@secubox.in", "bob")
+
+
+def test_personne_ne_remplace_pas_la_boite_d_autrui(X):
+    ajout(X, proprio=None)                      # déclarée par l'administrateur
+    with pytest.raises(X.Conflit):
+        ajout(X, ext="autre@perso.fr", proprio="alice", remplacer=True)
+
+
+def test_remplacement_admin_garde_proprietaire_et_suspension(X):
+    ajout(X)
+    X.suspendre("alice@secubox.in", True)
+    p = ajout(X, ext="alice2@perso.fr", proprio=None, remplacer=True)
+    assert p["proprietaire"] == "alice" and p["suspendu"] is True
+
+
+def test_plafond_par_personne(X):
+    for i in range(3):
+        ajout(X, local=f"b{i}@secubox.in", ext=f"x{i}@perso.fr", proprio="alice")
+    with pytest.raises(ValueError, match="plafond"):
+        ajout(X, local="b9@secubox.in", ext="x9@perso.fr", proprio="alice")
+    ajout(X, local="b9@secubox.in", ext="x9@perso.fr", proprio="bob")      # le plafond est par personne
+
+
+def test_suspension_refuse_filtrage_et_retrait_usager(X):
+    ajout(X)
+    p = X.suspendre("alice@secubox.in", True)
+    assert p["suspendu"] is True and X.etat_boite("alice@secubox.in")["suspendu"] is True
+    ex = Exec(sortie={"ok": True})
+    r = X.relever("mail", "alice@secubox.in", ex)
+    assert r["alice@secubox.in"] == {"ok": False, "erreur": "suspendue"}
+    assert not any("python3" in c for _ct, c, _e in ex.appels)
+    with pytest.raises(ValueError, match="suspendue"):
+        X.retirer("alice@secubox.in", "", "", Exec(), proprio="alice")
+    X.suspendre("alice@secubox.in", False)
+    assert X.relever("mail", "alice@secubox.in", Exec(sortie={"ok": True}))["alice@secubox.in"]["ok"] is True
+    audit = (X._tmp / "audit.log").read_text()
+    assert '"mail_externe_suspension"' in audit
+
+
+def test_delai_usager_entre_deux_filtrages(X):
+    ajout(X)
+    r1 = X.relever("mail", "alice@secubox.in", Exec(sortie={"ok": True}), usager=True, proprio="alice")
+    assert r1["alice@secubox.in"]["ok"] is True
+    assert X.etat_boite("alice@secubox.in", "alice")["trop_tot"] is True
+    ex = Exec(sortie={"ok": True})
+    r2 = X.relever("mail", "alice@secubox.in", ex, usager=True, proprio="alice")
+    assert r2["alice@secubox.in"] == {"ok": False, "erreur": "trop_tot"}
+    assert not any("python3" in c for _ct, c, _e in ex.appels)
+    # l'administrateur n'est pas limité
+    assert X.relever("mail", "alice@secubox.in", Exec(sortie={"ok": True}))["alice@secubox.in"]["ok"] is True
+    vieux = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=X.DELAI_USAGER_S + 5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert not X.trop_tot({"lancement": vieux}) and not X.trop_tot({}) and not X.trop_tot({"lancement": "x"})
+
+
+def test_personne_ne_lance_pas_toutes_les_boites(X):
+    ajout(X)
+    with pytest.raises(ValueError):
+        X.relever("mail", None, Exec(), proprio="alice")
+
+
+def test_mailctl_proprietaire_code_5_et_options(X, monkeypatch):
+    ajout(X)
+    monkeypatch.setenv("SBX_ACTEUR", "bob")
+    rc, d = mailctl(X, "deplacer", "alice@secubox.in", "on", "--proprietaire", "bob")
+    assert rc == 5 and d["error"] == "boîte inconnue"
+    rc, d = mailctl(X, "list", "--proprietaire", "bob")
+    assert rc == 0 and d["externes"] == []
+    # suspendre : jamais en libre-service
+    rc, _d = mailctl(X, "suspendre", "alice@secubox.in", "on", "--proprietaire", "alice")
+    assert rc == 1
+    # add --proprietaire : le propriétaire et « remplacer » viennent de l'option, pas du corps
+    rc, d = mailctl(X, "add", "--proprietaire", "bob", entree={
+        "local_user": "bob@secubox.in", "profil": "ovh", "user": "bob@perso.fr", "password": SECRET,
+        "proprietaire": "alice", "remplacer": True})
+    assert rc in (0, 3) and d["proprietaire"] == "bob"
+
+
+def test_audit_avec_acteur_sans_secret(X, monkeypatch):
+    monkeypatch.setenv("SBX_ACTEUR", "alice")
+    ajout(X)
+    X.regler_deplacer("alice@secubox.in", True, "alice")
+    X.retirer("alice@secubox.in", "", "", Exec(), proprio="alice")
+    lignes = [json.loads(x) for x in (X._tmp / "audit.log").read_text().splitlines()]
+    actions = {x["action"]: x for x in lignes}
+    for a in ("mail_externe_ajout", "mail_externe_deplacer", "mail_externe_retrait"):
+        assert actions[a]["acteur"] == "alice" and actions[a]["proprietaire"] == "alice"
+    assert SECRET not in (X._tmp / "audit.log").read_text()
+
+
+def test_regles_de_la_personne_et_violet_impose(X):
+    plan = X.plan_regles({"rouge": "aucun", "orange": "aucun"}, {})
+    assert plan[0] == {"si": {"couleurs": ["violet"]}, "dossier": X._arc().QUARANTAINE, "stop": True}
+
+
+def test_preconfig_lue_par_la_liste(X):
+    (X._tmp / "etat").mkdir(parents=True, exist_ok=True)
+    (X._tmp / "etat" / "preconfig.json").write_text('{"ok": false, "ts": "2026-12-15T00:00:00Z"}')
+    assert X.lister()["preconfig"]["ok"] is False
+
+
+def test_mailctl_webmail_preconfig():
+    src = (PKG / "sbin" / "mailctl").read_text()
+    assert "webmail-preconfig) cmd_webmail_preconfig ;;" in src
+    assert 'poser_preconfig "$wc" "$script" $WEBMAIL_GREFFONS' in src and 'poser_preconfig "$wc" "$script" ||' in src
+
+
+@pytest.mark.parametrize("langue", ["en-US", "en-GB", "de-DE", "es-ES", "it-IT"])
+def test_i18n_mon_courrier_externes_complet(langue):
+    import re
+    html = (PKG / "www" / "mail" / "mon-courrier.html").read_text()
+    cles = set(re.findall(r'(?:data-i18n="|T\(")(mc\.ext[^"]*)"', html))
+    assert len(cles) >= 25
+    d = json.loads((PKG / "www" / "mail" / "i18n" / f"{langue}.json").read_text())
+    assert not [k for k in cles if not d.get(k)]
+    for k in cles:                                   # mêmes paramètres que la source fr
+        fr = re.search(r'T\("' + re.escape(k) + r'", "([^"]*)"', html)
+        if fr:
+            assert set(re.findall(r"\{\w+\}", fr.group(1))) == set(re.findall(r"\{\w+\}", d[k])), k

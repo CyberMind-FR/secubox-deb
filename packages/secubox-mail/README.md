@@ -332,7 +332,31 @@ sur la box). Les rapatriements doveadm #3033 (`/imap-sync`) restent tels quels, 
   Désactivable : `mail.toml` `[externes] usurpation = false`.
 
 API : `GET /externes/profils` (lecture), `GET|POST /externes`, `DELETE /externes/{boîte}`, `POST /externes/{boîte}/filtrer`,
-`POST /externes/{boîte}/deplacer` (administrateur, `require_jwt`).
+`POST /externes/{boîte}/deplacer`, `POST /externes/{boîte}/suspendre {"actif": bool}` (administrateur, `require_jwt` ;
+la liste porte la colonne `proprietaire`).
+
+### Libre-service dans « Mon courrier » (#4740)
+
+Réservé aux **personnes SBX OS** (sbxusers, onglet « Personnes SBX OS » de la page Utilisateurs) : garde
+`require_personne`, puis `secubox_core.capacites.personne_du_porteur` doit désigner une personne active. Refusés (403) :
+compte système non rattaché à une personne, session d'appareil `sbx-…` sans personne, porteur délégué (pilotage) ou
+jeton à portée restreinte. Le propriétaire enregistré est le `user_uuid` de la personne ; la boîte locale est son compte
+« email » lié ; ni l'un ni l'autre ne viennent de la requête.
+
+| Route | Effet |
+|---|---|
+| `GET /mon-courrier/externes` | SES boîtes seulement (`mailctl externes list --proprietaire UUID`) |
+| `POST /mon-courrier/externes` | déclarer (profil OVH/Gmail/IMAP, mot de passe dans le corps → stdin de mailctl → secrets 0600) ; observation imposée, jamais « remplacer » ; au plus 3 boîtes par personne |
+| `DELETE /mon-courrier/externes/{adresse}` | retirer (refusé si suspendue) |
+| `POST /mon-courrier/externes/{adresse}/filtrer` | filtrer maintenant : 423 suspendue, 409 en cours, 429 `trop_tot` (60 s mini entre deux filtrages, revérifié sous le verrou) ou attente d'authentification (jamais « forcer ») |
+| `POST /mon-courrier/externes/{adresse}/deplacer` | appliquer les déplacements (défaut : non) |
+
+Boîte d'autrui ou inexistante : **404** (pas d'énumération) ; mailctl revérifie (`--proprietaire`, code 5). Règles :
+celles de « Mon courrier » de la personne, plus la politique d'administration (violet → Quarantaine, toujours). Après
+déclaration ou retrait, `mailctl webmail-preconfig` (même chemin que `webmail-greffons`, préconfiguration ident_switch
+seule) tourne en tâche de fond ; son résultat est dans `/var/lib/secubox/mail/externes/preconfig.json` (`preconfig` de
+la liste) ; un échec ne défait pas la déclaration. Audit : `acteur` = session, `proprietaire` = UUID.
+Limite : une boîte externe par boîte locale (modèle #4729) — une personne n'ayant qu'une boîte liée en a donc une.
 
 ## License
 
