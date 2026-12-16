@@ -40,9 +40,47 @@ func TestHotesLocaux4781(t *testing.T) {
 	if refuserHoteLocal(LoadOnDemand(filepath.Join(t.TempDir(), "absent.json")), "admin.gk1.secubox.in", "1.2.3.4") {
 		t.Error("fichier absent ne doit rien réserver")
 	}
+	if !refuserHoteLocal(h, "Admin.gk1.secubox.in.", "1.2.3.4") {
+		t.Error("point final : doit rester réservé")
+	}
+	g := filepath.Join(t.TempDir(), "joker.json")
+	_ = os.WriteFile(g, []byte(`["admin.*"]`), 0o644)
+	j := LoadOnDemand(g)
+	if !refuserHoteLocal(j, "admin.nouveau.secubox.in", "1.2.3.4") || refuserHoteLocal(j, "administration.x.in", "1.2.3.4") ||
+		refuserHoteLocal(j, "hall.gk1.secubox.in", "1.2.3.4") || refuserHoteLocal(j, "admin.x.in", "192.168.1.3") {
+		t.Error("joker admin.* mal appliqué")
+	}
 	w := httptest.NewRecorder()
 	servirReserveLocal(w)
 	if w.Code != 403 {
 		t.Errorf("code %d, attendu 403", w.Code)
+	}
+}
+
+func TestDefiACME4781(t *testing.T) {
+	cas := map[string]bool{
+		"GET /.well-known/acme-challenge/abcDEF_-123":            true,
+		"HEAD /.well-known/acme-challenge/abc":                   true,
+		"POST /.well-known/acme-challenge/abc":                   false,
+		"GET /.well-known/acme-challenge/":                       false,
+		"GET /.well-known/acme-challenge/../../api/v1/x":         false,
+		"GET /.well-known/acme-challenge/%2e%2e/%2e%2e/api/v1/x": false,
+		"GET /.well-known/acme-challenge/a%2fb":                  false,
+		"GET /.well-known/acme-challenge/a/b":                    false,
+		"GET /.well-known/acme-challenge//abc":                   false,
+		"GET /api/v1/x":                                          false,
+	}
+	for c, attendu := range cas {
+		var m, u string
+		for i := range c {
+			if c[i] == ' ' {
+				m, u = c[:i], c[i+1:]
+				break
+			}
+		}
+		r := httptest.NewRequest(m, "http://admin.x.in"+u, nil)
+		if got := defiACME(r); got != attendu {
+			t.Errorf("%s : %v, attendu %v", c, got, attendu)
+		}
 	}
 }

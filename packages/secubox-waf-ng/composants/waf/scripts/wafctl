@@ -455,8 +455,9 @@ print(json.dumps({"ok": True, "modes": lire()}))
 PY
 }
 
-# #4781 : accès à l'administration. « public » (défaut, fichier vide) ou « local » : les hôtes admin.* servis par la
-# table de routes sont écrits dans hotes-locaux.json, que sbxwaf relit à chaud (403 hors réseau privé et maillage).
+# #4781 : accès à l'administration. « public » (défaut, fichier vide) ou « local » : ["admin.*"] est écrit dans
+# hotes-locaux.json, que sbxwaf relit à chaud (403 hors réseau privé et maillage pour tout hôte admin.*).
+# Retour arrière sans webui (verrouillé dehors) : echo '{"mode":"public"}' | wafctl acces-admin ecrire
 # Écriture double tampon : fichier temporaire, relecture validée, copie du précédent, échange atomique ; auditée.
 cmd_acces_admin() {
     case "${1:-}" in
@@ -498,10 +499,9 @@ acteur = acteur_de(entree)
 mode = entree.get("mode") if isinstance(entree, dict) else None
 if mode not in ("public", "local"):
     sortir("waf-acces-admin", 2, "mode : public|local attendu", acteur)
-liste = hotes_admin() if mode == "local" else []
-if mode == "local" and not liste:
-    sortir("waf-acces-admin", 3, "aucun hôte admin.* dans la table de routes", acteur)
-detail = f"mode={mode} hotes={','.join(liste) or '-'}"
+# « admin.* » : sbxwaf réserve tout hôte admin., même ajouté plus tard à la table de routes.
+liste = ["admin.*"] if mode == "local" else []
+detail = f"mode={mode} hotes={','.join(hotes_admin()) or '-'}"
 dossier = os.path.dirname(chemin)
 if not os.path.isdir(dossier):
     sortir("waf-acces-admin", 3, f"dossier {dossier} absent", acteur, detail)

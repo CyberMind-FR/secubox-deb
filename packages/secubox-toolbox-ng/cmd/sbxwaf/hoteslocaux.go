@@ -11,13 +11,43 @@
 // on-demand-vhosts.json : le chargeur OnDemand est réutilisé tel quel.
 package main
 
-import "net/http"
+import (
+	"net/http"
+	"path"
+	"strings"
+)
 
 // refuserHoteLocal : vrai si host est réservé et que l'adresse du client n'est
 // pas privée (RFC 1918, ULA, boucle locale — le maillage 10.10.0.0/24 compris).
 // Une adresse vide ou illisible n'est pas privée : refus.
+//
+// L'entrée « admin.* » (écrite par `wafctl acces-admin ecrire` en mode local)
+// réserve tout hôte commençant par « admin. », y compris ceux ajoutés plus tard
+// à la table de routes. Le point final du nom est retiré avant comparaison.
 func refuserHoteLocal(h *OnDemand, host, ip string) bool {
-	return h.Contains(host) && !privateCIDR(ip)
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	reserve := h.Contains(host) || (strings.HasPrefix(host, "admin.") && h.Contains("admin.*"))
+	return reserve && !privateCIDR(ip)
+}
+
+// defiACME : seul un vrai défi HTTP-01 traverse la réservation — GET ou HEAD,
+// chemin propre (aucun « .. », aucun point ou barre encodé), un seul segment de
+// jeton après le préfixe. Sinon /.well-known/acme-challenge/../../ ouvrirait l'admin.
+func defiACME(r *http.Request) bool {
+	const prefixe = "/.well-known/acme-challenge/"
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	p := r.URL.Path
+	if !strings.HasPrefix(p, prefixe) || path.Clean(p) != p || strings.Contains(p, "..") {
+		return false
+	}
+	brut := strings.ToLower(r.URL.RawPath)
+	if strings.Contains(brut, "%2e") || strings.Contains(brut, "%2f") || strings.Contains(brut, "%5c") {
+		return false
+	}
+	jeton := p[len(prefixe):]
+	return jeton != "" && !strings.ContainsAny(jeton, "/\\")
 }
 
 const pageReserveLocal = `<!doctype html><html lang="fr"><head><meta charset="utf-8">` +

@@ -33,6 +33,10 @@ def test_local_depuis_le_lan_sans_confirmation(c):
     assert "waf-acces-admin" in c.audit.read_text()
 
 
+def test_ipv4_mappee_reconnue(c):
+    assert c.post("/acces-admin", json={"mode": "local"}, headers={"X-Forwarded-For": "::ffff:192.168.1.9"}).status_code == 200
+
+
 def test_local_depuis_le_maillage_sans_confirmation(c):
     assert c.post("/acces-admin", json={"mode": "local"}, headers={"X-Forwarded-For": "10.10.0.1"}).status_code == 200
 
@@ -78,7 +82,7 @@ def test_verbe_wafctl(tmp_path):
     assert lancer("lire") == (0, {"ok": True, "mode": "public", "hotes": ["admin.gk1.secubox.in"], "reserves": []})
     code, sortie = lancer("ecrire", '{"mode": "local", "acteur": "gk"}')
     assert code == 0 and sortie["mode"] == "local"
-    assert json.loads((tmp_path / "hotes-locaux.json").read_text()) == ["admin.gk1.secubox.in"]
+    assert json.loads((tmp_path / "hotes-locaux.json").read_text()) == ["admin.*"] and sortie["hotes"] == ["admin.gk1.secubox.in"]
     assert lancer("ecrire", '{"mode": "ouvert"}')[0] == 2
     code, sortie = lancer("ecrire", '{"mode": "public"}')
     assert code == 0 and json.loads((tmp_path / "hotes-locaux.json").read_text()) == []

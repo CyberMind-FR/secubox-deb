@@ -3,9 +3,11 @@ secubox-waf-ng (1.77.0-1~trixie1) trixie; urgency=medium
   * Accès à l'administration (ref #4781) : réglage « public » (défaut) ou « réseau local et maillage », onglet
     Administration de la page Modes. sbxwaf relit à chaud /etc/secubox/waf/hotes-locaux.json (option
     --hotes-locaux, défaut ce chemin ; absent = rien de réservé) et répond 403 à toute adresse non privée qui
-    demande un hôte réservé (défis ACME HTTP-01 exceptés). Verbe root `wafctl acces-admin lire|ecrire`
+    demande un hôte réservé ; en mode local, l'entrée « admin.* » réserve tout hôte admin., même ajouté plus
+    tard. Seul un vrai défi ACME HTTP-01 passe (GET/HEAD, chemin propre, un segment). Verbe root `wafctl acces-admin lire|ecrire`
     (lignes sudoers exactes, double tampon, copie .precedent, audit) ; API GET/POST /acces-admin
     (require_lecture / require_jwt), 409 « verrouillage » si le geste vient d'Internet sans confirmation.
+    Retour arrière hors webui : echo '{"mode":"public"}' | wafctl acces-admin ecrire (root).
 
  -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 11:30:00 +0100
 

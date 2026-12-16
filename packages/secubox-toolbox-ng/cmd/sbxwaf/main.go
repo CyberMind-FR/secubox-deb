@@ -449,7 +449,7 @@ func (s *Server) handler() http.Handler {
 		// #4781 : administration réservée au LAN et au maillage. Avant le leurre,
 		// le routage et toute inspection ; adresse illisible = refus (ferme). Les
 		// défis ACME HTTP-01 passent : un renouvellement de certificat vient d'Internet.
-		if refuserHoteLocal(s.hotesLocaux, host, clientIP(r)) && !strings.HasPrefix(r.URL.Path, "/.well-known/acme-challenge/") {
+		if refuserHoteLocal(s.hotesLocaux, host, clientIP(r)) && !defiACME(r) {
 			servirReserveLocal(w)
 			return
 		}

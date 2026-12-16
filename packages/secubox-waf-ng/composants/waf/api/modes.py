@@ -390,6 +390,8 @@ def _adresse_privee(adresse: str) -> bool:
         a = ipaddress.ip_address(adresse)
     except ValueError:
         return False
+    if getattr(a, "ipv4_mapped", None):
+        a = a.ipv4_mapped
     return a.is_loopback or any(a in n for n in PRIVES)
 
 
