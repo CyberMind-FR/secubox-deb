@@ -1,3 +1,13 @@
+secubox-wireguard (1.4.0-1~trixie1) trixie; urgency=medium
+
+  * Créer un tunnel depuis la webui (ref #4771) : tunnel d'accès des appareils (wg-clients, serveur existant) et tunnel
+    vers un site (nom wg-*, adresse, port 51830-51899, clé et point d'accès du pair, réseaux, maintien). Port UDP
+    ouvert par drop-in nft-input-trust.d + règle vive commentée, refermé à la suppression ; seuls les tunnels marqués
+    par l'outil sont supprimables. Routes POST /acces, POST /tunnel, DELETE /tunnel/{nom} (administrateur). wgctl
+    se relance hors du bac à sable de l'agrégateur (systemd-run) après validation. Audit de chaque création.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:40:00 +0100
+
 secubox-wireguard (1.3.5-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).

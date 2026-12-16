@@ -112,6 +112,9 @@
             <div class="pan"><h3><span data-i18n="pan.tunnels">Tunnels</span> <i data-i18n="pan.tunnels.i">cliquer pour déplier les pairs</i></h3><div id="ifaceList"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
             <div style="display:grid;gap:10px;align-content:start">
                 <div class="pan"><h3><span data-i18n="pan.trafic">Trafic par tunnel</span> <i data-i18n="depuis_demarrage">depuis le démarrage</i></h3><div id="graph-trafic"><div class="vide">—</div></div></div>
+                <div class="pan" id="nouveauTunnel"><h3><span data-i18n="nt.titre">Nouveau tunnel</span> <i data-i18n="nt.titre.i">port UDP ouvert et création notés dans le journal d’audit</i></h3>
+                    <div class="btn-group"><button class="btn primary" id="ntAcces" type="button" data-i18n="nt.acces">📱 Tunnel d’accès des appareils</button><button class="btn" id="ntSite" type="button" data-i18n="nt.site">🔗 Tunnel vers un site</button><button class="btn danger sm" id="ntSuppr" type="button" data-i18n="nt.suppr">Supprimer un tunnel créé ici</button></div>
+                    <div class="peer-note" data-i18n="nt.note">Accès : vos téléphones et portables rejoignent la box (puis « Ajouter un pair »). Site : un réseau, un serveur ou une box hors maillage, avec la clé publique de l’autre côté.</div></div>
                 <div class="pan" id="connectCard" style="display:none"><h3 data-i18n="pan.connecter">Se connecter</h3><div class="kv" id="connectKv"></div><pre id="cliBlock"></pre></div>
             </div>
         </div>
@@ -201,6 +204,7 @@
         function renderStatus() {
             const d = statusData || {};
             const ifaces = d.interfaces || [];
+            IFACES_CONNUES = ifaces.map(i => i.name).filter(Boolean);
             $('sIfaces').textContent = d.interface_count != null ? d.interface_count : ifaces.length;
             $('sActive').textContent = d.active_peers != null ? d.active_peers : '—';
             $('sPeers').textContent = d.total_peers != null ? d.total_peers : '—';
@@ -373,6 +377,89 @@
                 setTimeout(refresh, 800);
             } catch (e) { toast('❌ ' + e.message, true); }
         }
+
+        // === Nouveau tunnel (#4771) : accès des appareils (wg-clients) ou tunnel vers un site ===
+        const RESERVES = ['wg-mesh', 'wg-admin', 'wg-toolbox', 'wg-clients'];
+        let IFACES_CONNUES = [];
+        function champ(id, lib, ph, extra) {
+            return '<div class="form-group"><label for="' + id + '">' + esc(lib) + '</label><input id="' + id + '" placeholder="' + esc(ph) + '" autocomplete="off" ' + (extra || '') + '></div>';
+        }
+        async function envoyer(chemin, methode, corps) {
+            const res = await http(chemin, { method: methode, headers: authHeaders({ 'Content-Type': 'application/json' }), body: corps ? JSON.stringify(corps) : undefined });
+            if (res.status === 401) throw new Error(T("toast.connexion", "🔒 Connexion requise"));
+            let d = {}; try { d = await res.json(); } catch (e) { /* corps vide */ }
+            if (!res.ok || d.success === false) throw new Error(typeof d.detail === 'string' ? d.detail : (d.error || T("echec", "échec")));
+            return d;
+        }
+        function montrerResultat(d, site) {
+            const mc = $('modalContent');
+            mc.innerHTML = '<h3>✅ ' + esc(d.interface) + '</h3><div class="kv">' +
+                '<span>' + esc(T("nt.r.port", "Port UDP")) + '</span><b>' + esc(String(d.port)) + '</b>' +
+                (d.adresse ? '<span>' + esc(T("nt.r.adresse", "Adresse de la box")) + '</span><b>' + esc(d.adresse) + '</b>' : '') +
+                '<span>' + esc(T("nt.r.cle", "Clé publique de la box")) + '</span><code style="word-break:break-all">' + esc(d.cle_publique || '—') + '</code></div>' +
+                '<div class="peer-note">' + esc(site ? T("nt.r.site", "À déclarer de l’autre côté : cette clé publique, l’adresse publique de la box et ce port. Si la box est derrière un routeur, rediriger ce port UDP vers elle.")
+                                                     : T("nt.r.acces", "Ajoutez maintenant vos appareils avec « Ajouter un pair » sur ce tunnel (QR code). Si la box est derrière un routeur, rediriger ce port UDP vers elle.")) + '</div>' +
+                '<div class="btn-group" style="margin-top:1rem"><button class="btn primary" id="ntOk" type="button">' + esc(T("nt.fermer", "Fermer")) + '</button></div>';
+            mc.querySelector('#ntOk').addEventListener('click', hideModal);
+            setTimeout(refresh, 800);
+        }
+        function formAcces() {
+            const mc = $('modalContent');
+            mc.innerHTML = '<h3>📱 ' + esc(T("nt.acces.titre", "Tunnel d’accès des appareils")) + '</h3>' +
+                champ('ntPort', T("nt.port", "Port UDP (51820 ou 51830-51899)"), '51820', 'inputmode="numeric" maxlength="5"') +
+                champ('ntPoint', T("nt.point_box", "Adresse publique de la box pour les appareils (hôte:port, facultatif)"), 'box.example.org:51820', 'maxlength="260"') +
+                '<div class="peer-note">' + esc(T("nt.acces.note", "Réseau des appareils 10.66.0.0/24, sortie Internet par la box. Déjà créé : rien n’est changé, le port est seulement vérifié ouvert.")) + '</div>' +
+                '<div class="btn-group" style="margin-top:1rem"><button class="btn primary" id="ntGo" type="button">' + esc(T("nt.creer", "Créer")) + '</button><button class="btn" id="ntNon" type="button">' + esc(T("annuler", "Annuler")) + '</button></div>';
+            mc.querySelector('#ntNon').addEventListener('click', hideModal);
+            mc.querySelector('#ntGo').addEventListener('click', async () => {
+                const port = parseInt(($('ntPort').value || '51820').trim(), 10), point = ($('ntPoint').value || '').trim();
+                try { montrerResultat(await envoyer('/acces', 'POST', { port: port, endpoint: point || null }), false); }
+                catch (e) { toast('❌ ' + e.message, true); }
+            });
+            $('modal').classList.add('show');
+        }
+        function formSite() {
+            const mc = $('modalContent');
+            mc.innerHTML = '<h3>🔗 ' + esc(T("nt.site.titre", "Tunnel vers un site")) + '</h3>' +
+                champ('ntNom', T("nt.nom", "Nom (wg- puis 1 à 12 caractères a-z 0-9 -)"), 'wg-bureau', 'maxlength="15"') +
+                champ('ntAdr', T("nt.adresse", "Adresse de la box dans le tunnel"), '10.70.0.1/24', 'maxlength="18"') +
+                champ('ntPort', T("nt.port_site", "Port UDP de la box (51830-51899)"), '51830', 'inputmode="numeric" maxlength="5"') +
+                champ('ntCle', T("nt.cle_pair", "Clé publique de l’autre côté"), 'xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=', 'maxlength="44"') +
+                champ('ntPoint', T("nt.point_pair", "Adresse de l’autre côté (hôte:port, vide s’il se connecte à la box)"), 'vpn.example.org:51820', 'maxlength="260"') +
+                champ('ntRes', T("nt.reseaux", "Réseaux joignables par le tunnel (CIDR séparés par des virgules)"), '10.70.0.2/32,192.168.50.0/24', 'maxlength="400"') +
+                champ('ntMaint', T("nt.maintien", "Maintien de connexion en secondes (0-300, 25 derrière un routeur)"), '25', 'inputmode="numeric" maxlength="3"') +
+                '<div class="btn-group" style="margin-top:1rem"><button class="btn primary" id="ntGo" type="button">' + esc(T("nt.creer", "Créer")) + '</button><button class="btn" id="ntNon" type="button">' + esc(T("annuler", "Annuler")) + '</button></div>';
+            mc.querySelector('#ntNon').addEventListener('click', hideModal);
+            mc.querySelector('#ntGo').addEventListener('click', async () => {
+                const v = id => ($(id).value || '').trim(), m = v('ntMaint');
+                const corps = { nom: v('ntNom'), adresse: v('ntAdr'), port: parseInt(v('ntPort'), 10), pair_cle: v('ntCle'),
+                                pair_point: v('ntPoint') || null, pair_reseaux: v('ntRes').replace(/\s+/g, '') || null, maintien: m === '' ? null : parseInt(m, 10) };
+                if (!/^wg-[a-z0-9][a-z0-9-]{0,11}$/.test(corps.nom)) { toast(T("nt.err.nom", "Nom : wg- puis 1 à 12 caractères a-z 0-9 -"), true); return; }
+                if (RESERVES.indexOf(corps.nom) >= 0 || IFACES_CONNUES.indexOf(corps.nom) >= 0) { toast(T("nt.err.pris", "Ce nom est déjà pris."), true); return; }
+                try { montrerResultat(await envoyer('/tunnel', 'POST', corps), true); }
+                catch (e) { toast('❌ ' + e.message, true); }
+            });
+            $('modal').classList.add('show');
+        }
+        function formSuppr() {
+            const cand = IFACES_CONNUES.filter(n => /^wg-/.test(n) && RESERVES.indexOf(n) < 0), mc = $('modalContent');
+            mc.innerHTML = '<h3>🗑️ ' + esc(T("nt.suppr.titre", "Supprimer un tunnel créé ici")) + '</h3>' +
+                (cand.length ? '<div class="btn-group">' + cand.map(n => '<button class="btn danger sm" type="button" data-suppr="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>'
+                             : '<div class="vide">' + esc(T("nt.suppr.aucun", "Aucun tunnel supprimable (les tunnels du système ne le sont jamais).")) + '</div>') +
+                '<div class="peer-note">' + esc(T("nt.suppr.note", "Seuls les tunnels créés depuis cette page sont supprimés ; leur configuration est gardée de côté et leur port refermé.")) + '</div>' +
+                '<div class="btn-group" style="margin-top:1rem"><button class="btn" id="ntNon" type="button">' + esc(T("annuler", "Annuler")) + '</button></div>';
+            mc.querySelector('#ntNon').addEventListener('click', hideModal);
+            mc.querySelectorAll('[data-suppr]').forEach(b => b.addEventListener('click', async () => {
+                const n = b.getAttribute('data-suppr');
+                hideModal(); if (!await confirmer(T("nt.suppr.confirmer", "Supprimer le tunnel {n} ? Ses pairs seront coupés.", { n: n }), true)) return;
+                try { await envoyer('/tunnel/' + encodeURIComponent(n), 'DELETE'); toast('✅ ' + n); setTimeout(refresh, 800); }
+                catch (e) { toast('❌ ' + e.message, true); }
+            }));
+            $('modal').classList.add('show');
+        }
+        $('ntAcces').addEventListener('click', formAcces);
+        $('ntSite').addEventListener('click', formSite);
+        $('ntSuppr').addEventListener('click', formSuppr);
 
         function showAddPeer(iface) {
             const mc = $('modalContent');
