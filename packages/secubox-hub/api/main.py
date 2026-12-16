@@ -29,11 +29,11 @@ from pathlib import Path
 from secubox_core.auth import require_lecture
 try:
     from . import netstats          # uvicorn `api.main:app` / aggregator import
-    from .apercu import construire_apercu   # #3302 : importé au chargement (dans secubox-groupd, un import tardif relatif échoue)
+    from .apercu import construire_apercu, sante_globale   # #3302 : importé au chargement (dans secubox-groupd, un import tardif relatif échoue)
     from . import theme_box         # #4743 : thème par défaut de la box
 except ImportError:                 # standalone with api/ on sys.path (collector)
     import netstats  # #758 — shared collector/reader module
-    from apercu import construire_apercu
+    from apercu import construire_apercu, sante_globale
     import theme_box
 
 app = FastAPI(title="secubox-hub", version="1.7.0", root_path="/api/v1/hub")
@@ -1659,15 +1659,9 @@ async def system_health(user=Depends(require_jwt)):
     presents = [m for m in statuts if m in lot] if lot else list(statuts)
     module_health = (1 - len(pannes) / len(presents)) * 100 if presents else 100
 
-    resource_health = 100 - max(cpu, mem, disk) / 2
-    overall = int((module_health + resource_health) / 2)
-
-    return {
-        "overall": overall,
-        "module_health": int(module_health),
-        "resource_health": int(resource_health),
-        "issues": [statuts[m]["name"] for m in pannes],
-    }
+    # #4775 : ressources pénalisées seulement au-delà du seuil, global = le plus faible des deux.
+    return dict(sante_globale(module_health, cpu, mem, disk),
+                issues=[statuts[m]["name"] for m in pannes])
 
 
 @router.get("/preferences")

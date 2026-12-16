@@ -1,3 +1,11 @@
+secubox-hub (1.14.4-1~trixie1) trixie; urgency=medium
+
+  * Santé globale du dashboard : 100 % quand tout va bien. Une ressource (CPU, mémoire, disque) n'est
+    pénalisée qu'au-delà de 85 % ; le global suit le plus faible de modules et ressources, plus de
+    moyenne qui ôtait 20 points à une box saine au disque à 79 % (ref #4775).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:23:38 +0100
+
 secubox-hub (1.14.3-1~trixie1) trixie; urgency=medium
 
   * espaces.json : entrée « boutique » (espace services) pour le nouveau menu Boutique de l'App Store (ref #4765).

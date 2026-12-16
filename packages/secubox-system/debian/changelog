@@ -1,3 +1,10 @@
+secubox-system (1.14.13-1~trixie1) trixie; urgency=medium
+
+  * Score de santé : une unité absente (not-found) ou masquée n'est plus comptée en panne ;
+    secubox-aggregator remplace secubox-hub (servi par l'agrégateur) dans la liste (ref #4775).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:23:38 +0100
+
 secubox-system (1.14.12-1~trixie1) trixie; urgency=medium
 
   * Page Système : section « Langue » (ma langue, langue par défaut de la box), catalogues en-US, de-DE, es-ES, it-IT (ref #4386).
