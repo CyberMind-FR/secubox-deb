@@ -108,7 +108,7 @@ jobs:
             arch: arm64
             script: build-rpi-usb.sh
             artifact_name: secubox-rpi-arm64
-            # Nommee d'apres son PROFIL depuis #1112 : secubox-full-rpi-arm64-….
+            # Nommee d'apres son PROFIL depuis #1112 (aujourd'hui secubox-mobile-rpi-arm64-…).
             # Le motif accepte l'ancien et le nouveau nom (#1401).
             output_pattern: "secubox-*rpi-arm64-*.img*"
             needs_qemu: true
@@ -450,7 +450,7 @@ jobs:
             | `secubox-live-amd64-${{ env.DEBIAN_SUITE }}.img.gz` | x64 PC | amd64 | GRUB UEFI/BIOS | `secubox-flash-disk` (press `d`) |
             | `secubox-mochabin-live-usb.img.gz` | MOCHAbin | arm64 | U-Boot extlinux | `secubox-flash-emmc` (press `f`) |
             | `secubox-rpi-arm64-${{ env.DEBIAN_SUITE }}.img.gz` | Raspberry Pi 400 | arm64 | Pi firmware | Manual install |
-            | `secubox-full-rpi4-dsi-arm64-${{ env.DEBIAN_SUITE }}.img.gz` | Raspberry Pi 4 + ecran officiel 7" tactile | arm64 | Pi firmware | Manual install |
+            | `secubox-mobile-rpi4-dsi-arm64-${{ env.DEBIAN_SUITE }}.img.gz` | Raspberry Pi 4 + ecran officiel 7" tactile | arm64 | Pi firmware | Manual install |
 
             ### Flash to USB Drive
 
@@ -465,7 +465,7 @@ jobs:
             zcat secubox-rpi-arm64-${{ env.DEBIAN_SUITE }}.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
 
             # Raspberry Pi 4 + ecran officiel 7" DSI tactile
-            zcat secubox-full-rpi4-dsi-arm64-${{ env.DEBIAN_SUITE }}.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
+            zcat secubox-mobile-rpi4-dsi-arm64-${{ env.DEBIAN_SUITE }}.img.gz | sudo dd of=/dev/sdX bs=4M status=progress
             ```
 
             ### Boot & Install to Internal Storage
