@@ -25,7 +25,8 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
   la cfg sans rechargement ; garde anti-dérive passée, cfg validée.
 - Retour arrière hors webui : `echo '{"mode":"public"}' | wafctl acces-admin ecrire` (root). closes #4781
 - WIP vérifiés : `sas_ban` gk2 du 10 au 16/12 = 233 appliqués, 2 refus (10/12), 0 échec ; archive WAF par jour :
-  décembre tenu jusqu'au 15/12 (#4355 déjà fermée).
+  décembre tenu jusqu'au 15/12 (#4355 déjà fermée) ; poignées TLS gk1→gk2 : 0 échec en 48 h (sources en tête :
+  Freebox 192.168.1.254 = 368, 192.168.1.3 = 114) ; #4486 : 1 ban IA, observation faussée par la coupure de gk1.
 
 ## 2026-12-16 (suite) — Vérifications de terrain : #4651, #4655, #4659 fermées sans code
 
