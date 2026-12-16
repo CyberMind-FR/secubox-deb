@@ -9,6 +9,24 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 4) — netmodes 1.10.1 et tri des issues livrées
+- secubox-netmodes 1.10.1 (PR #4786) : `_chaine_toml` échappe tout caractère de contrôle (routeur_ctl y passait des baux
+  bruts) ; relecteur 0 bloquant ; tests baux 60 passed ; installé gk2, service actif (closes #4785). Audit des refus
+  400/409 de l'API non ajouté : le contrôleur root audite déjà chaque refus qui l'atteint.
+- Tri des 231 issues ouvertes ayant des commits (4 audits en lecture seule, dpkg-query sur les box) ; fermées, livrées et
+  déployées :
+  - closes #1061 : hub 1.14.7 sur gk2, `CACHE_TTL = 15` (PR #4516).
+  - closes #4671 : sas-banc 0.23.0+ gk6 (PR #4673) ; VALIDATION : aucun passage relayé observé.
+  - closes #4674 : sas-banc 0.24.0 validé gk6 (PR #4676).
+  - closes #4675 : relais transparent validé gk6 0.32.3-0.37.0 (PR #4678).
+  - closes #4729 : secubox-mail 2.24.0+ gk2 (PR #4731) ; VALIDATION : pas de vraie boîte distante ; OAuth suivi en #4750.
+  - closes #4735 : secubox-auth 1.9.0 gk2+gk1 (PR #4737) ; geste webui pas encore essayé par le propriétaire.
+  - closes #4738 : ident_switch actif gk2 (PR #4739/#4741).
+  - closes #4740 : secubox-mail 2.25.0+ gk2 (PR #4742/#4748).
+  - closes #4744 : secubox-mail 2.26.0+ gk2 avec migration (PR #4746/#4747).
+- Gardées : #1169 (renouvellement TLS et autoconfig non vérifiés) et 220 autres (reste explicite, validation non
+  testée, livraison partielle ou aucune preuve de déploiement).
+
 ## 2026-12-16 (suite 3) — copies avant-relais bornées (closes #4783)
 - gk2 : 322 copies `haproxy-routes.json.avant-relais-*` dans `/etc/secubox/waf` (rafales toutes les ~10 s à l'identique).
 - secubox-p2p 1.30.2 (PR #4784) : `routes_ecrire` n'écrit ni ne copie si la table est inchangée ; 5 copies au plus,
