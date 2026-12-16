@@ -771,6 +771,158 @@ CONF_EOF
     systemctl enable --now "wg-quick@$SERVEUR_IFACE"
 }
 
+# === Tunnels créés depuis la webui (#4771) ===
+# Seuls les tunnels portant MARQUE_TUNNEL ont été créés ici et peuvent être supprimés ici : jamais wg-mesh, wg-admin,
+# wg-toolbox ni une interface posée à la main. Port UDP : plage dédiée, ouvert par un drop-in de la chaîne d'entrée
+# (rejoué au démarrage) et par une règle vive commentée ; refermé à la suppression.
+MARQUE_TUNNEL="# secubox-wireguard:tunnel #4771"
+CONFIANCE_DIR="/etc/secubox/hardening/nft-input-trust.d"
+AUDIT_LOG="/var/log/secubox/audit.log"
+PORT_TUNNEL_MIN=51830
+PORT_TUNNEL_MAX=51899
+
+_verrou() {   # une seule création/suppression à la fois (relance hors bac à sable comprise)
+    exec 9>/run/lock/wgctl-tunnel.lock && flock -x -w 30 9 || _json_err "une autre création de tunnel est en cours"
+}
+_journal() { printf '[%s] [INFO] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG_FILE" 2>/dev/null || true; }
+_auditer() {   # action, détail (aucun secret)
+    printf '%s wireguard %s par=%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "${SUDO_USER:-root}" "$2" >> "$AUDIT_LOG" 2>/dev/null || true
+}
+_json_err() { jq -nc --arg e "$1" '{success: false, error: $e}'; exit "${2:-65}"; }
+_cidr4_admis() { local LC_ALL=C; [[ "${1:-}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$ ]] || return 1
+    local o; IFS=./ read -r -a o <<< "$1"; for i in 0 1 2 3; do [ "${o[$i]}" -le 255 ] || return 1; done; }
+_liste_cidr4_admise() { local c; IFS=, read -r -a c <<< "${1:-}"; [ "${#c[@]}" -ge 1 ] && [ "${#c[@]}" -le 16 ] || return 1
+    for x in "${c[@]}"; do _cidr4_admis "$x" || return 1; done; }
+_port_tunnel_admis() { _port_admis "${1:-}" && [ "$1" -ge "$PORT_TUNNEL_MIN" ] && [ "$1" -le "$PORT_TUNNEL_MAX" ]; }
+_port_libre() { ! ss -Hlun "sport = :$1" 2>/dev/null | grep -q . && ! grep -qsE "^ListenPort *= *$1\$" "$WG_CONFIG_DIR"/*.conf; }
+
+_ouvrir_port() {   # interface, port
+    local f="$CONFIANCE_DIR/wg-$1.nft" regle="udp dport $2 accept comment \"secubox-wireguard $1\""
+    mkdir -p "$CONFIANCE_DIR"
+    nft -c -f - <<< "table inet filter { chain input { $regle; }; }" >/dev/null 2>&1 || return 1
+    nft -a list chain inet filter input 2>/dev/null | grep -qF "comment \"secubox-wireguard $1\"" \
+        || nft -f - <<< "add rule inet filter input $regle" 2>/dev/null || return 1
+    local t; t=$(mktemp "$CONFIANCE_DIR/.wg-$1.XXXXXX") || return 1   # règle vive posée : le drop-in seulement ensuite
+    { printf '# secubox-wireguard #4771 : port UDP du tunnel %s (pas une interface de confiance)\n%s\n' "$1" "$regle" > "$t" \
+        && chmod 644 "$t" && mv -f "$t" "$f"; } || { rm -f "$t"; return 1; }
+}
+_fermer_port() {   # interface
+    local h
+    rm -f "$CONFIANCE_DIR/wg-$1.nft"
+    for h in $(nft -a list chain inet filter input 2>/dev/null | grep -F "comment \"secubox-wireguard $1\"" | sed -nE 's/.*# handle ([0-9]+)$/\1/p'); do
+        nft delete rule inet filter input handle "$h" 2>/dev/null || true
+    done
+}
+
+# L'API WireGuard est montée dans l'agrégateur, dont /etc/wireguard est en lecture seule (ProtectSystem) : wgctl, lancé par
+# sudo, hérite de cette vue. Création et suppression se relancent donc dans une unité transitoire hors de ce bac à sable,
+# avec les mêmes arguments (déjà validés une fois ici, revalidés là-bas) ; --pipe rend la sortie JSON, --wait le code.
+_hors_bac_a_sable() {
+    [ -z "${WGCTL_HORS_BAC:-}" ] || return 0
+    if touch "$WG_CONFIG_DIR/.ecriture-wgctl" 2>/dev/null; then rm -f "$WG_CONFIG_DIR/.ecriture-wgctl"; return 0; fi
+    exec systemd-run --quiet --wait --collect --pipe -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+        -p ReadWritePaths="/etc/wireguard /etc/secubox /etc/sysctl.d /etc/systemd/system /var/log/secubox /run/lock" \
+        -E WGCTL_HORS_BAC=1 -E SUDO_USER="${SUDO_USER:-}" /usr/sbin/wgctl "$@"
+}
+
+# Arbitrage #4771 (demande du propriétaire, 16/12) : « serveur init » (NAT, routage, sortie Internet des appareils) était réservé
+# à l'opérateur root ; il devient accessible à l'administrateur de la webui par ce seul verbe, aux arguments bornés.
+cmd_acces_creer() {   # tunnel d'accès des appareils : serveur wg-clients existant, port ouvert
+    local port=51820 endpoint="" a=() orig=("$@")
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --port)     port="${2:-}"; shift 2 || _refuser "--port" ;;
+            --endpoint) endpoint="${2:-}"; shift 2 || _refuser "--endpoint" ;;
+            *)          _refuser "$1" ;;
+        esac
+    done
+    { [ "$port" = 51820 ] || _port_tunnel_admis "$port"; } || _json_err "port refusé : 51820 ou $PORT_TUNNEL_MIN-$PORT_TUNNEL_MAX" 64
+    [ -z "$endpoint" ] || _point_d_acces_admis "$endpoint" || _json_err "point d'accès refusé" 64
+    _hors_bac_a_sable acces creer "${orig[@]}"
+    _verrou
+    check_wg >/dev/null 2>&1 || _json_err "wireguard-tools absent"
+    if [ ! -e "$SERVEUR_CONF" ] && [ "$port" != 51820 ] && ! _port_libre "$port"; then _json_err "port $port déjà utilisé"; fi
+    a=(--port "$port"); [ -z "$endpoint" ] || a+=(--endpoint "$endpoint")
+    cmd_serveur_init "${a[@]}" >> "$LOG_FILE" 2>&1 || _json_err "création du serveur d'accès impossible"
+    port=$(sed -nE 's/^ListenPort *= *([0-9]+)$/\1/p' "$SERVEUR_CONF" | head -1)
+    _ouvrir_port "$SERVEUR_IFACE" "$port" || { _fermer_port "$SERVEUR_IFACE"; _json_err "ouverture du port $port refusée par nft"; }
+    _auditer acces-creer "interface=$SERVEUR_IFACE port=udp/$port"
+    jq -nc --arg i "$SERVEUR_IFACE" --argjson p "$port" \
+        --arg k "$(sed -nE 's/^PrivateKey *= *(.+)$/\1/p' "$SERVEUR_CONF" | head -1 | wg pubkey)" \
+        '{success: true, interface: $i, port: $p, cle_publique: $k}'
+}
+
+cmd_tunnel_creer() {   # tunnel vers un site : <nom> --adresse CIDR --port N --pair-cle K [--pair-point H:P] [--pair-reseaux C,..] [--maintien S]
+    local nom="${1:-}" adresse="" port="" cle="" point="" reseaux="" maintien="" orig=("$@")
+    shift || true
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --adresse)      adresse="${2:-}"; shift 2 || _refuser "$1" ;;
+            --port)         port="${2:-}"; shift 2 || _refuser "$1" ;;
+            --pair-cle)     cle="${2:-}"; shift 2 || _refuser "$1" ;;
+            --pair-point)   point="${2:-}"; shift 2 || _refuser "$1" ;;
+            --pair-reseaux) reseaux="${2:-}"; shift 2 || _refuser "$1" ;;
+            --maintien)     maintien="${2:-}"; shift 2 || _refuser "$1" ;;
+            *)              _refuser "$1" ;;
+        esac
+    done
+    local LC_ALL=C
+    [[ "$nom" =~ ^wg-[a-z0-9][a-z0-9-]{0,11}$ ]] || _json_err "nom refusé : wg- suivi de 1 à 12 caractères a-z 0-9 -" 64
+    case "$nom" in wg-mesh|wg-admin|wg-toolbox|wg-clients) _json_err "nom réservé" 64 ;; esac
+    _cidr4_admis "$adresse" || _json_err "adresse refusée (ex. 10.70.0.1/24)" 64
+    _port_tunnel_admis "$port" || _json_err "port refusé : $PORT_TUNNEL_MIN-$PORT_TUNNEL_MAX" 64
+    _cle_publique "$cle" || _json_err "clé publique du pair refusée" 64
+    [ -z "$point" ] || _point_d_acces_admis "$point" || _json_err "point d'accès du pair refusé (hôte:port)" 64
+    [ -n "$reseaux" ] || reseaux="${adresse%/*}/32"
+    _liste_cidr4_admise "$reseaux" || _json_err "réseaux du pair refusés (CIDR séparés par des virgules)" 64
+    [ -z "$maintien" ] || { [[ "$maintien" =~ ^[0-9]{1,3}$ ]] && [ "$maintien" -le 300 ]; } || _json_err "maintien refusé (0-300 s)" 64
+    _hors_bac_a_sable tunnel creer "${orig[@]}"
+    _verrou
+    check_wg >/dev/null 2>&1 || _json_err "wireguard-tools absent"
+    local conf="$WG_CONFIG_DIR/$nom.conf"
+    [ ! -e "$conf" ] && [ ! -L "$conf" ] || _json_err "le tunnel $nom existe déjà"
+    ip link show "$nom" >/dev/null 2>&1 && _json_err "l'interface $nom existe déjà"
+    _port_libre "$port" || _json_err "port $port déjà utilisé"
+    local cle_privee; cle_privee=$(wg genkey)
+    mkdir -p "$WG_CONFIG_DIR"
+    local t; t=$(umask 077; mktemp "$WG_CONFIG_DIR/.$nom.XXXXXX") || _json_err "écriture impossible dans $WG_CONFIG_DIR"
+    (umask 077
+     { echo "$MARQUE_TUNNEL"
+       echo "[Interface]"; echo "Address = $adresse"; echo "ListenPort = $port"; echo "PrivateKey = $cle_privee"
+       echo; echo "[Peer]"; echo "PublicKey = $cle"; echo "AllowedIPs = $reseaux"
+       [ -z "$point" ] || echo "Endpoint = $point"
+       [ -z "$maintien" ] || [ "$maintien" = 0 ] || echo "PersistentKeepalive = $maintien"
+     } > "$t" && mv -f "$t" "$conf") || { rm -f "$t"; _json_err "écriture de $conf impossible"; }
+    if ! _ouvrir_port "$nom" "$port"; then _fermer_port "$nom"; rm -f "$conf"; _json_err "ouverture du port $port refusée par nft"; fi
+    if ! systemctl enable --now "wg-quick@$nom" >> "$LOG_FILE" 2>&1; then
+        systemctl disable "wg-quick@$nom" >/dev/null 2>&1 || true; _fermer_port "$nom"; rm -f "$conf"
+        _json_err "démarrage du tunnel $nom impossible (adresse en conflit ?)"
+    fi
+    _journal "tunnel $nom créé ($adresse, udp/$port)"
+    _auditer tunnel-creer "interface=$nom adresse=$adresse port=udp/$port pair=${cle:0:8}… reseaux=$reseaux"
+    jq -nc --arg i "$nom" --argjson p "$port" --arg a "$adresse" --arg k "$(printf '%s' "$cle_privee" | wg pubkey)" \
+        '{success: true, interface: $i, port: $p, adresse: $a, cle_publique: $k}'
+}
+
+cmd_tunnel_supprimer() {   # seulement un tunnel créé par cmd_tunnel_creer
+    local nom="${1:-}" conf
+    local LC_ALL=C
+    [[ "$nom" =~ ^wg-[a-z0-9][a-z0-9-]{0,11}$ ]] || _json_err "nom refusé" 64
+    case "$nom" in wg-mesh|wg-admin|wg-toolbox|wg-clients) _json_err "tunnel système : jamais supprimé ici" 64 ;; esac
+    _hors_bac_a_sable tunnel supprimer "$nom"
+    _verrou
+    conf="$WG_CONFIG_DIR/$nom.conf"
+    [ -f "$conf" ] && [ ! -L "$conf" ] && [ "$(head -1 "$conf")" = "$MARQUE_TUNNEL" ] \
+        || _json_err "seul un tunnel créé depuis la webui peut être supprimé ici" 64
+    systemctl disable --now "wg-quick@$nom" >> "$LOG_FILE" 2>&1 || true
+    _fermer_port "$nom"
+    install -d -m 700 "$WG_CONFIG_DIR/supprimes"
+    (umask 077; mv -f "$conf" "$WG_CONFIG_DIR/supprimes/$nom.conf.$(date +%Y%m%d-%H%M%S)")
+    _journal "tunnel $nom supprimé"
+    _auditer tunnel-supprimer "interface=$nom"
+    jq -nc --arg i "$nom" '{success: true, interface: $i}'
+}
+
 # === Help ===
 
 cmd_help() {
@@ -797,6 +949,11 @@ Peer Management:
 Key Generation:
   serveur init [--port N] [--endpoint H:P]
                           Interface serveur wg-clients (sortie Internet), NAT, point d'accès des clients
+  acces creer [--port N] [--endpoint H:P]
+                          Tunnel d'accès des appareils (wg-clients) créé et port ouvert (webui, #4771)
+  tunnel creer wg-<nom> --adresse CIDR --port 51830-51899 --pair-cle K [--pair-point H:P] [--pair-reseaux C,..] [--maintien S]
+  tunnel supprimer wg-<nom>
+                          Tunnel vers un site distant (seuls ceux créés ici sont supprimables)
   genkey                  Generate new key pair
   genpsk                  Generate preshared key
 
@@ -888,6 +1045,16 @@ main() {
         serveur)
             _operateur_seulement serveur
             case "${1:-}" in init) shift; cmd_serveur_init "$@" ;; *) error "Unknown serveur command: ${1:-}"; exit 64 ;; esac
+            ;;
+        acces)
+            case "${1:-}" in creer) shift; cmd_acces_creer "$@" ;; *) error "Unknown acces command: ${1:-}"; exit 64 ;; esac
+            ;;
+        tunnel)
+            case "${1:-}" in
+                creer)     shift; cmd_tunnel_creer "$@" ;;
+                supprimer) shift; cmd_tunnel_supprimer "$@" ;;
+                *)         error "Unknown tunnel command: ${1:-}"; exit 64 ;;
+            esac
             ;;
         genkey)         cmd_genkey ;;
         genpsk)         cmd_genpsk ;;

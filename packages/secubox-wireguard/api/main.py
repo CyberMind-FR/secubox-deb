@@ -492,6 +492,78 @@ async def interface_down(name: str, user=Depends(require_jwt)):
     return result
 
 
+# === Création de tunnels depuis la webui (#4771) ===
+# Validation stricte ici ET dans wgctl (root) ; l'ouverture du port et la création sont auditées par wgctl.
+from pydantic import Field  # noqa: E402
+
+_RE_CIDR4 = r"^(\d{1,3}\.){3}\d{1,3}/\d{1,2}$"
+
+
+class AccesCreerRequest(BaseModel):
+    port: int = Field(51820, ge=1, le=65535)
+    endpoint: Optional[str] = Field(None, max_length=260, pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}:\d{1,5}$")
+
+
+class TunnelCreerRequest(BaseModel):
+    nom: str = Field(..., pattern=r"^wg-[a-z0-9][a-z0-9-]{0,11}$")
+    adresse: str = Field(..., pattern=_RE_CIDR4)
+    port: int = Field(..., ge=51830, le=51899)
+    pair_cle: str = Field(..., pattern=r"^[A-Za-z0-9+/]{43}=$")
+    pair_point: Optional[str] = Field(None, max_length=260, pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}:\d{1,5}$")
+    pair_reseaux: Optional[str] = Field(None, max_length=400, pattern=r"^(\d{1,3}\.){3}\d{1,3}/\d{1,2}(,(\d{1,3}\.){3}\d{1,3}/\d{1,2}){0,15}$")
+    maintien: Optional[int] = Field(None, ge=0, le=300)
+
+
+def _resultat_ctl(r: dict) -> dict:
+    if not isinstance(r, dict) or r.get("success") is not True:
+        msg = (r or {}).get("error") if isinstance(r, dict) else None
+        out = (r or {}).get("output") if isinstance(r, dict) else None
+        if not msg and out:
+            try:
+                msg = json.loads(out.splitlines()[-1]).get("error")
+            except (ValueError, AttributeError, IndexError):
+                msg = None
+        raise HTTPException(status_code=400, detail=msg or "création refusée")
+    return r
+
+
+@app.post("/acces")
+async def creer_acces(req: AccesCreerRequest, user=Depends(require_jwt)):
+    """Tunnel d'accès des appareils (wg-clients) : créé s'il manque, port UDP ouvert."""
+    args = ["acces", "creer", "--port", str(req.port)]
+    if req.endpoint:
+        args += ["--endpoint", req.endpoint]
+    r = await _run_ctl(*args, timeout=60)
+    _invalidate_ctl_cache()
+    return _resultat_ctl(r)
+
+
+@app.post("/tunnel")
+async def creer_tunnel(req: TunnelCreerRequest, user=Depends(require_jwt)):
+    """Tunnel vers un site distant : clé de la box générée, pair déclaré, port UDP ouvert, démarré."""
+    args = ["tunnel", "creer", req.nom, "--adresse", req.adresse, "--port", str(req.port), "--pair-cle", req.pair_cle]
+    if req.pair_point:
+        args += ["--pair-point", req.pair_point]
+    if req.pair_reseaux:
+        args += ["--pair-reseaux", req.pair_reseaux]
+    if req.maintien is not None:
+        args += ["--maintien", str(req.maintien)]
+    r = await _run_ctl(*args, timeout=60)
+    _invalidate_ctl_cache()
+    return _resultat_ctl(r)
+
+
+@app.delete("/tunnel/{nom}")
+async def supprimer_tunnel(nom: str, user=Depends(require_jwt)):
+    """Supprime un tunnel créé depuis la webui (jamais wg-mesh, wg-admin, wg-toolbox ni une interface manuelle)."""
+    import re as _re
+    if not _re.fullmatch(r"wg-[a-z0-9][a-z0-9-]{0,11}", nom):
+        raise HTTPException(status_code=422, detail="nom refusé")
+    r = await _run_ctl("tunnel", "supprimer", nom, timeout=60)
+    _invalidate_ctl_cache()
+    return _resultat_ctl(r)
+
+
 # === Peer Management ===
 
 from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183

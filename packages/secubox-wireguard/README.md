@@ -55,3 +55,14 @@ Crée `wg-clients` (10.66.0.1/24, udp/51820), une table nft `secubox_wg_clients`
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
 See [LICENCE-CMSD-1.0.md](../../LICENCE-CMSD-1.0.md).
+
+## Créer un tunnel depuis la webui (#4771)
+
+| Méthode | Route | Garde | Rôle |
+|---|---|---|---|
+| POST | `/acces` `{port, endpoint?}` | `require_jwt` | tunnel d'accès des appareils `wg-clients` (10.66.0.0/24), créé s'il manque, port UDP ouvert |
+| POST | `/tunnel` `{nom, adresse, port, pair_cle, pair_point?, pair_reseaux?, maintien?}` | `require_jwt` | tunnel vers un site ; renvoie la clé publique de la box (jamais la clé privée) |
+| DELETE | `/tunnel/{nom}` | `require_jwt` | supprime un tunnel créé ici (marque `# secubox-wireguard:tunnel #4771`), port refermé, conf gardée sous `/etc/wireguard/supprimes/` |
+
+Ports : 51820 (accès) ou 51830-51899. Ouverture : `/etc/secubox/hardening/nft-input-trust.d/wg-<nom>.nft` (rejoué au démarrage)
+et règle vive `comment "secubox-wireguard <nom>"`. Chaque création et suppression est écrite dans `/var/log/secubox/audit.log`.

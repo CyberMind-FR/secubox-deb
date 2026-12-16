@@ -9,6 +9,7 @@ Package: secubox-wireguard
 Architecture: all
 Depends: ${misc:Depends},
          secubox-core (>= 1.8.53~),
+         jq,
          wireguard-tools,
          qrencode
 Description: SecuBox WireGuard VPN Dashboard
