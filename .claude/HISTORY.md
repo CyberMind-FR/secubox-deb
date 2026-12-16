@@ -9,6 +9,10 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 7) — filtres IA de gk1 validés (closes #4486)
+- closes #4486 : filtres IA de gk1 en ban depuis le 11/12, validés par le propriétaire le 16/12 (1 seul ban
+  `ia_filtres_critique`, aucune touche locale). #3847 : 0 refus noyau du profil SADE depuis 12:40 (observation en cours).
+
 ## 2026-12-16 (suite 6) — profil AppArmor de l'exécuteur SADE, en observation (ref #3847)
 - secubox-soc 1.27.1 (PR #4791) : profil `secubox-soc-sade-auto` en complain (defense.db, sade-mode.json, wg_mesh.json,
   audit.log ; secrets refusés ; sudo hors confinement, argv exacts du sudoers ; .pyc refusés en silence).
