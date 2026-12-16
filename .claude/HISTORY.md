@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 3) — copies avant-relais bornées (closes #4783)
+- gk2 : 322 copies `haproxy-routes.json.avant-relais-*` dans `/etc/secubox/waf` (rafales toutes les ~10 s à l'identique).
+- secubox-p2p 1.30.2 (PR #4784) : `routes_ecrire` n'écrit ni ne copie si la table est inchangée ; 5 copies au plus,
+  purge après écriture, fichiers ordinaires seuls ; postinst purge l'existant (find -print0). Relecteur : 2 points corrigés.
+- Tests : 8 passed (dont 3 neufs, rouges sur l'ancien code). Installé gk2 : 322 → 5 copies, stable après 60 s.
+- WIP élagué des items dont les issues étaient déjà fermées.
+
 ## 2026-12-16 (suite 2) — Accès à l'administration réglable : public ou LAN + maillage (PR #4782)
 
 - Constat : admin.gk1 et admin.gk2 joignables depuis Internet (WAF + connexion), aucun réglage. Page WAF › Modes ›
