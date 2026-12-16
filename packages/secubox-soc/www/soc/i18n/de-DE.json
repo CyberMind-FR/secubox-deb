@@ -435,7 +435,7 @@
   "s.h.co": "Abdeckung pro Schicht",
   "s.h.co.i": "aktive Quellen abzüglich blinder Flecken",
   "s.h.src": "Quellen",
-  "s.h.src.i": "aktiv · stumm über ihren Rhythmus hinaus · leer · fehlend · unlesbar (Verzeichnis geschlossen, keine Messung)",
+  "s.h.src.i": "aktiv · ruhig (nichts zu sehen, Dienst läuft) · stumm über ihren Takt hinaus · leer · fehlend · nicht zutreffend (Dienst nicht installiert) · unlesbar (Verzeichnis gesperrt, keine Messung)",
   "s.col.capteur": "Sensor",
   "s.col.couche": "Schicht",
   "s.col.etat": "Status",
@@ -803,5 +803,7 @@
   "cartes.manque.rotation": "Rotationsdetektor",
   "cartes.base.base_asn": "Betreiberdatenbank",
   "cartes.base.base_pays": "Länderdatenbank",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "s.etat.calme": "ruhig",
+  "s.etat.na": "nicht zutreffend"
 }

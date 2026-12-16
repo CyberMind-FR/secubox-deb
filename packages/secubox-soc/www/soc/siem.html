@@ -94,7 +94,7 @@
   <details class="pan" data-pli="hCo" open><summary><h2 id="hCo">🧭 <span data-i18n="s.h.co">Couverture par couche</span> <i data-i18n="s.h.co.i">sources vivantes, moins les angles morts</i></h2><span class="cpt" id="chCo"></span></summary><div class="couches" id="couches"></div></details>
 
   <div class="duo">
-    <details class="pan" data-pli="hSrc" open><summary><h2 id="hSrc">📡 <span data-i18n="s.h.src">Sources</span> <i data-i18n="s.h.src.i">vivante · muette au-delà de son rythme · vide · absente · illisible (dossier fermé, aucun relevé)</i></h2><span class="cpt" id="chSrc"></span></summary>
+    <details class="pan" data-pli="hSrc" open><summary><h2 id="hSrc">📡 <span data-i18n="s.h.src">Sources</span> <i data-i18n="s.h.src.i">vivante · calme (rien à voir, service actif) · muette au-delà de son rythme · vide · absente · non applicable (service non installé) · illisible (dossier fermé, aucun relevé)</i></h2><span class="cpt" id="chSrc"></span></summary>
       <div class="tab"><table><thead><tr><th scope="col" data-i18n="s.col.capteur">Capteur</th><th scope="col" data-i18n="s.col.couche">Couche</th><th scope="col" data-i18n="s.col.etat">État</th><th scope="col" data-i18n="s.col.derniere">Dernière écriture</th></tr></thead><tbody id="sources"></tbody></table></div>
     </details>
     <details class="pan" data-pli="hAng" open><summary><h2 id="hAng">🕳️ <span data-i18n="s.angles">Angles morts</span> <i data-i18n="s.h.ang.i">prouvés sur la box, avec le remède</i></h2><span class="cpt" id="chAng"></span></summary>
@@ -129,12 +129,12 @@
   var API='/api/v1/soc/siem',ETAT=null,FILTRE='tous',LIM=40;
   var NIV={info:0,basse:1,moyenne:2,haute:3,critique:4},
       ICO={sbxwaf:'🛡️',authwatch:'🔑',nft:'🧱','dns-guard':'🌐',audit:'📜'},
-      ETATC={vivante:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible'};
+      ETATC={vivante:'ok',calme:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible',non_applicable:'illisible'};
   function el(i){return document.getElementById(i);}
   var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
   var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var PRET=(window.sbxI18n?window.sbxI18n.charger("soc"):Promise.resolve()).catch(function(){});
-  function libEtat(e){return {vivante:T("s.etat.vivante","vivante"),muette:T("s.etat.muette","muette"),vide:T("s.etat.vide","vide"),absente:T("s.etat.absente","absente"),illisible:T("s.etat.illisible","illisible")}[e]||e;}
+  function libEtat(e){return {vivante:T("s.etat.vivante","vivante"),muette:T("s.etat.muette","muette"),vide:T("s.etat.vide","vide"),absente:T("s.etat.absente","absente"),illisible:T("s.etat.illisible","illisible"),calme:T("s.etat.calme","calme"),non_applicable:T("s.etat.na","non applicable")}[e]||e;}
   function libGrav(g){return {info:T("grav.info","info"),basse:T("grav.basse","basse"),moyenne:T("grav.moyenne","moyenne"),haute:T("grav.haute","haute"),critique:T("grav.critique","critique")}[g]||g;}
   function cree(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
@@ -157,7 +157,7 @@
   function rendre(d){
     var cg=d.couverture_globale;el('couv').textContent=T("s.couv","COUVERTURE {p} %",{p:cg});el('couv').className='pil '+(cg>=75?'ok':cg>=50?'att':'ko');
     el('releve').textContent=T("s.releve","relevé {h}",{h:heure(d.genere_le)});
-    var src=d.sources||[],viv=src.filter(function(s){return s.etat==='vivante';}).length,ang=d.angles_morts||[],evts=d.evenements||[],inc=d.incidents||[];
+    var src=(d.sources||[]).filter(function(s){return s.etat!=='non_applicable';}),viv=src.filter(function(s){return s.etat==='vivante'||s.etat==='calme';}).length,ang=d.angles_morts||[],evts=d.evenements||[],inc=d.incidents||[];
     el('tS').textContent=viv+' / '+src.length;el('tSs').textContent=T("s.t.sources.s","{m} muettes, {a} absentes ou vides",{m:src.filter(function(s){return s.etat==='muette';}).length,a:src.filter(function(s){return s.etat==='absente'||s.etat==='vide';}).length});
     el('tE').textContent=nb(evts.length);el('tEs').textContent=Object.keys(d.volumes||{}).map(function(k){return k+' '+d.volumes[k];}).join(' · ')||T("s.normalises","normalisés");
     el('tI').textContent=nb(inc.length);

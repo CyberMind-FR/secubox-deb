@@ -435,7 +435,7 @@
   "s.h.co": "Copertura per livello",
   "s.h.co.i": "fonti attive, meno i punti ciechi",
   "s.h.src": "Fonti",
-  "s.h.src.i": "attiva · muta oltre il suo ritmo · vuota · assente · illeggibile (cartella chiusa, nessuna rilevazione)",
+  "s.h.src.i": "attiva · calma (niente da vedere, servizio attivo) · muta oltre il suo ritmo · vuota · assente · non applicabile (servizio non installato) · illeggibile (cartella chiusa, nessuna lettura)",
   "s.col.capteur": "Sensore",
   "s.col.couche": "Livello",
   "s.col.etat": "Stato",
@@ -803,5 +803,7 @@
   "cartes.manque.rotation": "rilevatore di rotazione",
   "cartes.base.base_asn": "base degli operatori",
   "cartes.base.base_pays": "base dei paesi",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "s.etat.calme": "calma",
+  "s.etat.na": "non applicabile"
 }

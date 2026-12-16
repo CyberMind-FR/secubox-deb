@@ -100,6 +100,40 @@ def _tendances(maintenant: float) -> Dict[str, Any]:
     return T.resume(d if isinstance(d, dict) else {}, maintenant)
 
 
+# #4767 : service qui écrit la source. Un journal d'événements vide ou silencieux n'est pas un capteur aveugle si son
+# producteur tourne (rien à voir : « calme ») ; une source dont le producteur n'est pas installé est « non applicable »
+# et sort du calcul. Producteur installé mais arrêté : la source reste absente/vide/muette (vrai angle mort).
+PRODUCTEURS: Dict[str, str] = {
+    "waf": "secubox-waf-ng.service",
+    "mesures": "secubox-actord.service",
+    "dns": "secubox-dns-guard.service",
+    "garde": "secubox-garde.service",
+}
+_UNITES = ("/etc/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system")
+
+
+def _unite_active(unite: str) -> bool:
+    """Lien posé par systemd pour chaque unité en cours d'exécution, lisible sans D-Bus ni privilège."""
+    return os.path.lexists(str(_p("/run/systemd/units/invocation:" + unite)))
+
+
+def _unite_installee(unite: str) -> bool:
+    return any(os.path.lexists(str(_p(d + "/" + unite))) for d in _UNITES)
+
+
+def _qualifier(src: Dict[str, Any]) -> Dict[str, Any]:
+    u = PRODUCTEURS.get(src["id"])
+    if not u:
+        return src
+    if src["etat"] in ("vide", "muette") and _unite_active(u):
+        src["etat"] = "calme"
+    elif src["etat"] == "absente" and not _unite_active(u) and not _unite_installee(u):
+        src["etat"] = "non_applicable"
+    if src["etat"] in ("calme", "non_applicable"):
+        src["producteur"] = u
+    return src
+
+
 def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
     out = []
     relevees = _sondes()
@@ -127,7 +161,7 @@ def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
         etat = "vide" if st.st_size == 0 else ("vivante" if age <= rythme else "muette")
         out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": etat, "age_s": age,
                     "taille": st.st_size})
-    return out
+    return [_qualifier(x) for x in out]
 
 
 # ── 2. Normalisation ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -421,8 +455,8 @@ _POIDS = {"haute": 3, "moyenne": 2, "basse": 1}
 def couverture(sources: List[dict], angles: List[dict]) -> List[dict]:
     out = []
     for niv, nom in COUCHES:
-        s = [x for x in sources if x["couche"] == niv]
-        vivantes = sum(1 for x in s if x["etat"] == "vivante")
+        s = [x for x in sources if x["couche"] == niv and x["etat"] != "non_applicable"]
+        vivantes = sum(1 for x in s if x["etat"] in ("vivante", "calme"))
         trous = sum(_POIDS.get(x["gravite"], 1) for x in angles if x["couche"] == niv)
         base = vivantes / len(s) if s else 0.5
         pct = max(0, min(100, round(100 * base - 12 * trous)))
