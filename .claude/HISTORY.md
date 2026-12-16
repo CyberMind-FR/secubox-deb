@@ -9,6 +9,112 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 5) — 100 issues livrées et déployées fermées (règle de fin de tâche du 16/12)
+- Règle : code fusionné + paquet installé sur une box à une version ≥ celle du correctif + aucun code restant ; une
+  validation du propriétaire en attente est notée, elle ne garde plus l'issue ouverte. 4 audits, dpkg-query gk2/gk1/gk6.
+- Gardées malgré la proposition : #4663 (entrée Hall et geste c2-iothunt-servir non prouvés), #3226 (variante routeur
+  « plus tard peut-être »), #1169 (renouvellement TLS, autoconfig non vérifiés).
+  - closes #854 : secubox-toolbox-ng 0.23.2 (PR #4512, 485639b3d) → 0.23.3@gk2, gk1, gk6 ; reste : vérif envoi >300 Mo par le tunnel (validation)
+  - closes #1308 : secubox-profiles 0.19.3 / secubox-full 1.3.0 / secubox-core 1.5.7 / secubox-isp 1.0.0 / secubox-lite 1.1.0 / secubox-dpi 1.4.17 (PR 2631e4668, faa73bc0c) → profiles 0.29.16, core 1.8.68, full 1.8.0, isp 1.7.1, lite 1.11.
+  - closes #1313 : secubox-acces 1.5.6 (b9561e6c0f, GET /acces/profils/inventaire) → 1.7.1@gk2 ; commentaire 'livré et déployé sur gk2'
+  - closes #1375 : secubox-users 1.8.0 (commit c5cec668fc, PR #1376) → 1.8.18@gk2 (code ensuite absorbé dans secubox-auth 1.9.0@gk2,gk1) ; reste = vérifications : Nextcloud conteneur arrêté non essayé, envoi réel du mot de passe provisoire
+  - closes #2192 : secubox-autoload-agent 0.5.0 → 0.9.0@gk2,gk1,gk6 ; secubox-autoload 0.5.0 → 0.9.4@gk2 ; reste exploitant : poser /etc/secubox/autoload.toml sur gk2 pour le courrier ; HISTORY la juge 'preuve faible' (validation propriéta
+  - closes #2193 : secubox-autoload-agent 0.4.0 → 0.9.0@gk2,gk1,gk6 ; banc test_banc_2193 (8 scénarios) + essai VM VirtualBox (#2301) ; notes : essai sur matériel réel non fait et aucune entrée Auto-Load dans MIGRATION-MAP (doc, pas du cod
+  - closes #3079 : secubox-netboot 0.6.8 → 0.8.5@gk2 ; reste : fin d'écriture eMMC/démarrage MOCHAbin non constatés, squashfs live et clé USB à reconstruire par la CI (validation, pas de code)
+  - closes #3193 : secubox-waf-ng 1.30.6 → 1.77.1@gk2,gk1 (1.76.44@gk6) ; reste : validation d'une Visio depuis le téléphone sans ban ; constats mineurs de relecture traités depuis (catégories d'injection jamais supprimables, retraits opér
+  - closes #3218 : secubox-profiles 0.26.0 → 0.29.16@gk2,gk1 ; lite 1.9.0 → 1.11.1@gk2,gk1,gk6 ; isp 1.6.0 → 1.7.1@gk2,gk1 ; allègement minimal/lite (PR #3248) et profil distante livrés ; secubox-minimal 0.10.0 non installé sur les 3 box (
+  - closes #3233 : secubox-netboot 0.8.2 → 0.8.5@gk2 (build-live-leger.sh, --carte espressobin-v7, flash en flux, clé finale livrés) ; reste : flash complet sur ESPRESSObin non validé (HISTORY), banc de mesures
+  - closes #3554 : Livré par lots (PR #3555 à #3591) : core 1.8.23 → 1.8.68@gk2, auth 1.8.18 → 1.9.0@gk2, hub 1.12.49 → 1.14.7@gk2, nac 3.9.9 → 3.11.0@gk2, plymouth 0.1.1 → 0.1.2@gk1,gk6, premier-pas 0.9.16 → 0.9.24@gk2 ; validé en VM amd6
+  - closes #3741 : waf-ng 1.72.0 → 1.77.1@gk2,gk1 ; security-posture 2.8.0 → 2.10.23 ; toolbox-ng 0.17.0 → 0.23.3 (page Modes, leurres de service, hôtes PHP, journal des menaces) ; reste exploitant : basculer les catégories PHP en blocage 
+  - closes #3807 : pseudo-routeur 0.3.2 → 0.3.4@gk2 ; freebox 0.8.4 → 0.13.0@gk2,gk1 ; relais IPv6 fonctionnel sur 3 appareils ; limite : Player Netflix hors d'atteinte (Freebox Ultra), pseudo-routeur installé mais inactif (activation limi
+  - closes #4230 : secubox-freebox 0.9.0 → 0.13.0@gk2, 0.13.0@gk1 ; aucun reste
+  - closes #4258 : secubox-webos 1.21.10 / secubox-profiles 0.29.8 → webos 1.21.18, profiles 0.29.16@gk2 ; corps dit DÉPLOIEMENT NON FAIT mais versions installées
+  - closes #4259 : secubox-p2p 1.26.1 → 1.30.2@gk2, 1.30.1@gk1 ; validation gk1 réelle à noter
+  - closes #4269 : secubox-security-posture 2.10.18 → 2.10.23@gk2/gk1 ; purge d'aide/aide-common box par box hors code
+  - closes #4279 : secubox-soc 1.26.0 → 1.27.0@gk2/gk1 ; phase 1 complète, phase 2 explicitement hors périmètre ; reste : regarder /priorites avec un jeton (validation)
+  - closes #4368 : ai-gateway 1.6.4, dns-guard 1.4.14, dns 1.6.7, auth 1.8.29, backup 2.5.2 → 1.6.4/1.5.2/1.6.11/1.9.0/2.5.2@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4369 : haproxy 1.14.11 (PR #4381) → 1.14.15@gk2 ; health 1.5.6, ipblock 1.6.4 → idem@gk2 ; partie jitsi abandonnée par le propriétaire (07/12, non monté) ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4370 : routes 1.5.4, p2p 1.26.3, qos 1.6.5, ytsas 0.8.16, tor 1.7.12, repo 1.5.2 → tous ≥ @gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4371 : secubox-webos 1.21.16 → 1.21.18@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4372 : secubox-waf-ng 1.76.7 → 1.77.1@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4373 : mail 2.17.5, metanews 0.6.15, matrix 1.4.3, mqtt 2.7.7, metablogizer 1.11.9 → tous ≥ @gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4374 : hub 1.13.22, portal 2.6.6 → hub 1.14.7, portal 2.6.7@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas) de-DE
+  - closes #4375 : secubox-metanews 0.6.12 → 0.6.16@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4376 : garde 0.3.16, core 1.8.58, profiles 0.29.15 → 0.3.17/1.8.68/0.29.16@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4377 : live 0.3.4, appstore 0.11.5, ytsas 0.8.17, podcaster 1.6.6 → ≥ @gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4378 : premier-pas 0.9.24, zia 0.4.7, vault 2.1.15, metablogizer 1.11.8 → ≥ @gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4387 : secubox-waf-ng 1.76.8 → 1.77.1@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4388 : waf-ng 1.76.9 → 1.77.1@gk2 ; soc 1.26.2 → 1.27.0@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4390 : radio 0.2.7 → 0.2.9@gk2 ; metanews 0.6.13 → 0.6.16@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4396 : secubox-sas-telnet 0.6.2 → 0.10.0@gk2/gk1 ; aucun reste
+  - closes #4397 : secubox-sas-telnet 0.6.3 → 0.10.0@gk2/gk1
+  - closes #4398 : secubox-sas-telnet 0.3.0 → 0.10.0@gk2/gk1
+  - closes #4399 : sas-telnet 0.5.1 + waf-ng 1.76.15 → 0.10.0 / 1.77.1@gk2
+  - closes #4406 : metanews 0.6.15, metablogizer 1.11.9 → 0.6.16/1.11.11@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4411 : radio 0.2.9, metanews 0.6.16 → idem@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4412 : secubox-billets 0.16.2 → 0.16.3@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4413 : secubox-bbs 0.37.18 → 0.37.19@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4414 : secubox-waf-ng 1.76.10 → 1.77.1@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4415 : pilotage 0.7.4, sbxos-audio-mood 0.10.10 → idem@gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4427 : waf-ng 1.76.13 + soc 1.26.3 → 1.77.1 / 1.27.0@gk2 ; reste : regard propriétaire sur /waf/ Campaigns en en-US (validation)
+  - closes #4428 : sas-telnet 0.9.1 (0.4.0 à 0.9.1) + waf-ng 1.76.18 → 0.10.0 / 1.77.1@gk2
+  - closes #4430 : bbs 0.37.19, billets 0.16.3, metablogizer 1.11.10 → ≥ @gk2 ; validation visuelle propriétaire NON TESTÉE (ne bloque pas)
+  - closes #4438 : secubox-metablogizer 1.11.11 → 1.11.11@gk2/gk1/gk6
+  - closes #4439 : secubox-freebox 0.10.0 → 0.13.0@gk2/gk1
+  - closes #4447 : secubox-freebox 0.11.0 → 0.13.0@gk2/gk1
+  - closes #4457 : sas-telnet 0.6.6, waf-ng 1.76.19 → 0.10.0 / 1.77.1@gk2
+  - closes #4459 : sas-telnet 0.6.7, waf-ng 1.76.20 → 0.10.0 / 1.77.1@gk2
+  - closes #4460 : sas-analyse 0.1.2, waf-ng 1.76.21 → 0.2.2 / 1.77.1@gk2
+  - closes #4463 : sas-telnet 0.6.11, sas-analyse 0.1.12, waf-ng 1.76.23 → 0.10.0 / 0.2.2 / 1.77.1@gk2
+  - closes #4473 : sas-telnet 0.6.9, waf-ng 1.76.22 → 0.10.0 / 1.77.1@gk2
+  - closes #4481 : sas-analyse 0.1.9, waf-ng 1.76.24 → 0.2.2 / 1.77.1@gk2
+  - closes #4482 : secubox-hub 1.13.25 → 1.14.7@gk2/gk1 (page /dmz/ 0.2.1 installée gk1+gk2) ; reste : regard propriétaire sur admin.gk1 /dmz/ (validation)
+  - closes #4489 : sas-telnet 0.7.0-0.7.2, sas-analyse 0.1.10, core 1.8.59, toolbox 2.13.20 → 0.10.0 / 0.2.2 / 1.8.68 / 2.13.20@gk2, sas-telnet 0.10.0@gk1 ; reste : surveiller quelques jours les sessions réelles de gk1 (validation)
+  - closes #4495 : secubox-dmz 0.3.0 (PR #4498, pas de ligne changelog citant #4495) → 0.5.0@gk2, 0.5.1@gk1 ; reste : validation propriétaire (nom réel DNS A→IP gk1, certificat) seulement
+  - closes #4509 : secubox-sas-telnet 0.8.0, waf-ng 1.76.29 → 0.10.0/1.77.1@gk2 (sas-telnet 0.10.0@gk1)
+  - closes #4519 : secubox-sas-analyse 0.1.11, waf-ng 1.76.30 → 0.2.2/1.77.1@gk2
+  - closes #4522 : secubox-sas-telnet 0.8.1 → 0.10.0@gk2/gk1
+  - closes #4525 : secubox-sas-telnet 0.8.2, waf-ng 1.76.31 → 0.10.0/1.77.1@gk2
+  - closes #4527 : secubox-security-posture 2.10.22 → 2.10.23@gk2/gk1
+  - closes #4529 : secubox-metrics 1.33.9, waf-ng 1.76.32 → 1.34.1/1.77.1@gk2
+  - closes #4533 : secubox-auth 1.8.32 → 1.9.0@gk2/gk1
+  - closes #4536 : secubox-dns 1.6.10 (+p2p 1.26.4) → dns 1.6.11/p2p 1.30.2@gk2 (dns 1.6.10@gk1)
+  - closes #4537 : secubox-nac 3.11.0 → 3.11.0@gk2/gk1
+  - closes #4540 : secubox-p2p 1.27.0 → 1.30.2@gk2, 1.30.1@gk1 ; minuteur joker-pousse actif, service non en échec
+  - closes #4542 : secubox-security-posture 2.10.23 → 2.10.23@gk2/gk1
+  - closes #4545 : secubox-dmz (PR #4546, pas de ligne changelog citant #4545 ; admin_direct présent dans secubox-dmzctl) → 0.5.0@gk2, 0.5.1@gk1
+  - closes #4547 : secubox-auth 1.8.33 → 1.9.0@gk2/gk1
+  - closes #4548 : secubox-auth 1.8.34 → 1.9.0@gk2 ; canaux sms/ntfy hors lot (annoncés « bientôt » dans le périmètre de l issue)
+  - closes #4550 : secubox-dmz (PR #4552, pas de ligne changelog citant #4550 ; portée présente dans secubox-dmzctl) → 0.5.0@gk2, 0.5.1@gk1
+  - closes #4555 : secubox-hub 1.13.27 → 1.14.7@gk2/gk1
+  - closes #4557 : secubox-hub 1.13.28 → 1.14.7@gk2/gk1
+  - closes #4558 : secubox-dmz 0.4.1 (PR #4560) → 0.5.0@gk2, 0.5.1@gk1
+  - closes #4561 : secubox-hub 1.13.29 → 1.14.7@gk2/gk1
+  - closes #4566 : secubox-freebox 0.12.0 → 0.13.0@gk2/gk1
+  - closes #4570 : secubox-sas-telnet 0.8.3, sas-analyse 0.1.12 → 0.10.0/0.2.2@gk2
+  - closes #4591 : secubox-dns-guard 1.5.1, core 1.8.62 → 1.5.2/1.8.68@gk2 ; reste : vérification externe TCP/38 fermé et purge des entrées de test (opérationnel)
+  - closes #4597 : secubox-dmz 0.4.2/0.4.3 (PR #4598, #4600) → 0.5.0@gk2, 0.5.1@gk1
+  - closes #4617 : secubox-sas-banc 0.11.3 → 0.40.1@gk6
+  - closes #4623 : secubox-dmz 0.4.4, haproxy 1.14.14 → 0.5.0/1.14.15@gk2
+  - closes #4626 : secubox-alertes-sms 0.1.2 → 0.2.0@gk2
+  - closes #4631 : secubox-sas-banc 0.12.1 → 0.40.1@gk6
+  - closes #4634 : secubox-sas-banc 0.15.0 → 0.40.1@gk6
+  - closes #4650 : secubox-devicelab 0.5.0, sas-banc 0.25.0, sas-telnet 0.9.3 → 0.10.1/0.40.1@gk6, sas-telnet 0.10.0@gk2 ; reste : armer un passage canal, calibrer le seuil (opérationnel)
+  - closes #4657 : secubox-sas-banc 0.26.0 → 0.40.1@gk6 ; reste : « à prouver » (validation) seulement
+  - closes #4667 : secubox-sas-banc 0.22.1 → 0.40.1@gk6 ; reste : regard propriétaire
+  - closes #4681 : secubox-sas-telnet 0.10.0, waf-ng 1.76.41 → 0.10.0/1.77.1@gk2
+  - closes #4683 : secubox-webos 1.21.18 → 1.21.18@gk2/gk1
+  - closes #4696 : secubox-alertes-sms 0.2.0 → 0.2.0@gk2 ; reste : valider le SMS quotidien 20:00
+  - closes #4707 : secubox-hub 1.13.32, sas-banc 0.39.1 → hub 1.14.7@gk2, sas-banc 0.40.1@gk6 ; reste : regard propriétaire
+  - closes #4719 : secubox-mail 2.18.1 → 2.29.0@gk2 ; reste : regard propriétaire, choix du domaine public (opérationnel)
+  - closes #4743 : secubox-hub 1.14.2 → 1.14.7@gk2/gk1
+  - closes #4750 : secubox-mail 2.27.0 → 2.29.0@gk2
+  - closes #4752 : secubox-mail 2.28.0 → 2.29.0@gk2
+  - closes #4755 : secubox-mail 2.29.0 → 2.29.0@gk2
+  - closes #4757 : secubox-sites-miroir 0.1.2 → 0.2.0@gk2/gk1 ; étape 2 = #4762
+  - closes #4760 : secubox-core 1.8.67 → 1.8.68@gk2/gk1
+  - closes #4762 : secubox-dmz 0.5.1, sites-miroir 0.2.0, dns 1.6.11 → dmz 0.5.1@gk1 (0.5.0@gk2), sites-miroir 0.2.0, dns 1.6.11@gk2 ; reste : validation du basculement DNS réel non prouvée
+
 ## 2026-12-16 (suite 4) — netmodes 1.10.1 et tri des issues livrées
 - secubox-netmodes 1.10.1 (PR #4786) : `_chaine_toml` échappe tout caractère de contrôle (routeur_ctl y passait des baux
   bruts) ; relecteur 0 bloquant ; tests baux 60 passed ; installé gk2, service actif (closes #4785). Audit des refus
