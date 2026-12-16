@@ -68,3 +68,25 @@ def test_demande_illisible_rien_ecrit(tmp_path):
     svc, f, journal = _pret(tmp_path, [ok(REELLES + [NOTRE]), DMZ_OFF])
     r = svc.appliquer_wg(IP, {"lisible": False, "voulu": None, "ports": []})
     assert r["change"] is False and r["etat"] == "inconnu" and not _ecritures(f)
+
+
+def test_regle_maillage_auto_sur_le_port_ni_ecrasee_ni_doublee(tmp_path):
+    # Revue #4774 : une règle « maillage auto » périmée sur le même port n'est ni écrasée ni doublée.
+    # Elle vise déjà la box : laissée telle quelle (aucune écriture, aucun doublon).
+    maillage = _regle(5, 51840, 51840, 51840, proto="udp", comment="SecuBox : maillage auto (wg-mesh)")
+    svc, f, journal = _pret(tmp_path, [ok(REELLES + [maillage]), DMZ_OFF])
+    r = svc.appliquer_wg(IP, ON)
+    assert r["change"] is False and r["etat"] == "conforme_manuelle" and not _ecritures(f)
+
+
+def test_ecriture_partielle_journalisee_avant_l_erreur(tmp_path):
+    # Revue #4774 : le 1er port est posé, le 2e échoue ; le geste fait est journalisé, l'erreur remonte.
+    import pytest
+    from api import client as C
+    deux = {"lisible": True, "voulu": True, "ports": [51840, 51841]}
+    svc, f, journal = _pret(tmp_path, [ok(REELLES), DMZ_OFF, ok({"id": 9}),
+                                       (500, {"success": False, "error_code": "internal_error", "msg": "panne"})])
+    with pytest.raises(C.ErreurFreebox):
+        svc.appliquer_wg(IP, deux)
+    assert len(_ecritures(f)) >= 1
+    assert journal and journal[0]["geste"] == "creee" and journal[0]["port"] == 51840 and journal[0]["partiel"] is True

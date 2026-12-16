@@ -1038,21 +1038,32 @@ class Freebox:
         gestes, conflits = [], [x for x in a["ports"] if x["etat"] == "conflit"]
         if conflits:
             self.journal({"action": "wireguard_redirection", "geste": "conflit", "autres": [r for x in conflits for r in x["autres"]]})
-        for x in a["ports"]:
-            if x["etat"] not in ("absente", "a_corriger", "a_retirer"):
-                continue
-            if x["etat"] != "absente" and not x["ids"]:
-                raise C.ErreurFreebox("La règle SecuBox du port UDP %d a changé entre deux lectures : rien n'a été écrit, relancez." % x["port"])
-            if x["etat"] == "absente":
-                self.client.ecrire("POST", "fw/redir/", x["voulue"])
-                gestes.append((x, "creee"))
-            elif x["etat"] == "a_corriger":
-                self.client.ecrire("PUT", "fw/redir/%d" % int(x["ids"][0]), x["voulue"])
-                gestes.append((x, "corrigee"))
-            else:
-                for i in x["ids"]:
-                    self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
-                gestes.append((x, "retiree"))
+        try:
+            for x in a["ports"]:
+                if x["etat"] not in ("absente", "a_corriger", "a_retirer"):
+                    continue
+                if x["etat"] != "absente" and not x["ids"]:
+                    raise C.ErreurFreebox("La règle SecuBox du port UDP %d a changé entre deux lectures : rien n'a été écrit, relancez." % x["port"])
+                if x["etat"] == "absente":
+                    self.client.ecrire("POST", "fw/redir/", x["voulue"])
+                    gestes.append((x, "creee"))
+                elif x["etat"] == "a_corriger":
+                    # Le premier est corrigé, les doublons portant notre commentaire sont retirés.
+                    self.client.ecrire("PUT", "fw/redir/%d" % int(x["ids"][0]), x["voulue"])
+                    for i in x["ids"][1:]:
+                        self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
+                    gestes.append((x, "corrigee"))
+                else:
+                    for i in x["ids"]:
+                        self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
+                    gestes.append((x, "retiree"))
+        except Exception as e:
+            # Écriture partielle : chaque geste déjà fait sur la Freebox est journalisé avant de relever l'erreur.
+            for x, geste in gestes:
+                self.journal({"action": "wireguard_redirection", "geste": geste, "port": x["port"], "avant": x["regles"],
+                              "partiel": True, "erreur": str(e)[:200]})
+            self._cache.clear()
+            raise
         if not gestes:
             return {"change": False, "geste": "inchangee", "etat": a["etat"], "message": a["message"],
                     "conflits": [x["port"] for x in conflits]}
