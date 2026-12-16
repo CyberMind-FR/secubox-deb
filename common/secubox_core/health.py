@@ -263,7 +263,9 @@ def parse_au_repos(show_text: str) -> FrozenSet[str]:
     for mod, p in _blocs_show(show_text):
         if p.get("LoadState") != "loaded":
             continue
-        if p.get("ActiveState") != "inactive" or p.get("Result", "success") != "success":
+        # #4778 : « activating » = la tâche planifiée est en plein passage ; un relevé qui tombe dessus ne doit pas
+        # la faire paraître dégradée jusqu'au relevé suivant.
+        if p.get("ActiveState") not in ("inactive", "activating") or p.get("Result", "success") != "success":
             continue
         if p.get("Type") == "oneshot" or p.get("TriggeredBy"):
             repos.add(mod)

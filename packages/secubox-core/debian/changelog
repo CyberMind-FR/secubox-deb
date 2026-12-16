@@ -1,3 +1,11 @@
+secubox-core (1.8.68-1~trixie1) trixie; urgency=medium
+
+  * health.parse_au_repos : une tâche planifiée (oneshot ou déclenchée) saisie en plein passage
+    (activating, sans échec) reste « au repos » ; elle ne paraît plus dégradée quand le relevé de 60 s
+    tombe en phase avec un timer d'une minute (ref #4778).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:56:21 +0100
+
 secubox-core (1.8.67-1~trixie1) trixie; urgency=medium
 
   * Accueil de nœud, « multi yeux » (#4760) : les quatre cercles des coins de la mire montrent le dé central en direct, chacun
