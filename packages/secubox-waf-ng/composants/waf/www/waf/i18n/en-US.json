@@ -2174,5 +2174,6 @@
   "botnets.etat.orphelin": "orphan",
   "botnets.etat.inconnu": "unknown",
   "index.onglet.botnets": "Botnets",
-  "index.aide.botnets": "Botnet register: state proven by the gk6 bench (dead, alive, attacking), linked decoy sessions, WAF bursts after each captured order; read only."
+  "index.aide.botnets": "Botnet register: state proven by the gk6 bench (dead, alive, attacking), linked decoy sessions, WAF bursts after each captured order; read only.",
+  "vue.aucune_donnee": "Nothing since the log rotation."
 }
