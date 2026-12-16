@@ -51,3 +51,19 @@ def test_changement_copie_et_cinq_au_plus(tmp_path):
     copies = _copies(routes)
     assert len(copies) == 5
     assert not (tmp_path / "haproxy-routes.json.avant-relais-1000").exists()
+
+
+def test_entrees_piegees_ignorees(tmp_path):
+    routes = tmp_path / "haproxy-routes.json"
+    routes.write_text("{}")
+    cible = tmp_path / "cible"
+    cible.write_text("intacte")
+    (tmp_path / "haproxy-routes.json.avant-relais-1").mkdir()
+    (tmp_path / "haproxy-routes.json.avant-relais-2").symlink_to(cible)
+    (tmp_path / "haproxy-routes.json.avant-relais-3").symlink_to(tmp_path / "absent")
+    for i in range(10, 17):
+        (tmp_path / f"haproxy-routes.json.avant-relais-{i}").write_text("{}")
+    _ecrire(routes, "c.gk1", "10.10.0.8", "80")
+    assert json.loads(routes.read_text()) == {"c.gk1": ["10.10.0.8", 80]}
+    assert cible.read_text() == "intacte"
+    assert len([c for c in _copies(routes) if c.is_file() and not c.is_symlink()]) == 5
