@@ -435,7 +435,7 @@
   "s.h.co": "Coverage by layer",
   "s.h.co.i": "live sources, minus blind spots",
   "s.h.src": "Sources",
-  "s.h.src.i": "live · silent beyond its pace · empty · absent · unreadable (closed directory, no reading)",
+  "s.h.src.i": "live · calm (nothing to see, service running) · silent beyond its pace · empty · absent · not applicable (service not installed) · unreadable (closed directory, no reading)",
   "s.col.capteur": "Sensor",
   "s.col.couche": "Layer",
   "s.col.etat": "State",
@@ -803,5 +803,7 @@
   "cartes.manque.rotation": "rotation detector",
   "cartes.base.base_asn": "operator database",
   "cartes.base.base_pays": "country database",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "s.etat.calme": "calm",
+  "s.etat.na": "not applicable"
 }

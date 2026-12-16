@@ -1,3 +1,11 @@
+secubox-soc (1.27.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4767) : source « calme » quand son journal est vide ou silencieux mais que son service producteur
+    tourne (comptée vivante) ; « non applicable » quand le producteur n'est pas installé (hors calcul de couverture).
+    Producteur installé mais arrêté : reste un angle mort. État lu par /run/systemd/units, sans D-Bus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:30:00 +0100
+
 secubox-soc (1.26.3-1~trixie1) trixie; urgency=medium
 
   * cartes-campagnes.js : copie identique de celle du WAF (textes par clés, ref #4427), clés cartes.* et

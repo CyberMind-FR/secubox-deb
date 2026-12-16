@@ -435,7 +435,7 @@
   "s.h.co": "Cobertura por capa",
   "s.h.co.i": "fuentes activas, menos los puntos ciegos",
   "s.h.src": "Fuentes",
-  "s.h.src.i": "activa · muda más allá de su ritmo · vacía · ausente · ilegible (carpeta cerrada, ninguna lectura)",
+  "s.h.src.i": "activa · en calma (nada que ver, servicio activo) · muda más allá de su ritmo · vacía · ausente · no aplicable (servicio no instalado) · ilegible (carpeta cerrada, sin lectura)",
   "s.col.capteur": "Sensor",
   "s.col.couche": "Capa",
   "s.col.etat": "Estado",
@@ -803,5 +803,7 @@
   "cartes.manque.rotation": "detector de rotación",
   "cartes.base.base_asn": "base de operadores",
   "cartes.base.base_pays": "base de países",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "s.etat.calme": "en calma",
+  "s.etat.na": "no aplicable"
 }

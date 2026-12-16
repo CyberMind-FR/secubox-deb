@@ -40,7 +40,8 @@ def test_sources_vivante_muette_absente_vide(box):
     box("/var/lib/secubox/sentinel/overlay", texte="x", age=7 * 86400)
     box("/var/lib/secubox/siem/haproxy.jsonl", texte="")
     s = {x["id"]: x["etat"] for x in S.etat_sources(NOW)}
-    assert s["waf"] == "vivante" and s["sentinel"] == "muette" and s["haproxy"] == "vide" and s["dns"] == "absente"
+    assert s["waf"] == "vivante" and s["sentinel"] == "muette" and s["haproxy"] == "vide" and s["volume"] == "absente"
+    assert s["dns"] == "non_applicable"  # #4767 : dns-guard non installé
 
 
 def test_normalisation_et_correlation_sans_adresse(box):
