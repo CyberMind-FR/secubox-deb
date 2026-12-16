@@ -17,6 +17,7 @@ reimplementing the systemctl parsing loop.
 import glob
 import os
 import subprocess
+import time
 from enum import Enum
 from typing import Callable, FrozenSet, Optional, Dict, Any
 from pydantic import BaseModel
@@ -251,7 +252,20 @@ def _blocs_show(show_text: str):
             yield unite[8:-8], props
 
 
-def parse_au_repos(show_text: str) -> FrozenSet[str]:
+PASSAGE_MAX_S = 900   # #4778 : au-delà, une tâche planifiée encore « activating » est tenue pour bloquée
+
+
+def _passage_recent(p: dict, maintenant_us: Optional[int]) -> bool:
+    try:
+        debut = int(p.get("InactiveExitTimestampMonotonic") or 0)
+    except ValueError:
+        return False
+    if maintenant_us is None:
+        maintenant_us = int(time.monotonic() * 1_000_000)
+    return 0 < debut <= maintenant_us and maintenant_us - debut <= PASSAGE_MAX_S * 1_000_000
+
+
+def parse_au_repos(show_text: str, maintenant_us: Optional[int] = None) -> FrozenSet[str]:
     """Ids des unités « au repos » : arrêtées par conception, dernier passage réussi.
 
     `show_text` : `systemctl show <unités> -p Id,Type,Result,ActiveState,LoadState,TriggeredBy`
@@ -267,6 +281,8 @@ def parse_au_repos(show_text: str) -> FrozenSet[str]:
         # la faire paraître dégradée jusqu'au relevé suivant.
         if p.get("ActiveState") not in ("inactive", "activating") or p.get("Result", "success") != "success":
             continue
+        if p.get("ActiveState") == "activating" and not _passage_recent(p, maintenant_us):
+            continue   # en cours depuis trop longtemps (ou depuis quand ? inconnu) : bloquée, pas au repos
         if p.get("Type") == "oneshot" or p.get("TriggeredBy"):
             repos.add(mod)
     return frozenset(repos)
@@ -301,7 +317,7 @@ def unites_au_repos(noms=None) -> tuple:
                 if l.split() and l.split()[0].startswith("secubox-") and l.split()[0].endswith(".service")]
     if not noms:
         return frozenset(), frozenset()
-    show = _sortie(["systemctl", "show", "--no-pager", "-p", "Id,Type,Result,ActiveState,LoadState,TriggeredBy",
+    show = _sortie(["systemctl", "show", "--no-pager", "-p", "Id,Type,Result,ActiveState,LoadState,TriggeredBy,InactiveExitTimestampMonotonic",
                     *[f"secubox-{n}.service" for n in noms]])
     return parse_au_repos(show), parse_absents(show)
 

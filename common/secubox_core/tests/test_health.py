@@ -160,7 +160,10 @@ def test_tache_planifiee_saisie_en_plein_passage_reste_au_repos():
     # exclue et s'affichait dégradée en continu. En cours sans échec = au repos ; un démon simple, lui, non.
     from secubox_core.health import parse_au_repos
     show = ("Id=secubox-bascule.service\nType=oneshot\nResult=success\nActiveState=activating\nLoadState=loaded\n"
-            "TriggeredBy=secubox-bascule.timer\n\n"
+            "TriggeredBy=secubox-bascule.timer\nInactiveExitTimestampMonotonic=990000000\n\n"
+            "Id=secubox-bloquee.service\nType=oneshot\nResult=success\nActiveState=activating\nLoadState=loaded\n"
+            "InactiveExitTimestampMonotonic=1000000\n\n"
             "Id=secubox-casse.service\nType=oneshot\nResult=exit-code\nActiveState=activating\nLoadState=loaded\n\n"
             "Id=secubox-demon.service\nType=simple\nResult=success\nActiveState=activating\nLoadState=loaded\n")
-    assert parse_au_repos(show) == frozenset({"bascule"})
+    # maintenant = 1000 s : bascule partie il y a 10 s (au repos), bloquee il y a 999 s (> 15 min : alerte gardée)
+    assert parse_au_repos(show, maintenant_us=1_000_000_000) == frozenset({"bascule"})
