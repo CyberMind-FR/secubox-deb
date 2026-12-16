@@ -778,11 +778,30 @@ CONF_EOF
 MARQUE_TUNNEL="# secubox-wireguard:tunnel #4771"
 CONFIANCE_DIR="/etc/secubox/hardening/nft-input-trust.d"
 AUDIT_LOG="/var/log/secubox/audit.log"
-PORT_TUNNEL_MIN=51830
+PORT_TUNNEL_MIN=51840
 PORT_TUNNEL_MAX=51899
 
 _verrou() {   # une seule création/suppression à la fois (relance hors bac à sable comprise)
     exec 9>/run/lock/wgctl-tunnel.lock && flock -x -w 30 9 || _json_err "une autre création de tunnel est en cours"
+}
+# #4773 : demande de redirection publiée pour la Freebox (ports seuls, aucune clé), puis synchronisation immédiate si le
+# module freebox est là (sinon son minuteur la fera). Tunnel d'accès + tunnels marqués par l'outil, jamais un autre.
+PORTS_PUBLICS="/etc/secubox/wireguard-ports.json"
+_publier_ports() {
+    local f p ports=()
+    if [ -f "$SERVEUR_CONF" ]; then p=$(sed -nE 's/^ListenPort *= *([0-9]+)$/\1/p' "$SERVEUR_CONF" | head -1); [ -n "$p" ] && ports+=("$p"); fi
+    for f in "$WG_CONFIG_DIR"/wg-*.conf; do
+        [ -f "$f" ] && [ ! -L "$f" ] && [ "$(head -1 "$f")" = "$MARQUE_TUNNEL" ] || continue
+        p=$(sed -nE 's/^ListenPort *= *([0-9]+)$/\1/p' "$f" | head -1); [ -n "$p" ] && ports+=("$p")
+    done
+    local t; t=$(mktemp "$PORTS_PUBLICS.XXXXXX") || return 0
+    if printf '%s\n' "${ports[@]}" | jq -Rsc '{ports: (split("\n") | map(select(length > 0) | tonumber) | unique)}' > "$t" \
+        && chmod 644 "$t" && mv -f "$t" "$PORTS_PUBLICS"; then
+        systemctl cat secubox-freebox-maillage.service >/dev/null 2>&1 && systemctl start --no-block secubox-freebox-maillage.service 2>/dev/null
+    else
+        rm -f "$t"
+    fi
+    return 0
 }
 _journal() { printf '[%s] [INFO] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG_FILE" 2>/dev/null || true; }
 _auditer() {   # action, détail (aucun secret)
@@ -847,6 +866,7 @@ cmd_acces_creer() {   # tunnel d'accès des appareils : serveur wg-clients exist
     port=$(sed -nE 's/^ListenPort *= *([0-9]+)$/\1/p' "$SERVEUR_CONF" | head -1)
     _ouvrir_port "$SERVEUR_IFACE" "$port" || { _fermer_port "$SERVEUR_IFACE"; _json_err "ouverture du port $port refusée par nft"; }
     _auditer acces-creer "interface=$SERVEUR_IFACE port=udp/$port"
+    _publier_ports
     jq -nc --arg i "$SERVEUR_IFACE" --argjson p "$port" \
         --arg k "$(sed -nE 's/^PrivateKey *= *(.+)$/\1/p' "$SERVEUR_CONF" | head -1 | wg pubkey)" \
         '{success: true, interface: $i, port: $p, cle_publique: $k}'
@@ -899,6 +919,7 @@ cmd_tunnel_creer() {   # tunnel vers un site : <nom> --adresse CIDR --port N --p
         _json_err "démarrage du tunnel $nom impossible (adresse en conflit ?)"
     fi
     _journal "tunnel $nom créé ($adresse, udp/$port)"
+    _publier_ports
     _auditer tunnel-creer "interface=$nom adresse=$adresse port=udp/$port pair=${cle:0:8}… reseaux=$reseaux"
     jq -nc --arg i "$nom" --argjson p "$port" --arg a "$adresse" --arg k "$(printf '%s' "$cle_privee" | wg pubkey)" \
         '{success: true, interface: $i, port: $p, adresse: $a, cle_publique: $k}'
@@ -920,6 +941,7 @@ cmd_tunnel_supprimer() {   # seulement un tunnel créé par cmd_tunnel_creer
     (umask 077; mv -f "$conf" "$WG_CONFIG_DIR/supprimes/$nom.conf.$(date +%Y%m%d-%H%M%S)")
     _journal "tunnel $nom supprimé"
     _auditer tunnel-supprimer "interface=$nom"
+    _publier_ports
     jq -nc --arg i "$nom" '{success: true, interface: $i}'
 }
 
@@ -951,7 +973,7 @@ Key Generation:
                           Interface serveur wg-clients (sortie Internet), NAT, point d'accès des clients
   acces creer [--port N] [--endpoint H:P]
                           Tunnel d'accès des appareils (wg-clients) créé et port ouvert (webui, #4771)
-  tunnel creer wg-<nom> --adresse CIDR --port 51830-51899 --pair-cle K [--pair-point H:P] [--pair-reseaux C,..] [--maintien S]
+  tunnel creer wg-<nom> --adresse CIDR --port 51840-51899 --pair-cle K [--pair-point H:P] [--pair-reseaux C,..] [--maintien S]
   tunnel supprimer wg-<nom>
                           Tunnel vers un site distant (seuls ceux créés ici sont supprimables)
   genkey                  Generate new key pair

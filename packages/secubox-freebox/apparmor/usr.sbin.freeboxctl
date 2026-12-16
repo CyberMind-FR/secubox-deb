@@ -37,6 +37,7 @@ profile secubox-freeboxctl /usr/sbin/freeboxctl flags=(enforce, attach_disconnec
   /etc/secubox/freebox.toml r,
   /etc/secubox/dns-lan.toml r,          # IPv6 stable de la box, DNS IPv6 attendu (#3769)
   /etc/secubox/sas-telnet.toml r,       # demande du sas telnet (redirection_wan, mode), sans secret (#4439)
+  /etc/secubox/wireguard-ports.json r,  # ports UDP des tunnels WireGuard créés depuis la webui, sans secret (#4773)
 
   # #4566 : interface wg-mesh et socket UDP d'écoute (lecture seule du noyau), pour ne viser que le vrai port d'écoute.
   owner @{PROC}/@{pid}/net/dev r,

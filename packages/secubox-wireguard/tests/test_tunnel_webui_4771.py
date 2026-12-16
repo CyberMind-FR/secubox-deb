@@ -35,7 +35,7 @@ def _ctl(env, *args):
     return subprocess.run(["bash", str(CTL), *args], env=env, capture_output=True, text=True, timeout=30)
 
 
-BON = ["--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", PUB]
+BON = ["--adresse", "10.70.0.1/24", "--port", "51840", "--pair-cle", PUB]
 
 
 @pytest.mark.parametrize("args", [
@@ -44,11 +44,11 @@ BON = ["--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", PUB]
     ["tunnel", "creer", "../etc/x", *BON],
     ["tunnel", "creer", "wg-Majuscule", *BON],
     ["tunnel", "creer", "wg-un-nom-bien-trop-long", *BON],
-    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1", "--port", "51830", "--pair-cle", PUB],
-    ["tunnel", "creer", "wg-a", "--adresse", "300.1.1.1/24", "--port", "51830", "--pair-cle", PUB],
+    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1", "--port", "51840", "--pair-cle", PUB],
+    ["tunnel", "creer", "wg-a", "--adresse", "300.1.1.1/24", "--port", "51840", "--pair-cle", PUB],
     ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "22", "--pair-cle", PUB],
     ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51820", "--pair-cle", PUB],
-    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", "pas-une-cle"],
+    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51840", "--pair-cle", "pas-une-cle"],
     ["tunnel", "creer", "wg-a", *BON, "--pair-point", "a b:1"],
     ["tunnel", "creer", "wg-a", *BON, "--pair-reseaux", "0.0.0.0/0;id"],
     ["tunnel", "creer", "wg-a", *BON, "--maintien", "999"],
@@ -101,3 +101,39 @@ def test_relance_confinee_et_verrou():
     for f in ("cmd_acces_creer", "cmd_tunnel_creer", "cmd_tunnel_supprimer"):
         bloc = s[s.index(f + "()"):]
         assert bloc.index("_hors_bac_a_sable") < bloc.index("_verrou") < bloc.index("check_wg" if f != "cmd_tunnel_supprimer" else "conf=")
+
+
+def _publier(tmp_path, confs):
+    """#4773 : exécute la vraie fonction `_publier_ports` de wgctl sur une arborescence de test."""
+    src = CTL.read_text()
+    fonction = re.search(r"^_publier_ports\(\) \{.*?^\}", src, re.S | re.M).group(0)
+    marque = re.search(r'^MARQUE_TUNNEL="([^"]+)"', src, re.M).group(1)
+    wg = tmp_path / "wg"
+    wg.mkdir(exist_ok=True)
+    for nom, corps in confs.items():
+        (wg / nom).write_text(corps.replace("MARQUE", marque))
+    b = tmp_path / "bin2"
+    b.mkdir(exist_ok=True)
+    _exe(b / "systemctl", f'echo "systemctl $*" >> "{tmp_path}/lances.txt"; exit 0\n')
+    script = (f'WG_CONFIG_DIR="{wg}"; SERVEUR_CONF="{wg}/wg-clients.conf"; MARQUE_TUNNEL="{marque}"; '
+              f'PORTS_PUBLICS="{tmp_path}/wireguard-ports.json"\n{fonction}\n_publier_ports')
+    r = subprocess.run(["bash", "-c", script], env=dict(os.environ, PATH=f"{b}:{os.environ['PATH']}"),
+                       capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return tmp_path / "wireguard-ports.json"
+
+
+def test_publication_des_ports_seulement_tunnels_marques(tmp_path):
+    import json
+    f = _publier(tmp_path, {"wg-clients.conf": "[Interface]\nListenPort = 51820\n",
+                            "wg-site.conf": "MARQUE\n[Interface]\nListenPort = 51841\n",
+                            "wg-mesh.conf": "[Interface]\nListenPort = 51850\n"})          # non marqué : jamais publié
+    assert json.loads(f.read_text()) == {"ports": [51820, 51841]}
+    assert stat.S_IMODE(f.stat().st_mode) == 0o644 and not f.is_symlink()
+    assert "start --no-block secubox-freebox-maillage.service" in (tmp_path / "lances.txt").read_text()
+    assert "PrivateKey" not in f.read_text()
+
+
+def test_publication_vide_apres_suppression(tmp_path):
+    import json
+    assert json.loads(_publier(tmp_path, {}).read_text()) == {"ports": []}

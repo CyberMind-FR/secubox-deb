@@ -1,3 +1,12 @@
+secubox-freebox (0.13.0-1~trixie1) trixie; urgency=medium
+
+  * Redirections UDP automatiques des tunnels WireGuard créés depuis la webui (ref #4773) : freeboxctl
+    wireguard-lire / wireguard-synchroniser, demande bornée (51820, 51840-51899) lue dans /etc/secubox/wireguard-ports.json,
+    seules les règles « SecuBox : wireguard (udp N) » posées/corrigées/retirées, jamais une règle manuelle, rien sous DMZ
+    vers la box ; minuteur existant (15 min) et déclenchement par wgctl. AppArmor : lecture de la demande.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 07:30:00 +0100
+
 secubox-freebox (0.12.0-1~trixie1) trixie; urgency=medium
 
   * Maillage automatique : la redirection UDP du port d'écoute de wg-mesh (1024-65535, socket UDP réellement
