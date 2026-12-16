@@ -3,6 +3,9 @@ set -e
 
 case "$1" in
     configure)
+        # #4783 : copies avant-relais accumulées (322 sur gk2) ; ne garder que les 5 dernières.
+        find /etc/secubox/waf -maxdepth 1 -type f -name 'haproxy-routes.json.avant-relais-*' -printf '%T@ %p\0' 2>/dev/null \
+            | sort -zrn | tail -zn +6 | cut -zd' ' -f2- | xargs -0r rm -f -- || true
         # PORT DU MESH (#1499). Les box installees avant que firstboot ouvre
         # 51822 ne peuvent que JOINDRE le mesh : une poignee de main initiee
         # d'ailleurs tombe sur le `drop` de inet secubox_filter. Une table a

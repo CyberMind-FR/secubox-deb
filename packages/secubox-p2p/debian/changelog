@@ -1,3 +1,11 @@
+secubox-p2p (1.30.2-1~trixie1) trixie; urgency=medium
+
+  * #4783 : secubox-relais-maillage n'écrit ni ne copie haproxy-routes.json quand la table
+    est inchangée, et ne garde que les 5 dernières copies avant-relais ; le postinst purge
+    l'accumulé (322 copies sur gk2 le 16/12).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 12:00:00 +0100
+
 secubox-p2p (1.30.1-1~trixie1) trixie; urgency=medium
 
   * #4562 : parent d'un pair d'un autre site (mesh.json upstream) = IP maillage du maître

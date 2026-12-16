@@ -177,17 +177,35 @@ try:
     d = json.load(open(chemin))
 except FileNotFoundError:
     d = {}
-shutil.copy2(chemin, f"{chemin}.avant-relais-{int(time.time())}") if os.path.exists(chemin) else None
+avant = json.dumps(d, sort_keys=True)
 if len(sys.argv) > 3:
     d[nom] = [sys.argv[3], int(sys.argv[4])]
 else:
     d.pop(nom, None)
+if os.path.exists(chemin) and json.dumps(d, sort_keys=True) == avant:
+    sys.exit(0)   # #4783 : table inchangée, ni écriture ni copie
+if os.path.exists(chemin):
+    shutil.copy2(chemin, f"{chemin}.avant-relais-{time.time_ns()}")
 tmp = chemin + ".sbxtmp"
 with open(tmp, "w") as f:
     json.dump(d, f, indent=2, sort_keys=True)
     f.write("\n")
 os.chmod(tmp, os.stat(chemin).st_mode & 0o777 if os.path.exists(chemin) else 0o644)
 os.replace(tmp, chemin)
+# #4783 : ne garder que les 5 dernières copies (fichiers ordinaires seuls, après l'écriture).
+import glob, stat
+copies = []
+for c in glob.glob(glob.escape(chemin) + ".avant-relais-*"):
+    try:
+        if stat.S_ISREG(os.lstat(c).st_mode):
+            copies.append((int(c.rsplit("-", 1)[1]), c))
+    except (OSError, ValueError):
+        pass
+for _, vieux in sorted(copies)[:-5]:
+    try:
+        os.unlink(vieux)
+    except OSError:
+        pass
 PY
 }
 
