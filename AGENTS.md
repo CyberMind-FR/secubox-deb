@@ -68,7 +68,8 @@ Code partagé : `common/secubox_core/`. Suivi de projet : `.claude/`.
 - **Fermeture d'issue** (arbitrée le 2026-10-02) : une issue ne se ferme qu'une fois terminée **et**
   déployée, par marqueur machine-lisible (`closes #N` dans `HISTORY.md`/`WIP.md`) puis
   `scripts/sync-issues.sh` ; jamais sur texte libre. Commits : `(ref #N)` en cours, `closes #N`
-  seulement une fois déployé. Détail : `.claude/reference/WORKFLOW-ISSUES.md`.
+  seulement une fois déployé. Fin de tâche (16/12) : l'entrée HISTORY du déploiement porte `closes #N` dans la même étape,
+  sauf code restant écrit en ⬜ de WIP ; une validation du propriétaire en attente ne garde pas l'issue ouverte. Détail : `.claude/reference/WORKFLOW-ISSUES.md`.
 - **Suivi** après chaque livraison : entrée datée dans `.claude/HISTORY.md`, `.claude/WIP.md`
   (déplacer le fait, pointer le suivant), `.claude/MIGRATION-MAP.md` si module terminé, README du
   paquet si l'API, un modèle Pydantic, le TOML ou `debian/control` changent.

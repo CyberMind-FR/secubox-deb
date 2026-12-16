@@ -71,17 +71,18 @@ Quand créer une issue :
 │     │   gh issue comment <#> --body "Progress: ..."                 │
 │     └─ Cocher les sous-tâches dans l'issue si applicable            │
 ├─────────────────────────────────────────────────────────────────────┤
-│  3. COMPLÉTION (NE PAS FERMER)                                      │
-│     ├─ Créer commit avec référence issue : "feat: X (ref #42)"      │
-│     ├─ Mettre à jour HISTORY.md avec entrée datée                   │
-│     ├─ Déplacer vers "✅ Fait" dans WIP.md                          │
-│     ├─ Commenter l'issue : "Implementation complete, pending review"│
-│     └─ NE JAMAIS fermer automatiquement                             │
+│  3. LIVRAISON = FERMETURE (arbitré 02/10, précisé 16/12)          │
+│     ├─ Commits « (ref #42) » ; PR fusionnée                         │
+│     ├─ Paquet publié + installé sur la box : l'entrée HISTORY du    │
+│     │   déploiement porte `closes #42` DANS LA MÊME ÉTAPE           │
+│     ├─ Puis scripts/sync-issues.sh --apply (ferme l'issue)          │
+│     └─ Garder ouverte SEULEMENT s'il reste du CODE à livrer : le    │
+│        reste est écrit en item ⬜ de WIP.md citant #42              │
 ├─────────────────────────────────────────────────────────────────────┤
-│  4. VALIDATION MANUELLE (User uniquement)                           │
-│     ├─ User teste/valide la feature                                 │
-│     ├─ User confirme : "Validated, closing"                         │
-│     └─ User ferme l'issue OU demande corrections                    │
+│  4. VALIDATION DU PROPRIÉTAIRE (ne bloque pas la fermeture)        │
+│     ├─ « regard du propriétaire » / « validation non testée » :     │
+│     │   noté dans HISTORY, l'issue est fermée quand même            │
+│     └─ Un défaut constaté ensuite = réouverture ou issue neuve      │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -130,8 +131,8 @@ gh issue comment 42 --body "Progress: Backend completed, testing frontend"
 # Voir une issue
 gh issue view 42
 
-# Fermer (USER UNIQUEMENT après validation)
-gh issue close 42 --comment "Validated and deployed"
+# Fermer : marqueur `closes #42` dans HISTORY au déploiement, puis
+scripts/sync-issues.sh --apply
 ```
 
 #### Règles strictes
