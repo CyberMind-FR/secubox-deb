@@ -86,8 +86,18 @@ def test_routes_gardees_par_administrateur():
         assert "Depends(require_jwt)" in API[i:i + 300], route
 
 
-def test_cle_privee_jamais_renvoyee():
+def test_cle_privee_jamais_renvoyee_et_json_par_jq():
     s = CTL.read_text()
     bloc = s[s.index("cmd_tunnel_creer()"):s.index("cmd_tunnel_supprimer()")]
-    assert re.search(r'printf .*"cle_publique".*\n.*wg pubkey', bloc)
-    assert "PrivateKey" not in bloc.split("printf '{\"success\": true")[-1]
+    sortie = bloc[bloc.index("jq -nc --arg i"):]
+    assert "wg pubkey" in sortie and "cle_publique: $k" in sortie and "PrivateKey" not in sortie
+    assert "printf '{" not in s[s.index("# === Tunnels créés depuis la webui"):s.index("# === Help ===")]
+
+
+def test_relance_confinee_et_verrou():
+    s = CTL.read_text()
+    assert "-p ProtectSystem=strict" in s and "ProtectSystem=no" not in s
+    assert "flock -x -w 30 9" in s
+    for f in ("cmd_acces_creer", "cmd_tunnel_creer", "cmd_tunnel_supprimer"):
+        bloc = s[s.index(f + "()"):]
+        assert bloc.index("_hors_bac_a_sable") < bloc.index("_verrou") < bloc.index("check_wg" if f != "cmd_tunnel_supprimer" else "conf=")
