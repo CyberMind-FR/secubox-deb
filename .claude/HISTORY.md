@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite) — Vérifications de terrain : #4651, #4655, #4659 fermées sans code
+
+- #4651 (WAF « Requêtes reçues » 24 h) : `fenetre_sites` sur 24 h, waf-ng 1.76.46 → gk2 237 sites / 123 733 requêtes, gk1 1 site / 262. Panneau alimenté sur les deux. closes #4651
+- #4655 (DeviceLab sert le catalogue du banc) : gk6, devicelab 0.10.1, flux.jsonl du clone → `119.187.230.195:52039/i` servi 135 784 o, verdict `catalogue` (10/12 21:19, 21:37 ; 11/12 06:07) ; copie auditée `devicelab_catalogue`. closes #4655
+- #4659 (audit.log en lecture seule après rotation) : gk2, gk1, gk6 → aucune unité `ReadWritePaths` sur le fichier seul ; gk2 : 17 modules ont écrit depuis la rotation du 16/12 (sas-analyse 218 lignes) ; 0 « Read-only » en 4 j. secubox-sensor porte déjà le répertoire. closes #4659
+- Constat : `sync-issues.sh` prenait les « puis `closes #N` » conditionnels du WIP pour des fermetures ; lignes retirées du WIP.
+
 ## 2026-12-16 — Santé à 100 % quand tout va bien, WireGuard webui + Freebox, Boutique dans l'admin, SIEM, gk1
 
 Tous déployés sur gk2 et gk1 (sauf mention), vérifiés par le chemin de l'agrégateur (routes 401 sans session).
