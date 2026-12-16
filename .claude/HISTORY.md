@@ -9,6 +9,15 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 6) — profil AppArmor de l'exécuteur SADE, en observation (ref #3847)
+- secubox-soc 1.27.1 (PR #4791) : profil `secubox-soc-sade-auto` en complain (defense.db, sade-mode.json, wg_mesh.json,
+  audit.log ; secrets refusés ; sudo hors confinement, argv exacts du sudoers ; .pyc refusés en silence).
+- Relecteur : 0 bloquant, 1 à corriger (pyc, corrigé), 3 mineurs (sous-profil sudo plus tard, temporaires SQLite,
+  mmap lib-dynload à surveiller). Tests soc : 549 passed.
+- Installé gk2 : profil chargé (aa-status), passage manuel `Result=success`, 0 refus noyau sur 10 min.
+- Suivis ouverts : #4787-#4790 (DeviceLab lots C/D, mail lot 3, SOC phase 2) ; WIP revérifié (toolbox-ng à jour,
+  #3739/#3813 déjà fermées).
+
 ## 2026-12-16 (suite 5) — 100 issues livrées et déployées fermées (règle de fin de tâche du 16/12)
 - Règle : code fusionné + paquet installé sur une box à une version ≥ celle du correctif + aucun code restant ; une
   validation du propriétaire en attente est notée, elle ne garde plus l'issue ouverte. 4 audits, dpkg-query gk2/gk1/gk6.
