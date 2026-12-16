@@ -1,3 +1,11 @@
+secubox-waf-ng (1.77.1-1~trixie1) trixie; urgency=medium
+
+  * Accès à l'administration (ref #4781), relecture : la garde est posée dans HAProxy (l'admin n'y passe
+    pas par sbxwaf) ; `wafctl acces-admin ecrire` relance haproxyctl generate + reload sous verrou, avec
+    retour arrière atomique et vérifié ; aucune exception ACME sur 443 ; note Tor dans la page.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 12:10:00 +0100
+
 secubox-waf-ng (1.77.0-1~trixie1) trixie; urgency=medium
 
   * Accès à l'administration (ref #4781) : réglage « public » (défaut) ou « réseau local et maillage », onglet
