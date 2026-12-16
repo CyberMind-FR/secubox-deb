@@ -9,6 +9,8 @@ Type=oneshot
 User=secubox
 Group=secubox
 WorkingDirectory=/usr/lib/secubox/soc
+# #3847 : profil AppArmor (complain d'abord ; `-` : pas d'échec si AppArmor est absent du noyau)
+AppArmorProfile=-secubox-soc-sade-auto
 ExecStart=/usr/bin/python3 -m api.sade_auto
 TimeoutStartSec=5min
 UMask=0027
