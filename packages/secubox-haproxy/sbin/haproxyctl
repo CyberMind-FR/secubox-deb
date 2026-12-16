@@ -1061,6 +1061,7 @@ PY
 # et la boucle locale gardent leur chemin. Le Host est capture : un nom refuse se lit dans le journal de HAProxy, c'est
 # la source des demandes de certificat a la demande (secubox-dmzctl domaines). Le defi ACME passe toujours (http-in).
 HOTES_DMZ="$CONFIG_DIR/hotes-dmz.lst"
+HOTES_LOCAUX_WAF="${HOTES_LOCAUX_WAF:-/etc/secubox/waf/hotes-locaux.json}"   # #4781 : ecrit par wafctl acces-admin
 PASSERELLES_DMZ="$CONFIG_DIR/passerelles-dmz.lst"   # adresse(s) du routeur, une par ligne (#4484)
 # #4623 : « nom chemin » par ligne (secubox-dmzctl) : la racine « / » de ce nom est redirigee (302) vers le chemin,
 # tout autre chemin passe tel quel. Absent ou vide = aucune ligne de plus.
@@ -1082,6 +1083,13 @@ _lignes_garde_dmz() {   # _lignes_garde_dmz <exception ACME, ex. « !is_acme_cha
 cmd_generate() {
     log "Generating HAProxy configuration..."
 
+    # #4781 : administration reservee au LAN et au maillage (hotes-locaux.json ecrit par `wafctl acces-admin`,
+    # entree « admin.* »). L'administration ne passe pas par sbxwaf (webui_direct) : la garde est ici. Absent ou
+    # « public » = aucune ligne de plus, cfg identique a l'octet pres. Defis ACME HTTP-01 exceptes.
+    local _garde_admin=""
+    if [ -f "$HOTES_LOCAUX_WAF" ] && grep -q '"admin\.\*"' "$HOTES_LOCAUX_WAF" 2>/dev/null; then
+        _garde_admin=$'\n'"    http-request deny deny_status 403 if is_webui_admin !{ src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 } !{ path_beg /.well-known/acme-challenge/ }"
+    fi
     # #4484 : garde publique de la DMZ (fichier ecrit par secubox-dmzctl ; absent = aucune ligne de plus).
     local _garde_dmz_http="" _garde_dmz_https=""
     if [ -f "$HOTES_DMZ" ]; then
@@ -1253,7 +1261,7 @@ EOF
     if webui_regex=$(_fetch_webui_regex); then
         cat >> "$out" << EOF
     # WebUI Obfuscation (issue #44) — strict regex from /etc/default/secubox
-    acl is_webui_admin hdr(host) -m reg $webui_regex
+    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin}
     use_backend webui_direct if is_webui_admin
 EOF
     fi
@@ -1368,7 +1376,7 @@ EOF
     if webui_regex=$(_fetch_webui_regex); then
         cat >> "$out" << EOF
     # WebUI Obfuscation (issue #44) — strict regex from /etc/default/secubox
-    acl is_webui_admin hdr(host) -m reg $webui_regex
+    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin}
     use_backend webui_direct if is_webui_admin
 EOF
     fi

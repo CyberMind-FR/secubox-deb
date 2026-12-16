@@ -41,6 +41,7 @@ Conflicts: secubox-mitmproxy, secubox-crowdsec
 # d'administration. Un agrégateur plus ancien ne le pose pas : la console
 # Renseignement recevrait la vue réduite. On exige donc l'agrégateur qui le pose.
 Breaks: secubox-aggregator (<< 0.3.3~),
+ secubox-haproxy (<< 1.14.15~),
  secubox-waf (<< 1.10.44~)
 Replaces: secubox-mitmproxy,
  secubox-crowdsec,

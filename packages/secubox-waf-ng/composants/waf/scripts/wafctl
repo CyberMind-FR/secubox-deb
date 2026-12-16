@@ -517,8 +517,11 @@ try:
     with open(tmp, encoding="utf-8") as f:
         if json.load(f) != liste:
             raise ValueError("relecture différente")
+    avant = None
     if os.path.isfile(chemin) and not os.path.islink(chemin):
         shutil.copy2(chemin, chemin + ".precedent")
+        with open(chemin, encoding="utf-8") as f:
+            avant = f.read()
     os.replace(tmp, chemin)
     tmp = None
 except (OSError, ValueError) as e:
@@ -526,6 +529,30 @@ except (OSError, ValueError) as e:
 finally:
     if tmp and os.path.exists(tmp):
         os.unlink(tmp)
+# L'administration passe par HAProxy (webui_direct), pas par sbxwaf : la garde y est posée par `haproxyctl generate`
+# (validée par haproxy -c, garde anti-dérive), puis rechargée. Échec : réglage précédent remis, HAProxy regénéré.
+import subprocess
+def haproxy():
+    for verbe in ("generate", "reload"):
+        if subprocess.run(["/usr/sbin/haproxyctl", verbe], capture_output=True, timeout=120).returncode != 0:
+            return verbe
+    return None
+if os.path.exists("/usr/sbin/haproxyctl"):
+    try:
+        echec = haproxy()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        echec = f"haproxyctl ({type(e).__name__})"
+    if echec:
+        try:
+            if avant is None:
+                os.unlink(chemin)
+            else:
+                with open(chemin, "w", encoding="utf-8") as f:
+                    f.write(avant)
+            haproxy()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        sortir("waf-acces-admin", 3, f"HAProxy : {echec} refusé, réglage précédent remis", acteur, detail)
 auditer("waf-acces-admin", "ok", detail, acteur)
 print(json.dumps(etat()))
 PY

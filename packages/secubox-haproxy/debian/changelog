@@ -1,3 +1,13 @@
+secubox-haproxy (1.14.15-1~trixie1) trixie; urgency=medium
+
+  * Accès à l'administration (ref #4781) : si /etc/secubox/waf/hotes-locaux.json contient « admin.* »
+    (`wafctl acces-admin ecrire`, mode local), `haproxyctl generate` pose sur les deux frontaux un
+    `http-request deny 403` pour is_webui_admin depuis une source non privée (défis ACME exceptés).
+    L'administration passe par webui_direct, pas par sbxwaf : la garde est donc ici. Fichier absent ou
+    « public » : configuration identique à l'octet près.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 11:45:00 +0100
+
 secubox-haproxy (1.14.14-1~trixie1) trixie; urgency=medium
 
   * DMZ (#4623) : si /etc/haproxy/racines-dmz.map existe et n'est pas vide, le frontal HTTPS redirige (302)

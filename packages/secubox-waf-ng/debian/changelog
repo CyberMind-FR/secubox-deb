@@ -8,6 +8,8 @@ secubox-waf-ng (1.77.0-1~trixie1) trixie; urgency=medium
     (lignes sudoers exactes, double tampon, copie .precedent, audit) ; API GET/POST /acces-admin
     (require_lecture / require_jwt), 409 « verrouillage » si le geste vient d'Internet sans confirmation.
     Retour arrière hors webui : echo '{"mode":"public"}' | wafctl acces-admin ecrire (root).
+    L'administration passant par HAProxy (webui_direct), `wafctl acces-admin ecrire` relance
+    `haproxyctl generate` + `reload` (secubox-haproxy >= 1.14.15, Breaks) ; échec = réglage précédent remis.
 
  -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 11:30:00 +0100
 
