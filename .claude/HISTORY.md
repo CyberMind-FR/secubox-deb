@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 8) — regard du propriétaire : tout validé
+- Validé par le propriétaire le 16/12 : accès à l'administration (/waf/modes.html, #4781), Campagnes en en-US (#4427),
+  registre des botnets (#4713), priorités SOC (/soc/situations.html, #4279), listes de diffusion (#4719),
+  « Mon courrier » (#4722), DMZ gk1 (#4482), i18n de-DE (lot F) et bêta 3. Issues déjà fermées ; WIP allégé.
+
 ## 2026-12-16 (suite 7) — filtres IA de gk1 validés (closes #4486)
 - closes #4486 : filtres IA de gk1 en ban depuis le 11/12, validés par le propriétaire le 16/12 (1 seul ban
   `ia_filtres_critique`, aucune touche locale). #3847 : 0 refus noyau du profil SADE depuis 12:40 (observation en cours).
