@@ -153,3 +153,17 @@ def test_echec_reste_une_alerte_meme_au_repos():
     from secubox_core.health import parse_units
     m = parse_units("secubox-heartbeat.service loaded failed failed X\n", au_repos=frozenset({"heartbeat"}))
     assert m["heartbeat"]["status"] == "error"
+
+
+def test_tache_planifiee_saisie_en_plein_passage_reste_au_repos():
+    # #4778 gk1 : timer chaque minute, relevé au_repos toutes les 60 s ; saisie « activating », l'unité était
+    # exclue et s'affichait dégradée en continu. En cours sans échec = au repos ; un démon simple, lui, non.
+    from secubox_core.health import parse_au_repos
+    show = ("Id=secubox-bascule.service\nType=oneshot\nResult=success\nActiveState=activating\nLoadState=loaded\n"
+            "TriggeredBy=secubox-bascule.timer\nInactiveExitTimestampMonotonic=990000000\n\n"
+            "Id=secubox-bloquee.service\nType=oneshot\nResult=success\nActiveState=activating\nLoadState=loaded\n"
+            "InactiveExitTimestampMonotonic=1000000\n\n"
+            "Id=secubox-casse.service\nType=oneshot\nResult=exit-code\nActiveState=activating\nLoadState=loaded\n\n"
+            "Id=secubox-demon.service\nType=simple\nResult=success\nActiveState=activating\nLoadState=loaded\n")
+    # maintenant = 1000 s : bascule partie il y a 10 s (au repos), bloquee il y a 999 s (> 15 min : alerte gardée)
+    assert parse_au_repos(show, maintenant_us=1_000_000_000) == frozenset({"bascule"})
