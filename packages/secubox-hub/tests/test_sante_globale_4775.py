@@ -34,5 +34,7 @@ def test_global_suit_le_plus_faible():
     assert apercu.sante_globale(90, 10, 10, 10)["overall"] == 90
 
 
-def test_mesure_absente_ne_penalise_pas():
-    assert apercu.sante_globale(100, None, None, None)["overall"] == 100
+def test_mesure_absente_jamais_inventee():
+    s = apercu.sante_globale(90, None, None, None)
+    assert s["resource_health"] is None and s["overall"] == 90
+    assert apercu.sante_globale(100, None, None, 100)["overall"] == 0

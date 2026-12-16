@@ -219,9 +219,11 @@ class RoleAssignment(BaseModel):
 SECUBOX_SERVICES = [
     "secubox-aggregator","secubox-wireguard",   # #4775 : le hub est servi par l'agrégateur
     "secubox-dpi","secubox-netmodes","secubox-nac","secubox-auth",
-    "secubox-qos","secubox-mediaflow","secubox-cdn","secubox-vhost",
-    "secubox-system","nginx","nftables","dnsmasq",
+    "secubox-qos","secubox-cdn","secubox-vhost",
+    "secubox-system","nginx","nftables",   # #4775 : dnsmasq (masqué, DNS = unbound) et mediaflow (retiré) sortis
 ]
+# #4775 : toujours comptées ; masquées ou absentes = panne (un pare-feu neutralisé ne doit jamais afficher 100 %).
+UNITES_CRITIQUES = frozenset({"nftables", "nginx", "secubox-auth", "secubox-aggregator", "secubox-system"})
 
 # ══════════════════════════════════════════════════════════════════
 # Double-Buffer Cache for instant responses
@@ -374,12 +376,18 @@ def _svc_status(svc: str) -> dict:
     return {"name": svc, "active": active == "active",
             "status": active, "enabled": etat == "enabled", "unit_state": etat}
 
-# #4775 : une unité absente du système ou masquée volontairement n'est pas une panne.
-_HORS_CALCUL = ("not-found", "masked", "masked-runtime")
+def _hors_calcul(s: dict) -> bool:
+    """#4775 : seule une unité optionnelle dont le paquet n'est pas installé sort du calcul ; masquée = panne."""
+    return s.get("name") not in UNITES_CRITIQUES and s.get("unit_state") == "not-found"
+
+
+def _panne(s: dict) -> str:
+    etat = s.get("unit_state") or ""
+    return s["name"] + (" (masquée)" if etat.startswith("masked") else " (absente)" if etat == "not-found" else "")
 
 
 def _health_score(services: list[dict]) -> int:
-    comptes = [s for s in services if s.get("unit_state", "") not in _HORS_CALCUL and s.get("status") != "not-found"]
+    comptes = [s for s in services if not _hors_calcul(s)]
     if not comptes:
         return 0
     active = sum(1 for s in comptes if s["active"])
@@ -886,7 +894,7 @@ def settings(data: dict, user=Depends(require_jwt)):
 async def health_score(user=Depends(require_jwt)):
     services = [_svc_status(s) for s in SECUBOX_SERVICES]
     score = _health_score(services)
-    issues = [s["name"] for s in services if not s["active"] and s.get("unit_state") not in _HORS_CALCUL]
+    issues = [_panne(s) for s in services if not s["active"] and not _hors_calcul(s)]
     return {"score": score, "max": 100, "issues": issues,
             "services": services}
 

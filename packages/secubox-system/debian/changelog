@@ -1,7 +1,9 @@
 secubox-system (1.14.13-1~trixie1) trixie; urgency=medium
 
-  * Score de santé : une unité absente (not-found) ou masquée n'est plus comptée en panne ;
-    secubox-aggregator remplace secubox-hub (servi par l'agrégateur) dans la liste (ref #4775).
+  * Score de santé : secubox-aggregator remplace secubox-hub (servi par l'agrégateur), dnsmasq (masqué,
+    DNS = unbound) et secubox-mediaflow (retiré) sortent de la liste ; une unité optionnelle absente
+    (paquet non installé) sort du calcul ; nftables, nginx, auth, agrégateur, system masqués ou absents
+    restent une panne, avec la raison dans issues (ref #4775).
 
  -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:23:38 +0100
 

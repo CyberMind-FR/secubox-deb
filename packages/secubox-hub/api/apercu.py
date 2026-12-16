@@ -38,8 +38,10 @@ def _espace(e: dict, sante: dict) -> dict:
 SEUIL_RESSOURCE = 85.0  # #4775 : en dessous, une ressource ne coûte rien à la santé ; 0 % de santé à 100 % d'usage
 
 
-def _sante_ressource(v) -> float:
-    if not isinstance(v, (int, float)) or v <= SEUIL_RESSOURCE:
+def _sante_ressource(v) -> Optional[float]:
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None   # mesure absente : jamais remplacée par un 100 % rassurant
+    if v <= SEUIL_RESSOURCE:
         return 100.0
     return max(0.0, 100.0 * (100.0 - float(v)) / (100.0 - SEUIL_RESSOURCE))
 
@@ -49,9 +51,10 @@ def sante_globale(module_health: float, cpu, mem, disk) -> dict:
 
     Une ressource n'est pénalisée qu'au-delà de SEUIL_RESSOURCE ; le global suit le plus faible
     des deux (modules, ressources), jamais une moyenne qui ôte des points à une box saine."""
-    ressources = min(_sante_ressource(cpu), _sante_ressource(mem), _sante_ressource(disk))
-    return {"overall": int(min(module_health, ressources)), "module_health": int(module_health),
-            "resource_health": int(ressources)}
+    mesures = [x for x in (_sante_ressource(cpu), _sante_ressource(mem), _sante_ressource(disk)) if x is not None]
+    ressources = min(mesures) if mesures else None
+    return {"overall": int(min(module_health, ressources) if ressources is not None else module_health),
+            "module_health": int(module_health), "resource_health": None if ressources is None else int(ressources)}
 
 
 def construire_apercu(menu: Optional[dict], stats: Optional[dict], notifications, uptime, sante: Optional[dict] = None) -> dict:

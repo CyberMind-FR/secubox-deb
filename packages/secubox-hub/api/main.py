@@ -1649,9 +1649,9 @@ async def system_health(user=Depends(require_jwt)):
     """Score de santé système (uses cached stats)."""
     # Use cached stats (non-blocking)
     stats = _cache.get("system_stats", {})
-    cpu = stats.get("cpu_percent", 0)
-    mem = stats.get("memory_percent", 0)
-    disk = stats.get("disk_percent", 0)
+    cpu = stats.get("cpu_percent")   # #4775 : absente = None, pas 0
+    mem = stats.get("memory_percent")
+    disk = stats.get("disk_percent")
 
     statuts = {k: _svc(v) for k, v in MODULES.items()}
     lot = _lot_sante()

@@ -10,6 +10,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 PAQUETS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PAQUETS.parent / "common"))
 
@@ -29,10 +31,24 @@ def svc(nom, actif, enabled):
             "unit_state": enabled}
 
 
-def test_absente_et_masquee_hors_calcul():
-    services = [svc("nginx", True, "enabled"), svc("secubox-mediaflow", False, "not-found"),
-                svc("dnsmasq", False, "masked")]
+def test_optionnelle_absente_hors_calcul():
+    services = [svc("nginx", True, "enabled"), svc("secubox-qos", False, "not-found")]
     assert API._health_score(services) == 100
+
+
+def test_optionnelle_masquee_compte_en_panne():
+    assert API._health_score([svc("nginx", True, "enabled"), svc("secubox-qos", False, "masked")]) == 50
+
+
+@pytest.mark.parametrize("etat", ["masked", "masked-runtime", "not-found"])
+def test_critique_masquee_ou_absente_reste_une_panne(etat):
+    services = [svc("nginx", True, "enabled"), svc("nftables", False, etat)]
+    assert API._health_score(services) == 50
+    assert API._panne(services[1]).startswith("nftables (")
+
+
+def test_sortis_de_la_liste():
+    assert "dnsmasq" not in API.SECUBOX_SERVICES and "secubox-mediaflow" not in API.SECUBOX_SERVICES
 
 
 def test_vraie_panne_compte():
