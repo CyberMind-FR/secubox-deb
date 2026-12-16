@@ -6,11 +6,11 @@
   See LICENCE-CMSD-1.0.md for terms.
 
   SecuBox — « SBXWAF », onglet Modes (#3741, maquette approuvée le 2026-11-16).
-  Lecture : GET /api/v1/waf/{categories,categories/stats7j,leurres-service/modes,php-sites}.
+  Lecture : GET /api/v1/waf/{categories,categories/stats7j,leurres-service/modes,php-sites,acces-admin}.
   #4020 : quatrième onglet « Bibliothèque » (motifs figés OWASP CRS / Nuclei, par famille ; écriture par /categories/modes).
   #3980 : trois onglets internes pleine largeur (Catégories, Leurres, Sites PHP ; ?vue= ou #<vue>), catégories par famille.
   Écriture (session d'administrateur) : POST /categories/modes (lot, bouton « Appliquer »),
-  /leurres-service/modes, /php-sites, /php-sites/detecter. ?demo=1 : données d'exemple, aucune écriture.
+  /leurres-service/modes, /php-sites, /php-sites/detecter, /acces-admin (#4781). ?demo=1 : données d'exemple, aucune écriture.
   Une mesure absente s'affiche « — », jamais 0. Tout texte venu de l'API est posé en textContent.
 -->
 <html lang="fr">
@@ -142,6 +142,7 @@
     <button type="button" role="tab" id="o-leurres" data-vue="leurres" aria-controls="panLeurres" aria-selected="false"><span data-i18n="modes.o.leurres">Leurres</span> <span class="n" id="nLeurres">—</span></button>
     <button type="button" role="tab" id="o-php" data-vue="php" aria-controls="panSites" aria-selected="false"><span data-i18n="modes.o.php">Sites PHP</span> <span class="n" id="nSites">—</span></button>
     <button type="button" role="tab" id="o-bibliotheque" data-vue="bibliotheque" aria-controls="panBib" aria-selected="false"><span data-i18n="modes.o.bib">Bibliothèque</span> <span class="n" id="nBib">—</span></button>
+    <button type="button" role="tab" id="o-admin" data-vue="admin" aria-controls="panAdmin" aria-selected="false"><span data-i18n="modes.o.admin">Administration</span> <span class="n" id="nAdmin">—</span></button>
   </div>
 
   <div class="pan" id="panBib" role="tabpanel" aria-labelledby="o-bibliotheque" hidden>
@@ -170,6 +171,17 @@
     <div id="cats"></div>
     <div class="masquees" id="masquees" hidden></div>
     <details id="fixees" hidden><summary id="fixeesTitre" data-i18n="modes.fixees">Catégories fixées</summary><div id="catsFixees"></div></details>
+  </div>
+
+  <div class="pan" id="panAdmin" role="tabpanel" aria-labelledby="o-admin" hidden>
+    <p class="une" data-i18n="modes.admin.une">Qui peut ouvrir l'administration de cette box : tout Internet (derrière le WAF et la connexion), ou seulement le réseau local et le maillage SecuBox.</p>
+    <div class="cartes" id="adminChoix"></div>
+    <p class="une mono" id="adminHotes"></p>
+    <details class="savoir"><summary>En savoir plus</summary>
+      <p data-i18n="modes.admin.p1">Réservé : sbxwaf répond 403 à toute adresse publique qui demande un hôte admin.* ; le réseau local, les adresses privées et le maillage (10.10.0.0/24) passent. Effet en quelques secondes, sans redémarrage. Écrit en double tampon, avec copie du réglage précédent, et noté au journal d'audit.</p>
+      <p data-i18n="modes.admin.p2">Si vous êtes connecté depuis Internet, passer en « réservé » vous fermera cette page : une confirmation est demandée. Pour revenir en arrière, ouvrez l'administration depuis le réseau local ou par le maillage.</p>
+      <p data-i18n="modes.admin.p3">L'accès par Tor (adresse .onion) n'est pas concerné par ce réglage.</p>
+    </details>
   </div>
 
   <div class="pan" id="panLeurres" role="tabpanel" aria-labelledby="o-leurres" hidden>
@@ -233,6 +245,7 @@
   function motif(r){var d=r.corps&&r.corps.detail;return (d&&(d.erreur||d.motif))||T("modes.code","code {n}",{n:r.statut});}
 
   function exemple(){
+    ADMIN={mode:"public",hotes:["admin.box.example.org"],reserves:[]};
     CATS={source:'demo',categories:{
       nextcloud:{name:'Nextcloud',mode:'detect',motifs:0,structurels:5,enabled:true,verrouille:false},
       roundcube:{name:'Roundcube',mode:'detect',motifs:0,structurels:6,enabled:true,verrouille:false},
@@ -461,10 +474,34 @@
     el('nLeurres').textContent=LEURRES?nb(LEURRES.leurres.length):'—';
     el('nSites').textContent=SITES?nb(SITES.detectes.filter(function(s){return !s.exclu;}).length):'—';
   }
-  function rendre(){tuiles();compteurs();rendreCats();rendreAttente();rendreLeurres();rendreSites();rendreBib();hauteur();}
+  var ADMIN=null;
+  function rendreAdmin(){
+    var z=el('adminChoix');z.textContent='';
+    el('nAdmin').textContent=ADMIN?(ADMIN.mode==='local'?T("modes.admin.n_local","réservé"):T("modes.admin.n_public","public")):'—';
+    if(!ADMIN){el('adminHotes').textContent=T("modes.admin.indispo","État indisponible.");return;}
+    [['public',T("modes.admin.public","Public"),T("modes.admin.public_d","Joignable depuis Internet, derrière le WAF et la page de connexion.")],
+     ['local',T("modes.admin.local","Réseau local et maillage"),T("modes.admin.local_d","Toute adresse publique reçoit 403.")]].forEach(function(c){
+      var k=cree('div','carte'+(ADMIN.mode===c[0]?' bannir':''));var h=cree('div','h');h.appendChild(cree('b','',c[1]));
+      if(ADMIN.mode===c[0])h.appendChild(cree('span','pill p-orange',T("modes.admin.actif","actif")));k.appendChild(h);k.appendChild(cree('small','',c[2]));
+      if(ADMIN.mode!==c[0]){var b=cree('button','btn',T("modes.admin.choisir","Choisir"));b.type='button';b.dataset.mode=c[0];
+        b.addEventListener('click',function(){ecrireAdmin(c[0],false);});k.appendChild(b);}
+      z.appendChild(k);});
+    el('adminHotes').textContent=(ADMIN.hotes||[]).length?T("modes.admin.hotes","Hôtes concernés : {l}",{l:ADMIN.hotes.join(', ')}):T("modes.admin.aucun","Aucun hôte admin.* servi par cette box.");
+  }
+  function ecrireAdmin(mode,confirmer){
+    if(DEMO){ADMIN.mode=mode;rendre();message('succes',T("modes.demo_inerte","Démonstration : action inerte."));return;}
+    jpost('/acces-admin',{mode:mode,confirmer:confirmer}).then(function(r){
+      if(r.ok&&r.corps&&r.corps.mode){ADMIN=r.corps;message('erreur','');message('succes',mode==='local'?T("modes.admin.ok_local","Administration réservée au réseau local et au maillage."):T("modes.admin.ok_public","Administration de nouveau joignable depuis Internet."));rendre();return;}
+      var d=r.corps&&r.corps.detail;
+      if(r.statut===409&&d&&d.motif==='verrouillage'){
+        if(window.confirm(T("modes.admin.confirmer","Vous êtes connecté depuis Internet ({a}). Après ce changement, cette page vous sera inaccessible jusqu'à ce que vous reveniez par le réseau local ou le maillage. Continuer ?",{a:d.adresse||'?'})))ecrireAdmin(mode,true);
+        return;}
+      message('erreur',T("modes.refuse","Changement refusé : {m}",{m:motif(r)}));});
+  }
+  function rendre(){tuiles();compteurs();rendreCats();rendreAttente();rendreLeurres();rendreSites();rendreBib();rendreAdmin();hauteur();}
 
   // Onglets internes (#3980) : ?vue= (passé par index.html depuis #modes:<vue>) ou #<vue> hors cadre.
-  var VUES={categories:'panCats',leurres:'panLeurres',php:'panSites',bibliotheque:'panBib'};
+  var VUES={categories:'panCats',leurres:'panLeurres',php:'panSites',bibliotheque:'panBib',admin:'panAdmin'};
   function montrer(v,annoncer){
     if(!VUES[v])v='categories';
     Object.keys(VUES).forEach(function(k){el(VUES[k]).hidden=k!==v;el('o-'+k).setAttribute('aria-selected',String(k===v));el('o-'+k).tabIndex=k===v?0:-1;});
@@ -484,7 +521,8 @@
 
   function charger(){
     if(DEMO){exemple();el('releve').textContent=T("modes.demonstration","démonstration");rendre();return;}
-    Promise.all([jget('/categories'),jget('/categories/stats7j'),jget('/leurres-service/modes'),jget('/php-sites'),jget('/bibliotheque')]).then(function(r){
+    Promise.all([jget('/categories'),jget('/categories/stats7j'),jget('/leurres-service/modes'),jget('/php-sites'),jget('/bibliotheque'),jget('/acces-admin')]).then(function(r){
+      ADMIN=r[5]&&r[5].mode?r[5]:null;
       CATS=r[0]&&r[0].categories?r[0]:null;STATS=r[1];LEURRES=r[2]&&r[2].leurres?r[2]:null;SITES=r[3]&&r[3].detectes?r[3]:null;BIB=r[4]&&r[4].familles?r[4]:null;
       Object.keys(ATTENTE).forEach(function(id){if(!CATS||!CATS.categories[id])delete ATTENTE[id];});
       el('releve').textContent=(CATS&&CATS.source==='paquet'?T("modes.releve.paquet","règles du paquet (état de la box indisponible) · "):'')+(STATS&&STATS.etat?T("modes.releve.etat","touches 7 j : {e} · ",{e:STATS.etat}):'')+T("modes.releve","relevé {h}",{h:new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})});
