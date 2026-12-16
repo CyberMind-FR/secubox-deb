@@ -35,7 +35,7 @@ def _ctl(env, *args):
     return subprocess.run(["bash", str(CTL), *args], env=env, capture_output=True, text=True, timeout=30)
 
 
-BON = ["--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", PUB]
+BON = ["--adresse", "10.70.0.1/24", "--port", "51840", "--pair-cle", PUB]
 
 
 @pytest.mark.parametrize("args", [
@@ -44,11 +44,11 @@ BON = ["--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", PUB]
     ["tunnel", "creer", "../etc/x", *BON],
     ["tunnel", "creer", "wg-Majuscule", *BON],
     ["tunnel", "creer", "wg-un-nom-bien-trop-long", *BON],
-    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1", "--port", "51830", "--pair-cle", PUB],
-    ["tunnel", "creer", "wg-a", "--adresse", "300.1.1.1/24", "--port", "51830", "--pair-cle", PUB],
+    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1", "--port", "51840", "--pair-cle", PUB],
+    ["tunnel", "creer", "wg-a", "--adresse", "300.1.1.1/24", "--port", "51840", "--pair-cle", PUB],
     ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "22", "--pair-cle", PUB],
     ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51820", "--pair-cle", PUB],
-    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51830", "--pair-cle", "pas-une-cle"],
+    ["tunnel", "creer", "wg-a", "--adresse", "10.70.0.1/24", "--port", "51840", "--pair-cle", "pas-une-cle"],
     ["tunnel", "creer", "wg-a", *BON, "--pair-point", "a b:1"],
     ["tunnel", "creer", "wg-a", *BON, "--pair-reseaux", "0.0.0.0/0;id"],
     ["tunnel", "creer", "wg-a", *BON, "--maintien", "999"],

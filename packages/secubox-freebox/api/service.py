@@ -35,7 +35,9 @@ PORTS_DMZ = (80, 443)                        # vont à la DMZ (box de production
 COMMENTAIRE_SAS_PORT = PREFIXE_REDIR + "sas telnet (port %d)"   # les seules règles du sas que SecuBox pose, corrige ou retire (#4439)
 COMMENTAIRE_SAS = COMMENTAIRE_SAS_PORT % 23
 PORT_SAS = 23
-PORTS_SAS_PERMIS = (23, 2323, 23231)          # mêmes bornes que le sas (#4428, #4447)
+PORTS_SAS_PERMIS = (23, 2323, 23231)
+COMMENTAIRE_WG_PORT = PREFIXE_REDIR + "wireguard (udp %d)"   # les seules règles des tunnels WireGuard que SecuBox pose, corrige ou retire (#4773)
+PORTS_WG_PERMIS = frozenset([51820] + list(range(51840, 51900)))          # mêmes bornes que le sas (#4428, #4447)
 COMMENTAIRE_MAILLAGE_AUTO = PREFIXE_REDIR + "maillage auto (wg-mesh)"   # la seule règle du maillage automatique que SecuBox pose, corrige ou retire (#4566)
 RESEAUX_RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
@@ -971,6 +973,100 @@ class Freebox:
         if apres["etat"] not in ("conforme", "dmz_rien_a_faire", "conforme_manuelle"):
             raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection du maillage (UDP %s)." % a["port"])
         return {"change": True, "geste": ",".join(gestes), "etat": apres["etat"], "message": apres["message"]}
+
+    # ── tunnels WireGuard créés depuis la webui (#4773) : une redirection UDP par port, même port, vers la box ───────────────
+    # Même règle que le sas : seules les règles portant COMMENTAIRE_WG_PORT % port sont à SecuBox ; une règle tierce qui couvre
+    # déjà le port est un choix du propriétaire (laissée, conflit signalé) ; DMZ vers la box : rien n'est écrit.
+    @staticmethod
+    def _wg_voulue(ip_box, port):
+        return {"enabled": True, "comment": COMMENTAIRE_WG_PORT % port, "lan_port": port, "wan_port_start": port,
+                "wan_port_end": port, "lan_ip": ip_box, "ip_proto": "udp", "src_ip": "0.0.0.0"}
+
+    def _analyse_port_wg(self, regles, dmz_box, ip_box, port, demande):
+        voulu = self._wg_voulue(ip_box, port)
+        a_nous = self._par_id([r for r in regles if r.get("comment") == voulu["comment"]])
+        autres = [r for r in regles if r.get("comment") != voulu["comment"] and r.get("enabled", True)
+                  and self._proto_croise(r.get("ip_proto"), "udp") and self._couvre(r, port)]
+        base = {"port": port, "voulue": voulu, "regles": N.redirections(a_nous), "autres": N.redirections(autres),
+                "ids": [r.get("id") for r in a_nous]}
+        if not demande or dmz_box:
+            if a_nous:
+                pourquoi = "la DMZ l'envoie déjà à la box" if (demande and dmz_box) else "tunnel supprimé"
+                return {**base, "etat": "a_retirer", "message": "UDP %d : la redirection posée par SecuBox sera retirée (%s)." % (port, pourquoi)}
+            if demande:
+                return {**base, "etat": "couvert_par_dmz", "message": "UDP %d : la DMZ l'envoie déjà à la box." % port}
+            return {**base, "etat": "conforme", "message": "UDP %d : aucune redirection posée par SecuBox." % port}
+        if any(self._redir_conforme(r, voulu, commentaire=False) for r in autres):
+            return {**base, "etat": "conforme_manuelle", "message": "UDP %d : une redirection posée à la main l'envoie déjà à la box, laissée telle quelle." % port}
+        if autres:
+            occ = autres[0]
+            return {**base, "etat": "conflit", "message": "Conflit : UDP %d est déjà redirigé vers %s (règle n° %s, posée hors SecuBox). SecuBox ne "
+                    "l'écrase pas : retirez-la dans Freebox OS si ce tunnel doit joindre la box." % (port, occ.get("lan_ip") or "?", occ.get("id"))}
+        if a_nous:
+            if self._redir_conforme(a_nous[0], voulu):
+                return {**base, "etat": "conforme", "message": "UDP %d → %s:%d posée par SecuBox." % (port, ip_box, port)}
+            return {**base, "etat": "a_corriger", "message": "UDP %d : la redirection posée par SecuBox ne vise plus %s:%d, elle sera corrigée." % (port, ip_box, port)}
+        return {**base, "etat": "absente", "message": "UDP %d : aucune redirection, la Freebox ne transmet pas ce tunnel à la box." % port}
+
+    def _analyse_wg(self, regles, dmz, ip_box, dem):
+        regles = [r for r in regles or [] if isinstance(r, dict)]
+        dmz_box = bool(dmz.get("enabled")) and dmz.get("ip") == ip_box
+        base = {"dmz": dmz, "dmz_vers_box": dmz_box, "demande": dem, "ip_box": ip_box}
+        if (dem or {}).get("voulu") is None:
+            return {**base, "etat": "inconnu", "ports": [], "regles": [], "autres": [],
+                    "message": "Demande des tunnels WireGuard illisible (/etc/secubox/wireguard-ports.json) : rien n'est changé."}
+        voulus = [p for p in dem.get("ports") or [] if p in PORTS_WG_PERMIS]
+        a_nous = {p for p in PORTS_WG_PERMIS if any(r.get("comment") == COMMENTAIRE_WG_PORT % p for r in regles)}
+        ports = [self._analyse_port_wg(regles, dmz_box, ip_box, p, p in voulus) for p in sorted(set(voulus) | a_nous)]
+        etats = [x["etat"] for x in ports]
+        etat = next((e for e in ("conflit", "absente", "a_corriger", "a_retirer") if e in etats), None) \
+            or ("couvert_par_dmz" if "couvert_par_dmz" in etats else ("conforme_manuelle" if "conforme_manuelle" in etats else "conforme"))
+        return {**base, "etat": etat, "ports": ports,
+                "message": " ".join(x["message"] for x in ports) or "Aucun tunnel WireGuard créé depuis la webui : aucune redirection.",
+                "regles": [r for x in ports for r in x["regles"]], "autres": [r for x in ports for r in x["autres"]]}
+
+    def etat_wg(self, ip_box, dem):
+        """Lecture seule : les redirections des tunnels WireGuard suivent-elles la demande de wgctl ?"""
+        ip_box = self._ip_lan_valide(ip_box)
+        return self._analyse_wg(self.client.lire("fw/redir/") or [], self._lire_dmz(), ip_box, dem)
+
+    def appliquer_wg(self, ip_box, dem):
+        """Idempotent : n'écrit que les écarts sur les SEULES règles « SecuBox : wireguard (udp N) », relit, journalise."""
+        ip_box = self._ip_lan_valide(ip_box)
+        self._exiger_settings()
+        a = self.etat_wg(ip_box, dem)
+        gestes, conflits = [], [x for x in a["ports"] if x["etat"] == "conflit"]
+        if conflits:
+            self.journal({"action": "wireguard_redirection", "geste": "conflit", "autres": [r for x in conflits for r in x["autres"]]})
+        for x in a["ports"]:
+            if x["etat"] not in ("absente", "a_corriger", "a_retirer"):
+                continue
+            if x["etat"] != "absente" and not x["ids"]:
+                raise C.ErreurFreebox("La règle SecuBox du port UDP %d a changé entre deux lectures : rien n'a été écrit, relancez." % x["port"])
+            if x["etat"] == "absente":
+                self.client.ecrire("POST", "fw/redir/", x["voulue"])
+                gestes.append((x, "creee"))
+            elif x["etat"] == "a_corriger":
+                self.client.ecrire("PUT", "fw/redir/%d" % int(x["ids"][0]), x["voulue"])
+                gestes.append((x, "corrigee"))
+            else:
+                for i in x["ids"]:
+                    self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
+                gestes.append((x, "retiree"))
+        if not gestes:
+            return {"change": False, "geste": "inchangee", "etat": a["etat"], "message": a["message"],
+                    "conflits": [x["port"] for x in conflits]}
+        self._cache.clear()
+        apres = self.etat_wg(ip_box, dem)
+        par_port = {x["port"]: x for x in apres["ports"]}
+        for x, geste in gestes:
+            self.journal({"action": "wireguard_redirection", "geste": geste, "port": x["port"], "avant": x["regles"],
+                          "apres": (par_port.get(x["port"]) or {}).get("regles", []), "voulu": x["voulue"] if geste != "retiree" else None})
+        ratees = [x["port"] for x, _ in gestes if (par_port.get(x["port"]) or {"etat": "conforme"})["etat"] not in ("conforme", "couvert_par_dmz")]
+        if ratees:
+            raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection WireGuard (UDP %s)." % ", ".join(map(str, ratees)))
+        return {"change": True, "geste": ",".join("%s:%d" % (g, x["port"]) for x, g in gestes), "etat": apres["etat"],
+                "message": apres["message"], "conflits": [x["port"] for x in conflits]}
 
     # ── DMZ (#4439) : lecture, et réglage vers la box seulement, sur décision explicite du propriétaire ──────────
     def etat_dmz(self, ip_box):

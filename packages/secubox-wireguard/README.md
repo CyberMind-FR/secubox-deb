@@ -64,5 +64,5 @@ See [LICENCE-CMSD-1.0.md](../../LICENCE-CMSD-1.0.md).
 | POST | `/tunnel` `{nom, adresse, port, pair_cle, pair_point?, pair_reseaux?, maintien?}` | `require_jwt` | tunnel vers un site ; renvoie la clé publique de la box (jamais la clé privée) |
 | DELETE | `/tunnel/{nom}` | `require_jwt` | supprime un tunnel créé ici (marque `# secubox-wireguard:tunnel #4771`), port refermé, conf gardée sous `/etc/wireguard/supprimes/` |
 
-Ports : 51820 (accès) ou 51830-51899. Ouverture : `/etc/secubox/hardening/nft-input-trust.d/wg-<nom>.nft` (rejoué au démarrage)
+Ports : 51820 (accès) ou 51840-51899. Ouverture : `/etc/secubox/hardening/nft-input-trust.d/wg-<nom>.nft` (rejoué au démarrage)
 et règle vive `comment "secubox-wireguard <nom>"`. Chaque création et suppression est écrite dans `/var/log/secubox/audit.log`.

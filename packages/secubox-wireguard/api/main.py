@@ -507,7 +507,7 @@ class AccesCreerRequest(BaseModel):
 class TunnelCreerRequest(BaseModel):
     nom: str = Field(..., pattern=r"^wg-[a-z0-9][a-z0-9-]{0,11}$")
     adresse: str = Field(..., pattern=_RE_CIDR4)
-    port: int = Field(..., ge=51830, le=51899)
+    port: int = Field(..., ge=51840, le=51899)
     pair_cle: str = Field(..., pattern=r"^[A-Za-z0-9+/]{43}=$")
     pair_point: Optional[str] = Field(None, max_length=260, pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}:\d{1,5}$")
     pair_reseaux: Optional[str] = Field(None, max_length=400, pattern=r"^(\d{1,3}\.){3}\d{1,3}/\d{1,2}(,(\d{1,3}\.){3}\d{1,3}/\d{1,2}){0,15}$")

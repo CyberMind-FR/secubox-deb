@@ -22,6 +22,8 @@ l'utilisateur secubox-freebox (sudo -u, cote appelant).
   sas23-lire             redirection TCP 23 du sas telnet comparée à la demande du sas (lecture seule, #4439)
   sas23-synchroniser     pose/corrige/retire la seule redirection « SecuBox : sas telnet » selon la demande du sas (minuteur, #4439)
   maillage-auto-lire     redirection UDP du port wg-mesh comparée à la demande du maillage (lecture seule, #4566)
+  wireguard-lire         redirections UDP des tunnels WireGuard créés depuis la webui, comparées à leur demande (lecture seule, #4773)
+  wireguard-synchroniser pose/corrige/retire les seules redirections « SecuBox : wireguard (udp N) » (minuteur et wgctl, #4773)
   maillage-auto-synchroniser  pose/corrige/retire la seule redirection « SecuBox : maillage auto (wg-mesh) » (minuteur, #4566)
   dns-lire, dns-regler, dns6-lire, dns6-regler, ip-fixe-lire, ip-fixe-poser, ip-fixe-retirer, bail-poser : clé mobile (#3467)
 """
@@ -43,6 +45,7 @@ from api import service as S  # noqa: E402
 from api import relais as RL  # noqa: E402
 from api import automesh as AM  # noqa: E402
 from api import sas as SAS  # noqa: E402
+from api import wgports as WGP  # noqa: E402
 
 CHEMIN_MAGASIN = os.environ.get("SECUBOX_FREEBOX_MAGASIN", "/var/lib/secubox/freebox/app.json")
 HOTE = os.environ.get("SECUBOX_FREEBOX_HOTE", C.HOTE_DEFAUT)
@@ -206,7 +209,34 @@ def maillage_auto(verbe, fabriquer=None, demande=AM.etat, sortie=sys.stderr):
         return {"erreur": str(e)[:200]}
 
 
+def wireguard(verbe, fabriquer=None, demande=WGP.etat, sortie=sys.stderr):
+    """#4773 : sans autorisation Freebox, ou demande illisible, rien n'est écrit."""
+    dem = demande()
+    try:
+        svc = (fabriquer or _fabriquer)()
+        mem = svc.magasin.lire()
+        if not (mem.get("app_token") and mem.get("autorise")):
+            return {"etat": "freebox_non_autorisee"}
+        ip = _ip_box()
+        if verbe == "wireguard-lire":
+            a = svc.etat_wg(ip, dem)
+            return {k: a[k] for k in ("etat", "message", "regles", "autres", "dmz_vers_box", "ip_box")}
+        r = svc.appliquer_wg(ip, dem)
+        if r["change"]:
+            print("wireguard : redirections UDP %s (%s)" % (r["geste"], r["etat"]), file=sortie)
+        elif r["etat"] in ("conflit", "inconnu"):
+            print("wireguard : %s" % r["message"][:200], file=sortie)
+        return r
+    except (C.ErreurFreebox, ValueError) as e:
+        print("wireguard : %s" % str(e)[:200], file=sortie)
+        return {"erreur": str(e)[:200]}
+
+
 def main(argv):
+    if argv and argv[0] in ("wireguard-lire", "wireguard-synchroniser") and len(argv) == 1:
+        r = wireguard(argv[0])
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if "erreur" in r and argv[0] == "wireguard-lire" else 0
     if argv and argv[0] in ("maillage-auto-lire", "maillage-auto-synchroniser") and len(argv) == 1:
         r = maillage_auto(argv[0])
         print(json.dumps(r, ensure_ascii=False))

@@ -1,3 +1,11 @@
+secubox-wireguard (1.4.1-1~trixie1) trixie; urgency=medium
+
+  * Tunnels de site : plage de ports 51840-51899 (51830 est le hub autoload, ref #4773). wgctl publie
+    /etc/secubox/wireguard-ports.json (ports seuls) après chaque création/suppression et déclenche la synchronisation
+    Freebox (redirection UDP automatique, ref #4773).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 07:30:00 +0100
+
 secubox-wireguard (1.4.0-1~trixie1) trixie; urgency=medium
 
   * Créer un tunnel depuis la webui (ref #4771) : tunnel d'accès des appareils (wg-clients, serveur existant) et tunnel

@@ -22,6 +22,8 @@ ExecStart=/usr/sbin/freeboxctl sas23-synchroniser
 # Maillage automatique (#4566) : la redirection UDP du port wg-mesh « SecuBox » suit la demande (posée sans DMZ vers la box,
 # retirée si le réglage est coupé, wg-mesh absente ou DMZ vers la box). Règle tierce sur ce port : signalée, jamais touchée.
 ExecStart=/usr/sbin/freeboxctl maillage-auto-synchroniser
+# #4773 : redirections UDP des tunnels WireGuard créés depuis la webui (aussi déclenché par wgctl après chaque création)
+ExecStart=/usr/sbin/freeboxctl wireguard-synchroniser
 SyslogLevelPrefix=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
