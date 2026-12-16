@@ -26,6 +26,7 @@ import json
 import os
 import re
 import secrets
+import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
@@ -105,16 +106,25 @@ def _tendances(maintenant: float) -> Dict[str, Any]:
 # et sort du calcul. Producteur installé mais arrêté : la source reste absente/vide/muette (vrai angle mort).
 PRODUCTEURS: Dict[str, str] = {
     "waf": "secubox-waf-ng.service",
-    "mesures": "secubox-actord.service",
+    "mesures": "secubox-waf-ng.service",   # écrit par sbxwaf (mesures actord appliquées), pas par actord
     "dns": "secubox-dns-guard.service",
     "garde": "secubox-garde.service",
 }
-_UNITES = ("/etc/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system")
+_UNITES = ("/etc/systemd/system", "/run/systemd/system", "/usr/local/lib/systemd/system", "/usr/lib/systemd/system",
+           "/lib/systemd/system")
+CALME_MAX_S = 7 * 86400   # au-delà, une source silencieuse reste « muette » même si son producteur tourne
 
 
 def _unite_active(unite: str) -> bool:
-    """Lien posé par systemd pour chaque unité en cours d'exécution, lisible sans D-Bus ni privilège."""
-    return os.path.lexists(str(_p("/run/systemd/units/invocation:" + unite)))
+    """État réel (systemctl is-active, lecture seule) : une unité en échec ou en redémarrage n'est pas active."""
+    if RACINE != Path("/"):   # tests : lien posé sous la racine factice
+        return os.path.lexists(str(_p("/run/systemd/units/invocation:" + unite)))
+    try:
+        r = subprocess.run(["systemctl", "is-active", "--quiet", unite], timeout=3, check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
 
 
 def _unite_installee(unite: str) -> bool:
@@ -125,7 +135,8 @@ def _qualifier(src: Dict[str, Any]) -> Dict[str, Any]:
     u = PRODUCTEURS.get(src["id"])
     if not u:
         return src
-    if src["etat"] in ("vide", "muette") and _unite_active(u):
+    recent = src["etat"] == "vide" or (src.get("age_s") is not None and src["age_s"] <= CALME_MAX_S)
+    if src["etat"] in ("vide", "muette") and recent and _unite_active(u):
         src["etat"] = "calme"
     elif src["etat"] == "absente" and not _unite_active(u) and not _unite_installee(u):
         src["etat"] = "non_applicable"

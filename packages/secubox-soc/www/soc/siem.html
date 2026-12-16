@@ -53,6 +53,7 @@
   .td .n{color:var(--doux);font-size:.8rem} .td .v{font:800 1.15rem "IBM Plex Mono",ui-monospace,monospace} .td small{color:var(--doux);font-size:.74rem}
   .td svg{width:100%;height:34px;display:block} .td rect{fill:var(--cyan);opacity:.55} .td rect.auj{opacity:1} .td rect:hover{opacity:1;fill:var(--vert)}
   .illisible{color:var(--violet);border-color:rgba(196,181,253,.5)}
+  .na{color:var(--doux);border-color:var(--trait);opacity:.75}
   .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
   th{text-align:left;color:var(--doux);font-weight:500;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--trait2)}
   td{padding:7px 8px;border-bottom:1px solid var(--trait);vertical-align:top} .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
@@ -129,7 +130,7 @@
   var API='/api/v1/soc/siem',ETAT=null,FILTRE='tous',LIM=40;
   var NIV={info:0,basse:1,moyenne:2,haute:3,critique:4},
       ICO={sbxwaf:'🛡️',authwatch:'🔑',nft:'🧱','dns-guard':'🌐',audit:'📜'},
-      ETATC={vivante:'ok',calme:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible',non_applicable:'illisible'};
+      ETATC={vivante:'ok',calme:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible',non_applicable:'na'};
   function el(i){return document.getElementById(i);}
   var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
   var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};

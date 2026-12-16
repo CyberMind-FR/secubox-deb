@@ -59,7 +59,7 @@ def test_journal_vide_producteur_arrete_reste_vide(racine):
 
 def test_muette_producteur_actif_est_calme(racine):
     _poser(racine, "/var/lib/secubox/waf/mesures.jsonl", "{}\n", age=4 * 86400)
-    _active(racine, "secubox-actord.service")
+    _active(racine, "secubox-waf-ng.service")
     assert _etat(S.etat_sources(NOW), "mesures") == "calme"
 
 
@@ -82,3 +82,15 @@ def test_calme_compte_comme_vivante(racine):
     src = S.etat_sources(NOW)
     n3 = next(c for c in S.couverture(src, []) if c["niveau"] == "N3")
     assert n3["vivantes"] == 1
+
+
+def test_muette_depuis_plus_de_7_jours_reste_muette(racine):
+    _poser(racine, "/var/lib/secubox/waf/mesures.jsonl", "{}\n", age=8 * 86400)
+    _active(racine, "secubox-waf-ng.service")
+    assert _etat(S.etat_sources(NOW), "mesures") == "muette"
+
+
+def test_producteur_en_echec_ne_rend_pas_calme(racine):
+    _poser(racine, "/var/log/secubox/waf/waf-threats.log", "")
+    _installee(racine, "secubox-waf-ng.service")   # installé, pas actif (échec)
+    assert _etat(S.etat_sources(NOW), "waf") == "vide"
