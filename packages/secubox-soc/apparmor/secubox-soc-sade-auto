@@ -21,6 +21,7 @@ profile secubox-soc-sade-auto flags=(complain) {
   /usr/lib/secubox/soc/** r,
   deny /usr/lib/secubox/soc/** w,
   /usr/lib/python3/dist-packages/** mr,
+  deny /usr/lib/python3/dist-packages/** w,   # .pyc absents : refus silencieux, ne fausse pas l'observation
   /usr/lib/python3.*/** r,
   /usr/local/lib/python3*/** r,
   /usr/lib/@{multiarch}/** mr,
