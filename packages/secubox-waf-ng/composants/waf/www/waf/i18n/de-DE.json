@@ -2174,5 +2174,6 @@
   "botnets.etat.orphelin": "verwaist",
   "botnets.etat.inconnu": "unbekannt",
   "index.onglet.botnets": "Botnets",
-  "index.aide.botnets": "Botnet-Register: Zustand vom gk6-Prüfstand belegt (tot, aktiv, angreifend), verknüpfte Köder-Sitzungen, WAF-Schübe nach jedem abgefangenen Befehl; nur Lesen."
+  "index.aide.botnets": "Botnet-Register: Zustand vom gk6-Prüfstand belegt (tot, aktiv, angreifend), verknüpfte Köder-Sitzungen, WAF-Schübe nach jedem abgefangenen Befehl; nur Lesen.",
+  "vue.aucune_donnee": "Nichts seit der Protokollrotation."
 }

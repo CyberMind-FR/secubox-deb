@@ -2174,5 +2174,6 @@
   "botnets.etat.orphelin": "huérfana",
   "botnets.etat.inconnu": "desconocida",
   "index.onglet.botnets": "Botnets",
-  "index.aide.botnets": "Registro de botnets: estado probado por el banco gk6 (muerta, viva, atacante), sesiones del señuelo vinculadas, ráfagas WAF tras cada orden capturada; solo lectura."
+  "index.aide.botnets": "Registro de botnets: estado probado por el banco gk6 (muerta, viva, atacante), sesiones del señuelo vinculadas, ráfagas WAF tras cada orden capturada; solo lectura.",
+  "vue.aucune_donnee": "Nada desde la rotación del registro."
 }
