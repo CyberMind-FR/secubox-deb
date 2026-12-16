@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 9) — calibrage automatique des couleurs allumé sur gk2 (ref #4722)
+- `/etc/secubox/mail.toml` : section `[couleurs.auto] actif = true` ajoutée (copie `mail.toml.avant-couleurs-auto`),
+  garde-fous par défaut. Gel posé le 15/12 11:12 (essais de déploiement, sans audit) levé par `mailctl couleurs gel off`.
+- Passage manuel : « reclassements de trop peu de boîtes (0 < 3) », 210 messages → aucun changement (attendu).
+- Abandonnés à la demande du propriétaire : redirection WireGuard de gk1, premier bail DHCP fixe réel.
+
 ## 2026-12-16 (suite 8) — regard du propriétaire : tout validé
 - Validé par le propriétaire le 16/12 : accès à l'administration (/waf/modes.html, #4781), Campagnes en en-US (#4427),
   registre des botnets (#4713), priorités SOC (/soc/situations.html, #4279), listes de diffusion (#4719),
