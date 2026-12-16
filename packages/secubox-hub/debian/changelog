@@ -1,3 +1,10 @@
+secubox-hub (1.14.5-1~trixie1) trixie; urgency=medium
+
+  * Santé globale : le CPU n'entre plus dans le calcul (un pic instantané après un redémarrage faisait
+    tomber le score à 5 % sur gk2) ; seuls mémoire et disque au-delà de 85 % pénalisent (ref #4775).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 06:41:00 +0100
+
 secubox-hub (1.14.4-1~trixie1) trixie; urgency=medium
 
   * Santé globale du dashboard : 100 % quand tout va bien. Une ressource (CPU, mémoire, disque) n'est

@@ -51,7 +51,10 @@ def sante_globale(module_health: float, cpu, mem, disk) -> dict:
 
     Une ressource n'est pénalisée qu'au-delà de SEUIL_RESSOURCE ; le global suit le plus faible
     des deux (modules, ressources), jamais une moyenne qui ôte des points à une box saine."""
-    mesures = [x for x in (_sante_ressource(cpu), _sante_ressource(mem), _sante_ressource(disk)) if x is not None]
+    # Le CPU n'entre pas : un pic instantané (redémarrage, tâche lourde) n'est pas une panne et faisait tomber le score à 5 %
+    # sur gk2 (relevé du 16/12). Il reste affiché à part ; mémoire et disque, eux, signalent une saturation durable.
+    del cpu
+    mesures = [x for x in (_sante_ressource(mem), _sante_ressource(disk)) if x is not None]
     ressources = min(mesures) if mesures else None
     return {"overall": int(min(module_health, ressources) if ressources is not None else module_health),
             "module_health": int(module_health), "resource_health": None if ressources is None else int(ressources)}

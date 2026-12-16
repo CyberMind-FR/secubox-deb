@@ -38,3 +38,8 @@ def test_mesure_absente_jamais_inventee():
     s = apercu.sante_globale(90, None, None, None)
     assert s["resource_health"] is None and s["overall"] == 90
     assert apercu.sante_globale(100, None, None, 100)["overall"] == 0
+
+
+def test_pic_cpu_ne_fait_pas_chuter_la_sante():
+    # gk2 16/12 juste après le redémarrage de l'agrégateur : CPU 99 % un instant, score tombé à 5 %.
+    assert apercu.sante_globale(100, 99.5, 77, 79)["overall"] == 100
