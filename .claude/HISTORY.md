@@ -9,6 +9,24 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 (suite 2) — Accès à l'administration réglable : public ou LAN + maillage (PR #4782)
+
+- Constat : admin.gk1 et admin.gk2 joignables depuis Internet (WAF + connexion), aucun réglage. Page WAF › Modes ›
+  **Administration** : « Public » (défaut) ou « Réseau local et maillage ».
+- L'admin est servie par HAProxy en `webui_direct`, **sans sbxwaf** : la garde est posée par `haproxyctl generate`
+  (secubox-haproxy 1.14.15) quand `/etc/secubox/waf/hotes-locaux.json` contient `admin.*` : `deny 403` hors sources
+  privées, sans exception ACME sur 443. sbxwaf (secubox-waf-ng 1.77.1) en seconde couche. `wafctl acces-admin
+  lire|ecrire` (sudoers exacts, verrou, double tampon, retour arrière atomique, audit) ; API GET/POST `/acces-admin`,
+  409 anti-verrouillage si le geste vient d'Internet. Deux relectures sécurité : traversée sous le préfixe ACME
+  (`/.well-known/acme-challenge/../../`) trouvée puis fermée.
+- Validé gk1 depuis Internet : 403 en http/https, traversées, `ADMIN…:443` ; hall 200 ; maillage 200 ; retour
+  public → cfg HAProxy identique. Déployé gk2, mode public (sur gk2 le réglage couvre aussi les admin.gkN relayés).
+- Pendant le travail : un `haproxyctl generate` lancé par erreur sur gk2 (option `--dry-run` inexistante) a regénéré
+  la cfg sans rechargement ; garde anti-dérive passée, cfg validée.
+- Retour arrière hors webui : `echo '{"mode":"public"}' | wafctl acces-admin ecrire` (root). closes #4781
+- WIP vérifiés : `sas_ban` gk2 du 10 au 16/12 = 233 appliqués, 2 refus (10/12), 0 échec ; archive WAF par jour :
+  décembre tenu jusqu'au 15/12 (#4355 déjà fermée).
+
 ## 2026-12-16 (suite) — Vérifications de terrain : #4651, #4655, #4659 fermées sans code
 
 - #4651 (WAF « Requêtes reçues » 24 h) : `fenetre_sites` sur 24 h, waf-ng 1.76.46 → gk2 237 sites / 123 733 requêtes, gk1 1 site / 262. Panneau alimenté sur les deux. closes #4651
