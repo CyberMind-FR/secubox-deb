@@ -1,3 +1,10 @@
+secubox-netmodes (1.10.1-1~trixie1) trixie; urgency=medium
+
+  * #4785 : _chaine_toml échappe tout caractère de contrôle (\uXXXX) ; routeur_ctl y passe
+    des baux bruts non revalidés, un saut de ligne ne peut plus injecter de clé TOML.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 12:30:00 +0100
+
 secubox-netmodes (1.10.0-1~trixie1) trixie; urgency=medium
 
   * Baux DHCP fixes du LAN : liste validée (MAC, IP du LAN, nom, note ; 256 au plus) dans
