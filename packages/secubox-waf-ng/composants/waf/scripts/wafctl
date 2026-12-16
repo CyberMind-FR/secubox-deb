@@ -457,7 +457,8 @@ PY
 
 # #4781 : accès à l'administration. « public » (défaut, fichier vide) ou « local » : ["admin.*"] est écrit dans
 # hotes-locaux.json, que sbxwaf relit à chaud (403 hors réseau privé et maillage pour tout hôte admin.*).
-# Retour arrière sans webui (verrouillé dehors) : echo '{"mode":"public"}' | wafctl acces-admin ecrire
+# Retour arrière sans webui (verrouillé dehors) : echo '{"mode":"public"}' | wafctl acces-admin ecrire ; si HAProxy
+# refuse de regénérer (garde anti-dérive) : rm /etc/secubox/waf/hotes-locaux.json && haproxyctl generate && haproxyctl reload
 # Écriture double tampon : fichier temporaire, relecture validée, copie du précédent, échange atomique ; auditée.
 cmd_acces_admin() {
     case "${1:-}" in
@@ -499,6 +500,14 @@ acteur = acteur_de(entree)
 mode = entree.get("mode") if isinstance(entree, dict) else None
 if mode not in ("public", "local"):
     sortir("waf-acces-admin", 2, "mode : public|local attendu", acteur)
+import fcntl
+try:
+    verrou = os.open(os.path.join(os.path.dirname(chemin), ".hotes-locaux.verrou"), os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    fcntl.flock(verrou, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sortir("waf-acces-admin", 3, "un autre changement d'accès est en cours", acteur)
+except OSError as e:
+    sortir("waf-acces-admin", 3, f"verrou impossible : {e}", acteur)
 # « admin.* » : sbxwaf réserve tout hôte admin., même ajouté plus tard à la table de routes.
 liste = ["admin.*"] if mode == "local" else []
 detail = f"mode={mode} hotes={','.join(hotes_admin()) or '-'}"
@@ -543,16 +552,27 @@ if os.path.exists("/usr/sbin/haproxyctl"):
     except (OSError, subprocess.TimeoutExpired) as e:
         echec = f"haproxyctl ({type(e).__name__})"
     if echec:
+        retour = "réglage précédent remis"
         try:
             if avant is None:
                 os.unlink(chemin)
             else:
-                with open(chemin, "w", encoding="utf-8") as f:
+                fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".hotes-locaux.", suffix=".tmp")
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
                     f.write(avant)
-            haproxy()
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-        sortir("waf-acces-admin", 3, f"HAProxy : {echec} refusé, réglage précédent remis", acteur, detail)
+                    f.flush()
+                    os.fchmod(f.fileno(), 0o644)
+                    os.fsync(f.fileno())
+                os.replace(tmp, chemin)
+                tmp = None
+            if haproxy():
+                retour = "réglage précédent remis, HAProxy NON regénéré (haproxyctl generate à relancer)"
+        except (OSError, subprocess.TimeoutExpired) as e:
+            retour = f"retour arrière incomplet : {e}"
+        finally:
+            if tmp and os.path.exists(tmp):
+                os.unlink(tmp)
+        sortir("waf-acces-admin", 3, f"HAProxy : {echec} refusé, {retour}", acteur, detail)
 auditer("waf-acces-admin", "ok", detail, acteur)
 print(json.dumps(etat()))
 PY

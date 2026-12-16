@@ -2193,5 +2193,6 @@
   "modes.admin.aucun": "Kein admin.*-Host von dieser Box bedient.",
   "modes.admin.ok_local": "Verwaltung auf lokales Netz und Mesh beschränkt.",
   "modes.admin.ok_public": "Verwaltung wieder aus dem Internet erreichbar.",
-  "modes.admin.confirmer": "Sie sind aus dem Internet verbunden ({a}). Nach dieser Änderung ist diese Seite für Sie unerreichbar, bis Sie über das lokale Netz oder das Mesh zurückkommen. Fortfahren?"
+  "modes.admin.confirmer": "Sie sind aus dem Internet verbunden ({a}). Nach dieser Änderung ist diese Seite für Sie unerreichbar, bis Sie über das lokale Netz oder das Mesh zurückkommen. Fortfahren?",
+  "modes.admin.p3": "Der Zugang über Tor (.onion-Adresse) ist von dieser Einstellung nicht betroffen."
 }

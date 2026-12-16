@@ -2193,5 +2193,6 @@
   "modes.admin.aucun": "Ningún host admin.* servido por esta caja.",
   "modes.admin.ok_local": "Administración reservada a la red local y a la malla.",
   "modes.admin.ok_public": "Administración de nuevo accesible desde Internet.",
-  "modes.admin.confirmer": "Está conectado desde Internet ({a}). Tras este cambio esta página le será inaccesible hasta que vuelva por la red local o la malla. ¿Continuar?"
+  "modes.admin.confirmer": "Está conectado desde Internet ({a}). Tras este cambio esta página le será inaccesible hasta que vuelva por la red local o la malla. ¿Continuar?",
+  "modes.admin.p3": "El acceso por Tor (dirección .onion) no se ve afectado por este ajuste."
 }

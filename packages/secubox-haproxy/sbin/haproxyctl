@@ -1086,9 +1086,13 @@ cmd_generate() {
     # #4781 : administration reservee au LAN et au maillage (hotes-locaux.json ecrit par `wafctl acces-admin`,
     # entree « admin.* »). L'administration ne passe pas par sbxwaf (webui_direct) : la garde est ici. Absent ou
     # « public » = aucune ligne de plus, cfg identique a l'octet pres. Defis ACME HTTP-01 exceptes.
-    local _garde_admin=""
+    # Sur 80, le defi est deja route vers acme_challenge (avant webui_direct) : !is_acme_challenge. Sur 443, AUCUNE
+    # exception : HTTP-01 n'y passe jamais, et un prefixe ACME suivi de « .. » y menerait a l'administration.
+    local _garde_admin_http="" _garde_admin_https=""
     if [ -f "$HOTES_LOCAUX_WAF" ] && grep -q '"admin\.\*"' "$HOTES_LOCAUX_WAF" 2>/dev/null; then
-        _garde_admin=$'\n'"    http-request deny deny_status 403 if is_webui_admin !{ src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 } !{ path_beg /.well-known/acme-challenge/ }"
+        local _src_locale='!{ src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 fe80::/10 }'
+        _garde_admin_http=$'\n'"    http-request deny deny_status 403 if is_webui_admin $_src_locale !is_acme_challenge"
+        _garde_admin_https=$'\n'"    http-request deny deny_status 403 if is_webui_admin $_src_locale"
     fi
     # #4484 : garde publique de la DMZ (fichier ecrit par secubox-dmzctl ; absent = aucune ligne de plus).
     local _garde_dmz_http="" _garde_dmz_https=""
@@ -1261,7 +1265,7 @@ EOF
     if webui_regex=$(_fetch_webui_regex); then
         cat >> "$out" << EOF
     # WebUI Obfuscation (issue #44) — strict regex from /etc/default/secubox
-    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin}
+    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin_http}
     use_backend webui_direct if is_webui_admin
 EOF
     fi
@@ -1376,7 +1380,7 @@ EOF
     if webui_regex=$(_fetch_webui_regex); then
         cat >> "$out" << EOF
     # WebUI Obfuscation (issue #44) — strict regex from /etc/default/secubox
-    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin}
+    acl is_webui_admin hdr(host) -m reg $webui_regex${_garde_admin_https}
     use_backend webui_direct if is_webui_admin
 EOF
     fi

@@ -2193,5 +2193,6 @@
   "modes.admin.aucun": "No admin.* host served by this box.",
   "modes.admin.ok_local": "Administration restricted to the local network and the mesh.",
   "modes.admin.ok_public": "Administration reachable from the Internet again.",
-  "modes.admin.confirmer": "You are connected from the Internet ({a}). After this change this page will be unreachable for you until you come back through the local network or the mesh. Continue?"
+  "modes.admin.confirmer": "You are connected from the Internet ({a}). After this change this page will be unreachable for you until you come back through the local network or the mesh. Continue?",
+  "modes.admin.p3": "Access through Tor (.onion address) is not affected by this setting."
 }

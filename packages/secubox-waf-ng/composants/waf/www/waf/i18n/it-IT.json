@@ -2193,5 +2193,6 @@
   "modes.admin.aucun": "Nessun host admin.* servito da questo box.",
   "modes.admin.ok_local": "Amministrazione riservata alla rete locale e alla mesh.",
   "modes.admin.ok_public": "Amministrazione di nuovo raggiungibile da Internet.",
-  "modes.admin.confirmer": "Sei connesso da Internet ({a}). Dopo questa modifica questa pagina ti sarà inaccessibile finché non torni dalla rete locale o dalla mesh. Continuare?"
+  "modes.admin.confirmer": "Sei connesso da Internet ({a}). Dopo questa modifica questa pagina ti sarà inaccessibile finché non torni dalla rete locale o dalla mesh. Continuare?",
+  "modes.admin.p3": "L'accesso tramite Tor (indirizzo .onion) non è interessato da questa impostazione."
 }
