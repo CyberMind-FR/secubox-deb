@@ -1,3 +1,11 @@
+secubox-soc (1.27.1-1~trixie1) trixie; urgency=medium
+
+  * #3847 : profil AppArmor de l'exécuteur SADE ACTIVE (secubox-soc-sade-auto.service), livré en
+    COMPLAIN (observation) : defense.db, sade-mode.json, wg_mesh.json, audit.log ; secrets refusés ;
+    sudo -> wafctl/nft hors confinement (argv exacts du sudoers). Passage en enforce après 24 h sans refus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 16 Dec 2026 13:00:00 +0100
+
 secubox-soc (1.27.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4767) : source « calme » quand son journal est vide ou silencieux mais que son service producteur

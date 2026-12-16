@@ -30,3 +30,4 @@ override_dh_auto_install:
 	    echo "visudo de l'hote trop ancien (pam_session) : controle laisse au postinst"; \
 	  else printf '%s\n' "$$out"; exit 1; fi; }
 	install -D -m 440 journal-sobre/sudoers debian/secubox-soc/etc/sudoers.d/secubox-soc-journal-sobre
+	install -D -m 0644 apparmor/secubox-soc-sade-auto debian/secubox-soc/etc/apparmor.d/secubox-soc-sade-auto
