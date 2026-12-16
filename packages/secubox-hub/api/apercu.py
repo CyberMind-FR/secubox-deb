@@ -35,6 +35,28 @@ def _espace(e: dict, sante: dict) -> dict:
             "etat": "degrade" if arretes else "ok"}
 
 
+SEUIL_RESSOURCE = 85.0  # #4775 : en dessous, une ressource ne coûte rien à la santé ; 0 % de santé à 100 % d'usage
+
+
+def _sante_ressource(v) -> Optional[float]:
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None   # mesure absente : jamais remplacée par un 100 % rassurant
+    if v <= SEUIL_RESSOURCE:
+        return 100.0
+    return max(0.0, 100.0 * (100.0 - float(v)) / (100.0 - SEUIL_RESSOURCE))
+
+
+def sante_globale(module_health: float, cpu, mem, disk) -> dict:
+    """Santé globale du dashboard (#4775) : 100 % quand tout va bien.
+
+    Une ressource n'est pénalisée qu'au-delà de SEUIL_RESSOURCE ; le global suit le plus faible
+    des deux (modules, ressources), jamais une moyenne qui ôte des points à une box saine."""
+    mesures = [x for x in (_sante_ressource(cpu), _sante_ressource(mem), _sante_ressource(disk)) if x is not None]
+    ressources = min(mesures) if mesures else None
+    return {"overall": int(min(module_health, ressources) if ressources is not None else module_health),
+            "module_health": int(module_health), "resource_health": None if ressources is None else int(ressources)}
+
+
 def construire_apercu(menu: Optional[dict], stats: Optional[dict], notifications, uptime, sante: Optional[dict] = None) -> dict:
     menu, stats, sante = menu or {}, stats or {}, sante or {}
     espaces = [_espace(e, sante) for e in menu.get("espaces") or []]
