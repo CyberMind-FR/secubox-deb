@@ -116,8 +116,16 @@ def trier(baux: list[Bail]) -> list[Bail]:
 
 
 def _chaine_toml(s: str) -> str:
-    # note sans caractère de contrôle (validée) : seuls l'antislash et le guillemet sont à échapper
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    # #4785 : routeur_ctl y passe aussi des baux bruts non revalidés : tout caractère de contrôle est échappé.
+    out = []
+    for c in s:
+        if c == "\\" or c == '"':
+            out.append("\\" + c)
+        elif ord(c) < 0x20 or ord(c) == 0x7F:
+            out.append(f"\\u{ord(c):04X}")
+        else:
+            out.append(c)
+    return '"' + "".join(out) + '"'
 
 
 def en_toml(baux: list[Bail]) -> str:

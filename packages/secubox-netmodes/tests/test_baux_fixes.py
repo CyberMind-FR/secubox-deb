@@ -274,3 +274,10 @@ def test_cli_ajouter(ctx, racine, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out)["baux"][0]["ip"] == "192.168.42.50"
     corps = io.BytesIO(json.dumps({"mac": "aa:bb:cc:dd:ee:01", "ip": "192.168.99.50"}).encode())
     assert cli.main(["baux-ajouter", "alice"], ctx=ctx, entree=corps) == 3
+
+
+def test_chaine_toml_echappe_controles_4785():
+    import tomllib
+    for s in ['a\nnom = "pirate"', "tab\tret\rnul\x00del\x7f", 'g"u\\i', " é"]:
+        assert tomllib.loads("x = " + bf._chaine_toml(s))["x"] == s
+    assert "\n" not in bf._chaine_toml("a\nb")
