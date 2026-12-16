@@ -36,9 +36,9 @@ from glob import glob
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
-from secubox_core.auth import require_jwt, require_lecture
+from secubox_core.auth import adresse_client, require_jwt, require_lecture
 
 log = logging.getLogger("secubox.waf.modes")
 
@@ -374,6 +374,46 @@ def leurres_modes_ecrire(corps: ModesLeurres, user: dict = Depends(require_jwt))
     sortie = _ecrire([WAFCTL, "leurres-modes", "ecrire"], {"acteur": _acteur(user), "modes": dict(corps.modes)},
                      "waf-leurres-modes", detail, user)
     return _leurres(sortie.get("modes") or {})
+
+
+# ── accès à l'administration (#4781) ─────────────────────────────────────
+
+class AccesAdmin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["public", "local"]
+    confirmer: bool = False
+
+
+def _adresse_privee(adresse: str) -> bool:
+    """Même règle que sbxwaf (privateCIDR) : RFC 1918, ULA, boucle locale ; le maillage 10.10.0.0/24 en fait partie."""
+    try:
+        a = ipaddress.ip_address(adresse)
+    except ValueError:
+        return False
+    return a.is_loopback or any(a in n for n in PRIVES)
+
+
+@router.get("/acces-admin", dependencies=[Depends(require_lecture)])
+def acces_admin():
+    """« public » (défaut) ou « local » : hôtes admin.* réservés au réseau local et au maillage par sbxwaf."""
+    return _ctl([WAFCTL, "acces-admin", "lire"])
+
+
+@router.post("/acces-admin")
+def acces_admin_ecrire(corps: AccesAdmin, request: Request, user: dict = Depends(require_jwt)):
+    """Anti-verrouillage : passer en « local » depuis une adresse publique exige `confirmer` (409 sinon).
+
+    L'adresse est lue à droite de X-Forwarded-For (ajoutée par HAProxy) : elle ne sert ici qu'à avertir, la
+    décision d'accès reste à sbxwaf.
+    """
+    adresse = adresse_client(request)
+    depuis_internet = not _adresse_privee(adresse)
+    if corps.mode == "local" and depuis_internet and not corps.confirmer:
+        raise HTTPException(409, detail={"motif": "verrouillage", "adresse": adresse,
+                                          "erreur": "vous êtes connecté depuis Internet : cette page vous deviendra inaccessible"})
+    detail = f"mode={corps.mode} depuis={'internet' if depuis_internet else 'local'}"
+    return _ecrire([WAFCTL, "acces-admin", "ecrire"], {"acteur": _acteur(user), "mode": corps.mode},
+                   "waf-acces-admin", detail, user)
 
 
 # ── hôtes PHP ─────────────────────────────────────────────────────────────

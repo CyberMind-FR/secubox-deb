@@ -363,6 +363,7 @@ cmd_anti_robots() {
 # restent exactes. Validation par liste blanche, écriture atomique (fichier
 # temporaire du même dossier, mode et propriétaire repris, os.replace).
 LEURRES_MODES="/etc/secubox/authwatch/leurres-modes.json"
+HOTES_LOCAUX="/etc/secubox/waf/hotes-locaux.json"   # #4781 : relu à chaud par sbxwaf
 ROUTES_HAPROXY="/etc/secubox/waf/haproxy-routes.json"
 
 AUDIT_SECUBOX="/var/log/secubox/audit.log"
@@ -451,6 +452,82 @@ except OSError as e:
     sortir("waf-leurres-modes", 3, f"écriture impossible : {e}", acteur, detail)
 auditer("waf-leurres-modes", "ok", detail, acteur)
 print(json.dumps({"ok": True, "modes": lire()}))
+PY
+}
+
+# #4781 : accès à l'administration. « public » (défaut, fichier vide) ou « local » : les hôtes admin.* servis par la
+# table de routes sont écrits dans hotes-locaux.json, que sbxwaf relit à chaud (403 hors réseau privé et maillage).
+# Écriture double tampon : fichier temporaire, relecture validée, copie du précédent, échange atomique ; auditée.
+cmd_acces_admin() {
+    case "${1:-}" in
+        lire|ecrire) ;;
+        *) error "Usage: wafctl acces-admin <lire|ecrire>  (ecrire : {\"mode\": \"public\"|\"local\"} sur stdin)"; return 1 ;;
+    esac
+    WAFCTL_AUDIT="$AUDIT_SECUBOX" python3 -I - "$1" "$HOTES_LOCAUX" "$ROUTES_HAPROXY" "$WAFCTL_PY_AUDIT" 3<&0 <<'PY'
+import json, os, re, shutil, sys, tempfile
+verbe, chemin, routes = sys.argv[1], sys.argv[2], sys.argv[3]
+exec(sys.argv[4])
+HOTE = re.compile(r"^admin(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+def hotes_admin():
+    try:
+        with open(routes, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return []
+    return sorted(h for h in (d if isinstance(d, dict) else {}) if isinstance(h, str) and HOTE.match(h.lower()))
+def reserves():
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as e:
+        print(json.dumps({"ok": False, "code": 3, "erreur": f"illisible : {e}"})); sys.exit(3)
+    return sorted(h for h in d if isinstance(h, str)) if isinstance(d, list) else []
+def etat():
+    r = reserves()
+    return {"ok": True, "mode": "local" if r else "public", "hotes": hotes_admin(), "reserves": r}
+if verbe == "lire":
+    print(json.dumps(etat())); sys.exit(0)
+brut = os.fdopen(3, "rb").read(4097)
+try:
+    entree = json.loads(brut.decode("utf-8")) if len(brut) <= 4096 else None
+except (UnicodeDecodeError, ValueError):
+    entree = None
+acteur = acteur_de(entree)
+mode = entree.get("mode") if isinstance(entree, dict) else None
+if mode not in ("public", "local"):
+    sortir("waf-acces-admin", 2, "mode : public|local attendu", acteur)
+liste = hotes_admin() if mode == "local" else []
+if mode == "local" and not liste:
+    sortir("waf-acces-admin", 3, "aucun hôte admin.* dans la table de routes", acteur)
+detail = f"mode={mode} hotes={','.join(liste) or '-'}"
+dossier = os.path.dirname(chemin)
+if not os.path.isdir(dossier):
+    sortir("waf-acces-admin", 3, f"dossier {dossier} absent", acteur, detail)
+tmp = None
+try:
+    fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".hotes-locaux.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(liste, f)
+        f.write("\n")
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+    with open(tmp, encoding="utf-8") as f:
+        if json.load(f) != liste:
+            raise ValueError("relecture différente")
+    if os.path.isfile(chemin) and not os.path.islink(chemin):
+        shutil.copy2(chemin, chemin + ".precedent")
+    os.replace(tmp, chemin)
+    tmp = None
+except (OSError, ValueError) as e:
+    sortir("waf-acces-admin", 3, f"écriture impossible : {e}", acteur, detail)
+finally:
+    if tmp and os.path.exists(tmp):
+        os.unlink(tmp)
+auditer("waf-acces-admin", "ok", detail, acteur)
+print(json.dumps(etat()))
 PY
 }
 
@@ -1821,6 +1898,7 @@ case "${1:-}" in
     purge-cache) cmd_purge_cache ;;
     anti-robots) cmd_anti_robots "${2:-}" "${3:-}" ;;
     leurres-modes) cmd_leurres_modes "${2:-}" ;;
+    acces-admin) cmd_acces_admin "${2:-}" ;;
     php-hotes)  cmd_php_hotes "${2:-}" ;;
     php-sites)  cmd_php_sites "${2:-}" ;;
     publics)    cmd_publics "${2:-}" ;;

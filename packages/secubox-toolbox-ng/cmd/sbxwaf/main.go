@@ -291,6 +291,11 @@ type Server struct {
 	// feature entirely: an unmapped host always gets 421, exactly as before.
 	onDemand *OnDemand
 
+	// hotesLocaux (#4781) : hôtes réservés au réseau local et au maillage
+	// (hotes-locaux.json, relu à chaud). Une requête vers l'un d'eux depuis une
+	// adresse non privée reçoit 403. Nil ou fichier absent : rien de réservé.
+	hotesLocaux *OnDemand
+
 	// vhostSignals is the #896 Task 15 per-vhost last-request/active-conns
 	// emitter the profiles-side sleeper reads to decide idleness. Nil
 	// disables it entirely (--vhost-signals=""). Only ever Begin/End'd for
@@ -411,6 +416,7 @@ func (s *Server) handler() http.Handler {
 		if s.onDemand != nil {
 			s.onDemand.Maybe()
 		}
+		s.hotesLocaux.Maybe() // #4781 (nil-safe)
 		// #3919 : une preuve de navigateur se retient sur TOUTE requête non privée (routée ou non, inspectée ou non), AVANT toute sortie anticipée (mesures, leurre, réveil, refus).
 		cheminBrut := r.URL.RawPath
 		if cheminBrut == "" {
@@ -439,6 +445,14 @@ func (s *Server) handler() http.Handler {
 		}
 		host = strings.ToLower(strings.TrimSpace(host))
 		visitHost = host
+
+		// #4781 : administration réservée au LAN et au maillage. Avant le leurre,
+		// le routage et toute inspection ; adresse illisible = refus (ferme). Les
+		// défis ACME HTTP-01 passent : un renouvellement de certificat vient d'Internet.
+		if refuserHoteLocal(s.hotesLocaux, host, clientIP(r)) && !strings.HasPrefix(r.URL.Path, "/.well-known/acme-challenge/") {
+			servirReserveLocal(w)
+			return
+		}
 
 		// #3723 : adresse redirigée vers le théâtre par le geste `leurre`. Avant le
 		// routage et toute inspection : jamais le vhost réel, quel que soit l'hôte,
@@ -1491,6 +1505,8 @@ func main() {
 	rules := flag.String("rules", "", "path to rules file (loaded by Task 2.1)")
 	// #896: SecuBox scale-to-zero — vhosts in this set that have no live route
 	// (the sleeper stopped them) are proxied to the waker splash instead of 421.
+	hotesLocauxFichier := flag.String("hotes-locaux", "/etc/secubox/waf/hotes-locaux.json",
+		"#4781 : JSON array of vhosts reserved to private/mesh clients (hot-reloaded); missing file = none")
 	onDemandVhosts := flag.String("on-demand-vhosts", "",
 		"path to on-demand-vhosts.json (JSON array of vhosts; hot-reloaded); empty disables the waker branch")
 	// #896 Task 15: per-vhost last-request/active-conns signal the
@@ -2166,6 +2182,9 @@ func main() {
 	// #896: wire the on-demand vhosts set when --on-demand-vhosts is provided.
 	// Disabled (nil) means the handler's waker branch never triggers — an
 	// unmapped host always gets 421, exactly as before this feature existed.
+	if *hotesLocauxFichier != "" {
+		srv.hotesLocaux = LoadOnDemand(*hotesLocauxFichier)
+	}
 	if *onDemandVhosts != "" {
 		srv.onDemand = LoadOnDemand(*onDemandVhosts)
 		log.Printf("sbxwaf: on-demand vhosts loaded from %s", *onDemandVhosts)
