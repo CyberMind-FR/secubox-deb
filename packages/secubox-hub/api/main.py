@@ -717,7 +717,7 @@ def _show_non_actives(noms) -> str:
         return ""
     try:
         r = subprocess.run(["systemctl", "show", "--no-pager", "-p",
-                            "Id,Type,ActiveState,LoadState,Result,ConditionResult,TriggeredBy",
+                            "Id,Type,ActiveState,LoadState,Result,ConditionResult,TriggeredBy,InactiveExitTimestampMonotonic",   # #4778
                             *[f"secubox-{n}.service" for n in noms]], capture_output=True, text=True, timeout=10)
         return r.stdout
     except Exception:  # noqa: BLE001
