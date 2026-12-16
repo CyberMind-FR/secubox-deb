@@ -9,6 +9,29 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-16 — Santé à 100 % quand tout va bien, WireGuard webui + Freebox, Boutique dans l'admin, SIEM, gk1
+
+Tous déployés sur gk2 et gk1 (sauf mention), vérifiés par le chemin de l'agrégateur (routes 401 sans session).
+
+- **Boutique dans l'admin webui** (appstore 0.12.0, hub 1.14.3, PR #4766) : `boutique.<box>` = redirection 301 vers
+  `admin.<box>/appstore/boutique.html`, menu « Boutique », plus d'accès sans connexion. closes #4765
+- **SBX-SIEM** (soc 1.27.0, PR #4768) : états « calme » (≤ 7 j, producteur actif) et « non applicable » (producteur absent) ;
+  gk1 et gk2 à 100 %. closes #4767
+- **WAF vue** (waf-ng 1.76.46 arm64, PR #4770) : liste vide connectée = « Rien depuis la rotation du journal », plus « Session requise ». closes #4769
+- **WireGuard : créer un tunnel depuis la webui** (wireguard 1.4.0 puis 1.4.1, PR #4772) : accès nomade + tunnel de site
+  (51840-51899, 51830 = hub autoload), wgctl relancé hors bac à sable confiné, verrou, port nft + drop-in, audit. closes #4771
+- **Freebox : redirection UDP automatique des tunnels** (freebox 0.13.0, PR #4774) : demande `/etc/secubox/wireguard-ports.json`
+  publiée par wgctl, règles « SecuBox : wireguard (udp N) » seules, jamais une règle manuelle, rien sous DMZ vers la box,
+  écriture partielle journalisée. gk2 : DMZ vers la box → aucune règle (attendu). gk1 : derrière le GL.iNet, à la main. closes #4773
+- **Santé à 100 % quand tout va bien** (hub 1.14.5, system 1.14.13, PR #4776/#4777) : dashboard 80 % → 100 % (ressources
+  pénalisées au-delà de 85 %, global = min, CPU hors calcul, mesure absente = null) ; score système 78 % → 100 % (agrégateur
+  au lieu du hub, dnsmasq/mediaflow sortis ; nftables, nginx, auth, agrégateur, system masqués ou absents = panne). closes #4775
+- **Tâches planifiées vues dégradées** (core 1.8.68, hub 1.14.7, PR #4779/#4780) : saisie « activating » ≤ 15 min = au repos ;
+  2 min d'échantillons après déploiement : gk2 346 modules et gk1 240, zéro dégradé. closes #4778
+- **gk1, gestes hors paquet** : Jellyfin purgé (LXC détruit) ; dns-guard activé ; garde en observation ; `hisper.toml [parc]`
+  aligné sur gk2 (ips_wan gk1+gk2, noms_partages ; copie `.avant-4762`, ligne d'audit) → sites-miroir sonde/bascule réparées.
+- **gk1 sans entrant Internet depuis le 12/12** (double NAT Freebox → GL.iNet) : vérification DMZ/bail sur place par le propriétaire.
+
 ## 2026-12-15 (suite 3) — Lot 3c (liens publicitaires) et livraison LMTP (PR #4730, #4732, ref #4722)
 
 - `secubox-mail` 2.22.0 (lot 3c, relecture 0 bloquant, 2 corrigés) : listes pub/traqueurs depuis les caches ad-guard
